@@ -51,14 +51,14 @@ homeFeatured:
 - [KTX 광명역 주차요금과 일주차 할인](/blog/parking/ktx-gwangmyeong-parking)
   광명역 A·B·C·D 주차장별 선택 기준과 철도 할인, 만차 대안을 함께 정리한 글입니다.
 - [동탄역 주차장 요금 비교](/blog/parking/dongtan-srt-parking)
-  SRT 전용 주차장과 임시 공영 주차장을 비교해 편의와 비용을 따져볼 수 있게 정리한 글입니다.
+  역사 지하주차장과 임시 공영주차장의 요금과 동선을 비교합니다.
 
 ### 3. 쇼핑, 영화, 식사처럼 짧게 들렀다 나올 때
 
 이 경우에는 장기 주차 기준보다 `무료 시간`, `앱 쿠폰`, `시설 혜택`을 먼저 확인해야 합니다.
 
-- [대구 신세계백화점 주차 무료 3시간 가이드](/blog/parking/daegu-shinsegae-parking)
-  신세계 앱 쿠폰과 구매금액, 영화관·식당가 이용 혜택을 한꺼번에 확인할 수 있는 글입니다.
+- [대구 신세계백화점 주차요금과 무료 주차](/blog/parking/daegu-shinsegae-parking)
+  구매금액과 영화관·식당가 이용에 따른 무료 주차시간을 확인할 수 있습니다.
 
 ![공항 역 백화점 주차 대표 장면 시각화](/images/blog/parking-cost-saving-guide/03-representative-view.webp)
 
@@ -69,8 +69,8 @@ homeFeatured:
 | 인천공항 장기 주차     | [인천공항 장기주차장 vs 예약주차장](/blog/parking/incheon-airport-parking-guide)     | 자리 확보가 먼저인가, 할인 적용이 먼저인가          |
 | 김포공항 출발          | [김포공항에서 비행기 타기 전 주차](/blog/parking/gimpo-airport-nearby-parking-guide) | 공식 주차장과 외곽 대안 중 무엇이 유리한가          |
 | KTX 광명역 이용        | [KTX 광명역 주차요금과 일주차 할인](/blog/parking/ktx-gwangmyeong-parking)           | A주차장 할인과 역사 접근성 중 무엇이 중요한가       |
-| 동탄역 SRT 이용        | [동탄역 주차장 요금 비교](/blog/parking/dongtan-srt-parking)                         | 지하 주차 편의와 공영주차장 비용 중 무엇을 우선할까 |
-| 대구 신세계백화점 방문 | [대구 신세계백화점 주차 무료 3시간 가이드](/blog/parking/daegu-shinsegae-parking)    | 앱 쿠폰, 구매금액, 영화관 혜택을 어떻게 조합할까    |
+| 동탄역 이용            | [동탄역 주차장 요금 비교](/blog/parking/dongtan-srt-parking)                         | 지하 주차 편의와 공영주차장 비용 중 무엇을 우선할까 |
+| 대구 신세계백화점 방문 | [대구 신세계백화점 주차요금과 무료 주차](/blog/parking/daegu-shinsegae-parking)      | 구매나 시설 이용 시 몇 시간까지 무료인가            |
 
 ![주차비 절약 요금과 혼잡 체크 도식](/images/blog/parking-cost-saving-guide/02-fee-congestion.webp)
 
