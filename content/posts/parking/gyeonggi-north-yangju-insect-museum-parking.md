@@ -83,6 +83,6 @@ indoorOutdoor: 'indoor'
 
 ## 결론
 
-양주곤충박물관은 공식 자료만으로 주차 가능 여부와 요금을 확인할 수 없습니다. 방문 전에 시설에 직접 문의하세요. [장소 상세](/places/gyeonggi-north/gyeonggi-north-yangju-insect-museum)와 [주차 글 전체 보기](/blog/parking)에서 주변 동선도 함께 확인할 수 있습니다.
+양주곤충박물관은 공식 자료만으로 주차 가능 여부와 요금을 확인할 수 없습니다. 방문 전에 시설에 직접 문의하세요. 다른 장소의 주차 정보는 [주차 글 전체 보기](/blog/parking)에서 확인할 수 있습니다.
 
 <small>최신 업데이트: 2026-07-13 · 작성: Zento 편집실</small>

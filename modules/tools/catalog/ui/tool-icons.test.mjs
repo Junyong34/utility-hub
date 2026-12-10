@@ -10,6 +10,7 @@ const REGISTERED_TOOL_ICONS = [
   'DicesIcon',
   'Home',
   'PiggyBank',
+  'Ruler',
   'Timer',
 ];
 

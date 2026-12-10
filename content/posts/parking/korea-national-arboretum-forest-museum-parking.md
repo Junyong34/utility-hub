@@ -120,7 +120,6 @@ categorySlug: 'parking'
 - [전곡선사박물관 주차 가이드](/blog/parking/jeongok-prehistory-museum-parking)
 - [경기북부어린이박물관 주차 가이드](/blog/parking/gyeonggi-northern-childrens-museum-parking)
 - [주차 글 전체 보기](/blog/parking)
-- [경기 북부 아이와 갈 곳에서 국립수목원 산림박물관 보기](/places/gyeonggi-north?search=국립수목원)
 
 ## FAQ
 

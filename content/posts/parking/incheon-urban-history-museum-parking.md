@@ -28,7 +28,7 @@ indoorOutdoor: 'indoor'
 - 현재 적용되는 요금은 공식 페이지에서 확인되지 않았습니다.
 - 주차면수와 높이 제한은 공식 페이지에 공개되어 있지 않습니다.
 
-[인천도시역사관 장소 상세](/places/incheon/incheon-urban-history-museum)와 [주차 가이드 전체 목록](/blog/parking)에서 관람 정보도 함께 확인할 수 있습니다.
+다른 장소의 주차 정보는 [주차 가이드 전체 목록](/blog/parking)에서 확인할 수 있습니다.
 
 ## 주차장 이용방법
 
@@ -105,6 +105,6 @@ indoorOutdoor: 'indoor'
 
 인천도시역사관에는 지하 1층 주차장이 있습니다. 주차요금과 감면 기준, 정산 방식은 확인되지 않았으므로 출발 전 공식 페이지와 현장 안내를 다시 살펴보세요.
 
-[인천 장소 상세](/places/incheon/incheon-urban-history-museum)에서 연령대와 실내외 정보를 보고, 다른 장소는 [주차 카테고리](/blog/parking)에서 비교할 수 있습니다.
+다른 장소는 [주차 카테고리](/blog/parking)에서 비교할 수 있습니다.
 
 <small>최신 업데이트: 2026-07-13 · 작성: Zento 편집실</small>

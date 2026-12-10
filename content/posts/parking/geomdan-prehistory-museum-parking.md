@@ -28,7 +28,7 @@ indoorOutdoor: 'indoor'
 - 요금: 공식 자료에서 확인되지 않음
 - 주의할 점: 일반 주차면 수와 높이 제한 미공개
 
-[검단선사박물관 장소 상세](/places/incheon/geomdan-prehistory-museum)와 [주차 가이드 전체 목록](/blog/parking)에서 관람 정보도 함께 확인할 수 있습니다.
+다른 장소의 주차 정보는 [주차 가이드 전체 목록](/blog/parking)에서 확인할 수 있습니다.
 
 ## 주차장 이용방법
 
@@ -102,6 +102,6 @@ indoorOutdoor: 'indoor'
 
 검단선사박물관에는 주차 공간이 있지만 요금과 일반 주차면 수는 공개되지 않았습니다. 출발 전에 공식 페이지와 현장 안내를 다시 확인하세요.
 
-[인천 장소 상세](/places/incheon/geomdan-prehistory-museum)에서 연령대와 실내외 정보를 보고, 다른 장소는 [주차 카테고리](/blog/parking)에서 비교할 수 있습니다.
+다른 장소는 [주차 카테고리](/blog/parking)에서 비교할 수 있습니다.
 
 <small>최신 업데이트: 2026-07-13 · 작성: Zento 편집실</small>

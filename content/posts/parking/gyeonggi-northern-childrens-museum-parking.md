@@ -76,4 +76,4 @@ indoorOutdoor: 'both'
 
 ## 결론
 
-[경기북부어린이박물관 장소 상세](/places/gyeonggi-north/gyeonggi-northern-childrens-museum) · [다른 주차 안내](/blog/parking)
+[다른 주차 안내](/blog/parking)

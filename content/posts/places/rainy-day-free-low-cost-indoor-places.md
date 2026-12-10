@@ -53,7 +53,7 @@ indoorOutdoor: 'indoor'
 
 ## 예산과 연령에 따른 장소 선택 기준
 
-아이가 전시를 차분히 볼 수 있다면 무료 전시형 장소부터 살펴보세요. 책·생활사·역사·생물 전시는 몸을 많이 움직이기보다 관찰하며 보는 곳입니다. 영유아와 함께라면 성남·안산·부천의 공공 육아 공간처럼 짧게 이용하고 나올 수 있는 곳이 편합니다. 서울 공공 키즈카페 정책은 [서울형 키즈카페 가이드](/blog/benefits/seoul-public-kids-cafe-guide)에서 확인할 수 있습니다. 다른 육아 지원 제도는 [2026 육아 혜택 가이드](/blog/benefits/2026-parenting-benefits-guide)를 함께 보면 비용을 판단하기 쉽습니다.
+아이가 전시를 차분히 볼 수 있다면 무료 전시형 장소부터 살펴보세요. 책·생활사·역사·생물 전시는 몸을 많이 움직이기보다 관찰하며 보는 곳입니다. 영유아와 함께라면 성남·안산·부천의 공공 육아 공간처럼 짧게 이용하고 나올 수 있는 곳이 편합니다. 다른 육아 지원 제도는 [2026 육아 혜택 가이드](/blog/benefits/2026-parenting-benefits-guide)를 함께 보면 비용을 판단하기 쉽습니다.
 
 ## 방문 전 확인 체크리스트
 
@@ -64,7 +64,7 @@ indoorOutdoor: 'indoor'
 
 ## 비용·지원 관련 안내
 
-수도권 전체 장소는 [수도권 비 오는 날 아이와 갈 만한 실내 장소](/blog/places/capital-area-rainy-day-indoor-places)에서 비교할 수 있습니다. 무료 조건은 [무료 장소](/places?free=true), 지원 정보는 [혜택 페이지](/benefits)에서 확인하세요.
+수도권 전체 장소는 [수도권 비 오는 날 아이와 갈 만한 실내 장소](/blog/places/capital-area-rainy-day-indoor-places)에서 비교할 수 있습니다. 지원 정보는 [혜택 페이지](/benefits)에서 확인하세요.
 
 ## FAQ
 

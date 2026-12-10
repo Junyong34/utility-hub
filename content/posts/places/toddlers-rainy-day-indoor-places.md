@@ -51,7 +51,7 @@ indoorOutdoor: 'indoor'
 
 ## 생활권과 아이 상태에 따른 선택 기준
 
-서울에서는 생활권별 서울형 키즈카페를 먼저 살펴보세요. 회차를 예약하는 방식이라 아이 상태에 맞는 시간을 고르기 쉽지만 출발 전 공식 페이지 확인은 필요합니다. 경기 남부에서는 성남·안산·화성의 공공 육아 공간을, 인천에서는 아이사랑꿈터와 송도권 영유아 공간을 비교할 수 있습니다. 더 넓은 목록은 [1~3세 장소 필터](/places?age=1-3y)와 [실내 장소 필터](/places?indoor=true)에서 빠르게 찾을 수 있습니다.
+서울에서는 생활권별 서울형 키즈카페를 먼저 살펴보세요. 회차를 예약하는 방식이라 아이 상태에 맞는 시간을 고르기 쉽지만 출발 전 공식 페이지 확인은 필요합니다. 경기 남부에서는 성남·안산·화성의 공공 육아 공간을, 인천에서는 아이사랑꿈터와 송도권 영유아 공간을 비교할 수 있습니다.
 
 ## 방문 전 확인 체크리스트
 
@@ -62,7 +62,7 @@ indoorOutdoor: 'indoor'
 
 ## 지역·비용 관련 안내
 
-수도권 전체를 비교하려면 [수도권 비 오는 날 아이와 갈 만한 실내 장소](/blog/places/capital-area-rainy-day-indoor-places)를 확인하세요. 비용을 줄이고 싶다면 [비 오는 날 무료·저렴한 실내 나들이](/blog/places/rainy-day-free-low-cost-indoor-places)를 참고할 수 있습니다. 서울 공공 키즈카페의 이용 조건은 [서울형 키즈카페 가이드](/blog/benefits/seoul-public-kids-cafe-guide)에 정리되어 있습니다.
+수도권 전체를 비교하려면 [수도권 비 오는 날 아이와 갈 만한 실내 장소](/blog/places/capital-area-rainy-day-indoor-places)를 확인하세요. 비용을 줄이고 싶다면 [비 오는 날 무료·저렴한 실내 나들이](/blog/places/rainy-day-free-low-cost-indoor-places)를 참고할 수 있습니다.
 
 ## FAQ
 

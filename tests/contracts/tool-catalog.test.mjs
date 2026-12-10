@@ -33,6 +33,7 @@ const EXPECTED_TOOL_IDS = [
   'last-digit-game',
   'pomodoro',
   'home-buying-funds-calculator',
+  'pyeong-calculator',
 ];
 
 const EXPECTED_MANIFEST_DIGESTS = {
@@ -48,6 +49,8 @@ const EXPECTED_MANIFEST_DIGESTS = {
   pomodoro: '13b2526d85708311b7d1392ed9f3866e4b32c388d10dab5ebc85b688dd60cd3d',
   'home-buying-funds-calculator':
     'caf5c964dc12219e55dee82182e7e6d149e472ddb1995ff73c94c60576ce262e',
+  'pyeong-calculator':
+    'a25439e316ecd811ba460e841b97af31f5426994bd06196eb0ecc5a914d1c5cd',
 };
 
 const EXPECTED_LEGACY_RUNTIME_EXPORTS = [
@@ -246,6 +249,13 @@ test('client navigation DTO는 전체 FAQ와 HowTo를 노출하지 않는다', (
       shortName: '주택 구입 비용 계산기',
       category: 'calculator',
       href: '/tools/home-buying-funds-calculator',
+    },
+    {
+      id: 'pyeong-calculator',
+      name: '평수 계산기',
+      shortName: '평수 계산기',
+      category: 'calculator',
+      href: '/tools/pyeong-calculator',
     },
   ]);
 });

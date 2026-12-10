@@ -21,10 +21,7 @@ test('더베이54 가이드는 장소와 연결된 이미지 없는 방문 정�
   assert.deepEqual(post.regions, ['gyeonggi-south']);
   assert.deepEqual(post.ageBands, ['3-6y', '6-10y']);
   assert.equal(post.indoorOutdoor, 'indoor');
-  assert.match(
-    post.content,
-    /\/places\/gyeonggi-south\/gyeonggi-south-siheung-thebay54-aquarium/
-  );
+  assert.doesNotMatch(post.content, /\]\(\/places[/?)]/);
   assert.match(post.content, /판매처 표기 기준/);
   assert.match(post.content, /방문자 관찰/);
   assert.match(post.content, /경기도 시흥시 거북섬북로 54/);

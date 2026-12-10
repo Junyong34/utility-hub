@@ -137,7 +137,6 @@ categorySlug: 'parking'
 - [서울식물원 주차 가이드](/blog/parking/seoul-botanic-park-parking)
 - [국립과천과학관 주차 가이드](/blog/parking/national-science-museum-gwacheon-parking)
 - [주차 글 전체 보기](/blog/parking)
-- [서울 아이와 갈 곳에서 서울어린이대공원 보기](/places/seoul?search=서울어린이대공원)
 
 ## FAQ
 

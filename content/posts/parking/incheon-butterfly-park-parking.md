@@ -114,7 +114,6 @@ categorySlug: 'parking'
 - [국립생물자원관 주차 가이드](/blog/parking/national-institute-of-biological-resources-parking)
 - [인천어린이과학관 주차 가이드](/blog/parking/incheon-children-science-museum-parking)
 - [주차 글 전체 보기](/blog/parking)
-- [인천 아이와 갈 곳에서 인천나비공원 보기](/places/incheon?search=인천나비공원)
 
 ## FAQ
 

@@ -29,6 +29,10 @@ const tools = [
     id: 'home-buying-funds-calculator',
     name: '주택 구입 비용 계산기',
   },
+  {
+    id: 'pyeong-calculator',
+    name: '평수 계산기',
+  },
 ] as const;
 const featuredToolIds = [
   'home-buying-funds-calculator',

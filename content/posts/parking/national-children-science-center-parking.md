@@ -27,7 +27,7 @@ indoorOutdoor: 'indoor'
 - 요금: 자체 주차요금 없음. 외부 주차장 요금은 각 운영기관 기준.
 - 주의할 점: 과학관 뒤편·주택가 이면도로 주차 금지.
 
-[국립어린이과학관 장소 상세](/places/seoul/national-children-science-center)와 [주차 가이드 전체 목록](/blog/parking)에서 관람 정보도 함께 확인할 수 있습니다.
+다른 장소의 주차 정보는 [주차 가이드 전체 목록](/blog/parking)에서 확인할 수 있습니다.
 
 ## 주차장 이용방법
 
@@ -106,6 +106,6 @@ indoorOutdoor: 'indoor'
 
 국립어린이과학관에는 방문객용 자체 주차장이 없습니다. 차량으로 간다면 외부 주차장을 미리 확인하고, 가까운 거리라면 대중교통을 이용하는 편이 안전합니다.
 
-[서울 장소 상세](/places/seoul/national-children-science-center)에서 연령대와 실내외 정보를 보고, 다른 장소는 [주차 카테고리](/blog/parking)에서 비교할 수 있습니다.
+다른 장소는 [주차 카테고리](/blog/parking)에서 비교할 수 있습니다.
 
 <small>최신 업데이트: 2026-07-13 · 작성: Zento 편집실</small>

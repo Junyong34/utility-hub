@@ -188,7 +188,7 @@ _자료: 보건복지부·국민건강보험공단 안내를 바탕으로 Zento 
 
 아이가 아플 때 월령별 진료 신호가 궁금하다면 [0~24개월 아기 열과 해열제 기준](/blog/parenting/baby-fever-antipyretic-0-24m)을 함께 보세요. 이유식을 시작한 뒤 먹거리 형태가 고민된다면 [6~24개월 아기 과일과 질식 예방](/blog/parenting/baby-fruit-intake-6-24m)이 도움이 됩니다.
 
-가족 지원 제도는 [2026년 부모급여·아동수당·보육 지원](/blog/benefits/2026-parenting-benefits-guide)에서 확인할 수 있습니다. 아이 상태에 맞는 외출지를 찾을 때는 [0~12개월 아이와 갈 곳](/places?age=0-12m)과 [1~3세 아이와 갈 곳](/places?age=1-3y)을 참고하세요.
+가족 지원 제도는 [2026년 부모급여·아동수당·보육 지원](/blog/benefits/2026-parenting-benefits-guide)에서 확인할 수 있습니다.
 
 ## FAQ
 

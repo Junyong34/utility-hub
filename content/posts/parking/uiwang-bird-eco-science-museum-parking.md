@@ -82,6 +82,6 @@ indoorOutdoor: 'both'
 
 ## 결론
 
-의왕조류생태과학관은 왕송호수공원 주차장을 이용하면 됩니다. [장소 상세](/places/gyeonggi-south/uiwang-bird-eco-science-museum)와 [주차 글 전체 보기](/blog/parking)에서 과학관까지의 이동 동선도 함께 살펴보세요.
+의왕조류생태과학관은 왕송호수공원 주차장을 이용하면 됩니다. 다른 장소의 주차 정보는 [주차 글 전체 보기](/blog/parking)에서 확인할 수 있습니다.
 
 <small>최신 업데이트: 2026-07-13 · 작성: Zento 편집실</small>

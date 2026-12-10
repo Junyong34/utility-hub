@@ -77,4 +77,4 @@ indoorOutdoor: 'indoor'
 
 ## 결론
 
-[어린이박물관 관람 정보](/places/seoul/national-children-museum) · [본관 주차 가이드](/blog/parking/seoul-national-museum-of-korea-parking)
+[본관 주차 가이드](/blog/parking/seoul-national-museum-of-korea-parking)

@@ -28,7 +28,7 @@ indoorOutdoor: 'indoor'
 - 요금: 최초 30분 600원, 이후 15분당 300원, 1일 최대 6,000원; 30분 이내 무료
 - 주의할 점: 총 193면이며 공식 안내는 주차 공간이 제한적이어서 대중교통 이용을 권고함; 대형버스 전용 6면
 
-[국립인천해양박물관 장소 상세](/places/incheon/national-incheon-marine-museum)와 [주차 가이드 전체 목록](/blog/parking)에서 관람 정보도 함께 확인할 수 있습니다.
+다른 장소의 주차 정보는 [주차 가이드 전체 목록](/blog/parking)에서 확인할 수 있습니다.
 
 ## 주차장 이용방법
 
@@ -109,6 +109,6 @@ indoorOutdoor: 'indoor'
 
 국립인천해양박물관 주차 운영은 바뀔 수 있으므로 출발 전에 공식 페이지를 확인하고 도착 후에는 현장 표지를 따르세요.
 
-[인천 장소 상세](/places/incheon/national-incheon-marine-museum)에서 연령대와 실내외 정보를 보고, 다른 장소는 [주차 카테고리](/blog/parking)에서 비교할 수 있습니다.
+다른 장소는 [주차 카테고리](/blog/parking)에서 비교할 수 있습니다.
 
 <small>최신 업데이트: 2026-07-13 · 작성: Zento 편집실</small>

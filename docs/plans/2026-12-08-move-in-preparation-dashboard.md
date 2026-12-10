@@ -16,7 +16,7 @@
 ## 첫 시험의 저장 방식
 
 - **사용 환경** · 같은 기기의 같은 브라우저에서 입력하고 잔금일에 확인한다.
-- **URL 파라미터로 상태 관리** · 입력하거나 체크한 상태를 URL에 반영하고, 해당 주소를 새로고침하거나 다시 열면 복원한다. 어느 필드까지 URL에 담을지는 아래에서 정한다. 기존 이사 예산 체크리스트에서도 비용과 진행 상태를 URL 파라미터로 관리한다. [기존 저장 방식](../../modules/tools/moving-budget-checklist/client/useMovingBudgetChecklist.ts)
+- **URL 파라미터로 상태 관리** · 입력하거나 체크한 상태를 URL에 반영하고, 해당 주소를 새로고침하거나 다시 열면 복원한다. 어느 필드까지 URL에 담을지는 아래에서 정한다. 기존 이사 예산 체크리스트에서도 비용과 진행 상태를 URL 파라미터로 관리한다. [기존 저장 방식](../../modules/tools/move-in-planner/client/useMovingBudgetChecklist.ts)
 
 ## 열린 질문
 

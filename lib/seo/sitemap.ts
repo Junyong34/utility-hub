@@ -4,17 +4,9 @@ import {
   buildBlogPaginationHref,
   queryBlogPostsPage,
 } from '../blog/pagination.ts';
-import {
-  getPublishablePlaces,
-  getPublishablePlacesByRegion,
-} from '../places/place-content.ts';
-import { queryPlaceList } from '../places/place-list-query.ts';
-import { resolvePlaceListIndexingPolicy } from '../places/place-pagination.ts';
 import { SITE_CONFIG } from './metadata.ts';
 import { getAllToolConfigs } from '../../modules/tools/catalog/public.ts';
-import { PHASE_A_REGION_SLUGS } from '../places/region-config.ts';
 import { pickLatestDate } from './date-utils.ts';
-import type { RegionSlug } from '../../types/place-source.ts';
 
 function getLatestPostDate(): string | undefined {
   return pickLatestDate(getAllPosts().map(getPostLastModified));
@@ -31,15 +23,6 @@ function getLatestToolDate(): string | undefined {
   return pickLatestDate(getAllToolConfigs().map(tool => tool.publishedAt));
 }
 
-function getLatestPlaceDate(): string | undefined {
-  return pickLatestDate(
-    getPublishablePlaces().flatMap(place => [
-      place.lastObservedAt,
-      place.verifiedAt,
-    ])
-  );
-}
-
 /**
  * 정적 페이지용 사이트맵 엔트리 생성
  * (Next.js 라우트(app/(meta)/sitemap.ts)에서 사용하는 원본 데이터)
@@ -47,7 +30,6 @@ function getLatestPlaceDate(): string | undefined {
 export function collectStaticPageEntries(): SitemapEntry[] {
   const latestPostDate = getLatestPostDate();
   const latestToolDate = getLatestToolDate();
-  const latestPlaceDate = getLatestPlaceDate();
 
   return [
     {
@@ -56,16 +38,24 @@ export function collectStaticPageEntries(): SitemapEntry[] {
       changeFrequency: 'daily',
       priority: 1.0,
     },
+    // 주거·생활비 주제 허브. /mortgage-rates는 예시 데이터(noindex) 동안,
+    // 입주·이사 플래너(/tools/move-in-planner/**)는 정식 공개 전까지 제외한다.
+    {
+      url: `${SITE_CONFIG.url}/home-buying`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: 0.9,
+    },
+    {
+      url: `${SITE_CONFIG.url}/moving`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: 0.9,
+    },
     {
       url: `${SITE_CONFIG.url}/blog`,
       lastModified: latestPostDate ?? new Date(),
       changeFrequency: 'daily',
-      priority: 0.9,
-    },
-    {
-      url: `${SITE_CONFIG.url}/places`,
-      lastModified: latestPlaceDate ?? new Date(),
-      changeFrequency: 'weekly',
       priority: 0.9,
     },
     {
@@ -231,114 +221,11 @@ export function collectToolEntries(): SitemapEntry[] {
 }
 
 /**
- * 장소 페이지 사이트맵 엔트리 생성
- */
-export function collectPlaceEntries(): SitemapEntry[] {
-  const regionEntries = PHASE_A_REGION_SLUGS.map(slug => {
-    const latestRegionDate = pickLatestDate(
-      getPublishablePlacesByRegion(slug).flatMap(place => [
-        place.lastObservedAt,
-        place.verifiedAt,
-      ])
-    );
-
-    return {
-      url: `${SITE_CONFIG.url}/places/${slug}`,
-      lastModified: latestRegionDate ?? new Date(),
-      changeFrequency: 'weekly' as const,
-      priority: 0.8,
-    };
-  });
-
-  const detailEntries = getPublishablePlaces().map(place => ({
-    url: `${SITE_CONFIG.url}/places/${place.region}/${place.id}`,
-    lastModified:
-      pickLatestDate([place.lastObservedAt, place.verifiedAt]) ?? new Date(),
-    changeFrequency: 'weekly' as const,
-    priority: 0.72,
-  }));
-
-  return [
-    ...regionEntries,
-    ...collectPlacePaginationEntries(),
-    ...detailEntries,
-  ];
-}
-
-function collectPlacePaginationEntries(): SitemapEntry[] {
-  const latestPlaceDate = getLatestPlaceDate() ?? new Date();
-  const globalEntries = buildPlacePaginationEntries({
-    totalPages: queryPlaceList().totalPages,
-    lastModified: latestPlaceDate,
-    priority: 0.68,
-  });
-
-  const regionPaginationEntries = PHASE_A_REGION_SLUGS.flatMap(region => {
-    const latestRegionDate =
-      pickLatestDate(
-        getPublishablePlacesByRegion(region).flatMap(place => [
-          place.lastObservedAt,
-          place.verifiedAt,
-        ])
-      ) ?? latestPlaceDate;
-
-    return buildPlacePaginationEntries({
-      region,
-      totalPages: queryPlaceList({ region }).totalPages,
-      lastModified: latestRegionDate,
-      priority: 0.7,
-    });
-  });
-
-  return [...globalEntries, ...regionPaginationEntries];
-}
-
-function buildPlacePaginationEntries({
-  region,
-  totalPages,
-  lastModified,
-  priority,
-}: {
-  region?: RegionSlug;
-  totalPages: number;
-  lastModified: Date | string;
-  priority: number;
-}): SitemapEntry[] {
-  if (totalPages <= 1) {
-    return [];
-  }
-
-  return Array.from({ length: totalPages - 1 }, (_, index) => {
-    const page = index + 2;
-    const pageResult = queryPlaceList({ region, page });
-    const policy = resolvePlaceListIndexingPolicy({
-      page: pageResult,
-      rawSearchParams: { page: String(page) },
-      region,
-    });
-
-    if (!policy.includeInSitemap) {
-      return [];
-    }
-
-    return [
-      {
-        url: `${SITE_CONFIG.url}${policy.canonicalPath}`,
-        lastModified,
-        changeFrequency: 'weekly' as const,
-        priority,
-      },
-    ];
-  }).flat();
-}
-
-/**
  * 전체 사이트맵 엔트리 생성
  */
 export function collectSitemapEntries(): SitemapEntry[] {
   return [
     ...collectStaticPageEntries(),
-    ...collectPlaceEntries(), // Places 지역
     ...collectBlogCategoryEntries(), // Blog 카테고리
     ...collectBlogPaginationEntries(), // Blog 목록 페이지네이션
     ...collectBlogPostEntries(), // Blog 포스트

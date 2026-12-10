@@ -29,12 +29,6 @@ pnpm test:e2e
 pnpm build
 ```
 
-실제 외부 사이트를 확인하는 테스트는 기본 E2E와 분리해 명시적으로 실행합니다.
-
-```bash
-RUN_LIVE_TESTS=1 pnpm test:places:links
-```
-
 ## 코드 찾기
 
 | 변경 대상             | 첫 진입점                                  | 구현 소유 위치                           |

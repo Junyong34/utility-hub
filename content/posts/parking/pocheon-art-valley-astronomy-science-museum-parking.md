@@ -87,6 +87,6 @@ indoorOutdoor: 'both'
 
 ## 결론
 
-공식 이용안내 이미지에서 포천아트밸리 천문과학관 주차장을 확인했습니다. 다만 주차면수와 요금은 현장 안내를 우선해야 합니다. [장소 상세](/places/gyeonggi-north/pocheon-art-valley-astronomy-science-museum)와 [주차 글 전체 보기](/blog/parking)에서 방문 동선을 함께 살펴보세요.
+공식 이용안내 이미지에서 포천아트밸리 천문과학관 주차장을 확인했습니다. 다만 주차면수와 요금은 현장 안내를 우선해야 합니다. 다른 장소의 주차 정보는 [주차 글 전체 보기](/blog/parking)에서 확인할 수 있습니다.
 
 <small>최신 업데이트: 2026-07-13 · 작성: Zento 편집실</small>

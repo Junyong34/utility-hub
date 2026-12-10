@@ -77,4 +77,4 @@ indoorOutdoor: 'indoor'
 
 ## 결론
 
-[경기도어린이박물관 장소 상세](/places/gyeonggi-south/gyeonggi-children-museum) · [다른 주차 안내](/blog/parking)
+[다른 주차 안내](/blog/parking)

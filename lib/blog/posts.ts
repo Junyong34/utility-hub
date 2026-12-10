@@ -78,14 +78,27 @@ function getAllMarkdownFiles(dir: string): string[] {
 }
 
 /**
+ * frontmatter에 `published: false`가 있는 글은 종료된 글로 보고
+ * 목록·상세·SSG·사이트맵·RSS·글 API 어디에도 노출하지 않습니다(상세는 404).
+ * 마크다운 원본은 이력 보존을 위해 그대로 둡니다.
+ */
+function isPublishedFrontmatter(data: Record<string, unknown>): boolean {
+  return data.published !== false;
+}
+
+/**
  * 모든 블로그 포스트의 메타데이터를 가져옵니다 (날짜 내림차순 정렬)
  */
 export function getAllPosts(): BlogPostSummary[] {
   const markdownFiles = getAllMarkdownFiles(postsDirectory);
 
-  const posts = markdownFiles.map(fullPath => {
+  const posts = markdownFiles.flatMap(fullPath => {
     const fileContents = fs.readFileSync(fullPath, 'utf8');
     const { data } = matter(fileContents);
+
+    if (!isPublishedFrontmatter(data)) {
+      return [];
+    }
 
     // 경로에서 카테고리 추출
     const pathCategory = extractCategoryFromPath(fullPath);
@@ -97,23 +110,25 @@ export function getAllPosts(): BlogPostSummary[] {
     // 파일명에서 slug 추출
     const fileName = path.basename(fullPath, '.md');
 
-    return {
-      slug: fileName,
-      title: data.title,
-      date: data.date,
-      updatedAt: data.updatedAt,
-      author: data.author,
-      excerpt: data.excerpt,
-      tags: data.tags || [],
-      category,
-      categorySlug,
-      ogImage: data.ogImage,
-      homeFeatured: data.homeFeatured,
-      placeIds: data.placeIds || [],
-      regions: data.regions || [],
-      ageBands: data.ageBands || [],
-      indoorOutdoor: data.indoorOutdoor,
-    };
+    return [
+      {
+        slug: fileName,
+        title: data.title,
+        date: data.date,
+        updatedAt: data.updatedAt,
+        author: data.author,
+        excerpt: data.excerpt,
+        tags: data.tags || [],
+        category,
+        categorySlug,
+        ogImage: data.ogImage,
+        homeFeatured: data.homeFeatured,
+        placeIds: data.placeIds || [],
+        regions: data.regions || [],
+        ageBands: data.ageBands || [],
+        indoorOutdoor: data.indoorOutdoor,
+      },
+    ];
   });
 
   // 날짜 내림차순 정렬
@@ -149,6 +164,10 @@ export function getPostBySlug(
 
     const fileContents = fs.readFileSync(targetFile, 'utf8');
     const { data, content } = matter(fileContents);
+
+    if (!isPublishedFrontmatter(data)) {
+      return null;
+    }
 
     // 경로에서 카테고리 추출
     const pathCategory = extractCategoryFromPath(targetFile);
@@ -188,16 +207,20 @@ export function getAllPostSlugs(): Array<{
 }> {
   const markdownFiles = getAllMarkdownFiles(postsDirectory);
 
-  return markdownFiles.map(fullPath => {
+  return markdownFiles.flatMap(fullPath => {
     const slug = path.basename(fullPath, '.md');
     const fileContents = fs.readFileSync(fullPath, 'utf8');
     const { data } = matter(fileContents);
+
+    if (!isPublishedFrontmatter(data)) {
+      return [];
+    }
 
     // 경로에서 카테고리 추출
     const pathCategory = extractCategoryFromPath(fullPath);
     const categorySlug = data.categorySlug || pathCategory.categorySlug;
 
-    return { slug, categorySlug };
+    return [{ slug, categorySlug }];
   });
 }
 

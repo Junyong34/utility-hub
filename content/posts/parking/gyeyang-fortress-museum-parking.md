@@ -27,7 +27,7 @@ indoorOutdoor: 'indoor'
 - 공식 요금표는 확인되지 않았습니다.
 - 박물관 전용 주차장과 인근 공영주차장의 구분이 명확하지 않습니다.
 
-[계양산성박물관 장소 상세](/places/incheon/gyeyang-fortress-museum)와 [주차 가이드 전체 목록](/blog/parking)에서 관람 정보도 함께 확인할 수 있습니다.
+다른 장소의 주차 정보는 [주차 가이드 전체 목록](/blog/parking)에서 확인할 수 있습니다.
 
 ## 주차장 이용방법
 
@@ -104,6 +104,6 @@ indoorOutdoor: 'indoor'
 
 계양산성박물관은 공식 자료만으로 방문객 주차 가능 여부와 주차장 명칭, 요금을 확인하지 못했습니다. 출발 전 공식 페이지를 살펴보고 도착 후에는 현장 주차 표지를 따르세요.
 
-[인천 장소 상세](/places/incheon/gyeyang-fortress-museum)에서 연령대와 실내외 정보를 보고, 다른 장소는 [주차 카테고리](/blog/parking)에서 비교할 수 있습니다.
+다른 장소는 [주차 카테고리](/blog/parking)에서 비교할 수 있습니다.
 
 <small>최신 업데이트: 2026-07-13 · 작성: Zento 편집실</small>

@@ -89,6 +89,6 @@ indoorOutdoor: 'both'
 
 ## 결론
 
-구리시곤충생태관 입구 오른쪽 주차라인을 무료로 이용할 수 있습니다. [장소 상세](/places/gyeonggi-north/gyeonggi-north-guri-insect-ecology-center)와 [주차 글 전체 보기](/blog/parking)에서 방문 동선도 함께 확인하세요.
+구리시곤충생태관 입구 오른쪽 주차라인을 무료로 이용할 수 있습니다. 다른 장소의 주차 정보는 [주차 글 전체 보기](/blog/parking)에서 확인할 수 있습니다.
 
 <small>최신 업데이트: 2026-07-13 · 작성: Zento 편집실</small>

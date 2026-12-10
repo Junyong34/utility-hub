@@ -81,4 +81,4 @@ indoorOutdoor: 'both'
 
 ## 결론
 
-[국립중앙박물관 관람 정보](/places/seoul/seoul-national-museum-of-korea) · [어린이박물관 주차·예약 안내](/blog/parking/national-children-museum-parking)
+[어린이박물관 주차·예약 안내](/blog/parking/national-children-museum-parking)

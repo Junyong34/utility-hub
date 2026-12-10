@@ -1,56 +1,56 @@
-import type { Metadata } from 'next'
-import Link from 'next/link'
-import { Card } from '@/shared/ui/card'
-import { Button } from '@/shared/ui/button'
-import { ArrowRightIcon, MailIcon, ShieldAlertIcon } from 'lucide-react'
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Card } from '@/shared/ui/card';
+import { Button } from '@/shared/ui/button';
+import { ArrowRightIcon, MailIcon, ShieldAlertIcon } from 'lucide-react';
 import {
   Accordion,
   AccordionContent,
   AccordionIndicator,
   AccordionItem,
   AccordionTrigger,
-} from '@/shared/ui/accordion'
+} from '@/shared/ui/accordion';
 import {
   SITE_CONFIG,
   generateMetadata as createMetadata,
   createPageStructuredData,
   createFAQSchema,
-} from '@/lib/seo'
-import { Breadcrumb, JsonLdMultiple } from '@/components/seo'
+} from '@/lib/seo';
+import { Breadcrumb, JsonLdMultiple } from '@/components/seo';
 import {
   getAllToolConfigs,
   type ToolConfig,
   type ToolFAQItem,
-} from '@/modules/tools/catalog/public'
-import { createFaqMetadataInput } from '@/lib/seo/site-section-seo'
+} from '@/modules/tools/catalog/public';
+import { createFaqMetadataInput } from '@/lib/seo/site-section-seo';
 
 interface FaqItem {
-  question: string
-  answer: string
+  question: string;
+  answer: string;
 }
 
 type ToolFAQSection = {
-  key: string
-  title: string
-  items: FaqItem[]
-}
+  key: string;
+  title: string;
+  items: FaqItem[];
+};
 
 type ToolFAQGroup = {
-  key: string
-  title: string
-  toolId: string
-}
+  key: string;
+  title: string;
+  toolId: string;
+};
 
 const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'Zento는 어떤 사이트인가요?',
     answer:
-      'Zento는 수도권 부모가 아이와 갈 곳을 먼저 찾고, 이어서 필요한 도구와 혜택 정보를 확인할 수 있게 정리한 사이트입니다. 장소 탐색이 메인 축이고, 생활비·금융 계산기와 실전 가이드는 그 다음 판단을 돕는 보조 축으로 함께 제공합니다.',
+      'Zento는 집을 사고 옮길 때 드는 돈과 할 일을 순서대로 정리한 주거·생활비 사이트입니다. 매매 준비(평수·필요한 현금·월 상환액 계산), 주택담보대출 금리 정보, 입주·이사 준비(잔금·납부 내역·일정·할 일)를 세 축으로 제공합니다.',
   },
   {
     question: '어떤 계산기 도구를 제공하나요?',
     answer:
-      '대출·중도상환수수료 계산기, 예금·적금 계산기, DSR 계산기, 주택 구입 비용 계산기를 제공합니다. 모든 계산기는 회원가입 없이 무료로 사용할 수 있으며, 실시간으로 정확한 결과를 확인할 수 있습니다.',
+      '평수 계산기, 주택 구입 비용 계산기, 대출·중도상환수수료 계산기, DSR 계산기, 예금·적금 계산기를 제공합니다. 모든 계산기는 회원가입 없이 무료로 사용할 수 있고, 입력값을 바꾸면 결과가 바로 다시 계산됩니다.',
   },
   {
     question: 'AI 로또 번호 추천은 어떻게 작동하나요?',
@@ -60,7 +60,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: '블로그에는 어떤 카테고리가 있나요?',
     answer:
-      '현재는 소비자 정보, 투자, 로또, AI 등 기존 카테고리와 새 장소·혜택 중심 자산이 함께 존재합니다. 리브랜딩 이후에도 기존 글은 유지하되, 메인 탐색 과업인 아이와 가볼 곳과 연결되는 가이드를 우선순위 높게 정리하고 있습니다.',
+      '주택 구입 부대비용·취득세·국민주택채권·대출 이자처럼 집을 살 때 드는 비용을 다루는 가이드와 함께 주차, 소비자 정보, 육아·혜택 등 기존 카테고리의 글도 그대로 유지합니다.',
   },
   {
     question: 'DSR 계산기로 무엇을 확인할 수 있나요?',
@@ -71,6 +71,16 @@ const FAQ_ITEMS: FaqItem[] = [
     question: '주택 구입 비용 계산기는 어떤 비용을 계산하나요?',
     answer:
       '집 살 때 필요한 취득세, 중개보수(복비), 등기비용, 국민주택채권, 법무사 비용 등 모든 부대비용을 자동으로 계산합니다. 대출 금액을 반영한 실제 자기자본과 필요 현금을 확인할 수 있으며, 조정대상지역 및 생애최초 특례도 적용됩니다.',
+  },
+  {
+    question: '주택담보대출 금리 화면의 숫자는 실제 금리인가요?',
+    answer:
+      '네. 금융감독원 금융상품통합비교공시에 은행이 공시한 최저·최고금리를 공시월·출처와 함께 보여줍니다. 실제 대출 금리는 개인 조건에 따라 다르므로 은행 공시와 상담으로 확인해 주세요.',
+  },
+  {
+    question: '입주·이사 플래너에 입력한 내용은 어디에 저장되나요?',
+    answer:
+      '플래너에 입력한 잔금·납부 내역·일정·할 일은 지금 사용하는 브라우저 저장소에만 저장되며 회원가입은 필요 없습니다. 다른 기기에서 이어서 쓰거나 브라우저 데이터를 지우기 전에는 플래너의 백업(JSON 내보내기) 기능으로 파일을 저장해 두세요.',
   },
   {
     question: '도구는 무료로 사용할 수 있나요?',
@@ -92,7 +102,7 @@ const FAQ_ITEMS: FaqItem[] = [
     answer:
       '네. Zento는 반응형 UI를 적용해 모바일, 태블릿, 데스크톱 등 모든 기기에서 최적화된 환경으로 사용할 수 있습니다.',
   },
-]
+];
 
 const GENERAL_FAQ_ITEMS: FaqItem[] = [
   {
@@ -108,9 +118,9 @@ const GENERAL_FAQ_ITEMS: FaqItem[] = [
   {
     question: '툴별 결과를 다시 불러오려면 어떤 기준을 써야 하나요?',
     answer:
-      '대부분의 계산기는 입력 상태 기준으로 실시간 재계산되며, 공유 링크 기반으로 이동한 경우 URL의 파라미터가 기준값이 됩니다. 로컬 저장 기능이 있는 기능(예: 로또)은 브라우저 저장소를 통해 복원되므로 동일 기기·브라우저에서 확인이 가장 안정적입니다.',
+      '대부분의 계산기는 입력 상태 기준으로 실시간 재계산되며, 공유 링크 기반으로 이동한 경우 URL의 파라미터가 기준값이 됩니다. 로컬 저장 기능이 있는 기능(예: 입주·이사 플래너, 로또)은 브라우저 저장소를 통해 복원되므로 동일 기기·브라우저에서 확인이 가장 안정적입니다.',
   },
-]
+];
 
 const TROUBLESHOOTING_ITEMS: FaqItem[] = [
   {
@@ -133,7 +143,7 @@ const TROUBLESHOOTING_ITEMS: FaqItem[] = [
     answer:
       '로또는 랜덤/통계 기반 여러 모드를 지원하므로 방식별로 생성 특성이 다릅니다. 동일 방식에서 같은 조건인지 확인하고, 랜덤 모드는 매 실행마다 결과가 변할 수 있다는 점을 참고해 주세요.',
   },
-]
+];
 
 const DISCLAIMER_ITEMS: FaqItem[] = [
   {
@@ -146,9 +156,14 @@ const DISCLAIMER_ITEMS: FaqItem[] = [
     answer:
       '아니요. 당첨은 완전 무작위 추첨이며, 본 결과는 참고/엔터테인먼트 목적입니다. 과도한 구매나 중독성 이용은 피하고 건전한 소비 습관을 지켜 주세요.',
   },
-]
+];
 
 const FINANCE_TOOL_FAQ_GROUPS: ToolFAQGroup[] = [
+  {
+    key: 'pyeong-calculator',
+    title: '평수 계산기 FAQ',
+    toolId: 'pyeong-calculator',
+  },
   {
     key: 'loan-calculator',
     title: '대출 계산기 FAQ',
@@ -169,7 +184,7 @@ const FINANCE_TOOL_FAQ_GROUPS: ToolFAQGroup[] = [
     title: '주택 구입 비용 계산기 FAQ',
     toolId: 'home-buying-funds-calculator',
   },
-]
+];
 
 const RECREATION_TOOL_FAQ_GROUPS: ToolFAQGroup[] = [
   {
@@ -182,21 +197,21 @@ const RECREATION_TOOL_FAQ_GROUPS: ToolFAQGroup[] = [
     title: '랜덤 스톱워치 게임 FAQ',
     toolId: 'last-digit-game',
   },
-]
+];
 
 export const metadata: Metadata = createMetadata(
   createFaqMetadataInput(SITE_CONFIG.url)
-)
+);
 
 function buildToolFAQSections(
   toolConfigs: ToolConfig[],
-  groups: ToolFAQGroup[],
+  groups: ToolFAQGroup[]
 ): ToolFAQSection[] {
   return groups
-    .map((group) => {
-      const matched = toolConfigs.find((tool) => tool.id === group.toolId)
+    .map(group => {
+      const matched = toolConfigs.find(tool => tool.id === group.toolId);
       if (!matched?.faq || matched.faq.length === 0) {
-        return null
+        return null;
       }
 
       return {
@@ -206,23 +221,23 @@ function buildToolFAQSections(
           question: item.question,
           answer: item.answer,
         })),
-      }
+      };
     })
     .filter(
       (section): section is ToolFAQSection =>
         section !== null && section.items.length > 0
-    )
+    );
 }
 
 function FaqSection({
   section,
   idPrefix,
 }: {
-  section: ToolFAQSection
-  idPrefix: string
+  section: ToolFAQSection;
+  idPrefix: string;
 }) {
   if (section.items.length === 0) {
-    return null
+    return null;
   }
 
   return (
@@ -253,27 +268,27 @@ function FaqSection({
         ))}
       </Accordion>
     </Card>
-  )
+  );
 }
 
 export default function FaqPage() {
-  const toolConfigs = getAllToolConfigs()
+  const toolConfigs = getAllToolConfigs();
   const financeToolSections = buildToolFAQSections(
     toolConfigs,
     FINANCE_TOOL_FAQ_GROUPS
-  )
+  );
   const recreationToolSections = buildToolFAQSections(
     toolConfigs,
     RECREATION_TOOL_FAQ_GROUPS
-  )
+  );
 
   const { webPage, breadcrumb } = createPageStructuredData({
     name: '자주 묻는 질문',
     path: '/faq',
     description:
-      'Zento 이용 전 자주 묻는 질문을 확인하세요. 장소 탐색, 계산 도구 사용, 혜택 확인, 공유와 문의 방법을 정리했습니다.',
+      'Zento 이용 전 자주 묻는 질문을 확인하세요. 계산 도구 사용, 금리 정보의 기준, 입주·이사 플래너 저장 방식, 공유와 문의 방법을 정리했습니다.',
     breadcrumbs: [{ name: '홈', url: '/' }, { name: 'FAQ' }],
-  })
+  });
 
   const coreSections: ToolFAQSection[] = [
     {
@@ -291,22 +306,22 @@ export default function FaqPage() {
       title: '문제 해결 및 사용 주의',
       items: TROUBLESHOOTING_ITEMS,
     },
-  ]
+  ];
 
   const disclaimerSection: ToolFAQSection = {
     key: 'disclaimer',
     title: '면책 안내',
     items: DISCLAIMER_ITEMS,
-  }
+  };
 
   const faqSchema = createFAQSchema([
     ...FAQ_ITEMS,
     ...GENERAL_FAQ_ITEMS,
     ...TROUBLESHOOTING_ITEMS,
-    ...financeToolSections.flatMap((section) => section.items),
-    ...recreationToolSections.flatMap((section) => section.items),
+    ...financeToolSections.flatMap(section => section.items),
+    ...recreationToolSections.flatMap(section => section.items),
     ...disclaimerSection.items,
-  ])
+  ]);
 
   return (
     <>
@@ -319,8 +334,8 @@ export default function FaqPage() {
               자주 묻는 질문 (FAQ)
             </h1>
             <p className="mt-3 max-w-3xl text-muted-foreground">
-              Zento의 장소 탐색 흐름, 계산 도구 사용법, 혜택 확인, 문의 및 협력 안내를
-              한곳에 모았습니다.
+              Zento의 계산 도구 사용법, 금리 정보의 기준, 입주·이사 플래너, 문의
+              및 협력 안내를 한곳에 모았습니다.
             </p>
           </div>
         </header>
@@ -329,30 +344,25 @@ export default function FaqPage() {
           <Card className="p-6">
             <h2 className="text-lg font-semibold">FAQ 개요</h2>
             <p className="mt-3 leading-relaxed text-muted-foreground">
-              Zento FAQ는 사이트 이용, 장소 탐색 흐름, 각 계산기 사용, 공유 동작, 오류 대응,
-              면책 사항까지 실사용 중심으로 정리했습니다. 부모가 다음 행동을 정하기 전에
-              빠르게 기준을 다시 확인할 수 있는 보조 가이드 역할을 합니다.
+              Zento FAQ는 사이트 이용, 각 계산기 사용, 금리 정보, 플래너 저장,
+              공유 동작, 오류 대응, 면책 사항까지 실사용 중심으로 정리했습니다.
+              계약·대출·이사처럼 돈이 걸린 결정을 내리기 전에 기준을 다시 확인할
+              수 있는 보조 가이드 역할을 합니다.
             </p>
           </Card>
 
-          {coreSections.map((section) => (
-            <FaqSection
-              key={section.key}
-              idPrefix="faq"
-              section={section}
-            />
+          {coreSections.map(section => (
+            <FaqSection key={section.key} idPrefix="faq" section={section} />
           ))}
 
           <Card className="p-6">
-            <h2 className="text-lg font-semibold">
-              금융 계산기 FAQ 모음
-            </h2>
+            <h2 className="text-lg font-semibold">금융 계산기 FAQ 모음</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               계산기별 핵심 운영 정책과 사용 팁을 우선 정리했습니다.
             </p>
           </Card>
 
-          {financeToolSections.map((section) => (
+          {financeToolSections.map(section => (
             <FaqSection
               key={`finance-${section.key}`}
               idPrefix="finance"
@@ -367,7 +377,7 @@ export default function FaqPage() {
             </p>
           </Card>
 
-          {recreationToolSections.map((section) => (
+          {recreationToolSections.map(section => (
             <FaqSection
               key={`recreation-${section.key}`}
               idPrefix="game"
@@ -414,8 +424,8 @@ export default function FaqPage() {
                     제휴/협업/버그 제보를 받고 있습니다
                   </h2>
                   <p className="mt-2 leading-relaxed text-muted-foreground">
-                    콘텐츠 제안, 협력, 기능 개선 제안, 버그 제보는
-                    메일로 보내주시면 확인 후 답변드립니다.
+                    콘텐츠 제안, 협력, 기능 개선 제안, 버그 제보는 메일로
+                    보내주시면 확인 후 답변드립니다.
                   </p>
                 </div>
                 <p className="text-sm font-semibold text-foreground">
@@ -447,7 +457,10 @@ export default function FaqPage() {
               >
                 대출 계산기
               </Link>
-              <Link href="/tools/dsr-calculator" className="text-primary hover:underline">
+              <Link
+                href="/tools/dsr-calculator"
+                className="text-primary hover:underline"
+              >
                 DSR 계산기
               </Link>
               <Link
@@ -462,10 +475,16 @@ export default function FaqPage() {
               >
                 주택 구입 비용 계산기
               </Link>
-              <Link href="/tools/lotto" className="text-primary hover:underline">
+              <Link
+                href="/tools/lotto"
+                className="text-primary hover:underline"
+              >
                 로또 번호 추천
               </Link>
-              <Link href="/tools/last-digit-game" className="text-primary hover:underline">
+              <Link
+                href="/tools/last-digit-game"
+                className="text-primary hover:underline"
+              >
                 랜덤 스톱워치 게임
               </Link>
               <Link href="/blog" className="text-primary hover:underline">
@@ -476,5 +495,5 @@ export default function FaqPage() {
         </main>
       </div>
     </>
-  )
+  );
 }

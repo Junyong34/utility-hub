@@ -1,20 +1,24 @@
-import Image from "next/image"
+import Image from 'next/image';
 
 interface LogoProps {
-  size?: number
-  className?: string
-  showText?: boolean
+  size?: number;
+  className?: string;
+  showText?: boolean;
 }
 
-export function Logo({ size = 32, className = "", showText = true }: LogoProps) {
+export function Logo({
+  size = 32,
+  className = '',
+  showText = true,
+}: LogoProps) {
   // 텍스트 크기를 로고 크기에 비례하여 계산
   const getTextSize = () => {
-    if (size <= 24) return "text-sm"
-    if (size <= 32) return "text-base"
-    if (size <= 40) return "text-lg"
-    if (size <= 48) return "text-xl"
-    return "text-2xl"
-  }
+    if (size <= 24) return 'text-sm';
+    if (size <= 32) return 'text-base';
+    if (size <= 40) return 'text-lg';
+    if (size <= 48) return 'text-xl';
+    return 'text-2xl';
+  };
 
   return (
     <div className={`flex items-center space-x-2 ${className}`}>
@@ -44,5 +48,5 @@ export function Logo({ size = 32, className = "", showText = true }: LogoProps) 
         </span>
       )}
     </div>
-  )
+  );
 }

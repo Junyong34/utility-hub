@@ -86,6 +86,6 @@ indoorOutdoor: 'indoor'
 
 ## 결론
 
-양평곤충박물관에는 주차할 수 있습니다. [장소 상세](/places/gyeonggi-south/gyeonggi-south-yangpyeong-insect-museum)와 [주차 글 전체 보기](/blog/parking)에서 방문 동선을 함께 살펴보세요.
+양평곤충박물관에는 주차할 수 있습니다. 다른 장소의 주차 정보는 [주차 글 전체 보기](/blog/parking)에서 확인할 수 있습니다.
 
 <small>최신 업데이트: 2026-07-13 · 작성: Zento 편집실</small>

@@ -92,6 +92,6 @@ indoorOutdoor: 'indoor'
 
 ## 결론
 
-고양어린이박물관에는 전용 주차장이 있습니다. [장소 상세](/places/gyeonggi-north/goyang-children-museum)와 [주차 글 전체 보기](/blog/parking)에서 방문 동선도 함께 확인하세요.
+고양어린이박물관에는 전용 주차장이 있습니다. 다른 장소의 주차 정보는 [주차 글 전체 보기](/blog/parking)에서 확인할 수 있습니다.
 
 <small>최신 업데이트: 2026-07-13 · 작성: Zento 편집실</small>

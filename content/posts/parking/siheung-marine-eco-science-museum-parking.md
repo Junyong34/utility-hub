@@ -87,6 +87,6 @@ indoorOutdoor: 'indoor'
 
 ## 결론
 
-시흥해양생태과학관은 공식 주차 정보가 충분하지 않습니다. [장소 상세](/places/gyeonggi-south/siheung-marine-eco-science-museum)와 [주차 글 전체 보기](/blog/parking)에서 방문 동선을 살펴본 뒤, 출발 전에 시설에 주차 가능 여부와 요금을 문의하세요.
+시흥해양생태과학관은 공식 주차 정보가 충분하지 않습니다. 출발 전에 시설에 주차 가능 여부와 요금을 문의하세요. 다른 장소의 주차 정보는 [주차 글 전체 보기](/blog/parking)에서 확인할 수 있습니다.
 
 <small>최신 업데이트: 2026-07-13 · 작성: Zento 편집실</small>
