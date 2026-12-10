@@ -26,7 +26,8 @@
     "design:spec": "designmd spec --rules",
     "design:export:css": "designmd export --format css-tailwind DESIGN.md",
     "design:export:dtcg": "designmd export --format dtcg DESIGN.md",
-    "update-lotto": "node scripts/update-lotto-draws.js"
+    "update-lotto": "node scripts/update-lotto-draws.js",
+    "collect-rates": "node --env-file-if-exists=.env --experimental-strip-types scripts/rates/collect.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.2.0",

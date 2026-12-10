@@ -1,32 +1,38 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import { ExternalLinkIcon } from 'lucide-react';
 
-import { StatTile } from '@/shared/ui/stat-tile';
 import { StatusBadge } from '@/shared/ui/status-badge';
 import { UpdateStatus } from '@/shared/ui/update-status';
 import { cn } from '@/shared/ui/class-names';
 
 import {
-  MORTGAGE_RATE_TYPE_LABELS,
-  type BankDisclosureTable,
   type DataFreshness,
   type MarketRateSeries,
   type MortgageRatesSnapshot,
 } from '../domain/contract.ts';
 import {
   formatChangeBp,
-  formatDisclosureMonth,
   formatIsoDateDots,
   formatRatePercent,
 } from '../domain/formatting.ts';
-import { selectMortgageRateSummary } from '../domain/summary.ts';
+import { summarizeMarketRates } from '../domain/summary.ts';
 
 export const LOAN_CALCULATOR_PATH = '/tools/loan-calculator';
 
+/**
+ * 신한은행 금리안내의 "주요시장금리". 로그인 없이 금융채 6개월~10년 금리가 바로 나온다.
+ * 주소가 은행 화면 파일 경로라 사이트 개편 때 바뀔 수 있다.
+ */
+const BANK_BOND_RATES_URL =
+  'https://www.shinhan.com/comjsp/popup.jsp?w2xPath=/hpe/customer/CS08/CS08017RP01.xml';
+
 export interface MortgageRatesViewProps {
   snapshot: MortgageRatesSnapshot;
-  /** 클라이언트 차트(`MarketRateTrendChart`)를 넣는 자리 */
-  trendChart: ReactNode;
+  /** 은행별 금리 비교(`BankRateExplorer`)를 넣는 자리 */
+  bankRates: ReactNode;
+  /** 지표 하나의 추이 그래프(`MarketRateSparkline`)를 그린다. */
+  renderTrend: (series: MarketRateSeries) => ReactNode;
 }
 
 function SampleDataBanner() {
@@ -40,52 +46,36 @@ function SampleDataBanner() {
         실제 금리가 아닙니다
       </p>
       <p className="mt-1">
-        금리 공급처 계약 전이라 화면 확인용 예시 숫자와 가상의 은행(예시은행
-        가~마)을 보여드립니다. 실제 자료가 연결되면 이 안내가 사라집니다.
+        화면 확인용 예시 숫자와 가상의 은행(예시은행 가~마)입니다.
       </p>
     </section>
   );
 }
 
-function latestHint(series: MarketRateSeries): string {
-  if (series.asOf === null) return '관측값 없음';
-  const change = formatChangeBp(series.changeBp);
-  return series.freshness === 'fresh'
-    ? change
-    : `${formatIsoDateDots(series.asOf)} 마지막 확인값 · ${change}`;
+function latestHint({ asOf, changeBp }: MarketRateSeries): string {
+  return asOf === null
+    ? '관측값 없음'
+    : `${formatIsoDateDots(asOf)} · ${formatChangeBp(changeBp)}`;
 }
 
-function LatestMarketRates({ snapshot }: { snapshot: MortgageRatesSnapshot }) {
-  const summary = selectMortgageRateSummary(snapshot);
-  const { short, long } = snapshot.market;
-
+function MarketIndicatorCard({
+  series,
+  trend,
+}: {
+  series: MarketRateSeries;
+  trend: ReactNode;
+}) {
   return (
-    <section aria-labelledby="latest-rates-heading" className="space-y-2">
-      <h2 id="latest-rates-heading" className="sr-only">
-        금융채 최신 값
-      </h2>
-      <div className="grid grid-cols-2 gap-2">
-        {[short, long].map(series => (
-          <StatTile
-            key={series.maturity}
-            label={series.maturityLabel}
-            value={formatRatePercent(series.latestValue, 3)}
-            hint={latestHint(series)}
-            className="rounded-xl bg-card"
-          />
-        ))}
-      </div>
-      <UpdateStatus
-        freshness={summary.freshness}
-        asOfLabel={
-          summary.asOf
-            ? `기준일 ${formatIsoDateDots(summary.asOf)}`
-            : '기준일 없음'
-        }
-        source={short.source.name}
-        note={`${short.indicator.name} · 연율(%) · 오늘 값은 장 마감 뒤 공시되어 보통 전 영업일 값이 최신입니다.`}
-      />
-    </section>
+    <li className="min-w-0 rounded-xl border border-hairline-soft bg-card p-3">
+      <h3 className="text-xs font-medium text-muted-foreground">
+        {series.indicator.name}
+      </h3>
+      <p className="text-xl leading-tight font-semibold tabular-nums">
+        {formatRatePercent(series.latestValue, 3)}
+      </p>
+      <p className="text-xs text-muted-foreground">{latestHint(series)}</p>
+      <div className="mt-2">{trend}</div>
+    </li>
   );
 }
 
@@ -126,118 +116,80 @@ function MarketFreshnessNotice({
   );
 }
 
-function TrendSection({ trendChart }: { trendChart: ReactNode }) {
+function MarketIndicators({
+  market,
+  renderTrend,
+}: {
+  market: MarketRateSeries[];
+  renderTrend: MortgageRatesViewProps['renderTrend'];
+}) {
+  const { freshness, asOf, sourceName } = summarizeMarketRates(market);
+  const hasGap = market.some(({ missingRanges }) => missingRanges.length > 0);
+
   return (
-    <section
-      aria-labelledby="trend-heading"
-      className="rounded-2xl border border-hairline-soft bg-card p-4"
-    >
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 id="trend-heading" className="text-base font-bold">
-          추이
-        </h2>
-        <span className="text-xs text-muted-foreground">최근 약 3개월</span>
-      </div>
-      <div className="mt-3">{trendChart}</div>
-    </section>
+    <>
+      <MarketFreshnessNotice freshness={freshness} asOf={asOf} />
+      <ul aria-label="시장 금리 지표" className="grid grid-cols-2 gap-2">
+        {market.map(series => (
+          <MarketIndicatorCard
+            key={series.indicator.id}
+            series={series}
+            trend={renderTrend(series)}
+          />
+        ))}
+      </ul>
+      <UpdateStatus
+        freshness={freshness}
+        asOfLabel={asOf ? `기준일 ${formatIsoDateDots(asOf)}` : '기준일 없음'}
+        source={sourceName}
+        note={`연율(%) · 선은 최근 약 3개월 추이${
+          hasGap ? ' · 회색 구간은 관측값 없음' : ''
+        }`}
+      />
+    </>
   );
 }
 
-function BankDisclosureSection({ table }: { table: BankDisclosureTable }) {
-  const monthLabel = table.latestDisclosureMonth
-    ? `${formatDisclosureMonth(table.latestDisclosureMonth)} 공시`
-    : '공시 없음';
-
+function MarketSection({
+  market,
+  renderTrend,
+}: {
+  market: MarketRateSeries[] | null;
+  renderTrend: MortgageRatesViewProps['renderTrend'];
+}) {
   return (
-    <section aria-labelledby="bank-disclosure-heading" className="space-y-3">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 id="bank-disclosure-heading" className="text-lg font-bold">
-          은행별 공시 금리
+    <section aria-labelledby="market-heading" className="space-y-3">
+      <div className="space-y-1.5">
+        <h2 id="market-heading" className="text-base font-bold">
+          시장 금리 지표
         </h2>
-        <span className="text-xs text-muted-foreground">{monthLabel}</span>
-      </div>
-      <p className="text-sm leading-6 text-muted-foreground">
-        은행이 공시한 최저·최고금리를 은행명 순으로 그대로 보여줍니다. 순위나
-        추천이 아닙니다.
-      </p>
-      <UpdateStatus
-        freshness={table.freshness}
-        asOfLabel={monthLabel}
-        source={table.source.name}
-      />
-      {table.rows.length === 0 ? (
-        <p className="rounded-xl border border-hairline-soft bg-card px-4 py-6 text-center text-sm text-muted-foreground">
-          표시할 공시 자료가 없습니다.
+        <p className="text-sm leading-6 text-muted-foreground">
+          금융채(은행채 AAA)는 은행 대출 기준금리로 쓰이는 시장금리라 은행 간
+          차이가 거의 없습니다. 만기별 금융채 금리는 신한은행이 공시한 값으로
+          확인할 수 있습니다.
         </p>
+        <a
+          href={BANK_BOND_RATES_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline"
+        >
+          신한은행 시장금리에서 금융채 금리 보기
+          <ExternalLinkIcon aria-hidden="true" className="size-4" />
+          <span className="sr-only">(새 창)</span>
+        </a>
+      </div>
+      {market ? (
+        <MarketIndicators market={market} renderTrend={renderTrend} />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-hairline-soft bg-card">
-          <table className="w-full border-collapse text-sm whitespace-nowrap tabular-nums">
-            <caption className="sr-only">
-              은행별 주택담보대출 공시 금리(은행명 순)
-            </caption>
-            <thead>
-              <tr className="bg-surface text-xs text-muted-foreground">
-                <th scope="col" className="px-3 py-2.5 text-left font-medium">
-                  은행
-                </th>
-                <th scope="col" className="px-2 py-2.5 text-left font-medium">
-                  금리 유형
-                </th>
-                <th scope="col" className="px-2 py-2.5 text-right font-medium">
-                  최저
-                </th>
-                <th scope="col" className="px-2 py-2.5 text-right font-medium">
-                  최고
-                </th>
-                <th scope="col" className="px-3 py-2.5 text-right font-medium">
-                  공시월
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {table.rows.map(row => (
-                <tr
-                  key={`${row.bankCode}-${row.rateType}-${row.disclosureMonth}`}
-                  className="border-t border-hairline-soft"
-                >
-                  <th scope="row" className="px-3 py-3 text-left font-medium">
-                    {row.bankName}
-                  </th>
-                  <td className="px-2 py-3 text-muted-foreground">
-                    {MORTGAGE_RATE_TYPE_LABELS[row.rateType]}
-                  </td>
-                  <td className="px-2 py-3 text-right">
-                    {formatRatePercent(row.minRate)}
-                  </td>
-                  <td className="px-2 py-3 text-right">
-                    {formatRatePercent(row.maxRate)}
-                  </td>
-                  <td className="px-3 py-3 text-right text-muted-foreground">
-                    {formatDisclosureMonth(row.disclosureMonth)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="rounded-xl border border-hairline-soft bg-card px-4 py-3 text-sm leading-6">
+          <p className="font-semibold">시장 지표 준비 중</p>
+          <p className="text-muted-foreground">
+            CD(91일)·산금채(1년)·국고채(3년·5년) 금리는 자료를 연결한 뒤
+            보여드립니다.
+          </p>
         </div>
       )}
-      <p className="text-xs leading-5 text-muted-foreground">
-        출처 {table.source.name}
-        {table.source.url ? (
-          <>
-            {' · '}
-            <a
-              href={table.source.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline underline-offset-2 hover:text-primary"
-            >
-              공시 원문(금융감독원)
-            </a>
-          </>
-        ) : null}
-        {' · '}실제 적용 금리는 소득·담보·거래 조건에 따라 다릅니다.
-      </p>
     </section>
   );
 }
@@ -281,29 +233,22 @@ function Disclaimer() {
 
 export function MortgageRatesView({
   snapshot,
-  trendChart,
+  bankRates,
+  renderTrend,
 }: MortgageRatesViewProps) {
-  const summary = selectMortgageRateSummary(snapshot);
-
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4 px-5 pt-6 pb-16 sm:pt-10">
+    <div className="mx-auto flex max-w-2xl flex-col gap-4 px-5 pt-6 pb-16 sm:pt-10 md:pt-24 xl:pt-32">
       <header className="space-y-1.5">
         <h1 className="text-[22px] leading-8 font-bold sm:text-2xl">
-          주담대 금리의 기준, 금융채
+          은행별 주택담보대출·전세자금대출 금리
         </h1>
         <p className="text-sm leading-6 text-muted-foreground">
-          변동형은 주로 6개월물, 5년 고정·주기형은 5년물이 은행 주택담보대출
-          금리에 반영됩니다.
+          은행이 공시한 최저·최고금리를 한눈에 비교하세요.
         </p>
       </header>
       {snapshot.isSampleData ? <SampleDataBanner /> : null}
-      <LatestMarketRates snapshot={snapshot} />
-      <MarketFreshnessNotice
-        freshness={summary.freshness}
-        asOf={summary.asOf}
-      />
-      <TrendSection trendChart={trendChart} />
-      <BankDisclosureSection table={snapshot.bankDisclosures} />
+      {bankRates}
+      <MarketSection market={snapshot.market} renderTrend={renderTrend} />
       <RepaymentCallToAction />
       <Disclaimer />
     </div>

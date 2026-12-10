@@ -1,4 +1,3 @@
-import { MARKET_MATURITY_LABELS } from './contract.ts';
 import type {
   IsoDate,
   MarketObservation,
@@ -97,50 +96,10 @@ export function deriveMarketSeries(
   return {
     ...raw,
     observations,
-    maturityLabel: MARKET_MATURITY_LABELS[raw.maturity],
     asOf,
     latestValue,
     changeBp,
     freshness: resolveMarketFreshness(asOf, today, options),
     missingRanges: findMissingRanges(observations),
   };
-}
-
-export interface MarketChartRow {
-  date: IsoDate;
-  short: number | null;
-  long: number | null;
-}
-
-/**
- * 두 만기를 기준일로 합친 차트 행. 한쪽에만 있는 기준일은 다른 쪽을 null로 둔다.
- * null은 차트에서 잇지 않는 빈 구간이다.
- */
-export function buildMarketChartRows(
-  short: readonly MarketObservation[],
-  long: readonly MarketObservation[]
-): MarketChartRow[] {
-  const rows = new Map<IsoDate, MarketChartRow>();
-  const row = (date: IsoDate) => {
-    let existing = rows.get(date);
-    if (!existing) {
-      existing = { date, short: null, long: null };
-      rows.set(date, existing);
-    }
-    return existing;
-  };
-
-  for (const { date, value } of short) row(date).short = value;
-  for (const { date, value } of long) row(date).long = value;
-
-  return [...rows.values()].sort((a, b) => a.date.localeCompare(b.date));
-}
-
-/** 두 만기 모두 값이 없는 기준일 구간. 차트에 "관측값 없음" 영역으로 표시한다. */
-export function findChartGapRanges(
-  rows: readonly MarketChartRow[]
-): MissingRange[] {
-  return findMissingRanges(
-    rows.map(({ date, short, long }) => ({ date, value: short ?? long }))
-  );
 }

@@ -251,7 +251,7 @@ export function DashboardScreen() {
           <ShortcutCard
             href="/mortgage-rates"
             title="금리 보기"
-            description="주택담보대출 금리 추이"
+            description="은행별 주담대·전세대출 금리"
             icon={<TrendingUpIcon />}
           />
           <ShortcutCard

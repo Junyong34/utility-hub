@@ -5,15 +5,17 @@ import type {
   IsoDate,
   IsoMonth,
   MortgageRateType,
+  RepaymentType,
 } from './contract.ts';
+import { compareBanks } from './bank-groups.ts';
 import { resolveDisclosureFreshness } from './freshness.ts';
 
 function disclosureKey(rate: BankDisclosedRate): string {
-  return `${rate.bankCode}|${rate.rateType}|${rate.disclosureMonth}`;
+  return `${rate.bankCode}|${rate.repaymentType}|${rate.rateType}|${rate.disclosureMonth}`;
 }
 
 /**
- * 은행·금리 유형·공시월이 같은 공시는 하나만 남긴다.
+ * 은행·상환방식·금리 유형·공시월이 같은 공시는 하나만 남긴다.
  * 나중에 들어온 공시(정정 공시·재수집)가 이긴다.
  */
 export function upsertDisclosures(
@@ -34,19 +36,23 @@ const RATE_TYPE_ORDER: Record<MortgageRateType, number> = {
   variable: 1,
 };
 
-const koCollator = new Intl.Collator('ko');
+const REPAYMENT_TYPE_ORDER: Record<RepaymentType, number> = {
+  installment: 0,
+  bullet: 1,
+};
 
 /**
- * 은행명(ko) 순 → 금리 유형(고정, 변동) 순 → 최근 공시월 순.
+ * 은행 묶음 순 → 상환방식(분할, 만기일시) 순 → 금리 유형(고정, 변동) 순 → 최근 공시월 순.
  * 금리 값으로는 정렬하지 않는다(순위·추천 금지).
  */
-export function sortDisclosuresByBankName(
+export function sortDisclosuresByBank(
   rates: readonly BankDisclosedRate[]
 ): BankDisclosedRate[] {
   return [...rates].sort(
     (a, b) =>
-      koCollator.compare(a.bankName, b.bankName) ||
-      a.bankCode.localeCompare(b.bankCode) ||
+      compareBanks(a, b) ||
+      REPAYMENT_TYPE_ORDER[a.repaymentType] -
+        REPAYMENT_TYPE_ORDER[b.repaymentType] ||
       RATE_TYPE_ORDER[a.rateType] - RATE_TYPE_ORDER[b.rateType] ||
       b.disclosureMonth.localeCompare(a.disclosureMonth)
   );
@@ -73,9 +79,10 @@ function keepLatestMonthPerBank(
 export function deriveBankDisclosureTable(
   rates: readonly BankDisclosedRate[],
   source: DataSource,
-  today: IsoDate
+  today: IsoDate,
+  basis: string
 ): BankDisclosureTable {
-  const rows = sortDisclosuresByBankName(
+  const rows = sortDisclosuresByBank(
     keepLatestMonthPerBank(upsertDisclosures(rates))
   );
   const latestDisclosureMonth = rows.reduce<IsoMonth | null>(
@@ -91,5 +98,6 @@ export function deriveBankDisclosureTable(
     latestDisclosureMonth,
     freshness: resolveDisclosureFreshness(latestDisclosureMonth, today),
     source,
+    basis,
   };
 }

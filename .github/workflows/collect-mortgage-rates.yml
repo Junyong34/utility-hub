@@ -1,0 +1,71 @@
+name: Collect Mortgage Rates
+
+on:
+  schedule:
+    - cron: '37 22 * * 0-4' # 월~금 07:37 KST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write # 배포 워크플로 실행
+
+concurrency:
+  group: collect-mortgage-rates
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # 한쪽 자료만 실패해도 받은 자료는 커밋하고, 마지막 단계에서 실패로 알린다.
+      - name: Collect rates
+        id: collect
+        continue-on-error: true
+        run: pnpm collect-rates
+        env:
+          HF_OPEN_API_KEY: ${{ secrets.HF_OPEN_API_KEY }}
+          ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+
+      - name: Commit changed data
+        id: commit
+        run: |
+          git add data/mortgage-rates
+          if git diff --cached --quiet; then
+            echo "바뀐 금리 자료가 없습니다."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore(rates): update mortgage rate data'
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      # GITHUB_TOKEN으로 푸시한 커밋은 push 워크플로를 실행하지 않으므로 직접 실행한다.
+      - name: Deploy
+        if: steps.commit.outputs.pushed == 'true' && github.ref_name == 'main'
+        run: gh workflow run deploy-netlify.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Report collection failure
+        if: steps.collect.outcome == 'failure'
+        run: exit 1

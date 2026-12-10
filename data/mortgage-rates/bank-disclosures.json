@@ -1,0 +1,789 @@
+{
+  "mortgage": [
+    {
+      "bankCode": "0010001",
+      "bankName": "우리은행",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 4.22,
+      "maxRate": 5.32,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010001",
+      "bankName": "우리은행",
+      "repaymentType": "installment",
+      "rateType": "fixed",
+      "minRate": 4.96,
+      "maxRate": 6.16,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010001",
+      "bankName": "우리은행",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 4.32,
+      "maxRate": 5.52,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010002",
+      "bankName": "한국스탠다드차타드은행",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 4.81,
+      "maxRate": 6.21,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010016",
+      "bankName": "아이엠뱅크",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 4.39,
+      "maxRate": 6.08,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010017",
+      "bankName": "부산은행",
+      "repaymentType": "bullet",
+      "rateType": "fixed",
+      "minRate": 5.42,
+      "maxRate": 6.32,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010017",
+      "bankName": "부산은행",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 6.19,
+      "maxRate": 7.09,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010017",
+      "bankName": "부산은행",
+      "repaymentType": "installment",
+      "rateType": "fixed",
+      "minRate": 5.42,
+      "maxRate": 6.32,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010017",
+      "bankName": "부산은행",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 5.19,
+      "maxRate": 6.09,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010019",
+      "bankName": "광주은행",
+      "repaymentType": "installment",
+      "rateType": "fixed",
+      "minRate": 5.83,
+      "maxRate": 6.83,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010019",
+      "bankName": "광주은행",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 5.78,
+      "maxRate": 6.78,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010020",
+      "bankName": "제주은행",
+      "repaymentType": "bullet",
+      "rateType": "fixed",
+      "minRate": 5.61,
+      "maxRate": 6.61,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010020",
+      "bankName": "제주은행",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 5.22,
+      "maxRate": 6.22,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010020",
+      "bankName": "제주은행",
+      "repaymentType": "installment",
+      "rateType": "fixed",
+      "minRate": 5.61,
+      "maxRate": 6.61,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010020",
+      "bankName": "제주은행",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 5.64,
+      "maxRate": 6.64,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010022",
+      "bankName": "전북은행",
+      "repaymentType": "bullet",
+      "rateType": "fixed",
+      "minRate": 5.62,
+      "maxRate": 6.42,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010022",
+      "bankName": "전북은행",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 4.77,
+      "maxRate": 6.77,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010022",
+      "bankName": "전북은행",
+      "repaymentType": "installment",
+      "rateType": "fixed",
+      "minRate": 6.12,
+      "maxRate": 6.92,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010022",
+      "bankName": "전북은행",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 5.09,
+      "maxRate": 7.09,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010024",
+      "bankName": "경남은행",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 4.25,
+      "maxRate": 5.85,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010024",
+      "bankName": "경남은행",
+      "repaymentType": "installment",
+      "rateType": "fixed",
+      "minRate": 4.91,
+      "maxRate": 7.39,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010024",
+      "bankName": "경남은행",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 4.9,
+      "maxRate": 7.36,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010026",
+      "bankName": "중소기업은행",
+      "repaymentType": "bullet",
+      "rateType": "fixed",
+      "minRate": 5.88,
+      "maxRate": 6.08,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010026",
+      "bankName": "중소기업은행",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 5.03,
+      "maxRate": 5.23,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010026",
+      "bankName": "중소기업은행",
+      "repaymentType": "installment",
+      "rateType": "fixed",
+      "minRate": 5.53,
+      "maxRate": 6.23,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010026",
+      "bankName": "중소기업은행",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 5.22,
+      "maxRate": 5.42,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010030",
+      "bankName": "한국산업은행",
+      "repaymentType": "bullet",
+      "rateType": "fixed",
+      "minRate": 5.18,
+      "maxRate": 5.98,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010030",
+      "bankName": "한국산업은행",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 4.88,
+      "maxRate": 5.68,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010030",
+      "bankName": "한국산업은행",
+      "repaymentType": "installment",
+      "rateType": "fixed",
+      "minRate": 5.34,
+      "maxRate": 6.24,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010030",
+      "bankName": "한국산업은행",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 5.64,
+      "maxRate": 6.54,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010927",
+      "bankName": "국민은행",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 4.89,
+      "maxRate": 5.79,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010927",
+      "bankName": "국민은행",
+      "repaymentType": "installment",
+      "rateType": "fixed",
+      "minRate": 4.79,
+      "maxRate": 5.29,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010927",
+      "bankName": "국민은행",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 5.24,
+      "maxRate": 6.14,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0011625",
+      "bankName": "신한은행",
+      "repaymentType": "installment",
+      "rateType": "fixed",
+      "minRate": 4.48,
+      "maxRate": 5.88,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0011625",
+      "bankName": "신한은행",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 4.45,
+      "maxRate": 5.85,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0013175",
+      "bankName": "농협은행",
+      "repaymentType": "bullet",
+      "rateType": "fixed",
+      "minRate": 4.56,
+      "maxRate": 6.36,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0013175",
+      "bankName": "농협은행",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 4.48,
+      "maxRate": 6.48,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0013175",
+      "bankName": "농협은행",
+      "repaymentType": "installment",
+      "rateType": "fixed",
+      "minRate": 4.56,
+      "maxRate": 7.2,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0013175",
+      "bankName": "농협은행",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 4.48,
+      "maxRate": 6.48,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0013909",
+      "bankName": "하나은행",
+      "repaymentType": "installment",
+      "rateType": "fixed",
+      "minRate": 4.8,
+      "maxRate": 6,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0013909",
+      "bankName": "하나은행",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 4.77,
+      "maxRate": 5.97,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0014674",
+      "bankName": "케이뱅크",
+      "repaymentType": "installment",
+      "rateType": "fixed",
+      "minRate": 5.11,
+      "maxRate": 5.3,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0014674",
+      "bankName": "케이뱅크",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 5.57,
+      "maxRate": 6.12,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0014807",
+      "bankName": "수협은행",
+      "repaymentType": "installment",
+      "rateType": "fixed",
+      "minRate": 5.69,
+      "maxRate": 7.37,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0014807",
+      "bankName": "수협은행",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 5.69,
+      "maxRate": 7.02,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0015130",
+      "bankName": "카카오뱅크",
+      "repaymentType": "installment",
+      "rateType": "fixed",
+      "minRate": 4.94,
+      "maxRate": 5.59,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0015130",
+      "bankName": "카카오뱅크",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 4.97,
+      "maxRate": 5.62,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0017801",
+      "bankName": "토스뱅크",
+      "repaymentType": "installment",
+      "rateType": "fixed",
+      "minRate": 4.89,
+      "maxRate": 5.09,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0017801",
+      "bankName": "토스뱅크",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 4.92,
+      "maxRate": 5.12,
+      "disclosureMonth": "2026-11"
+    }
+  ],
+  "jeonse": [
+    {
+      "bankCode": "0010001",
+      "bankName": "우리은행",
+      "repaymentType": "bullet",
+      "rateType": "fixed",
+      "minRate": 5.29,
+      "maxRate": 6,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010001",
+      "bankName": "우리은행",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 4.12,
+      "maxRate": 4.88,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010001",
+      "bankName": "우리은행",
+      "repaymentType": "installment",
+      "rateType": "fixed",
+      "minRate": 5.2,
+      "maxRate": 5.99,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010001",
+      "bankName": "우리은행",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 4.08,
+      "maxRate": 4.82,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010002",
+      "bankName": "한국스탠다드차타드은행",
+      "repaymentType": "bullet",
+      "rateType": "fixed",
+      "minRate": 5.74,
+      "maxRate": 6.14,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010002",
+      "bankName": "한국스탠다드차타드은행",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 5.07,
+      "maxRate": 5.47,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010016",
+      "bankName": "아이엠뱅크",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 5.95,
+      "maxRate": 5.95,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010017",
+      "bankName": "부산은행",
+      "repaymentType": "bullet",
+      "rateType": "fixed",
+      "minRate": 5.37,
+      "maxRate": 6.47,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010017",
+      "bankName": "부산은행",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 4.27,
+      "maxRate": 5.27,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010017",
+      "bankName": "부산은행",
+      "repaymentType": "installment",
+      "rateType": "fixed",
+      "minRate": 5.37,
+      "maxRate": 6.47,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010017",
+      "bankName": "부산은행",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 4.27,
+      "maxRate": 5.27,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010019",
+      "bankName": "광주은행",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 4.66,
+      "maxRate": 4.86,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010020",
+      "bankName": "제주은행",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 6.21,
+      "maxRate": 6.97,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010022",
+      "bankName": "전북은행",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 4.41,
+      "maxRate": 6.42,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010024",
+      "bankName": "경남은행",
+      "repaymentType": "bullet",
+      "rateType": "fixed",
+      "minRate": 5.25,
+      "maxRate": 5.25,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010024",
+      "bankName": "경남은행",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 4.51,
+      "maxRate": 6.56,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010026",
+      "bankName": "중소기업은행",
+      "repaymentType": "bullet",
+      "rateType": "fixed",
+      "minRate": 5.61,
+      "maxRate": 6.36,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010026",
+      "bankName": "중소기업은행",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 5.04,
+      "maxRate": 5.49,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010026",
+      "bankName": "중소기업은행",
+      "repaymentType": "installment",
+      "rateType": "fixed",
+      "minRate": 5.62,
+      "maxRate": 6.23,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010026",
+      "bankName": "중소기업은행",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 5.05,
+      "maxRate": 5.35,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010927",
+      "bankName": "국민은행",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 4.44,
+      "maxRate": 5.84,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0010927",
+      "bankName": "국민은행",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 4.57,
+      "maxRate": 5.97,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0011625",
+      "bankName": "신한은행",
+      "repaymentType": "bullet",
+      "rateType": "fixed",
+      "minRate": 4.6,
+      "maxRate": 5.8,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0011625",
+      "bankName": "신한은행",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 4.61,
+      "maxRate": 5.81,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0011625",
+      "bankName": "신한은행",
+      "repaymentType": "installment",
+      "rateType": "fixed",
+      "minRate": 4.57,
+      "maxRate": 5.77,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0011625",
+      "bankName": "신한은행",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 4.61,
+      "maxRate": 5.81,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0013175",
+      "bankName": "농협은행",
+      "repaymentType": "bullet",
+      "rateType": "fixed",
+      "minRate": 3.96,
+      "maxRate": 6.36,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0013175",
+      "bankName": "농협은행",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 3.65,
+      "maxRate": 6.36,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0013175",
+      "bankName": "농협은행",
+      "repaymentType": "installment",
+      "rateType": "fixed",
+      "minRate": 3.96,
+      "maxRate": 6.36,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0013175",
+      "bankName": "농협은행",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 3.65,
+      "maxRate": 6.35,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0013909",
+      "bankName": "하나은행",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 4.93,
+      "maxRate": 6.54,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0013909",
+      "bankName": "하나은행",
+      "repaymentType": "installment",
+      "rateType": "variable",
+      "minRate": 4.93,
+      "maxRate": 6.54,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0014674",
+      "bankName": "케이뱅크",
+      "repaymentType": "bullet",
+      "rateType": "fixed",
+      "minRate": 4.7,
+      "maxRate": 5,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0014674",
+      "bankName": "케이뱅크",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 4.99,
+      "maxRate": 4.99,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0014807",
+      "bankName": "수협은행",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 5.44,
+      "maxRate": 6.7,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0015130",
+      "bankName": "카카오뱅크",
+      "repaymentType": "bullet",
+      "rateType": "fixed",
+      "minRate": 5.01,
+      "maxRate": 5.41,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0015130",
+      "bankName": "카카오뱅크",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 4.69,
+      "maxRate": 5.09,
+      "disclosureMonth": "2026-11"
+    },
+    {
+      "bankCode": "0017801",
+      "bankName": "토스뱅크",
+      "repaymentType": "bullet",
+      "rateType": "variable",
+      "minRate": 4.61,
+      "maxRate": 4.61,
+      "disclosureMonth": "2026-11"
+    }
+  ]
+}

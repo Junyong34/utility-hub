@@ -16,6 +16,9 @@ async function clearPlannerStorage(page: Page) {
   );
 }
 
+// 시장 지표를 수집하기 전에는 은행 공시 범위를 보여준다.
+const RATE_SUMMARY_NAME = /오늘의 금리 지표|은행 공시 금리/;
+
 test.describe('주거·생활비 홈', () => {
   test('세 주제 바로가기가 각각 매매·금리·이사 화면으로 이동한다', async ({
     page,
@@ -34,18 +37,13 @@ test.describe('주거·생활비 홈', () => {
     }
   });
 
-  test('금리 요약은 예시 데이터일 때 그 사실을 함께 보여준다', async ({
-    page,
-  }) => {
+  test('금리 요약은 예시 숫자 없이 출처와 함께 보인다', async ({ page }) => {
     await page.goto('/');
 
-    const rateSummary = page.getByRole('region', { name: '오늘의 금리 지표' });
+    const rateSummary = page.getByRole('region', { name: RATE_SUMMARY_NAME });
     await expect(rateSummary).toBeVisible();
-    await expect(
-      rateSummary.getByText('예시 데이터', { exact: true })
-    ).toBeVisible();
-    await expect(rateSummary.getByText('금융채 6개월')).toBeVisible();
-    await expect(rateSummary.getByText('금융채 5년')).toBeVisible();
+    await expect(rateSummary.getByText('예시 데이터')).toHaveCount(0);
+    await expect(rateSummary).toContainText(/금융감독원|한국은행/);
   });
 
   test('플래너 이어서 하기 카드는 플래너에 입력한 뒤에만 나타난다', async ({
@@ -58,7 +56,7 @@ test.describe('주거·생활비 홈', () => {
 
     await page.goto('/');
     await expect(
-      page.getByRole('region', { name: '오늘의 금리 지표' })
+      page.getByRole('region', { name: RATE_SUMMARY_NAME })
     ).toBeVisible();
     await expect(resumeCard).toHaveCount(0);
 
@@ -67,7 +65,7 @@ test.describe('주거·생활비 홈', () => {
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
     await page.goto('/');
     await expect(
-      page.getByRole('region', { name: '오늘의 금리 지표' })
+      page.getByRole('region', { name: RATE_SUMMARY_NAME })
     ).toBeVisible();
     await expect(resumeCard).toHaveCount(0);
 

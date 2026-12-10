@@ -24,7 +24,7 @@ export const HOME_SHORTCUTS: readonly HomeShortcut[] = [
     id: 'mortgage-rates',
     href: '/mortgage-rates',
     title: '주택담보대출 금리',
-    description: '금융채 6개월·5년 추이 · 은행별 공시 금리',
+    description: '은행별 주담대·전세대출 최저·최고금리',
   },
   {
     id: 'moving',

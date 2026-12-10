@@ -1,7 +1,7 @@
 export {
-  MARKET_MATURITY_LABELS,
   MORTGAGE_RATES_PATH,
   MORTGAGE_RATE_TYPE_LABELS,
+  REPAYMENT_TYPE_LABELS,
 } from './domain/contract.ts';
 export type {
   AnnualizedRateUnit,
@@ -9,22 +9,26 @@ export type {
   BankDisclosureTable,
   DataFreshness,
   DataSource,
+  DisclosureRangeSummary,
   IndicatorDefinition,
   IsoDate,
   IsoMonth,
-  MarketMaturity,
   MarketObservation,
   MarketRateSeries,
+  MarketRateSummary,
   MissingRange,
   MortgageRateSummary,
   MortgageRateSummaryItem,
   MortgageRateType,
   MortgageRatesSnapshot,
   RawMarketSeries,
+  RepaymentType,
 } from './domain/contract.ts';
+export { buildRateAxis } from './domain/comparison.ts';
+export type { RateAxis, RateRange } from './domain/comparison.ts';
 export {
   deriveBankDisclosureTable,
-  sortDisclosuresByBankName,
+  sortDisclosuresByBank,
   upsertDisclosures,
 } from './domain/disclosures.ts';
 export {
@@ -38,14 +42,14 @@ export {
   worstFreshness,
 } from './domain/freshness.ts';
 export {
-  buildMarketChartRows,
   deriveMarketSeries,
-  findChartGapRanges,
   findMissingRanges,
   upsertObservations,
 } from './domain/observations.ts';
-export type { MarketChartRow } from './domain/observations.ts';
-export { selectMortgageRateSummary } from './domain/summary.ts';
+export {
+  selectMortgageRateSummary,
+  summarizeMarketRates,
+} from './domain/summary.ts';
 export {
   formatChangeBp,
   formatDisclosureMonth,

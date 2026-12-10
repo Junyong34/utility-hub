@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import {
   deriveBankDisclosureTable,
-  sortDisclosuresByBankName,
+  sortDisclosuresByBank,
   upsertDisclosures,
 } from './disclosures.ts';
 
@@ -20,6 +20,7 @@ function rate(
   return {
     bankCode,
     bankName,
+    repaymentType: 'installment',
     rateType,
     minRate,
     maxRate,
@@ -38,6 +39,16 @@ test('corrected_disclosure_replaces_same_bank_rate_type_and_month', () => {
   );
 });
 
+test('repayment_types_of_one_bank_are_kept_separately_installment_first', () => {
+  const installment = rate('001', '예시은행 가', 'variable', 4.2, 5.4);
+  const bullet = { ...installment, repaymentType: 'bullet', minRate: 4.6 };
+
+  assert.deepEqual(
+    deriveBankDisclosureTable([bullet, installment], source, '2026-12-10').rows,
+    [installment, bullet]
+  );
+});
+
 test('disclosures_with_different_months_are_kept_separately', () => {
   assert.equal(
     upsertDisclosures([
@@ -48,8 +59,8 @@ test('disclosures_with_different_months_are_kept_separately', () => {
   );
 });
 
-test('banks_are_ordered_by_korean_name_regardless_of_rates', () => {
-  const sorted = sortDisclosuresByBankName([
+test('unlisted_banks_are_ordered_by_korean_name_regardless_of_rates', () => {
+  const sorted = sortDisclosuresByBank([
     rate('003', '예시은행 다', 'variable', 2.0, 3.0),
     rate('001', '예시은행 가', 'variable', 9.0, 9.9),
     rate('002', '예시은행 나', 'fixed', 1.0, 1.5),
