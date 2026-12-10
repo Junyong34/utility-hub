@@ -128,6 +128,7 @@ pnpm lint:fix
 pnpm type-check
 pnpm format
 pnpm format:check
+pnpm design:lint
 ```
 
 ### Testing
@@ -230,6 +231,8 @@ utility-hub/
 
 ## Source of Truth Files
 
+- `DESIGN.md`, `app/globals.css`
+  - AI 코딩 에이전트 및 UI 구현용 시각적 아이덴티티·디자인 토큰 명세 (`@google/design.md` 스펙, `pnpm design:lint`로 검증)
 - `docs/architecture/project-map.md`, `docs/architecture/module-boundaries.md`
   - 현재 구조 지도와 신규 모듈 import 방향의 기준 문서
 - `docs/architecture/public-contract-matrix.md`, `tests/contracts/public-surface.test.mjs`
@@ -271,6 +274,7 @@ utility-hub/
 ### Required Implementation Stack
 
 - 구현 작업은 기본적으로 `React` + `TypeScript` 기준으로 진행합니다.
+- UI 스타일과 컴포넌트 작성 시 루트 `DESIGN.md`의 토큰·원칙을 우선 따르며, `app/globals.css`의 핵심 디자인 토큰을 바꿀 때는 `DESIGN.md`를 함께 갱신하고 `pnpm design:lint`로 검증합니다.
 - UI 컴포넌트는 기존 `shadcn/ui`와 `shared/ui/*` 패턴을 우선 사용합니다.
 - 차트/데이터 시각화는 기본적으로 `recharts`를 사용합니다.
 - 날짜 계산과 날짜 상태 처리는 기본적으로 `date-fns`를 사용합니다.

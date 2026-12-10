@@ -26,6 +26,10 @@
     "test:places:links:naver": "playwright test -c playwright.places-links.config.ts --grep naverMapUrl",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "design:lint": "designmd lint DESIGN.md",
+    "design:spec": "designmd spec --rules",
+    "design:export:css": "designmd export --format css-tailwind DESIGN.md",
+    "design:export:dtcg": "designmd export --format dtcg DESIGN.md",
     "update-lotto": "node scripts/update-lotto-draws.js"
   },
   "dependencies": {
@@ -70,6 +74,7 @@
     "unified": "^11.0.5"
   },
   "devDependencies": {
+    "@google/design.md": "^0.4.0",
     "@netlify/plugin-nextjs": "^5.15.8",
     "@playwright/test": "^1.58.2",
     "@react-grab/mcp": "^0.1.26",
