@@ -28,7 +28,7 @@ indoorOutdoor: 'indoor'
 - 요금: 현행 공식 HTML에서 확인되지 않음
 - 주의할 점: 면수·높이 제한 미공개
 
-[국립생물자원관 장소 상세](/places/incheon/national-institute-of-biological-resources)와 [주차 가이드 전체 목록](/blog/parking)에서 관람 정보도 함께 확인할 수 있습니다.
+다른 장소의 주차 정보는 [주차 가이드 전체 목록](/blog/parking)에서 확인할 수 있습니다.
 
 ## 주차장 이용방법
 
@@ -103,6 +103,6 @@ indoorOutdoor: 'indoor'
 
 국립생물자원관에서는 생생채움 관람객 주차장을 이용할 수 있습니다. 요금과 정산 방식은 확인되지 않았으므로 출발 전 기관에 문의하고 현장 표지를 따르세요.
 
-[인천 장소 상세](/places/incheon/national-institute-of-biological-resources)에서 연령대와 실내외 정보를 보고, 다른 장소는 [주차 카테고리](/blog/parking)에서 비교할 수 있습니다.
+다른 장소는 [주차 카테고리](/blog/parking)에서 비교할 수 있습니다.
 
 <small>최신 업데이트: 2026-07-13 · 작성: Zento 편집실</small>

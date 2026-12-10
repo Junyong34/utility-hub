@@ -26,7 +26,7 @@ indoorOutdoor: 'indoor'
 - 주차요금은 무료입니다.
 - 24시간 운영하지만 전체 34면으로 규모가 크지는 않습니다.
 
-[인천광역시립박물관 장소 상세](/places/incheon/incheon-metropolitan-city-museum)와 [주차 가이드 전체 목록](/blog/parking)에서 관람 정보도 함께 확인할 수 있습니다.
+다른 장소의 주차 정보는 [주차 가이드 전체 목록](/blog/parking)에서 확인할 수 있습니다.
 
 ## 주차장 이용방법
 
@@ -100,6 +100,6 @@ indoorOutdoor: 'indoor'
 
 인천광역시립박물관에는 24시간 운영하는 34면 규모의 무료 주차장이 있습니다. 만차에 대비해 공식 관람 안내의 버스·지하철 경로도 함께 확인하세요.
 
-[인천 장소 상세](/places/incheon/incheon-metropolitan-city-museum)에서 연령대와 실내외 정보를 보고, 다른 장소는 [주차 카테고리](/blog/parking)에서 비교할 수 있습니다.
+다른 장소는 [주차 카테고리](/blog/parking)에서 비교할 수 있습니다.
 
 <small>최신 업데이트: 2026-07-13 · 작성: Zento 편집실</small>

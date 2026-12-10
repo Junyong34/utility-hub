@@ -2,6 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import {
+  hasOwnMobileHeader,
+  isNavRouteActive,
+} from '@/shared/domain/app-shell-routes';
 import { cn } from '@/shared/ui/class-names';
 import { NAV_ITEMS } from './nav-config';
 
@@ -9,7 +13,13 @@ export function DesktopNav() {
   const pathname = usePathname();
 
   return (
-    <header className="sticky inset-x-0 top-0 z-50 px-4 pt-3 md:fixed md:top-4 md:pt-0">
+    <header
+      className={cn(
+        'sticky inset-x-0 top-0 z-50 px-4 pt-3 md:fixed md:top-4 md:pt-0',
+        // 플래너처럼 자체 헤더가 있는 경로에서는 모바일 로고 헤더를 숨긴다.
+        hasOwnMobileHeader(pathname) && 'hidden md:block'
+      )}
+    >
       <div className="mr-auto flex h-14 w-fit max-w-[67rem] items-center justify-start rounded-full border border-beige-deep/50 bg-canvas/82 px-5 shadow-[0_18px_42px_-36px_rgba(61,48,39,0.34)] backdrop-blur-lg md:mx-auto md:h-16 md:w-auto md:justify-between md:px-8">
         <Link
           href="/"
@@ -21,20 +31,19 @@ export function DesktopNav() {
 
         <nav className="hidden items-center gap-8 text-sm font-medium md:flex">
           {NAV_ITEMS.map(item => {
-            const isActive =
-              pathname === item.href || pathname.startsWith(`${item.href}/`);
-            const label = item.href === '/places' ? '아이와 갈 곳' : item.name;
+            const isActive = isNavRouteActive(pathname, item.href);
 
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={isActive ? 'page' : undefined}
                 className={cn(
                   'relative flex h-16 items-center text-slate transition-colors hover:text-foreground',
                   isActive && 'font-semibold text-foreground'
                 )}
               >
-                {label}
+                {item.name}
                 {isActive ? (
                   <span className="absolute right-0 bottom-3 left-0 h-0.5 rounded-full bg-primary" />
                 ) : null}

@@ -1,13 +1,5 @@
-import {
-  resolvePlaceListIndexingPolicy,
-  type PlaceListRawSearchParams,
-} from '../places/place-pagination.ts';
 import { buildBlogPaginationHref } from '../blog/pagination.ts';
-import {
-  normalizePositiveInteger,
-  type PlaceListQueryOptions,
-} from '../places/place-list-contract.ts';
-import type { RegionSlug } from '../../types/place-source.ts';
+import { normalizePositiveInteger } from '../places/place-list-contract.ts';
 
 export interface MetadataInput {
   title: string;
@@ -20,18 +12,6 @@ export interface MetadataInput {
     follow: boolean;
   };
 }
-
-interface RegionMetadataSource {
-  slug: string;
-  name: string;
-  description: string;
-}
-
-type PlaceListMetadataOptions = Partial<PlaceListQueryOptions> & {
-  totalPages?: number;
-  placeIds?: string[];
-  rawSearchParams?: PlaceListRawSearchParams;
-};
 
 type PaginationMetadataOptions = {
   page?: string | number | boolean | null | undefined | string[];
@@ -46,7 +26,6 @@ function normalizeBaseUrl(baseUrl: string): string {
 
 const SECTION_OG_IMAGES = {
   home: '/og-images/home-og-image.webp',
-  places: '/og-images/places-og-image.webp',
   tools: '/og-images/tools-og-image.webp',
   benefits: '/og-images/benefits-og-image.webp',
   blog: '/og-images/blog-og-image.webp',
@@ -56,45 +35,20 @@ export function createHomeMetadataInput(baseUrl: string): MetadataInput {
   const siteUrl = normalizeBaseUrl(baseUrl);
 
   return {
-    title: '아이와 갈 곳, 조건별로 빠르게 찾으세요',
+    title: '주거·생활비 – 매매 준비, 주담대 금리, 입주·이사 준비',
     description:
-      '서울·경기·인천에서 아이와 갈 곳을 지역, 연령, 날씨, 예산 기준으로 바로 찾는 실용형 육아 홈입니다. 장소 탐색, 도구, 혜택·지원금을 한 화면에서 정리합니다.',
+      '집을 사기 전 평수·필요한 현금·월 상환액을 계산하고, 주택담보대출 금리 정보와 잔금·이사 준비 순서를 한곳에서 확인하는 주거·생활비 가이드입니다.',
     canonical: siteUrl,
     keywords: [
-      '아이와 갈 곳',
-      '아이와 가볼 곳',
-      '서울 아이와 갈 곳',
-      '경기 아이와 갈 곳',
-      '인천 아이와 갈 곳',
-      '수도권 육아 나들이',
+      '주거비 계산',
+      '아파트 매매 준비',
+      '평수 계산',
+      '주택 구입 자금 계산',
+      '주택담보대출 금리',
+      '잔금 준비',
+      '이사 준비 체크리스트',
     ],
     ogImage: SECTION_OG_IMAGES.home,
-  };
-}
-
-export function createPlacesMetadataInput(
-  baseUrl: string,
-  options: PlaceListMetadataOptions = {}
-): MetadataInput {
-  const siteUrl = normalizeBaseUrl(baseUrl);
-  const { page, policy } = resolvePlaceListMetadata(options);
-  const pageSuffix = policy.index && page > 1 ? ` - 페이지 ${page}` : '';
-
-  return {
-    title: `아이와 가볼 곳${pageSuffix}`,
-    description:
-      '서울·경기·인천에서 아이와 가볼 곳을 지역과 조건별로 빠르게 찾을 수 있는 장소 입니다. 출처와 확인 시점을 함께 안내합니다.',
-    canonical: `${siteUrl}${policy.canonicalPath}`,
-    robots: { index: policy.index, follow: policy.follow },
-    keywords: [
-      '아이와 가볼 곳',
-      '서울 아이와 가볼 곳',
-      '경기 아이와 가볼 곳',
-      '인천 아이와 가볼 곳',
-      '실내 키즈 장소',
-      '비 오는 날 아이와 갈 곳',
-    ],
-    ogImage: SECTION_OG_IMAGES.places,
   };
 }
 
@@ -118,29 +72,6 @@ export function createBenefitsMetadataInput(baseUrl: string): MetadataInput {
   };
 }
 
-export function createPlaceRegionMetadataInput(
-  baseUrl: string,
-  region: RegionMetadataSource,
-  options: PlaceListMetadataOptions = {}
-): MetadataInput {
-  const siteUrl = normalizeBaseUrl(baseUrl);
-  const { page, policy } = resolvePlaceListMetadata(options, region.slug);
-  const pageSuffix = policy.index && page > 1 ? ` - 페이지 ${page}` : '';
-
-  return {
-    title: `${region.name} 아이와 가볼 곳${pageSuffix}`,
-    description: region.description,
-    canonical: `${siteUrl}${policy.canonicalPath}`,
-    robots: { index: policy.index, follow: policy.follow },
-    keywords: [
-      `${region.name} 아이와 가볼 곳`,
-      `${region.name} 키즈카페`,
-      `${region.name} 가족 나들이`,
-      `${region.name} 실내 놀거리`,
-    ],
-  };
-}
-
 function normalizeMetadataPage(options: PaginationMetadataOptions): number {
   const page = normalizePositiveInteger(options.page, 1);
 
@@ -149,45 +80,6 @@ function normalizeMetadataPage(options: PaginationMetadataOptions): number {
   }
 
   return Math.min(page, normalizePositiveInteger(options.totalPages, 1));
-}
-
-function resolvePlaceListMetadata(
-  options: PlaceListMetadataOptions,
-  region?: string
-) {
-  const page = normalizeMetadataPage(options);
-  const rawSearchParams = getPlaceListRawSearchParams(options);
-  const placeIds = options.placeIds ?? ['metadata-placeholder'];
-  const policy = resolvePlaceListIndexingPolicy({
-    page: {
-      currentPage: page,
-      totalPages: Math.max(
-        page,
-        normalizePositiveInteger(options.totalPages, page)
-      ),
-      places: placeIds.map(id => ({ id })),
-    },
-    rawSearchParams,
-    region: region as RegionSlug | undefined,
-  });
-
-  return { page, policy };
-}
-
-function getPlaceListRawSearchParams(
-  options: PlaceListMetadataOptions
-): PlaceListRawSearchParams {
-  if (options.rawSearchParams) {
-    return options.rawSearchParams;
-  }
-
-  const {
-    totalPages: _,
-    placeIds: __,
-    rawSearchParams: ___,
-    ...query
-  } = options;
-  return query as PlaceListRawSearchParams;
 }
 
 export function createBlogIndexMetadataInput(
@@ -223,14 +115,14 @@ export function createAboutMetadataInput(baseUrl: string): MetadataInput {
   return {
     title: 'Zento 소개',
     description:
-      'Zento가 수도권 부모를 위해 아이와 갈 곳, 필요한 도구, 혜택 정보를 어떤 기준으로 정리하는지 설명하는 소개 페이지입니다.',
+      'Zento가 면적·비용 계산, 주택담보대출 금리 정보, 잔금·이사 준비를 어떤 기준과 출처로 정리하는지 설명하는 소개 페이지입니다.',
     canonical: `${siteUrl}/about`,
     keywords: [
       'Zento 소개',
-      '육아형 ',
-      '아이와 가볼 곳 서비스',
-      '육아 도구',
-      '육아 혜택 정보',
+      '주거·생활비 가이드',
+      '주택 구입 비용 계산',
+      '주택담보대출 금리 정보',
+      '입주·이사 준비',
     ],
   };
 }
@@ -241,14 +133,14 @@ export function createFaqMetadataInput(baseUrl: string): MetadataInput {
   return {
     title: '자주 묻는 질문',
     description:
-      '아이와 가볼 곳 탐색, 계산 도구 사용, 육아 혜택 확인 과정에서 자주 묻는 질문과 면책 정보를 한 번에 확인하세요.',
+      '평수·주택 구입 비용·대출 계산기 사용법, 금리 정보의 기준일과 출처, 입주·이사 플래너 저장 방식에 대해 자주 묻는 질문과 면책 정보를 확인하세요.',
     canonical: `${siteUrl}/faq`,
     keywords: [
       'FAQ',
       '자주 묻는 질문',
-      '아이와 가볼 곳 FAQ',
-      '육아 혜택 FAQ',
       '계산 도구 사용법',
+      '주택담보대출 금리 FAQ',
+      '입주·이사 플래너 FAQ',
     ],
   };
 }
@@ -259,15 +151,15 @@ export function createToolsMainMetadataInput(baseUrl: string): MetadataInput {
   return {
     title: '도구 모음',
     description:
-      '아이와 나들이 계획, 생활비 판단, 금융 계산에 함께 쓰는 계산·비교 도구 모음입니다. 장소 탐색 다음 단계에서 바로 활용할 수 있게 정리했습니다.',
+      '평수 환산, 주택 구입에 필요한 현금, 대출 월 상환액과 DSR처럼 집을 사고 옮길 때 쓰는 계산 도구와 생활 도구를 모았습니다.',
     canonical: `${siteUrl}/tools`,
     keywords: [
       '도구 모음',
-      '육아 도구',
-      '나들이 예산 계산',
-      '생활비 계산기',
+      '평수 계산기',
+      '주택 구입 비용 계산기',
       '대출 계산기',
       'DSR 계산기',
+      '생활비 계산기',
     ],
     ogImage: SECTION_OG_IMAGES.tools,
   };

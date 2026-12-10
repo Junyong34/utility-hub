@@ -1,13 +1,13 @@
-export { calculateMovingBudgetSummary } from '../../../modules/tools/moving-budget-checklist/public.ts';
+export { calculateMovingBudgetSummary } from '../../../modules/tools/move-in-planner/public.ts';
 export {
   formatAmountInputValue,
   parseAmountInput,
-} from '../../../modules/tools/moving-budget-checklist/public.ts';
+} from '../../../modules/tools/move-in-planner/public.ts';
 export {
   createDefaultMovingBudgetState,
   MOVING_BUDGET_TEMPLATE_GROUPS,
   MOVING_BUDGET_TEMPLATE_ITEMS,
-} from '../../../modules/tools/moving-budget-checklist/public.ts';
+} from '../../../modules/tools/move-in-planner/public.ts';
 export {
   parseAssetsFromQuery,
   parseChecklistProgressFromQuery,
@@ -17,7 +17,7 @@ export {
   serializeChecklistProgressForQuery,
   serializeCustomItemsForQuery,
   serializeTemplateItemsForQuery,
-} from '../../../modules/tools/moving-budget-checklist/public.ts';
+} from '../../../modules/tools/move-in-planner/public.ts';
 export type {
   MovingBudgetAssetId,
   MovingBudgetAssets,
@@ -31,4 +31,4 @@ export type {
   MovingBudgetTemplateGroupDefinition,
   MovingBudgetTemplateItemDefinition,
   MovingBudgetTemplateItemState,
-} from '../../../modules/tools/moving-budget-checklist/public.ts';
+} from '../../../modules/tools/move-in-planner/public.ts';

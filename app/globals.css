@@ -40,6 +40,12 @@
   --color-block-6: var(--block-6);
   --color-block-7: var(--block-7);
   --color-cream: var(--cream);
+  --color-schedule-finance: var(--schedule-finance);
+  --color-schedule-construction: var(--schedule-construction);
+  --color-schedule-grout: var(--schedule-grout);
+  --color-schedule-cleaning: var(--schedule-cleaning);
+  --color-schedule-delivery: var(--schedule-delivery);
+  --color-schedule-moving: var(--schedule-moving);
   --color-cream-soft: var(--cream-soft);
   --color-cream-deeper: var(--cream-deeper);
   --color-beige-deep: var(--beige-deep);
@@ -181,6 +187,14 @@
   --on-cream: #211712;
   --link: var(--primary);
 
+  /* 입주·이사 플래너 일정 분류 6색 (항상 텍스트 라벨과 함께 사용) */
+  --schedule-finance: #b42318;
+  --schedule-construction: #2f5fb3;
+  --schedule-grout: #7a4fc0;
+  --schedule-cleaning: #0e8074;
+  --schedule-delivery: #a16207;
+  --schedule-moving: #d14e00;
+
   --background: var(--canvas);
   --foreground: var(--ink);
   --card: var(--canvas);
@@ -283,6 +297,13 @@
   --on-dark: #fffaf0;
   --on-dark-muted: rgb(255 250 240 / 0.68);
   --on-cream: #fff6e8;
+
+  --schedule-finance: #ff8a75;
+  --schedule-construction: #86a9ff;
+  --schedule-grout: #c3a6ff;
+  --schedule-cleaning: #4fd1bf;
+  --schedule-delivery: #f0b44c;
+  --schedule-moving: #ff9a4d;
 
   --background: var(--canvas);
   --foreground: var(--ink);
@@ -1048,5 +1069,37 @@
 
   .lotto-slot-reel-track {
     animation: lotto-reel-spin 120ms linear infinite;
+  }
+}
+
+/* 입주·이사 플래너 인쇄 보고서 (/tools/move-in-planner/print): 화면 요소·광고를 숨기고 표가 쪽 경계에서 자연스럽게 이어지게 한다. */
+@media print {
+  body:has([data-print-report]) header,
+  body:has([data-print-report]) footer,
+  body:has([data-print-report]) nav,
+  body:has([data-print-report]) ins.adsbygoogle,
+  body:has([data-print-report]) iframe {
+    display: none !important;
+  }
+
+  body:has([data-print-report]) main {
+    padding: 0 !important;
+  }
+
+  [data-print-report] [data-print-page] + [data-print-page] {
+    break-before: page;
+  }
+
+  [data-print-report] thead {
+    display: table-header-group;
+  }
+
+  [data-print-report] tr,
+  [data-print-report] li {
+    break-inside: avoid;
+  }
+
+  [data-print-report] h3 {
+    break-after: avoid;
   }
 }

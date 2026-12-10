@@ -14,51 +14,9 @@ export function assertUniqueBenefitIds<T extends { id: string }>(
   }
 }
 
+// 장소 검색 종료(2026-12)로 키즈카페 전용 혜택(서울형 키즈카페, 서울형키즈카페머니)은
+// 노출하지 않는다. 연결 글 /blog/benefits/seoul-public-kids-cafe-guide 는 404다.
 export const ALL_BENEFITS: BenefitSource[] = [
-  {
-    id: 'seoul-public-kids-cafe',
-    title: '서울형 키즈카페',
-    summary:
-      '서울 공공 키즈카페 예약과 민간 키즈카페 할인 정보를 함께 확인하는 장소형 혜택입니다.',
-    categoryId: 'regional',
-    regions: ['seoul'],
-    ageBands: ['0-23m', '24-36m', '3-5y', '6-7y'],
-    benefitForms: ['facility', 'discount'],
-    applicationMethod: 'reservation',
-    primaryActionLabel: '서울형 키즈카페 보기',
-    primaryActionHref: '/blog/benefits/seoul-public-kids-cafe-guide',
-    officialSourceName: '서울시 몽땅정보 만능키',
-    officialSourceUrl:
-      'https://umppa.seoul.go.kr/hmpg/sprt/bzin/bzmgComtDetail.do?biz_mng_no=6DD24707FB4941C09D10B50AF4917997',
-    verifiedAt: '2026-05-26',
-    lastObservedAt: '2026-05-26',
-    verificationStatus: 'official_verified',
-    priority: 10,
-    relatedPostSlug: 'seoul-public-kids-cafe-guide',
-    editorNote:
-      '장소 탐색과 직접 연결되는 혜택이므로 /places 서울 공공 놀이시설과 함께 연결한다.',
-  },
-  {
-    id: 'seoul-kids-cafe-money',
-    title: '서울형키즈카페머니',
-    summary:
-      '서울형키즈카페머니 사용처와 민간 키즈카페 할인 여부를 확인하는 절약형 혜택입니다.',
-    categoryId: 'savings',
-    regions: ['seoul'],
-    ageBands: ['0-23m', '24-36m', '3-5y', '6-7y'],
-    benefitForms: ['discount', 'voucher'],
-    applicationMethod: 'card',
-    primaryActionLabel: '사용처 확인하기',
-    primaryActionHref:
-      'https://umppa.seoul.go.kr/icare/dolbomMENU5/dolbomMENU5_3.jsp',
-    officialSourceName: '서울시 몽땅정보 만능키',
-    officialSourceUrl:
-      'https://umppa.seoul.go.kr/icare/dolbomMENU5/dolbomMENU5_3.jsp',
-    verifiedAt: '2026-05-26',
-    lastObservedAt: '2026-05-26',
-    verificationStatus: 'official_verified',
-    priority: 9,
-  },
   {
     id: 'gyeonggi-family-care-allowance',
     title: '경기도 가족돌봄수당',

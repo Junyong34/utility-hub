@@ -5,6 +5,7 @@ import {
   DicesIcon,
   Home,
   PiggyBank,
+  Ruler,
   Timer,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -16,6 +17,7 @@ const toolIconMap = {
   DicesIcon,
   Home,
   PiggyBank,
+  Ruler,
   Timer,
 } satisfies Record<string, LucideIcon>;
 

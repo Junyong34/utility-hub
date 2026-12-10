@@ -74,4 +74,4 @@ indoorOutdoor: 'both'
 
 ## 결론
 
-[국립과천과학관 관람 정보](/places/seoul/national-science-museum-gwacheon) · [다른 주차 안내](/blog/parking)
+[다른 주차 안내](/blog/parking)

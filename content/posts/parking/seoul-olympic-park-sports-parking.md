@@ -124,7 +124,6 @@ categorySlug: 'parking'
 - [서울어린이대공원 주차 가이드](/blog/parking/seoul-children-grand-park-parking)
 - [서울식물원 주차 가이드](/blog/parking/seoul-botanic-park-parking)
 - [주차 글 전체 보기](/blog/parking)
-- [서울 아이와 갈 곳에서 올림픽공원 보기](/places/seoul?search=올림픽공원)
 
 ## FAQ
 

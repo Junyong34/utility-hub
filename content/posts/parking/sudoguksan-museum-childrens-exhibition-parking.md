@@ -77,4 +77,4 @@ indoorOutdoor: 'indoor'
 
 ## 결론
 
-[어린이전시실 관람 정보](/places/incheon/sudoguksan-museum-childrens-exhibition) · [다른 주차 안내](/blog/parking)
+[다른 주차 안내](/blog/parking)

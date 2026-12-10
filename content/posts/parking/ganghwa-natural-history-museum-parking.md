@@ -28,7 +28,7 @@ indoorOutdoor: 'indoor'
 - 요금: 무료
 - 주의할 점: 공식 안내에서 면수·높이 제한은 확인되지 않음
 
-[강화자연사박물관 장소 상세](/places/incheon/ganghwa-natural-history-museum)와 [주차 가이드 전체 목록](/blog/parking)에서 관람 정보도 함께 확인할 수 있습니다.
+다른 장소의 주차 정보는 [주차 가이드 전체 목록](/blog/parking)에서 확인할 수 있습니다.
 
 ## 주차장 이용방법
 
@@ -101,6 +101,6 @@ indoorOutdoor: 'indoor'
 
 강화자연사박물관 권역 주차장은 무료로 이용할 수 있습니다. 주차장 입구와 당일 혼잡 상황은 출발 전에 공식 페이지와 현장 표지로 다시 확인하세요.
 
-[인천 장소 상세](/places/incheon/ganghwa-natural-history-museum)에서 연령대와 실내외 정보를 보고, 다른 장소는 [주차 카테고리](/blog/parking)에서 비교할 수 있습니다.
+다른 장소는 [주차 카테고리](/blog/parking)에서 비교할 수 있습니다.
 
 <small>최신 업데이트: 2026-07-13 · 작성: Zento 편집실</small>

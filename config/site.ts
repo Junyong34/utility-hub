@@ -2,9 +2,9 @@ import { PUBLIC_ENV } from './env/public.ts';
 
 export const SITE_CONFIG = {
   name: 'Zento',
-  title: 'Zento - 아이와 갈 곳, 조건별로 빠르게 찾으세요',
+  title: 'Zento - 집 살 때 드는 돈, 순서대로 계산하세요',
   description:
-    '서울·경기 중심으로 아이와 가볼 곳을 지역, 연령, 날씨, 예산 기준으로 빠르게 정리합니다. 나들이 예산 계산, 육아 혜택·지원금 정보까지 한 번에.',
+    '평수·필요한 현금·월 상환액 계산부터 주택담보대출 금리 정보, 잔금·납부 내역·이사 일정 준비까지. 집을 사고 옮기는 데 드는 주거·생활비를 순서대로 정리합니다.',
   url: PUBLIC_ENV.siteUrl,
   ogImage: '/og-images/home-og-image.webp',
   locale: 'ko_KR',
@@ -21,11 +21,11 @@ export const WEB_ANALYTICS_CONFIG = {
 } as const;
 
 export const SHARE_COPY_CONFIG = {
-  defaultTitle: 'Zento - 비교하고 계산해 결정하는 생활 가이드',
+  defaultTitle: 'Zento - 주거·생활비 계산과 입주·이사 준비',
   defaultDescription:
-    '주차, 소비자 비교, 대출·저축·주택 비용 계산까지. 비용과 선택을 빠르게 정리해주는 실전 가이드와 도구를 제공합니다.',
+    '면적·주택 구입 비용 계산, 주택담보대출 금리 정보, 잔금·이사 준비 순서를 한곳에서 확인하세요.',
   blogDescription:
-    '비교표와 체크리스트로 판단하는 실전 생활 가이드를 모았습니다.',
+    '비용과 절차를 비교표와 체크리스트로 정리한 생활 가이드를 모았습니다.',
   toolsDescription:
-    '비용 계산과 조건 비교에 도움이 되는 실전 도구를 모았습니다.',
+    '평수, 필요한 현금, 대출 상환액처럼 집을 살 때 필요한 계산 도구를 모았습니다.',
 } as const;

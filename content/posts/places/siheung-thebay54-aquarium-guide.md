@@ -24,7 +24,7 @@ indoorOutdoor: 'indoor'
 
 ## 기준일과 먼저 확인할 내용
 
-**기준일: 2026년 8월 2일.** 이 글은 [시흥 더베이54 아쿠아리움 장소 정보](/places/gyeonggi-south/gyeonggi-south-siheung-thebay54-aquarium)를 방문 전에 빠르게 확인할 수 있도록 정리한 정보 가이드입니다.
+**기준일: 2026년 8월 2일.** 이 글은 시흥 더베이54 아쿠아리움 정보를 방문 전에 빠르게 확인할 수 있도록 정리한 정보 가이드입니다.
 
 더베이54는 2026년 8월 1일 개장 안내가 올라온 신규 시설입니다. 따라서 아래 내용은 판매처에 표시된 운영 정보와 방문자가 남긴 관찰을 나눠서 봐야 합니다. 운영시간·요금·주차 조건은 방문 당일 다시 확인하세요.
 
@@ -108,9 +108,9 @@ indoorOutdoor: 'indoor'
 
 ## 함께 비교할 시흥 실내 장소
 
-거북섬에서 해양 생태를 더 넓게 살펴보고 싶다면 [시흥해양생태과학관 장소 정보](/places/gyeonggi-south/siheung-marine-eco-science-museum)도 비교해 보세요. 두 시설은 이름과 주제가 비슷해 보이지만 주소와 운영 주체가 다른 별도 장소입니다.
+거북섬에서 해양 생태를 더 넓게 살펴보고 싶다면 시흥해양생태과학관도 비교해 보세요. 주차는 [시흥해양생태과학관 주차 안내](/blog/parking/siheung-marine-eco-science-museum-parking)에서 확인할 수 있습니다. 두 시설은 이름과 주제가 비슷해 보이지만 주소와 운영 주체가 다른 별도 장소입니다.
 
-비 오는 날 경기 남부에서 여러 장소를 비교하려면 [경기 남부 비 오는 날 아이랑 갈 만한 실내 장소](/blog/places/gyeonggi-south-rainy-day-indoor-places)와 [경기 남부 장소 목록](/places/gyeonggi-south)을 함께 확인할 수 있습니다. 동물 관찰 중심 장소는 [동물 체험 장소 필터](/places?theme=animal)에서 다시 고르면 됩니다.
+비 오는 날 경기 남부에서 여러 장소를 비교하려면 [경기 남부 비 오는 날 아이랑 갈 만한 실내 장소](/blog/places/gyeonggi-south-rainy-day-indoor-places)를 확인할 수 있습니다.
 
 ## FAQ
 

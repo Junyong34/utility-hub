@@ -87,7 +87,7 @@ modules/tools/
   dsr-calculator/
   savings-calculator/
   home-buying-funds-calculator/
-  moving-budget-checklist/
+  move-in-planner/
   last-digit-game/
   pomodoro/
   lotto/

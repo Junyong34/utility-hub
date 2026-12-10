@@ -26,7 +26,7 @@ indoorOutdoor: 'indoor'
 - 주차요금은 무료입니다.
 - 주차면수와 차량 크기 제한은 공식 안내에서 확인되지 않았습니다.
 
-[대이작도 해양생태관 장소 상세](/places/incheon/incheon-daeijakdo-marine-ecology-center)와 [주차 가이드 전체 목록](/blog/parking)에서 관람 정보도 함께 확인할 수 있습니다.
+다른 장소의 주차 정보는 [주차 가이드 전체 목록](/blog/parking)에서 확인할 수 있습니다.
 
 ## 주차장 이용방법
 
@@ -103,6 +103,6 @@ indoorOutdoor: 'indoor'
 
 대이작도 해양생태관에는 무료 주차 공간이 있습니다. 주차면수와 차량 크기 제한은 확인되지 않았으므로 출발 전 공식 페이지와 현장 안내를 다시 살펴보세요.
 
-[인천 장소 상세](/places/incheon/incheon-daeijakdo-marine-ecology-center)에서 연령대와 실내외 정보를 보고, 다른 장소는 [주차 카테고리](/blog/parking)에서 비교할 수 있습니다.
+다른 장소는 [주차 카테고리](/blog/parking)에서 비교할 수 있습니다.
 
 <small>최신 업데이트: 2026-07-13 · 작성: Zento 편집실</small>

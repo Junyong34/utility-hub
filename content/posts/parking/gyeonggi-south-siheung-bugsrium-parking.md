@@ -87,6 +87,6 @@ indoorOutdoor: 'indoor'
 
 ## 결론
 
-시흥시 곤충전시체험관 벅스리움은 공식 자료만으로 주차 가능 여부를 확인하지 못했습니다. [장소 상세](/places/gyeonggi-south/gyeonggi-south-siheung-bugsrium)와 [주차 글 전체 보기](/blog/parking)에서 방문 동선을 함께 살펴보세요.
+시흥시 곤충전시체험관 벅스리움은 공식 자료만으로 주차 가능 여부를 확인하지 못했습니다. 다른 장소의 주차 정보는 [주차 글 전체 보기](/blog/parking)에서 확인할 수 있습니다.
 
 <small>최신 업데이트: 2026-07-13 · 작성: Zento 편집실</small>

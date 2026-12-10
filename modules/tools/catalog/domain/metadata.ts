@@ -145,12 +145,12 @@ export function buildToolsMainMetadata(
   return buildMetadata(site, {
     title: '도구 모음',
     description:
-      '아이와 나들이 계획, 생활비 판단, 금융 계산에 함께 쓰는 계산·비교 도구 모음입니다. 장소 탐색 다음 단계에서 바로 활용할 수 있게 정리했습니다.',
+      '평수 환산, 주택 구입에 필요한 현금, 대출 월 상환액과 DSR처럼 집을 사고 옮길 때 쓰는 계산 도구와 생활 도구를 모았습니다.',
     canonical: `${baseUrl}/tools`,
     keywords: [
       '도구 모음',
-      '육아 도구',
-      '나들이 예산 계산',
+      '평수 계산기',
+      '주택 구입 비용 계산기',
       '생활비 계산기',
       '대출 계산기',
       'DSR 계산기',

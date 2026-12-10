@@ -31,11 +31,6 @@ import {
   LOTTO_RECOMMEND_QUERY_KEYS,
 } from '../../lib/lotto/types/recommendation.ts';
 import {
-  buildPlaceListSearchParams,
-  DEFAULT_PLACES_PAGE_SIZE,
-} from '../../lib/places/place-list-contract.ts';
-import { queryPlaceList } from '../../lib/places/place-list-query.ts';
-import {
   buildCustomOgImagePath,
   buildToolOgImagePath,
 } from '../../lib/seo/og.ts';
@@ -59,7 +54,6 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/api/og/blog/[category]/[slug]',
   '/api/og/custom',
   '/api/og/tools/[toolId]',
-  '/api/places',
   '/api/posts',
   '/benefits',
   '/blog',
@@ -75,9 +69,9 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/finance/investments',
   '/finance/projection',
   '/finance/reports',
-  '/places',
-  '/places/[region]',
-  '/places/[region]/[placeId]',
+  '/home-buying',
+  '/mortgage-rates',
+  '/moving',
   '/robots.txt',
   '/rss.xml',
   '/sitemap.xml',
@@ -90,8 +84,15 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/tools/lotto',
   '/tools/lotto/round/[round]',
   '/tools/lotto/stats',
+  '/tools/move-in-planner',
+  '/tools/move-in-planner/balance',
+  '/tools/move-in-planner/costs',
+  '/tools/move-in-planner/print',
+  '/tools/move-in-planner/schedule',
+  '/tools/move-in-planner/todo',
   '/tools/og-image-studio',
   '/tools/pomodoro',
+  '/tools/pyeong-calculator',
   '/tools/savings-calculator',
 ].sort();
 
@@ -108,6 +109,8 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
   pomodoro: '13b2526d85708311b7d1392ed9f3866e4b32c388d10dab5ebc85b688dd60cd3d',
   'home-buying-funds-calculator':
     'caf5c964dc12219e55dee82182e7e6d149e472ddb1995ff73c94c60576ce262e',
+  'pyeong-calculator':
+    'a25439e316ecd811ba460e841b97af31f5426994bd06196eb0ecc5a914d1c5cd',
 };
 
 function listFiles(directory) {
@@ -403,6 +406,24 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       estimatedTime: 'PT3M',
       relatedTools: ['loan-calculator', 'dsr-calculator'],
     },
+    {
+      id: 'pyeong-calculator',
+      href: '/tools/pyeong-calculator',
+      name: '평수 계산기',
+      publishedAt: '2026-12-10',
+      category: 'calculator',
+      ogImage: null,
+      badge: 'NEW',
+      faqCount: 5,
+      howToCount: 4,
+      applicationCategory: 'UtilitiesApplication',
+      estimatedTime: 'PT1M',
+      relatedTools: [
+        'home-buying-funds-calculator',
+        'loan-calculator',
+        'dsr-calculator',
+      ],
+    },
   ]);
 
   for (const tool of tools) {
@@ -466,138 +487,6 @@ test('places와 benefits content entry는 공개 집계 결과를 제공한다',
       hasPlaces: true,
       hasBenefits: true,
     }
-  );
-});
-
-test('Places API는 GET 200/500·query·기본값·DTO 계약을 유지한다', () => {
-  const routePath = 'app/api/places/route.ts';
-  const defaultPayload = queryPlaceList();
-  const normalizedDefaultPayload = queryPlaceList({
-    page: '0',
-    limit: 'invalid',
-    region: 'unknown',
-    search: '   ',
-    age: 'unknown',
-    category: 'unknown',
-    theme: 'unknown',
-    season: 'unknown',
-    indoor: '0',
-    outdoor: 'false',
-    free: 'no',
-    feeding: null,
-    stroller: undefined,
-    rain: '',
-  });
-  const serializedQuery = buildPlaceListSearchParams({
-    page: 2,
-    limit: 9,
-    region: 'seoul',
-    filters: {
-      search: '  어린이  ',
-      age: '3-6y',
-      category: 'museum',
-      theme: 'animal',
-      season: 'summer',
-      indoor: true,
-      outdoor: true,
-      free: true,
-      feeding: true,
-      stroller: true,
-      rain: true,
-    },
-  });
-
-  assert.deepEqual(
-    {
-      methods: getExportedHttpMethods(routePath),
-      queryKeys: getSearchParamKeys(routePath),
-      successStatus: getSuccessStatus(routePath),
-      explicitStatuses: getExplicitStatusCodes(routePath),
-    },
-    {
-      methods: ['GET'],
-      queryKeys: [
-        'age',
-        'category',
-        'feeding',
-        'free',
-        'indoor',
-        'limit',
-        'outdoor',
-        'page',
-        'rain',
-        'region',
-        'search',
-        'season',
-        'stroller',
-        'theme',
-      ],
-      successStatus: 200,
-      explicitStatuses: [500],
-    }
-  );
-  assert.deepEqual(Object.keys(defaultPayload), [
-    'places',
-    'hasMore',
-    'total',
-    'scopeTotal',
-    'currentPage',
-    'totalPages',
-    'pageSize',
-    'region',
-    'filters',
-  ]);
-  assert.deepEqual(
-    {
-      currentPage: normalizedDefaultPayload.currentPage,
-      pageSize: normalizedDefaultPayload.pageSize,
-      region: normalizedDefaultPayload.region,
-      filters: normalizedDefaultPayload.filters,
-    },
-    {
-      currentPage: 1,
-      pageSize: DEFAULT_PLACES_PAGE_SIZE,
-      region: null,
-      filters: {
-        search: null,
-        age: null,
-        category: null,
-        theme: null,
-        season: null,
-        indoor: false,
-        outdoor: false,
-        free: false,
-        feeding: false,
-        stroller: false,
-        rain: false,
-      },
-    }
-  );
-  assert.equal(defaultPayload.places.length, DEFAULT_PLACES_PAGE_SIZE);
-  assert.ok(
-    defaultPayload.places.every(
-      place =>
-        typeof place.id === 'string' &&
-        typeof place.name === 'string' &&
-        typeof place.region === 'string' &&
-        typeof place.category === 'string' &&
-        Array.isArray(place.ageBands) &&
-        Array.isArray(place.seasons)
-    ),
-    'Places API의 place DTO 필수 필드 shape가 변경됐습니다.'
-  );
-  assert.equal(
-    serializedQuery.toString(),
-    'page=2&limit=9&region=seoul&search=%EC%96%B4%EB%A6%B0%EC%9D%B4&age=3-6y&category=museum&theme=animal&season=summer&indoor=true&outdoor=true&free=true&feeding=true&stroller=true&rain=true'
-  );
-  assertSourceContains(routePath, [
-    'return NextResponse.json(payload);',
-    "{ error: 'Failed to fetch places' }",
-  ]);
-  assert.doesNotMatch(
-    readRepositoryFile(routePath),
-    /Cache-Control/i,
-    'Places route는 현재 명시적 Cache-Control을 선언하지 않습니다.'
   );
 });
 
@@ -815,8 +704,9 @@ test('robots·sitemap·RSS는 공개 SEO와 feed 계약을 유지한다', () => 
 
   assert.deepEqual(staticSitemapPaths, [
     '/',
+    '/home-buying',
+    '/moving',
     '/blog',
-    '/places',
     '/benefits',
     '/tools',
     '/about',
@@ -1086,22 +976,19 @@ test('공유 URL query key와 기본값은 현재 직렬화 계약을 유지한�
       ([queryKey, parserName]) => `${queryKey}: ${parserName}`
     )
   );
-  assertSourceContains('components/tools/dsr-calculator/hooks/parsers.ts', [
+  assertSourceContains('modules/tools/dsr-calculator/client/parsers.ts', [
     'income: parseAsInteger.withDefault(0)',
     "policy: parseAsStringLiteral(POLICY_VERSIONS).withDefault('2026-h1')",
     'calculated: parseAsBoolean.withDefault(false)',
     'newLoan: newLoanParser.withDefault(createDefaultNewLoan())',
     'existingLoans: existingLoansParser.withDefault([])',
   ]);
-  assertSourceContains(
-    'modules/tools/moving-budget-checklist/client/parsers.ts',
-    [
-      'mba: assetsParser',
-      'mbt: templateItemsParser',
-      'mbc: checklistProgressParser',
-      'mbx: customItemsParser',
-    ]
-  );
+  assertSourceContains('modules/tools/move-in-planner/client/parsers.ts', [
+    'mba: assetsParser',
+    'mbt: templateItemsParser',
+    'mbc: checklistProgressParser',
+    'mbx: customItemsParser',
+  ]);
 });
 
 test('LocalStorage key와 schema version은 사용자 저장 상태 계약을 유지한다', () => {

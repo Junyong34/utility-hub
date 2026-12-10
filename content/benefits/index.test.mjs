@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 test('benefits index exposes phase a seed data', async () => {
   const { ALL_BENEFITS } = await import('./index.ts');
 
-  assert.equal(ALL_BENEFITS.length >= 8, true);
+  assert.equal(ALL_BENEFITS.length >= 6, true);
 });
 
 test('benefits index rejects duplicate ids', async () => {

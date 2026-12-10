@@ -21,6 +21,12 @@ colors:
   on-dark: '#fffaf0'
   destructive: '#c7351f'
   hairline: '#eee3cf'
+  schedule-finance: '#b42318'
+  schedule-construction: '#2f5fb3'
+  schedule-grout: '#7a4fc0'
+  schedule-cleaning: '#0e8074'
+  schedule-delivery: '#a16207'
+  schedule-moving: '#d14e00'
 typography:
   hero-display:
     fontFamily: PP Editorial Old
@@ -229,6 +235,36 @@ components:
     textColor: '{colors.ink}'
     typography: '{typography.body-sm}'
     padding: 32px
+  schedule-marker-finance:
+    backgroundColor: '{colors.schedule-finance}'
+    rounded: '{rounded.full}'
+    width: 8px
+    height: 8px
+  schedule-marker-construction:
+    backgroundColor: '{colors.schedule-construction}'
+    rounded: '{rounded.full}'
+    width: 8px
+    height: 8px
+  schedule-marker-grout:
+    backgroundColor: '{colors.schedule-grout}'
+    rounded: '{rounded.full}'
+    width: 8px
+    height: 8px
+  schedule-marker-cleaning:
+    backgroundColor: '{colors.schedule-cleaning}'
+    rounded: '{rounded.full}'
+    width: 8px
+    height: 8px
+  schedule-marker-delivery:
+    backgroundColor: '{colors.schedule-delivery}'
+    rounded: '{rounded.full}'
+    width: 8px
+    height: 8px
+  schedule-marker-moving:
+    backgroundColor: '{colors.schedule-moving}'
+    rounded: '{rounded.full}'
+    width: 8px
+    height: 8px
 ---
 
 ## Overview
@@ -267,6 +303,19 @@ components:
 - **Slate (`#695c4c`)**: 보조 설명, 메타 정보, 카드 설명 텍스트(`--muted-foreground`)에 사용합니다.
 - **On Dark (`#fffaf0`)**: 다크 버튼·코드 블록·다크 배지 위의 전경색입니다.
 - **Destructive (`#c7351f`)**: 오류 상태 및 삭제·경고 액션에 사용합니다.
+
+### Schedule Category Colors
+
+입주·이사 플래너 일정 분류 6개에만 쓰는 색입니다(`app/globals.css`의 `--schedule-*`, Tailwind `bg-schedule-*`·`border-schedule-*`). 일정 칩의 왼쪽 막대·점·달력 표시처럼 작은 면적에만 쓰고, **항상 분류 이름 텍스트와 함께** 표시합니다. 색만으로 분류를 구분하지 않으며, 칩의 글자는 기본 전경색(`ink`)을 유지합니다.
+
+| Token                   | 분류      | Light     | Dark      |
+| :---------------------- | :-------- | :-------- | :-------- |
+| `schedule-finance`      | 잔금·대출 | `#b42318` | `#ff8a75` |
+| `schedule-construction` | 시공      | `#2f5fb3` | `#86a9ff` |
+| `schedule-grout`        | 줄눈·탄성 | `#7a4fc0` | `#c3a6ff` |
+| `schedule-cleaning`     | 청소      | `#0e8074` | `#4fd1bf` |
+| `schedule-delivery`     | 배송      | `#a16207` | `#f0b44c` |
+| `schedule-moving`       | 이사·기타 | `#d14e00` | `#ff9a4d` |
 
 ### Dark Mode Reference
 

@@ -123,7 +123,6 @@ categorySlug: 'parking'
 - [서울상상나라 주차 가이드](/blog/parking/seoul-sangsangnara-parking)
 - [서울백제어린이박물관 주차 가이드](/blog/parking/seoul-baekje-childrens-museum-parking)
 - [주차 글 전체 보기](/blog/parking)
-- [서울 아이와 갈 곳에서 송파책박물관 북키움 보기](/places/seoul?search=송파책박물관)
 
 ## FAQ
 

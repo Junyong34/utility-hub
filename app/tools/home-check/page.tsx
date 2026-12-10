@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { MovingBudgetChecklistPageClient } from '@/modules/tools/moving-budget-checklist/client';
+import { MovingBudgetChecklistPageClient } from '@/modules/tools/move-in-planner/client';
 
 export const metadata: Metadata = {
   title: '이사 예산 체크리스트',

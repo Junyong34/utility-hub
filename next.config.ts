@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 import { BundleAnalyzerPlugin } from 'webpack-bundle-analyzer';
 import { isBundleAnalysisEnabled } from './config/runtime/server.ts';
+import { PLACE_PARKING_REDIRECTS } from './content/places/parking-redirects.ts';
 
 const nextConfig: NextConfig = {
   turbopack: {},
@@ -24,16 +25,15 @@ const nextConfig: NextConfig = {
   // 압축 활성화
   compress: true,
 
-  // 리다이렉트 규칙 (필요시 추가)
+  // 리다이렉트 규칙
+  // 장소 검색 종료: 매핑된 장소 상세만 같은 장소의 주차 글로 영구 이동(308).
+  // 나머지 /places/** 와 /api/places 는 라우트가 없어 404로 응답한다.
   async redirects() {
-    return [
-      // 예시: /old-path -> /new-path
-      // {
-      //   source: '/old-blog/:slug',
-      //   destination: '/blog/:slug',
-      //   permanent: true, // 301 리다이렉트
-      // },
-    ];
+    return PLACE_PARKING_REDIRECTS.map(({ source, destination }) => ({
+      source,
+      destination,
+      permanent: true,
+    }));
   },
 
   // 헤더 설정 (보안 및 성능)

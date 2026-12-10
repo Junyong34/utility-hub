@@ -7,6 +7,7 @@ import { SHARE_COPY_CONFIG, SITE_CONFIG } from '@/config/site';
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/class-names';
 import { copyTextToClipboard } from '@/shared/client/clipboard';
+import { hasOwnTabBar } from '@/shared/domain/app-shell-routes';
 
 interface FloatingShareButtonProps {
   className?: string;
@@ -136,6 +137,9 @@ export function FloatingShareButton({ className }: FloatingShareButtonProps) {
   if (pathname === '/') {
     return null;
   }
+
+  // 플래너처럼 자체 탭바를 그리는 경로에서는 공유 버튼을 숨긴다.
+  if (hasOwnTabBar(pathname)) return null;
 
   return (
     <div

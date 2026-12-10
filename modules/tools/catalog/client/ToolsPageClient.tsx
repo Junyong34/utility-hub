@@ -168,7 +168,7 @@ export function ToolsPageClient({ tools }: ToolsPageClientProps) {
     cat => cat.value === 'all' || (categoryCounts[cat.value] ?? 0) > 0
   );
 
-  // 장소 탐색 이후 이어질 가능성이 높은 계산 도구를 먼저 노출한다.
+  // 집 구입·이사 준비에 자주 쓰는 계산 도구를 먼저 노출한다.
   const featuredTools = useMemo(() => getFeaturedTools(tools), [tools]);
 
   // 검색 + 카테고리 필터 적용
@@ -222,7 +222,7 @@ export function ToolsPageClient({ tools }: ToolsPageClientProps) {
           {/* Eyebrow */}
           <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-beige-deep bg-cream px-3 py-1 text-xs text-slate">
             <WrenchIcon className="h-3 w-3 text-primary" />
-            Zento Tools · 장소 탐색 다음 단계에서 쓰는 계산·비교 도구
+            Zento Tools · 집 구입·대출·이사 준비에 쓰는 계산 도구
           </span>
 
           {/* Title */}
@@ -231,8 +231,8 @@ export function ToolsPageClient({ tools }: ToolsPageClientProps) {
             <span className="text-primary">찾아보세요</span>
           </h1>
           <p className="mx-auto mb-6 w-full max-w-[38rem] text-sm leading-relaxed text-muted-foreground">
-            아이와 나들이 예산부터 생활비·금융 판단까지, 다음 행동에 바로
-            연결되는 계산을 빠르게 정리합니다. 추천·실험형 도구도 한곳에서
+            평수와 집 살 때 필요한 현금부터 대출 상환액·DSR까지, 다음 행동에
+            바로 연결되는 계산을 빠르게 정리합니다. 추천·실험형 도구도 한곳에서
             확인할 수 있습니다.
           </p>
 
@@ -278,7 +278,7 @@ export function ToolsPageClient({ tools }: ToolsPageClientProps) {
               </strong>
             </span>
             <span>·</span>
-            <span>장소 탐색 뒤 바로 쓰는 도구를 계속 보강 중</span>
+            <span>집 구입·이사 준비에 필요한 도구를 계속 보강 중</span>
           </div>
         </div>
       </section>

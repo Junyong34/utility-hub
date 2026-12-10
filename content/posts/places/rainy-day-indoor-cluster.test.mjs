@@ -25,11 +25,6 @@ const EXPECTED_POSTS = [
     regions: ['seoul', 'gyeonggi-south', 'gyeonggi-north', 'incheon'],
     ageBands: ['1-3y', '3-6y'],
     requiredLinks: [
-      '/places',
-      '/places/seoul',
-      '/places/incheon',
-      '/places/gyeonggi-south',
-      '/places/gyeonggi-north',
       '/blog/places/seoul-rainy-day-indoor-places',
       '/blog/places/rainy-day-free-low-cost-indoor-places',
       '/blog/places/same-day-indoor-places-without-reservation',
@@ -64,8 +59,6 @@ const EXPECTED_POSTS = [
       '/blog/places/capital-area-rainy-day-indoor-places',
       '/blog/places/rainy-day-free-low-cost-indoor-places',
       '/blog/places/toddlers-rainy-day-indoor-places',
-      '/places/seoul',
-      '/places?rain=true',
       '/blog/parking/songpa-book-museum-bookium-parking',
       '/blog/parking/seoul-sangsangnara-parking',
       '/blog/parking/national-children-museum-parking',
@@ -92,10 +85,8 @@ const EXPECTED_POSTS = [
     ageBands: ['0-12m', '1-3y', '3-6y'],
     requiredLinks: [
       '/blog/places/capital-area-rainy-day-indoor-places',
-      '/blog/benefits/seoul-public-kids-cafe-guide',
       '/blog/benefits/2026-parenting-benefits-guide',
       '/benefits',
-      '/places?free=true',
     ],
   },
   {
@@ -118,8 +109,6 @@ const EXPECTED_POSTS = [
     requiredLinks: [
       '/blog/places/capital-area-rainy-day-indoor-places',
       '/blog/places/seoul-rainy-day-indoor-places',
-      '/places?indoor=true',
-      '/places?rain=true',
     ],
     requiredPatterns: [
       /예약 없이 갈 수 있는 곳이라도.+현장 대기나 회차 마감이 생길 수 있습니다\./,
@@ -145,8 +134,6 @@ const EXPECTED_POSTS = [
     requiredLinks: [
       '/blog/places/capital-area-rainy-day-indoor-places',
       '/blog/places/rainy-day-free-low-cost-indoor-places',
-      '/places/incheon',
-      '/places?rain=true',
       '/blog/parking/incheon-children-science-museum-parking',
       '/blog/parking/national-museum-of-world-writing-parking',
       '/blog/parking/national-incheon-marine-museum-parking',
@@ -172,8 +159,6 @@ const EXPECTED_POSTS = [
     requiredLinks: [
       '/blog/places/capital-area-rainy-day-indoor-places',
       '/blog/places/preschoolers-rainy-day-indoor-places',
-      '/places/gyeonggi-south',
-      '/places?rain=true',
       '/blog/parking/gyeonggi-children-museum-parking',
       '/blog/parking/bucheon-robopark-parking',
       '/blog/parking/korea-comics-museum-parking',
@@ -200,9 +185,6 @@ const EXPECTED_POSTS = [
     requiredLinks: [
       '/blog/places/capital-area-rainy-day-indoor-places',
       '/blog/places/rainy-day-free-low-cost-indoor-places',
-      '/places?age=1-3y',
-      '/places?indoor=true',
-      '/blog/benefits/seoul-public-kids-cafe-guide',
     ],
   },
   {
@@ -225,8 +207,6 @@ const EXPECTED_POSTS = [
     requiredLinks: [
       '/blog/places/capital-area-rainy-day-indoor-places',
       '/blog/places/gyeonggi-south-rainy-day-indoor-places',
-      '/places?age=3-6y',
-      '/places?indoor=true',
     ],
   },
 ];
