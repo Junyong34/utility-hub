@@ -42,6 +42,80 @@ export const TOOL_CONFIGS: Record<string, ToolManifest> = {
   [PYEONG_CALCULATOR_MANIFEST.id]: PYEONG_CALCULATOR_MANIFEST,
 };
 
+export type ToolSectionId = 'real-estate' | 'living';
+
+export type ToolGroupId =
+  | 'purchase-costs'
+  | 'loans-rates'
+  | 'closing-moving'
+  | 'living';
+
+export interface ToolGroup {
+  id: ToolGroupId;
+  section: ToolSectionId;
+  name: string;
+  description: string;
+  toolIds: readonly ToolId[];
+}
+
+export interface ToolGroupWithTools extends Omit<ToolGroup, 'toolIds'> {
+  tools: ToolListItem[];
+}
+
+export const TOOL_SECTIONS: Readonly<Record<ToolSectionId, { name: string }>> =
+  {
+    'real-estate': { name: '부동산 계산기' },
+    living: { name: '생활 도구' },
+  };
+
+/**
+ * 노출 순서대로 둔다. 새 도구는 자기 그룹 `toolIds` 끝에 한 줄만 추가한다.
+ * prettier-ignore는 병합 충돌을 줄이는 한 줄 한 도구 형태를 유지한다.
+ */
+// prettier-ignore
+export const TOOL_GROUPS: readonly ToolGroup[] = [
+  {
+    id: 'purchase-costs',
+    section: 'real-estate',
+    name: '매매 비용',
+    description: '집 크기와 집값 외에 드는 비용을 확인해요.',
+    toolIds: [
+      'pyeong-calculator',
+      'home-buying-funds-calculator',
+    ],
+  },
+  {
+    id: 'loans-rates',
+    section: 'real-estate',
+    name: '대출·금리',
+    description: '대출 한도와 매달 갚을 금액을 계산해요.',
+    toolIds: [
+      'dsr-calculator',
+      'loan-calculator',
+    ],
+  },
+  {
+    id: 'closing-moving',
+    section: 'real-estate',
+    name: '잔금·이사',
+    description: '잔금과 이사에 필요한 돈과 일정을 준비해요.',
+    toolIds: [
+    ],
+  },
+  {
+    id: 'living',
+    section: 'living',
+    name: '생활 도구',
+    description: '저축부터 집중 시간까지 일상에서 가볍게 써요.',
+    toolIds: [
+      'savings-calculator',
+      'lotto',
+      'last-digit-game',
+      'pomodoro',
+    ],
+  },
+];
+
 export function isValidToolId(toolId: string): toolId is ToolId {
   return Object.hasOwn(TOOL_CONFIGS, toolId);
 }
@@ -93,4 +167,14 @@ export function listToolItems(): ToolListItem[] {
     color: manifest.color ?? 'from-primary to-sunshine-900',
     category: manifest.category as ToolCategory,
   }));
+}
+
+/** 그룹 순서대로 도구 목록을 돌려준다. 등록된 도구가 없는 그룹은 뺀다. */
+export function listToolsByGroup(): ToolGroupWithTools[] {
+  const items = listToolItems();
+
+  return TOOL_GROUPS.map(({ toolIds, ...group }) => ({
+    ...group,
+    tools: toolIds.flatMap(toolId => items.filter(item => item.id === toolId)),
+  })).filter(group => group.tools.length > 0);
 }
