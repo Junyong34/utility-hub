@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { Breadcrumb, JsonLdMultiple } from '@/components/seo';
+import { JsonLdMultiple } from '@/components/seo';
 import {
   CalculatorCategoryLinks,
   ToolCatalogProvider,
-  ToolSwitcher,
+  ToolPageHeader,
 } from '@/modules/tools/catalog/client';
 import {
   getToolBreadcrumbItems,
@@ -30,18 +30,13 @@ export default function SavingsCalculatorPage() {
     <>
       <JsonLdMultiple data={structuredData} />
       <ToolCatalogProvider items={TOOL_NAVIGATION_ITEMS}>
-        <div className="min-h-screen bg-background pt-10 md:pt-24 xl:pt-32">
-          <header className="bg-card border-b">
-            <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-              <Breadcrumb
-                items={getToolBreadcrumbItems('savings-calculator')}
-                className="mb-4"
-              />
-              <ToolSwitcher currentToolId="savings-calculator" />
-            </div>
-          </header>
+        <div className="min-h-screen bg-background pt-6 md:pt-24 xl:pt-28">
+          <main className="mx-auto max-w-5xl space-y-8 px-4 pt-2 pb-16 sm:px-6 lg:px-8">
+            <ToolPageHeader
+              currentToolId="savings-calculator"
+              breadcrumbItems={getToolBreadcrumbItems('savings-calculator')}
+            />
 
-          <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
             <section>
               <h1 className="text-3xl font-bold text-foreground">
                 예금·적금 계산기

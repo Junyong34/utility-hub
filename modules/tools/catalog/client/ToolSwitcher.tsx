@@ -9,11 +9,15 @@ import { useToolNavigationItems } from './catalog-context.tsx';
 interface ToolSwitcherProps {
   currentToolId: string;
   items?: readonly ToolNavigationItem[];
+  className?: string;
+  size?: 'sm' | 'default';
 }
 
 export function ToolSwitcher({
   currentToolId,
   items: injectedItems,
+  className,
+  size = 'default',
 }: ToolSwitcherProps) {
   const router = useRouter();
   const contextItems = useToolNavigationItems();
@@ -39,6 +43,10 @@ export function ToolSwitcher({
       onValueChange={handleToolChange}
       placeholder="도구를 선택하세요"
       triggerAriaLabel="도구 선택"
+      size={size}
+      className={className}
+      contentPosition="popper"
+      contentAlign="end"
       options={items.map(tool => ({
         value: tool.id,
         label: tool.name,

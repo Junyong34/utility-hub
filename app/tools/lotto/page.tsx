@@ -7,10 +7,10 @@ import { LottoContentSection } from '@/components/lotto/LottoContentSection';
 import { LottoDisclaimer } from '@/components/lotto/LottoDisclaimer';
 import { LottoFAQ } from '@/components/lotto/LottoFAQ';
 import { LottoInfoPanel } from '@/components/lotto/LottoInfoPanel';
-import { Breadcrumb, JsonLdMultiple } from '@/components/seo';
+import { JsonLdMultiple } from '@/components/seo';
 import {
   ToolCatalogProvider,
-  ToolSwitcher,
+  ToolPageHeader,
 } from '@/modules/tools/catalog/client';
 import {
   getToolBreadcrumbItems,
@@ -51,53 +51,47 @@ export default function LottoPage() {
     <>
       <JsonLdMultiple data={structuredData} />
       <ToolCatalogProvider items={TOOL_NAVIGATION_ITEMS}>
-        <div className="min-h-screen bg-background pt-10 md:pt-24 xl:pt-32">
-        {/* 헤더 */}
-        <header className="bg-card border-b shadow-sm">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-            <Breadcrumb
-              items={getToolBreadcrumbItems('lotto')}
-              className="mb-4"
+        <div className="min-h-screen bg-background pt-6 md:pt-24 xl:pt-28">
+          {/* 메인 콘텐츠 */}
+          <main className="mx-auto max-w-5xl space-y-8 px-4 pt-2 pb-12 sm:px-6 lg:px-8">
+            <ToolPageHeader
+              currentToolId="lotto"
+              breadcrumbItems={getToolBreadcrumbItems('lotto')}
             />
-            <ToolSwitcher currentToolId="lotto" />
-          </div>
-        </header>
 
-        {/* 메인 콘텐츠 */}
-        <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* 좌측: 생성기 (클라이언트 컴포넌트) */}
-            <div className="lg:col-span-2">
-              <Suspense
-                fallback={<div className="min-h-[720px]" aria-hidden />}
-              >
-                <LottoGenerator />
-              </Suspense>
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+              {/* 좌측: 생성기 (클라이언트 컴포넌트) */}
+              <div className="lg:col-span-2">
+                <Suspense
+                  fallback={<div className="min-h-[720px]" aria-hidden />}
+                >
+                  <LottoGenerator />
+                </Suspense>
+              </div>
+
+              {/* 우측: 안내 정보 */}
+              <LottoInfoPanel latestRound={latestRound?.round} />
             </div>
 
-            {/* 우측: 안내 정보 */}
-            <LottoInfoPanel latestRound={latestRound?.round} />
-          </div>
+            <div className="mt-12 space-y-10">
+              <LottoContentSection
+                latestRound={latestRound?.round}
+                latestDrawDate={latestRound?.drawDate}
+              />
+              <LottoFAQ items={faqItems} />
+              <LottoDisclaimer />
+            </div>
+          </main>
 
-          <div className="mt-12 space-y-10">
-            <LottoContentSection
-              latestRound={latestRound?.round}
-              latestDrawDate={latestRound?.drawDate}
-            />
-            <LottoFAQ items={faqItems} />
-            <LottoDisclaimer />
-          </div>
-        </main>
-
-        {/* 푸터 */}
-        <footer className="mt-16 border-t bg-card">
-          <LottoDisclaimer variant="banner" />
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <p className="text-center text-muted-foreground text-sm">
-              © Zento. 비교와 계산으로 생활의 결정을 돕습니다.
-            </p>
-          </div>
-        </footer>
+          {/* 푸터 */}
+          <footer className="mt-16 border-t bg-card">
+            <LottoDisclaimer variant="banner" />
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+              <p className="text-center text-muted-foreground text-sm">
+                © Zento. 비교와 계산으로 생활의 결정을 돕습니다.
+              </p>
+            </div>
+          </footer>
         </div>
       </ToolCatalogProvider>
     </>
