@@ -21,7 +21,7 @@ test('현재 도구가 속한 그룹을 currentGroup으로 우선 분리하고 �
 
   assert.deepEqual(
     result.otherGroups.map(group => group.groupId),
-    ['purchase-costs', 'closing-moving', 'living']
+    ['purchase-costs', 'renting', 'living']
   );
   assert.equal(
     result.otherGroups.some(group => group.groupId === 'loans-rates'),
@@ -63,7 +63,7 @@ test('생활 도구에 속한 도구를 선택하면 생활 도구 그룹이 cur
   );
   assert.deepEqual(
     result.otherGroups.map(group => group.groupId),
-    ['purchase-costs', 'loans-rates', 'closing-moving']
+    ['purchase-costs', 'loans-rates', 'renting']
   );
 });
 
@@ -76,7 +76,9 @@ test('등록되지 않았거나 그룹에 없는 currentToolId이면 currentGrou
     assert.equal(result.currentGroup, null);
     assert.deepEqual(
       result.otherGroups.map(group => group.groupId),
-      TOOL_GROUPS.map(group => group.id)
+      TOOL_GROUPS.filter(group => group.toolIds.length > 0).map(
+        group => group.id
+      )
     );
   }
 });

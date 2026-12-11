@@ -22,6 +22,15 @@ test('그룹 id는 중복되지 않는다', () => {
   assert.deepEqual(groupIds, [...new Set(groupIds)]);
 });
 
+test('전월세 전환 계산기는 전세·월세 그룹에서 찾을 수 있다', () => {
+  const renting = listToolsByGroup().find(group => group.id === 'renting');
+
+  assert.equal(renting?.name, '전세·월세');
+  assert.ok(
+    renting.tools.some(tool => tool.id === 'rent-conversion-calculator')
+  );
+});
+
 test('같은 묶음의 그룹은 이어서 놓이고 모든 묶음에 표시 이름이 있다', () => {
   const sectionRuns = TOOL_GROUPS.map(group => group.section).filter(
     (section, index, sections) => section !== sections[index - 1]

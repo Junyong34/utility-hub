@@ -60,6 +60,9 @@ export type ToolGroupId =
   | 'purchase-costs'
   | 'loans-rates'
   | 'closing-moving'
+  | 'renting'
+  | 'subscription'
+  | 'taxes'
   | 'living';
 
 export interface ToolGroup {
@@ -114,9 +117,30 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
     section: 'real-estate',
     name: '잔금·이사',
     description: '잔금과 이사에 필요한 돈과 일정을 준비해요.',
+    toolIds: [],
+  },
+  {
+    id: 'renting',
+    section: 'real-estate',
+    name: '전세·월세',
+    description: '전세와 월세에 드는 비용과 계약 조건을 확인해요.',
     toolIds: [
       'rent-conversion-calculator',
     ],
+  },
+  {
+    id: 'subscription',
+    section: 'real-estate',
+    name: '청약',
+    description: '청약 가점과 신청 자격을 확인해요.',
+    toolIds: [],
+  },
+  {
+    id: 'taxes',
+    section: 'real-estate',
+    name: '세금',
+    description: '부동산을 보유하거나 이전할 때 드는 세금을 계산해요.',
+    toolIds: [],
   },
   {
     id: 'living',
