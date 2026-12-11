@@ -30,6 +30,9 @@ export default function HomeBuyingFundsCalculatorPage() {
     'home-buying-funds-calculator'
   );
   const hasMortgageLimitCalculator = isValidToolId('mortgage-limit-calculator');
+  const rentalYieldHref = isValidToolId('rental-yield-calculator')
+    ? '/tools/rental-yield-calculator'
+    : null;
 
   return (
     <>
@@ -59,6 +62,7 @@ export default function HomeBuyingFundsCalculatorPage() {
             >
               <HomeBuyingFundsCalculatorForm
                 hasMortgageLimitCalculator={hasMortgageLimitCalculator}
+                rentalYieldHref={rentalYieldHref}
               />
             </Suspense>
 

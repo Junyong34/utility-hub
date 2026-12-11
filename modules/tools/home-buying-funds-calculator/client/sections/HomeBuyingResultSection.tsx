@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CalendarDays } from 'lucide-react';
 import { resolveHousingRegion } from '@/modules/housing-region/public';
-import { useToolNavigationItems } from '@/modules/tools/catalog/client';
 import { trackGaEvent } from '@/shared/client/analytics';
 import { writeHandoff } from '@/shared/client/session-handoff';
 import { Button } from '@/shared/ui/button';
@@ -33,6 +32,7 @@ interface HomeBuyingResultSectionProps {
   result: HomeBuyingResult;
   currentCash: number;
   input: HomeBuyingInput;
+  rentalYieldHref: string | null;
   onChange?: (updates: Partial<HomeBuyingInput>) => void;
 }
 
@@ -40,12 +40,10 @@ export function HomeBuyingResultSection({
   result,
   currentCash,
   input,
+  rentalYieldHref,
   onChange,
 }: HomeBuyingResultSectionProps) {
   const router = useRouter();
-  const rentalYield = useToolNavigationItems().find(
-    item => item.id === 'rental-yield-calculator'
-  );
   const [rentalHandoffFailed, setRentalHandoffFailed] = useState(false);
   // 매매·분양 취득가액 요약
   const priceSummary = resolvePurchasePrice(input);
@@ -167,12 +165,12 @@ export function HomeBuyingResultSection({
   };
 
   const sendAcquisitionCosts = () => {
-    if (!rentalYield) return;
+    if (!rentalYieldHref) return;
     const saved = writeHandoff('zento:rental-yield-handoff:v1', {
       purchasePrice: priceSummary.totalPrice,
       acquisitionCosts: sumHomeAcquisitionCosts(result.breakdown),
     });
-    if (saved) router.push(rentalYield.href);
+    if (saved) router.push(rentalYieldHref);
     else setRentalHandoffFailed(true);
   };
 
@@ -234,7 +232,7 @@ export function HomeBuyingResultSection({
         </CardContent>
       </Card>
 
-      {rentalYield && priceSummary.totalPrice > 0 ? (
+      {rentalYieldHref && priceSummary.totalPrice > 0 ? (
         <div className="flex flex-col items-start gap-2">
           <Button
             type="button"

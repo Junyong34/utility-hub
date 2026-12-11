@@ -8,10 +8,12 @@ import { HomeBuyingResultSection } from './sections/HomeBuyingResultSection';
 
 export interface HomeBuyingFundsCalculatorFormProps {
   hasMortgageLimitCalculator?: boolean;
+  rentalYieldHref?: string | null;
 }
 
 export function HomeBuyingFundsCalculatorForm({
   hasMortgageLimitCalculator = false,
+  rentalYieldHref = null,
 }: HomeBuyingFundsCalculatorFormProps) {
   const hydrated = useHydrated();
   const { input, result, updateInput, reset, buildShareUrl } =
@@ -42,6 +44,7 @@ export function HomeBuyingFundsCalculatorForm({
               result={result}
               currentCash={input.currentCash}
               input={input}
+              rentalYieldHref={rentalYieldHref}
               onChange={updateInput}
             />
           </div>
