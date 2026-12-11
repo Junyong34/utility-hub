@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import {
   BookOpenIcon,
   CalculatorIcon,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 
 import { Checkbox } from '@/shared/ui/checkbox';
+import { cn } from '@/shared/ui/class-names';
 import { ShortcutCard } from '@/shared/ui/shortcut-card';
 import { StatTile } from '@/shared/ui/stat-tile';
 import { StatusBadge } from '@/shared/ui/status-badge';
@@ -20,6 +21,7 @@ import {
   formatShortDate,
   toggleChecklistId,
 } from '../../public';
+import { AmountRow } from '../../ui/planner/AmountRow';
 import { formatWon, formatWonShort } from '../../ui/planner/format';
 import { PLANNER_BASE_PATH } from '../../ui/planner/navigation';
 import { ProgressBar } from '../../ui/planner/ProgressBar';
@@ -33,6 +35,49 @@ const STAGE_STATUS_LABEL = {
   'in-progress': '진행 중',
   'not-started': '시작 전',
 } as const;
+
+function DetailCard({
+  id,
+  title,
+  href,
+  status,
+  className,
+  children,
+}: {
+  id: string;
+  title: string;
+  href: string;
+  status?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-labelledby={id}
+      className={cn(
+        'rounded-lg border border-hairline-soft bg-card px-4 py-4',
+        className
+      )}
+    >
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h2 id={id} className="font-semibold">
+          <Link
+            href={href}
+            className="inline-flex items-center hover:underline"
+          >
+            {title}
+            <ChevronRightIcon
+              aria-hidden="true"
+              className="size-4 text-muted-foreground"
+            />
+          </Link>
+        </h2>
+        {status}
+      </div>
+      {children}
+    </section>
+  );
+}
 
 export function DashboardScreen() {
   const { state, today, update } = usePlanner();
@@ -101,43 +146,110 @@ export function DashboardScreen() {
 
       <BasicsCard />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <StatTile
+      <div className="grid gap-3 lg:grid-cols-2">
+        <DetailCard
+          id="planner-balance-detail"
+          title="잔금 흐름"
           href={`${PLANNER_BASE_PATH}/balance`}
-          label="잔금 계산 (③−④)"
-          value={formatWonShort(Math.max(balance.cashNeeded, 0))}
-          hint={
+          status={
             balance.hasMismatch ? (
               <StatusBadge tone="warning">합계 확인 필요</StatusBadge>
             ) : balance.hasInput ? (
               <StatusBadge tone="ok">합계 일치</StatusBadge>
-            ) : (
-              '금액을 입력하세요'
-            )
+            ) : null
           }
-        />
-        <StatTile
+          className="lg:row-span-2"
+        >
+          <dl>
+            <AmountRow label="① 총가격" amount={balance.totalPrice} />
+            <AmountRow
+              operator="−"
+              label="② 이미 낸 금액"
+              amount={balance.paidAmount}
+            />
+            <AmountRow
+              operator="="
+              label="납부할 잔금"
+              amount={balance.balanceDue}
+              emphasis
+              testId="planner-balance-due"
+            />
+          </dl>
+          <dl className="mt-3">
+            <AmountRow
+              label="③ 앞으로 낼 금액"
+              amount={balance.upcomingAmount}
+            />
+            <AmountRow
+              operator="−"
+              label="④ 대출 실행"
+              amount={balance.loanAmount}
+            />
+            <AmountRow
+              operator="="
+              label="잔금 필요 현금"
+              amount={balance.cashNeeded}
+              emphasis
+              testId="planner-balance-cash"
+            />
+          </dl>
+          {balance.hasMismatch ? (
+            <p className="mt-2 text-xs text-muted-foreground">
+              ③ 앞으로 낼 금액이 납부할 잔금(①−②)보다{' '}
+              <span className="whitespace-nowrap tabular-nums">
+                {formatWon(Math.abs(balance.mismatchAmount))}
+              </span>{' '}
+              {balance.mismatchAmount > 0 ? '많아요.' : '적어요.'}
+            </p>
+          ) : null}
+        </DetailCard>
+
+        <DetailCard
+          id="planner-payments-detail"
+          title="대출 실행일 납부 내역"
           href={`${PLANNER_BASE_PATH}/balance?view=payments`}
-          label="대출 실행일 납부 내역"
-          value={`${payments.confirmedCount} / ${payments.totalCount}건`}
-          hint="상환 확인한 건수"
-        />
-        <StatTile
-          href={`${PLANNER_BASE_PATH}/schedule`}
-          label="인테리어·시공 일정"
-          value={`${summary.userEventCount}건`}
-          hint={
-            summary.nextUserEvent
-              ? `다음: ${formatShortDate(summary.nextUserEvent.startDate, false)} ${summary.nextUserEvent.title}`
-              : '등록한 일정 없음'
+          status={
+            <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+              상환 확인 {payments.confirmedCount} / {payments.totalCount}건
+            </span>
           }
-        />
-        <StatTile
+        >
+          <dl>
+            <AmountRow label="대출금에서" amount={payments.loanAmount} />
+            <AmountRow label="내 돈으로" amount={payments.selfAmount} />
+            <AmountRow
+              label="납부 합계"
+              amount={payments.totalAmount}
+              emphasis
+              testId="planner-payment-total"
+            />
+          </dl>
+        </DetailCard>
+
+        <DetailCard
+          id="planner-costs-detail"
+          title="부대비용"
           href={`${PLANNER_BASE_PATH}/costs`}
-          label="부대비용 완료율"
-          value={`${costs.completionPercent}%`}
-          hint={`예상 ${formatWonShort(costs.totalEstimated)} · 실제 ${formatWonShort(costs.totalActual)}`}
-        />
+          status={
+            <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+              완료 {costs.doneCount} / {costs.totalCount}건
+            </span>
+          }
+        >
+          <dl>
+            <AmountRow label="예상 합계" amount={costs.totalEstimated} />
+            <AmountRow label="실제 지출" amount={costs.totalActual} />
+            <AmountRow
+              label="남은 금액 (미완료 항목)"
+              amount={costs.unpaidAmount}
+              emphasis
+              testId="planner-cost-unpaid"
+            />
+          </dl>
+        </DetailCard>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <StatTile
           href={`${PLANNER_BASE_PATH}/schedule`}
           label="잔금일"
@@ -156,6 +268,17 @@ export function DashboardScreen() {
             state.basics.moveInDate
               ? formatShortDate(state.basics.moveInDate)
               : '날짜 미정'
+          }
+        />
+        <StatTile
+          href={`${PLANNER_BASE_PATH}/schedule`}
+          label="인테리어·시공 일정"
+          className="col-span-2 lg:col-span-1"
+          value={`${summary.userEventCount}건`}
+          hint={
+            summary.nextUserEvent
+              ? `다음: ${formatShortDate(summary.nextUserEvent.startDate, false)} ${summary.nextUserEvent.title}`
+              : '등록한 일정 없음'
           }
         />
       </div>

@@ -43,7 +43,11 @@ export function PlannerShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background pb-28 md:pt-24 md:pb-16 xl:pt-28 print:p-0">
       <div className="mx-auto flex max-w-6xl gap-8 px-4 sm:px-6 print:max-w-none print:px-0">
-        <PlannerSideMenu activeId={activeId} />
+        <PlannerSideMenu
+          activeId={activeId}
+          unitLabel={state.basics.unitLabel}
+          badges={{ schedule: weekEventCount }}
+        />
         <div className="min-w-0 flex-1">
           <PlannerHeader activeId={activeId} />
           {status === 'loading' ? <LoadingState /> : children}

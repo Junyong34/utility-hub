@@ -25,8 +25,8 @@ export function PlannerScreenIntro({
   }, [state, today]);
 
   return (
-    <div className="mb-4 flex flex-col gap-3 print:hidden">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-1 flex flex-col gap-2.5 md:mb-0 md:border-b md:border-hairline-soft md:pb-5 print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         {description ? (
           <p className="min-w-0 text-sm text-muted-foreground">{description}</p>
         ) : null}

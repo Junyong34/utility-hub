@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import {
+  ChevronDownIcon,
   DownloadIcon,
   MoreVerticalIcon,
   PrinterIcon,
@@ -22,6 +23,7 @@ import {
   AlertDialogTitle,
 } from '@/shared/ui/alert-dialog';
 import { Button } from '@/shared/ui/button';
+import { cn } from '@/shared/ui/class-names';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,7 +47,7 @@ import { usePlanner } from './PlannerProvider';
 
 const ITEM_CLASS = 'min-h-11 gap-2.5 px-3';
 
-/** 헤더 ⋯ 메뉴: 인쇄 · 백업 내보내기/불러오기 · 지금 저장 · 초기화 */
+/** 헤더 데이터 관리 메뉴: 모바일은 ⋯(인쇄 포함), PC는 자동 저장 시각 + 데이터 관리 버튼 */
 export function PlannerMenu() {
   const { state, replace, setNotice, lastSavedAt, saveNow } = usePlanner();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -85,26 +87,37 @@ export function PlannerMenu() {
   };
 
   return (
-    <>
+    <div className="flex shrink-0 items-center gap-2.5">
+      {lastSavedAt ? (
+        <span className="hidden text-xs text-muted-foreground tabular-nums md:inline">
+          자동 저장 · {lastSavedAt}
+        </span>
+      ) : null}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
             type="button"
             variant="ghost"
             size="icon-lg"
-            aria-label="플래너 메뉴 열기"
+            className="md:h-9 md:w-auto md:gap-1.5 md:border-hairline-strong md:bg-card md:px-3 md:text-[0.8rem] md:hover:bg-cream-soft dark:md:hover:bg-surface"
           >
-            <MoreVerticalIcon aria-hidden="true" className="size-5" />
+            <MoreVerticalIcon aria-hidden="true" className="size-5 md:hidden" />
+            <span className="sr-only md:hidden">플래너 메뉴 열기</span>
+            <span className="hidden md:inline">데이터 관리</span>
+            <ChevronDownIcon
+              aria-hidden="true"
+              className="hidden size-3.5 text-muted-foreground md:inline"
+            />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
-          <DropdownMenuItem asChild className={ITEM_CLASS}>
+          <DropdownMenuItem asChild className={cn(ITEM_CLASS, 'md:hidden')}>
             <Link href={PLANNER_PRINT_ITEM.href}>
               <PrinterIcon aria-hidden="true" />
               인쇄
             </Link>
           </DropdownMenuItem>
-          <DropdownMenuSeparator />
+          <DropdownMenuSeparator className="md:hidden" />
           <DropdownMenuItem
             className={ITEM_CLASS}
             onSelect={() => downloadPlannerBackup(state)}
@@ -199,6 +212,6 @@ export function PlannerMenu() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </div>
   );
 }

@@ -3,9 +3,11 @@
 import { useRouter } from 'next/navigation';
 import { ArrowLeftIcon, XIcon } from 'lucide-react';
 
+import { Breadcrumb } from '@/shared/ui/breadcrumb';
 import { Button } from '@/shared/ui/button';
 import { StatusBadge } from '@/shared/ui/status-badge';
 import {
+  PLANNER_BASE_PATH,
   PLANNER_SCREEN_TITLES,
   type PlannerNavItem,
 } from '../../ui/planner/navigation';
@@ -15,8 +17,9 @@ import { usePlanner } from './PlannerProvider';
 const FALLBACK_BACK_PATH = '/moving';
 
 /**
- * 플래너 화면 헤더: 뒤로가기 · 화면 제목 · ⋯ 메뉴.
- * 모바일에서는 사이트 로고 헤더를 대신해 위에 붙어 있고, PC에서는 본문 맨 위에 놓인다.
+ * 플래너 화면 헤더.
+ * 모바일에서는 사이트 로고 헤더를 대신해 뒤로가기·제목·⋯ 메뉴가 상단에 고정되고,
+ * PC에서는 브레드크럼·좌측 정렬 제목·데이터 관리 컨트롤로 표시한다.
  */
 export function PlannerHeader({
   activeId,
@@ -31,19 +34,35 @@ export function PlannerHeader({
     else router.push(FALLBACK_BACK_PATH);
   };
 
+  const breadcrumbItems =
+    activeId === 'overview'
+      ? [
+          { name: '이사 준비', url: FALLBACK_BACK_PATH },
+          { name: PLANNER_SCREEN_TITLES.overview },
+        ]
+      : [
+          { name: '이사 준비', url: FALLBACK_BACK_PATH },
+          { name: PLANNER_SCREEN_TITLES.overview, url: PLANNER_BASE_PATH },
+          { name: PLANNER_SCREEN_TITLES[activeId] },
+        ];
+
   return (
-    <div className="sticky top-0 z-40 -mx-4 mb-4 border-b border-hairline-soft bg-canvas/95 px-2 pt-[env(safe-area-inset-top)] backdrop-blur sm:-mx-6 sm:px-4 md:static md:mx-0 md:border-b-0 md:bg-transparent md:px-0 md:backdrop-blur-none print:hidden">
-      <div className="flex h-14 items-center gap-1">
+    <header className="sticky top-0 z-40 -mx-4 mb-3 border-b border-hairline-soft bg-canvas/95 px-2 pt-[env(safe-area-inset-top)] backdrop-blur sm:-mx-6 sm:px-4 md:static md:mx-0 md:mb-2 md:border-b-0 md:bg-transparent md:px-0 md:pt-0 md:backdrop-blur-none print:hidden">
+      <div className="mb-1.5 hidden md:block">
+        <Breadcrumb items={breadcrumbItems} />
+      </div>
+      <div className="flex h-14 items-center gap-1 md:h-auto md:flex-wrap md:justify-between md:gap-x-4 md:gap-y-2">
         <Button
           type="button"
           variant="ghost"
           size="icon-lg"
           onClick={goBack}
           aria-label="뒤로 가기"
+          className="md:hidden"
         >
           <ArrowLeftIcon aria-hidden="true" className="size-5" />
         </Button>
-        <h1 className="min-w-0 flex-1 truncate text-lg font-bold tracking-tight md:text-3xl">
+        <h1 className="min-w-0 flex-1 truncate text-lg font-bold tracking-tight md:overflow-visible md:text-clip md:whitespace-normal md:text-3xl">
           {PLANNER_SCREEN_TITLES[activeId]}
         </h1>
         {status === 'ready' ? <PlannerMenu /> : null}
@@ -51,7 +70,7 @@ export function PlannerHeader({
       {notice ? (
         <div
           role="status"
-          className="mx-2 mb-3 flex items-start justify-between gap-3 rounded-lg border border-hairline bg-cream-soft px-4 py-3 text-sm md:mx-0"
+          className="mx-2 mb-3 flex items-start justify-between gap-3 rounded-lg border border-hairline bg-cream-soft px-4 py-3 text-sm md:mx-0 md:mt-3 md:mb-1"
         >
           <span className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
             <StatusBadge tone={notice.tone}>
@@ -69,6 +88,6 @@ export function PlannerHeader({
           </button>
         </div>
       ) : null}
-    </div>
+    </header>
   );
 }

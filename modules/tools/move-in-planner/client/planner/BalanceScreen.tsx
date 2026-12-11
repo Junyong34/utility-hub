@@ -3,10 +3,11 @@
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ChevronRightIcon, PlusIcon } from 'lucide-react';
+import { ChevronRightIcon, InfoIcon, PlusIcon } from 'lucide-react';
 
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover';
 import { StatusBadge } from '@/shared/ui/status-badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group';
@@ -25,6 +26,7 @@ import { AmountInput } from '../../ui/planner/AmountInput';
 import { formatWon, formatWonShort } from '../../ui/planner/format';
 import { PLANNER_BASE_PATH } from '../../ui/planner/navigation';
 import { BalanceChart } from './BalanceChart';
+import { BankField } from './BankField';
 import { createItemId } from './ids';
 import { ItemOrderControls } from './ItemOrderControls';
 import { moveById, patchById, removeById } from './list-actions';
@@ -43,7 +45,8 @@ function BalanceGroupSection({
   items: BalanceItem[];
   onChange: (items: BalanceItem[]) => void;
 }) {
-  const group = BALANCE_GROUPS.find(entry => entry.id === groupId)!;
+  const groupIndex = BALANCE_GROUPS.findIndex(entry => entry.id === groupId);
+  const group = BALANCE_GROUPS[groupIndex];
   const total = items.reduce((sum, item) => sum + item.amount, 0);
   // 앞으로 돈을 보낼 곳만 은행·계좌번호가 필요하다.
   const hasAccountFields = groupId === 'upcoming';
@@ -54,25 +57,28 @@ function BalanceGroupSection({
       className="rounded-lg border border-hairline-soft bg-card px-4 py-4"
     >
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2
-            id={`balance-group-${groupId}`}
-            className="flex items-center gap-2 font-semibold"
+        <div className="flex min-w-0 items-start gap-2.5">
+          <span
+            aria-hidden="true"
+            className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-cream text-xs leading-none font-bold text-primary-deep tabular-nums"
           >
-            <span
-              aria-hidden="true"
-              className="flex size-6 items-center justify-center rounded-full bg-cream text-xs font-bold"
+            {groupIndex + 1}
+          </span>
+          <div className="min-w-0">
+            <h2
+              id={`balance-group-${groupId}`}
+              className="text-base leading-[1.35] font-semibold tracking-[-0.01em] text-foreground"
             >
-              {group.marker}
-            </span>
-            {group.title}
-          </h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {group.hint} · {items.length}개 항목
-          </p>
+              {group.title}
+            </h2>
+            <p className="mt-0.5 text-[0.8125rem] leading-[1.45] text-muted-foreground">
+              {group.hint} ·{' '}
+              <span className="tabular-nums">{items.length}개 항목</span>
+            </p>
+          </div>
         </div>
         <p
-          className="shrink-0 font-semibold tabular-nums"
+          className="shrink-0 text-base leading-[1.35] font-semibold whitespace-nowrap text-foreground tabular-nums"
           data-testid={`balance-total-${groupId}`}
         >
           {formatWonShort(total)}
@@ -115,15 +121,11 @@ function BalanceGroupSection({
             </div>
             {hasAccountFields ? (
               <div className="grid w-full grid-cols-[2fr_3fr] gap-2">
-                <Input
-                  aria-label={`${group.title} ${item.label || '항목'} 은행`}
-                  placeholder="은행 (선택)"
+                <BankField
+                  ariaLabel={`${group.title} ${item.label || '항목'} 은행`}
                   value={item.bank}
-                  maxLength={40}
-                  onChange={event =>
-                    onChange(
-                      patchById(items, item.id, { bank: event.target.value })
-                    )
+                  onChange={bank =>
+                    onChange(patchById(items, item.id, { bank }))
                   }
                 />
                 <Input
@@ -207,35 +209,77 @@ function BalanceCalculator() {
 
   return (
     <div className="flex flex-col gap-4">
-      <ToggleGroup
-        type="single"
-        value={state.balance.purchaseType}
-        onValueChange={value => value && setPurchaseType(value as PurchaseType)}
-        aria-label="구입 유형"
-        className="justify-start"
+      <section
+        aria-labelledby="balance-chart-title"
+        className="rounded-lg border border-hairline-soft bg-card px-4 py-4"
       >
-        <ToggleGroupItem variant="outline" value="presale">
-          분양 (입주)
-        </ToggleGroupItem>
-        <ToggleGroupItem variant="outline" value="resale">
-          매매
-        </ToggleGroupItem>
-      </ToggleGroup>
+        <h2
+          id="balance-chart-title"
+          className="mb-3 text-base leading-[1.35] font-semibold tracking-[-0.01em]"
+        >
+          납부 현황
+        </h2>
+        <BalanceChart data={chartData} />
+      </section>
+
+      <div className="flex items-center gap-1.5">
+        <ToggleGroup
+          type="single"
+          value={state.balance.purchaseType}
+          onValueChange={value =>
+            value && setPurchaseType(value as PurchaseType)
+          }
+          aria-label="구입 유형"
+          className="justify-start"
+        >
+          <ToggleGroupItem variant="outline" value="presale">
+            분양권 입주
+          </ToggleGroupItem>
+          <ToggleGroupItem variant="outline" value="resale">
+            일반 매매
+          </ToggleGroupItem>
+        </ToggleGroup>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label="구입 유형 안내"
+              className="rounded-full text-muted-foreground hover:bg-cream-soft hover:text-foreground"
+            >
+              <InfoIcon aria-hidden="true" className="size-4" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="start"
+            className="w-64 rounded-lg border-hairline-strong bg-popover px-3.5 py-2.5 text-[0.8125rem] leading-[1.5] text-pretty text-muted-foreground shadow-card"
+          >
+            {hasBalanceInput(state.balance.groups)
+              ? '이미 입력한 금액·계좌가 있으면 구입 유형을 바꿔도 기존 항목은 그대로 유지돼요.'
+              : '구입 유형을 고르면 기본 항목 이름이 분양권 입주·일반 매매에 맞게 바뀌어요.'}
+          </PopoverContent>
+        </Popover>
+      </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-lg border border-hairline bg-card px-4 py-3">
-          <p className="text-xs text-muted-foreground">납부할 잔금 (①−②)</p>
+        <div className="rounded-lg border border-hairline bg-card px-4 py-3.5">
+          <p className="text-[0.8125rem] leading-[1.4] text-muted-foreground">
+            납부할 잔금 (①−②)
+          </p>
           <p
-            className="text-xl font-bold tabular-nums"
+            className="mt-1 text-xl leading-[1.25] font-bold tracking-[-0.01em] whitespace-nowrap tabular-nums"
             data-testid="balance-due"
           >
             {formatWon(summary.balanceDue)}
           </p>
         </div>
-        <div className="rounded-lg border border-primary/30 bg-cream-soft px-4 py-3">
-          <p className="text-xs text-muted-foreground">잔금 필요 현금 (③−④)</p>
+        <div className="rounded-lg border border-primary/30 bg-cream-soft px-4 py-3.5">
+          <p className="text-[0.8125rem] leading-[1.4] text-muted-foreground">
+            잔금 필요 현금 (③−④)
+          </p>
           <p
-            className="text-xl font-bold text-primary-deep tabular-nums"
+            className="mt-1 text-xl leading-[1.25] font-bold tracking-[-0.01em] whitespace-nowrap text-primary-deep tabular-nums"
             data-testid="balance-cash-needed"
           >
             {formatWon(summary.cashNeeded)}
@@ -243,24 +287,15 @@ function BalanceCalculator() {
         </div>
       </div>
 
-      {BALANCE_GROUPS.map(group => (
-        <BalanceGroupSection
-          key={group.id}
-          groupId={group.id}
-          items={state.balance.groups[group.id]}
-          onChange={items => setGroup(group.id, items)}
-        />
-      ))}
-
       {summary.hasMismatch ? (
         <div
           role="alert"
-          className="flex flex-col gap-1.5 rounded-lg border border-amber-700/30 bg-amber-50 px-4 py-3 text-sm dark:bg-amber-950/40"
+          className="flex flex-col gap-1.5 rounded-lg border border-amber-700/30 bg-amber-50 px-4 py-3 text-sm leading-[1.5] text-pretty dark:bg-amber-950/40"
         >
           <StatusBadge tone="warning">확인 필요</StatusBadge>
           <p>
             ③ 앞으로 낼 금액이 ①−② 납부할 잔금보다{' '}
-            <strong className="tabular-nums">
+            <strong className="whitespace-nowrap tabular-nums">
               {formatWon(Math.abs(summary.mismatchAmount))}
             </strong>{' '}
             {summary.mismatchAmount > 0
@@ -270,18 +305,19 @@ function BalanceCalculator() {
           </p>
         </div>
       ) : summary.hasInput ? (
-        <StatusBadge tone="ok">③ 합계가 ①−②와 일치해요</StatusBadge>
+        <div>
+          <StatusBadge tone="ok">③ 합계가 ①−②와 일치해요</StatusBadge>
+        </div>
       ) : null}
 
-      <section
-        aria-labelledby="balance-chart-title"
-        className="rounded-lg border border-hairline-soft bg-card px-4 py-4"
-      >
-        <h2 id="balance-chart-title" className="mb-3 font-semibold">
-          납부 현황
-        </h2>
-        <BalanceChart data={chartData} />
-      </section>
+      {BALANCE_GROUPS.map(group => (
+        <BalanceGroupSection
+          key={group.id}
+          groupId={group.id}
+          items={state.balance.groups[group.id]}
+          onChange={items => setGroup(group.id, items)}
+        />
+      ))}
     </div>
   );
 }
@@ -304,7 +340,7 @@ export function BalanceScreen() {
   };
 
   return (
-    <div>
+    <div className="flex flex-col gap-5">
       <PlannerScreenIntro description="잔금 계산과 대출 실행일 납부 내역을 정리해요." />
       <Tabs value={view} onValueChange={setView}>
         <TabsList className="mb-4">

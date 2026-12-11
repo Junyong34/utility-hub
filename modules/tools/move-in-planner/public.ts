@@ -83,6 +83,7 @@ export {
   BALANCE_GROUPS,
   buildBalanceChartData,
   calculateBalanceSummary,
+  calculatePaymentShares,
   moveItem,
   summarizePayments,
 } from './domain/balance.ts';
@@ -90,8 +91,16 @@ export type {
   BalanceChartDatum,
   BalanceGroupDefinition,
   BalanceSummary,
+  PaymentShares,
   PaymentSummary,
 } from './domain/balance.ts';
+export {
+  PLANNER_BANK_OPTIONS,
+  filterPlannerBanks,
+  getBankChoice,
+  getBankSymbolCode,
+} from './domain/banks.ts';
+export type { BankChoice } from './domain/banks.ts';
 export { COST_QUICK_ADD_LABELS, summarizeCosts } from './domain/costs.ts';
 export type { CostSummary } from './domain/costs.ts';
 export {

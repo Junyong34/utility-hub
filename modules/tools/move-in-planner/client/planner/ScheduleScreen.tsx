@@ -468,6 +468,26 @@ export function ScheduleScreen() {
         <StatTile label="남은 일정" value={`${remaining}건`} />
       </div>
 
+      {overlapDays.length > 0 ? (
+        <section
+          role="status"
+          className="flex flex-col gap-1.5 rounded-lg border border-amber-700/30 bg-amber-50 px-4 py-3 text-sm leading-[1.5] text-pretty dark:bg-amber-950/40"
+        >
+          <StatusBadge tone="warning">
+            겹치는 일정 {overlapDays.length}건
+          </StatusBadge>
+          <ul className="flex flex-col gap-0.5">
+            {overlapDays.map(day => (
+              <li key={day.date}>
+                {formatShortDate(day.date, false)}{' '}
+                {day.events.map(event => event.title).join('·')} 일정이 같은
+                날입니다. 업체와 작업 순서를 확인하세요.
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       {flow.length > 0 ? (
         <section
           aria-labelledby="schedule-flow"
@@ -635,26 +655,6 @@ export function ScheduleScreen() {
               ))}
             </ul>
           )}
-        </section>
-      ) : null}
-
-      {overlapDays.length > 0 ? (
-        <section
-          role="status"
-          className="flex flex-col gap-1.5 rounded-lg border border-amber-700/30 bg-amber-50 px-4 py-3 text-sm dark:bg-amber-950/40"
-        >
-          <StatusBadge tone="warning">
-            겹치는 일정 {overlapDays.length}건
-          </StatusBadge>
-          <ul className="flex flex-col gap-0.5">
-            {overlapDays.map(day => (
-              <li key={day.date}>
-                {formatShortDate(day.date, false)}{' '}
-                {day.events.map(event => event.title).join('·')} 일정이 같은
-                날입니다. 업체와 작업 순서를 확인하세요.
-              </li>
-            ))}
-          </ul>
         </section>
       ) : null}
 

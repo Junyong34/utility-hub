@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   buildBalanceChartData,
   calculateBalanceSummary,
+  calculatePaymentShares,
   moveItem,
   summarizePayments,
 } from '../public.ts';
@@ -134,6 +135,38 @@ test('납부 내역 요약은 대출금 건과 내 부담 건, 확인 건수를 
       selfAmount: 50,
     }
   );
+});
+
+const paymentSummary = overrides => ({
+  totalCount: 0,
+  confirmedCount: 0,
+  totalAmount: 0,
+  loanAmount: 0,
+  selfAmount: 0,
+  ...overrides,
+});
+
+test('납부 비율은 반올림해도 대출금과 내 돈의 합이 100이다', () => {
+  assert.deepEqual(
+    calculatePaymentShares(
+      paymentSummary({
+        totalCount: 3,
+        confirmedCount: 1,
+        totalAmount: 200,
+        loanAmount: 131,
+        selfAmount: 69,
+      })
+    ),
+    { loanPercent: 66, selfPercent: 34, confirmedPercent: 33 }
+  );
+});
+
+test('납부 비율은 납부 건이 없으면 모두 0이다', () => {
+  assert.deepEqual(calculatePaymentShares(paymentSummary()), {
+    loanPercent: 0,
+    selfPercent: 0,
+    confirmedPercent: 0,
+  });
 });
 
 test('항목 순서 변경은 이웃과 자리를 바꾸고 범위를 넘으면 그대로 둔다', () => {

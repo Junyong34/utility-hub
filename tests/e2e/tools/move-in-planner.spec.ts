@@ -15,7 +15,12 @@ async function openPlanner(page: Page, path = PLANNER) {
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 }
 
-async function openMenuItem(page: Page, name: string) {
+async function openDesktopDataMenuItem(page: Page, name: string) {
+  await page.getByRole('button', { name: '데이터 관리' }).click();
+  await page.getByRole('menuitem', { name }).click();
+}
+
+async function openMobileMenuItem(page: Page, name: string) {
   await page.getByRole('button', { name: '플래너 메뉴 열기' }).click();
   await page.getByRole('menuitem', { name }).click();
 }
@@ -36,11 +41,21 @@ test.describe('입주·이사 플래너', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: '입주·이사 플래너' })
     ).toBeVisible();
+    await expect(page.getByRole('button', { name: '뒤로 가기' })).toBeHidden();
+    await expect(
+      page.getByRole('navigation', { name: 'Breadcrumb' })
+    ).toContainText('이사 준비');
+    await expect(
+      page.getByRole('button', { name: '데이터 관리' })
+    ).toBeVisible();
     expect(
       await page.locator('meta[name="robots"]').getAttribute('content')
     ).toContain('noindex');
 
     await page.getByLabel('동·호 (선택)').fill('101동 1001호');
+    await expect(
+      page.getByRole('navigation', { name: '플래너 메뉴' })
+    ).toContainText('101동 1001호');
     await page.getByLabel('잔금 납부일 (대출 실행일)').fill('2027-01-22');
     await page.getByLabel('이사 예정일').fill('2027-01-23');
 
@@ -60,6 +75,7 @@ test.describe('입주·이사 플래너', () => {
     await page.getByRole('button', { name: '분양원금' }).click();
     await page.getByLabel('분양원금 계좌번호').fill('110-123-456789');
     await page.getByLabel('분양원금 금액').fill('540000000');
+    await expect(page.getByTestId('payment-total')).toHaveText('540,000,000원');
 
     // 계좌번호·금액은 주소에 담기지 않는다.
     expect(page.url()).not.toContain('456789');
@@ -79,8 +95,17 @@ test.describe('입주·이사 플래너', () => {
     await expect(page.getByTestId('planner-total-cash')).toHaveText(
       '140,000,000원'
     );
+    await expect(page.getByTestId('planner-balance-due')).toHaveText(
+      '540,000,000원'
+    );
+    await expect(page.getByTestId('planner-balance-cash')).toHaveText(
+      '140,000,000원'
+    );
+    await expect(page.getByTestId('planner-payment-total')).toHaveText(
+      '540,000,000원'
+    );
     const downloadPromise = page.waitForEvent('download');
-    await openMenuItem(page, '백업 내보내기');
+    await openDesktopDataMenuItem(page, '백업 내보내기');
     const download = await downloadPromise;
     const backupPath = await download.path();
     const backup = JSON.parse(await readFile(backupPath, 'utf8'));
@@ -152,6 +177,11 @@ test.describe('입주·이사 플래너', () => {
     await page.keyboard.press('Escape');
 
     await openPlanner(page);
+    await expect(
+      page
+        .getByRole('navigation', { name: '플래너 메뉴' })
+        .getByRole('link', { name: /일정/ })
+    ).toContainText('3');
     const scheduleTile = page.locator('a[data-slot="stat-tile"]', {
       hasText: '인테리어·시공 일정',
     });
@@ -188,7 +218,26 @@ test.describe('입주·이사 플래너', () => {
     page,
   }) => {
     await openPlanner(page, `${PLANNER}/balance`);
-    await page.getByLabel('앞으로 낼 금액 분양 잔금 은행').fill('신한');
+    const bank = page.getByRole('combobox', {
+      name: '앞으로 낼 금액 분양 잔금 은행',
+    });
+    const customBank = page.getByRole('textbox', {
+      name: '앞으로 낼 금액 분양 잔금 은행 직접 입력',
+    });
+    await bank.click();
+    const bankSearch = page.getByRole('searchbox', { name: '은행 검색' });
+    await bankSearch.fill('카뱅');
+    await expect(
+      page.getByRole('option', { name: '카카오뱅크' })
+    ).toBeVisible();
+    await expect(page.getByRole('option', { name: '신한은행' })).toHaveCount(0);
+    await bankSearch.fill('신한');
+    await page.getByRole('option', { name: '신한은행' }).click();
+    await expect(bank).toHaveText('신한은행');
+    await expect(customBank).toHaveCount(0);
+    await bank.click();
+    await page.getByRole('option', { name: '기타 (직접 입력)' }).click();
+    await customBank.fill('농협');
     await page
       .getByLabel('앞으로 낼 금액 분양 잔금 계좌번호')
       .fill('110-222-333444');
@@ -198,6 +247,8 @@ test.describe('입주·이사 플래너', () => {
     await expect(
       page.getByLabel('앞으로 낼 금액 분양 잔금 계좌번호')
     ).toHaveValue('110-222-333444');
+    await expect(bank).toHaveText('기타 (직접 입력)');
+    await expect(customBank).toHaveValue('농협');
 
     await page.getByRole('link', { name: '납부 내역에서 건별로 관리' }).click();
     await expect(
@@ -205,7 +256,10 @@ test.describe('입주·이사 플래너', () => {
     ).toHaveAttribute('aria-selected', 'true');
     expect(page.url()).not.toContain('333444');
 
-    await openMenuItem(page, '인쇄');
+    await page
+      .getByRole('navigation', { name: '플래너 메뉴' })
+      .getByRole('link', { name: '인쇄' })
+      .click();
     const account = page.locator('[data-balance-account]');
     await expect(account).toHaveText('••••3444');
     await page.getByRole('radio', { name: '전체 표시' }).click();
@@ -219,18 +273,22 @@ test.describe('입주·이사 플래너', () => {
     await page.setViewportSize({ width: 375, height: 812 });
     await openPlanner(page);
     await expect(page.getByRole('link', { name: 'Zento 홈' })).toBeHidden();
+    await expect(page.getByRole('button', { name: '뒤로 가기' })).toBeVisible();
+    await expect(
+      page.getByRole('navigation', { name: 'Breadcrumb' })
+    ).toBeHidden();
 
     const unit = page.getByLabel('동·호 (선택)');
     await unit.fill('101동 1001호');
-    await openMenuItem(page, '지금 저장');
+    await openMobileMenuItem(page, '지금 저장');
     await expect(page.getByText(/저장됨 · \d{2}:\d{2}/)).toBeVisible();
 
-    await openMenuItem(page, '초기화');
+    await openMobileMenuItem(page, '초기화');
     const dialog = page.getByRole('alertdialog');
     await dialog.getByRole('button', { name: '취소' }).click();
     await expect(unit).toHaveValue('101동 1001호');
 
-    await openMenuItem(page, '초기화');
+    await openMobileMenuItem(page, '초기화');
     const downloadPromise = page.waitForEvent('download');
     await dialog.getByRole('button', { name: '백업 후 초기화' }).click();
     const backupPath = await (await downloadPromise).path();
@@ -238,12 +296,12 @@ test.describe('입주·이사 플래너', () => {
 
     await unit.fill('202동 202호');
     const chooserPromise = page.waitForEvent('filechooser');
-    await openMenuItem(page, '백업 불러오기');
+    await openMobileMenuItem(page, '백업 불러오기');
     await (await chooserPromise).setFiles(backupPath);
     await dialog.getByRole('button', { name: '불러오기' }).click();
     await expect(unit).toHaveValue('101동 1001호');
 
-    await openMenuItem(page, '초기화');
+    await openMobileMenuItem(page, '초기화');
     await dialog.getByRole('button', { name: '초기화', exact: true }).click();
     await expect(unit).toHaveValue('');
   });

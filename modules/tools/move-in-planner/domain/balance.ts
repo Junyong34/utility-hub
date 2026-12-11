@@ -137,6 +137,29 @@ export function summarizePayments(
   );
 }
 
+export interface PaymentShares {
+  loanPercent: number;
+  selfPercent: number;
+  confirmedPercent: number;
+}
+
+/** 납부 내역 비율(0~100 정수). 금액이 있으면 대출금과 내 돈의 합은 항상 100이다. */
+export function calculatePaymentShares(summary: PaymentSummary): PaymentShares {
+  const loanPercent =
+    summary.totalAmount > 0
+      ? Math.round((summary.loanAmount / summary.totalAmount) * 100)
+      : 0;
+
+  return {
+    loanPercent,
+    selfPercent: summary.totalAmount > 0 ? 100 - loanPercent : 0,
+    confirmedPercent:
+      summary.totalCount > 0
+        ? Math.round((summary.confirmedCount / summary.totalCount) * 100)
+        : 0,
+  };
+}
+
 /** 배열 안에서 한 항목을 위(-1) 또는 아래(+1)로 옮긴다. 범위를 넘으면 그대로 둔다. */
 export function moveItem<T>(
   items: readonly T[],
