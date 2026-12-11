@@ -152,8 +152,11 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       writeStoredState(initial);
 
       const importedCosts = applied.addedCostCount + applied.updatedCostCount;
-      const handoffMessage =
-        applied.addedSchedule && importedCosts > 0
+      const handoffMessage = plannerHandoff.schedule
+        ? applied.addedSchedule
+          ? '계산기에서 신청 기한 일정을 가져왔어요.'
+          : '이미 같은 일정이 반영되어 있어요.'
+        : applied.addedSchedule && importedCosts > 0
           ? '주택 구입 비용 계산기에서 취득세 기한 일정과 부대비용을 가져왔어요.'
           : applied.addedSchedule
             ? '주택 구입 비용 계산기에서 취득세 신고·납부 기한 일정을 가져왔어요.'

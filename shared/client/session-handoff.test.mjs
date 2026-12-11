@@ -70,6 +70,21 @@ function storeEnvelope(storage, overrides) {
   );
 }
 
+test('planner v1은 일정 한 건을 저장하고 한 번만 소비할 수 있다', t => {
+  setupBrowser(t);
+  const value = {
+    costs: [],
+    schedule: {
+      title: 'HUG 전세보증 신청 기한',
+      dueDate: '2027-01-31',
+      memo: '',
+    },
+  };
+  assert.equal(writeHandoff(PLANNER_KEY, value), true);
+  assert.deepEqual(consumeHandoff(PLANNER_KEY), value);
+  assert.equal(consumeHandoff(PLANNER_KEY), null);
+});
+
 test('returns every written value when all four fields are known', t => {
   setupBrowser(t);
 

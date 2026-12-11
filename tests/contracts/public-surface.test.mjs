@@ -100,6 +100,7 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/tools/pyeong-calculator',
   '/tools/rent-conversion-calculator',
   '/tools/rent-tax-credit-calculator',
+  '/tools/jeonse-guarantee-calculator',
   '/tools/savings-calculator',
 ].sort();
 
@@ -128,6 +129,8 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
     '367574b5735ecbc2dd2c462df93f186bda7c578708970d8eab4ef0ee9c004f75',
   'rent-tax-credit-calculator':
     'c71202b2a0352ed56d4cc851b85963f3fa68b82866ec9e79cb62a3b076fc334b',
+  'jeonse-guarantee-calculator':
+    'bed953aea86e70ad3af8ccff63e6ca34f6f05522af867712e344b1583b1cc912',
 };
 
 function listFiles(directory) {
@@ -522,6 +525,20 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       applicationCategory: 'FinanceApplication',
       estimatedTime: null,
       relatedTools: ['rent-conversion-calculator'],
+    },
+    {
+      id: 'jeonse-guarantee-calculator',
+      href: '/tools/jeonse-guarantee-calculator',
+      name: '전세보증보험 계산기',
+      publishedAt: '2026-12-11',
+      category: 'calculator',
+      ogImage: null,
+      badge: null,
+      faqCount: 3,
+      howToCount: 3,
+      applicationCategory: 'FinanceApplication',
+      estimatedTime: null,
+      relatedTools: ['rent-conversion-calculator', 'rent-tax-credit-calculator'],
     },
   ]);
 

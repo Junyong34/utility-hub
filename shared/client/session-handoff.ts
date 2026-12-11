@@ -50,6 +50,7 @@ export interface PlannerHandoffPayload {
   acquisitionDate?: string;
   registrationDate?: string;
   acquisitionTaxSchedule?: PlannerHandoffScheduleItem;
+  schedule?: PlannerHandoffScheduleItem;
   costs: PlannerHandoffCostItem[];
 }
 
@@ -255,8 +256,13 @@ function parsePlannerScheduleItem(
 function parsePlannerHandoff(value: unknown): PlannerHandoffPayload | null {
   if (!isRecord(value)) return null;
 
-  const { acquisitionDate, registrationDate, acquisitionTaxSchedule, costs } =
-    value;
+  const {
+    acquisitionDate,
+    registrationDate,
+    acquisitionTaxSchedule,
+    schedule,
+    costs,
+  } = value;
 
   if (
     !isOptionalIsoDate(acquisitionDate) ||
@@ -266,12 +272,13 @@ function parsePlannerHandoff(value: unknown): PlannerHandoffPayload | null {
     return null;
   }
 
-  let parsedSchedule: PlannerHandoffScheduleItem | undefined;
-  if (acquisitionTaxSchedule !== undefined) {
-    const schedule = parsePlannerScheduleItem(acquisitionTaxSchedule);
-    if (!schedule) return null;
-    parsedSchedule = schedule;
-  }
+  const parsedTaxSchedule =
+    acquisitionTaxSchedule === undefined
+      ? undefined
+      : parsePlannerScheduleItem(acquisitionTaxSchedule);
+  const parsedSchedule =
+    schedule === undefined ? undefined : parsePlannerScheduleItem(schedule);
+  if (parsedTaxSchedule === null || parsedSchedule === null) return null;
 
   const parsedCosts: PlannerHandoffCostItem[] = [];
   for (const item of costs) {
@@ -283,9 +290,10 @@ function parsePlannerHandoff(value: unknown): PlannerHandoffPayload | null {
   return {
     ...(acquisitionDate !== undefined && { acquisitionDate }),
     ...(registrationDate !== undefined && { registrationDate }),
-    ...(parsedSchedule !== undefined && {
-      acquisitionTaxSchedule: parsedSchedule,
+    ...(parsedTaxSchedule !== undefined && {
+      acquisitionTaxSchedule: parsedTaxSchedule,
     }),
+    ...(parsedSchedule !== undefined && { schedule: parsedSchedule }),
     costs: parsedCosts,
   };
 }
