@@ -36,7 +36,22 @@ export {
   type AcquisitionTaxReliefSummary,
 } from './domain/taxes.ts';
 export {
+  getAcquisitionTaxDeadline,
+  type AcquisitionTaxDeadline,
+  type AcquisitionTaxDeadlineInput,
+  type AcquisitionTaxDeadlineRule,
+} from './domain/acquisition-tax-deadline.ts';
+export {
   calculateBrokerageFee,
+  type BrokerageFeeInput,
+  type BrokerageFeeNotImplemented,
+  type BrokerageFeeOk,
+  type BrokerageFeeResult,
+  type JeonseBrokerageFeeInput,
+  type MonthlyBrokerageFeeInput,
+  type SaleBrokerageFeeInput,
+} from './domain/brokerage-fee.ts';
+export {
   calculateCleaningFee,
   calculateInteriorFee,
   calculateLawyerFee,

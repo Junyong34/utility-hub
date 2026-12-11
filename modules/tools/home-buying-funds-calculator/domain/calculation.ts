@@ -21,8 +21,8 @@ import {
   calculateDefenseFundAmount,
   resolveAcquisitionTaxRelief,
 } from './taxes.ts';
+import { calculateBrokerageFee } from './brokerage-fee.ts';
 import {
-  calculateBrokerageFee,
   calculateLawyerFee,
   calculateCleaningFee,
   calculateMovingFee,
@@ -207,7 +207,9 @@ export function calculateHomeBuyingFunds(
   // 중개보수 (분양 아파트는 자동 계산 시 0원, 전매 등 직접 입력 시 사용자 값 반영)
   const brokerageFee =
     input.manualBrokerageFee ??
-    (priceSummary.isPresale ? 0 : calculateBrokerageFee(totalPrice));
+    (priceSummary.isPresale
+      ? 0
+      : calculateBrokerageFee({ dealType: 'sale', amount: totalPrice }).fee);
   breakdown.push({
     id: 'brokerage-fee',
     stage: 'contract',
