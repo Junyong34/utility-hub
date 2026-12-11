@@ -20,6 +20,9 @@ import {
   hasDownPaymentPaidParser,
   isAdjustedAreaParser,
   houseCountParser,
+  ownedHouseCountParser,
+  isHeavyTaxExcludedParser,
+  resolveOwnedHouseCount,
   isOver85m2Parser,
   isFirstTimeParser,
   isTempTwoHouseParser,
@@ -56,6 +59,8 @@ export function useHomeBuyingFundsCalculator() {
       hasDownPaymentPaid: hasDownPaymentPaidParser,
       isAdjustedArea: isAdjustedAreaParser,
       houseCount: houseCountParser,
+      ownedHouseCount: ownedHouseCountParser,
+      isHeavyTaxExcluded: isHeavyTaxExcludedParser,
       isOver85m2: isOver85m2Parser,
       isFirstTime: isFirstTimeParser,
       isTempTwoHouse: isTempTwoHouseParser,
@@ -95,7 +100,8 @@ export function useHomeBuyingFundsCalculator() {
       hasDefenseFund: state.hasDefenseFund,
       hasDownPaymentPaid: state.hasDownPaymentPaid,
       isAdjustedArea: state.isAdjustedArea,
-      houseCount: state.houseCount,
+      houseCount: resolveOwnedHouseCount(state),
+      isHeavyTaxExcluded: state.isHeavyTaxExcluded,
       isOver85m2: state.isOver85m2,
       isFirstTime: state.isFirstTime,
       isTempTwoHouse: state.isTempTwoHouse,
@@ -154,7 +160,9 @@ export function useHomeBuyingFundsCalculator() {
       hasDefenseFund: false,
       hasDownPaymentPaid: false,
       isAdjustedArea: false,
-      houseCount: 0,
+      houseCount: null,
+      ownedHouseCount: null,
+      isHeavyTaxExcluded: false,
       isOver85m2: false,
       isFirstTime: false,
       isTempTwoHouse: false,
@@ -181,11 +189,22 @@ export function useHomeBuyingFundsCalculator() {
     });
   };
 
+  // 화면의 houseCount는 '현재 보유 주택 수'라서 새 query(ownedHouseCount)에 쓰고 예전 query는 지운다.
+  const updateInput = (updates: Partial<HomeBuyingInput>) => {
+    const { houseCount, ...rest } = updates;
+    setState(
+      houseCount === undefined
+        ? rest
+        : { ...rest, ownedHouseCount: houseCount, houseCount: null }
+    );
+  };
+
   return {
     input,
     result,
     state,
     setState,
+    updateInput,
     reset,
   };
 }

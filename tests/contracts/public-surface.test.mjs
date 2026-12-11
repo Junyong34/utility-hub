@@ -826,6 +826,8 @@ test('공유 URL query key와 기본값은 현재 직렬화 계약을 유지한�
     hasDownPaymentPaid: 'hasDownPaymentPaidParser',
     isAdjustedArea: 'isAdjustedAreaParser',
     houseCount: 'houseCountParser',
+    ownedHouseCount: 'ownedHouseCountParser',
+    isHeavyTaxExcluded: 'isHeavyTaxExcludedParser',
     isOver85m2: 'isOver85m2Parser',
     isFirstTime: 'isFirstTimeParser',
     isTempTwoHouse: 'isTempTwoHouseParser',

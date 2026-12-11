@@ -199,44 +199,92 @@ export function TaxRuleCard({ input, onChange }: TaxRuleCardProps) {
           </div>
         </div>
 
-        {/* 일시적 2주택 */}
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <Label htmlFor="isTempTwoHouse" className="text-base font-bold">
-              {FIELD_LABELS.isTempTwoHouse}
-            </Label>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  aria-label={`${FIELD_LABELS.isTempTwoHouse} 도움말`}
-                  className="text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <Info className="h-4 w-4" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="right">
-                <p className="max-w-xs">{FIELD_TOOLTIPS.isTempTwoHouse}</p>
-              </TooltipContent>
-            </Tooltip>
+        {/* 일시적 2주택: 1주택 보유자가 한 채 더 살 때만 의미가 있다 */}
+        {input.houseCount === 1 && (
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Label htmlFor="isTempTwoHouse" className="text-base font-bold">
+                {FIELD_LABELS.isTempTwoHouse}
+              </Label>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={`${FIELD_LABELS.isTempTwoHouse} 도움말`}
+                    className="text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    <Info className="h-4 w-4" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="right">
+                  <p className="max-w-xs">{FIELD_TOOLTIPS.isTempTwoHouse}</p>
+                </TooltipContent>
+              </Tooltip>
+            </div>
+            <div className="flex gap-2">
+              <Toggle
+                pressed={!input.isTempTwoHouse}
+                onPressedChange={() => onChange({ isTempTwoHouse: false })}
+                aria-label="일시적 2주택 아님"
+              >
+                아니요
+              </Toggle>
+              <Toggle
+                pressed={input.isTempTwoHouse}
+                onPressedChange={() => onChange({ isTempTwoHouse: true })}
+                aria-label="일시적 2주택"
+              >
+                예
+              </Toggle>
+            </div>
           </div>
-          <div className="flex gap-2">
-            <Toggle
-              pressed={!input.isTempTwoHouse}
-              onPressedChange={() => onChange({ isTempTwoHouse: false })}
-              aria-label="일시적 2주택 아님"
-            >
-              아니요
-            </Toggle>
-            <Toggle
-              pressed={input.isTempTwoHouse}
-              onPressedChange={() => onChange({ isTempTwoHouse: true })}
-              aria-label="일시적 2주택"
-            >
-              예
-            </Toggle>
+        )}
+
+        {/* 중과 제외 주택: 다주택자일 때만 의미가 있다 */}
+        {input.houseCount >= 1 && (
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Label
+                htmlFor="isHeavyTaxExcluded"
+                className="text-base font-bold"
+              >
+                {FIELD_LABELS.isHeavyTaxExcluded}
+              </Label>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={`${FIELD_LABELS.isHeavyTaxExcluded} 도움말`}
+                    className="text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    <Info className="h-4 w-4" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="right">
+                  <p className="max-w-xs">
+                    {FIELD_TOOLTIPS.isHeavyTaxExcluded}
+                  </p>
+                </TooltipContent>
+              </Tooltip>
+            </div>
+            <div className="flex gap-2">
+              <Toggle
+                pressed={!input.isHeavyTaxExcluded}
+                onPressedChange={() => onChange({ isHeavyTaxExcluded: false })}
+                aria-label="중과 제외 주택 아님"
+              >
+                아니요
+              </Toggle>
+              <Toggle
+                pressed={input.isHeavyTaxExcluded}
+                onPressedChange={() => onChange({ isHeavyTaxExcluded: true })}
+                aria-label="중과 제외 주택"
+              >
+                예
+              </Toggle>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* 시가표준액 */}
         <div className="space-y-2">

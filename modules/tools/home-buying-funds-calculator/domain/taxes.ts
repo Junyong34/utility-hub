@@ -75,11 +75,17 @@ function getHouseCountAfterPurchase(input: HomeBuyingInput): number {
  * - 취득 후 2주택: 조정대상지역 8%, 비조정 표준세율(1~3%)
  * - 취득 후 3주택: 조정대상지역 12%, 비조정 8%
  * - 취득 후 4주택 이상: 12%
- * - 일시적 2주택(종전 주택 3년 내 처분): 1주택 표준세율
+ * - 일시적 2주택: 1주택 표준세율. 처분기한은 3년이고, 2026-10-01 이후 취득분 중 종전·신규 주택이
+ *   모두 조정대상지역이면 2년(지방세법 시행령 2026-09-30 개정, 경과규정 있음). 기한은 사용자가
+ *   판단해 선택하므로 계산에서는 선택 여부만 본다.
+ * - 중과 제외 주택(지방세법 시행령 제28조의2: 공시가격 1억원 이하, 비수도권 2억원 이하 등):
+ *   표준세율. 해당 여부는 사용자가 선택한다.
  */
 export function getHeavyAcquisitionTaxRate(
   input: HomeBuyingInput
 ): 0.08 | 0.12 | null {
+  if (input.isHeavyTaxExcluded) return null;
+
   const housesAfter = getHouseCountAfterPurchase(input);
 
   if (housesAfter <= 1) return null;
@@ -162,10 +168,8 @@ export function calculateLocalEducationTaxBase(
   // 「지방세법」 제151조제1항제1호나목: 제13조의2 중과 시 지방교육세는
   // (제11조제1항제7호나목 4% − 중과기준세율 2%) × 20% = 과세표준의 0.4%.
   // calculateLocalEducationTax가 과세표준(산출세액)의 10%를 취하므로 과세표준의 4%를 넘긴다.
-  if (
-    input.manualAcquisitionTax === undefined &&
-    getHeavyAcquisitionTaxRate(input) !== null
-  ) {
+  // 중과 여부는 입력 조건으로 정해지므로 취득세를 직접 입력해도 같은 기준을 쓴다.
+  if (getHeavyAcquisitionTaxRate(input) !== null) {
     return Math.floor((input.salePrice * 4) / 100);
   }
 

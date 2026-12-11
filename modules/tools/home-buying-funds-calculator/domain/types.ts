@@ -46,6 +46,7 @@ export interface HomeBuyingInput {
   isOver85m2: boolean;
   isFirstTime: boolean;
   isTempTwoHouse: boolean;
+  isHeavyTaxExcluded?: boolean; // 지방세법 시행령 제28조의2 중과 제외 주택(저가주택 등)
   standardPrice: number;
   regionalType: 'seoul' | 'overconcentration' | 'metro' | 'other'; // 지역 구분 (방공제 및 국민주택채권 계산용)
 

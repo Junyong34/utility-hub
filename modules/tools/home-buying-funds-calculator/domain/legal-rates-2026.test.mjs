@@ -279,3 +279,58 @@ test('방공제 금액은 2023년 개정 최우선변제금을 따른다', () =>
     ]
   );
 });
+
+// 「지방세법」 제151조제1항제1호나목은 중과 요건(제13조의2)에 따라 정해지므로,
+// 취득세를 직접 입력해도 중과 주택이면 지방교육세는 0.4%다.
+test('중과 주택은 취득세를 직접 입력해도 지방교육세가 0.4%로 같다', () => {
+  const heavy = {
+    salePrice: 500_000_000,
+    houseCount: 1,
+    isAdjustedArea: true,
+  };
+  const auto = calculateHomeBuyingFunds(createInput(heavy));
+  const manual = calculateHomeBuyingFunds(
+    createInput({ ...heavy, manualAcquisitionTax: 40_000_000 })
+  );
+
+  assert.deepEqual(
+    [
+      amountsOf(auto, ['local-education-tax']),
+      amountsOf(manual, ['local-education-tax']),
+    ],
+    [{ 'local-education-tax': 2_000_000 }, { 'local-education-tax': 2_000_000 }]
+  );
+});
+
+// 「지방세법 시행령」 제28조의2: 공시가격 1억원 이하(비수도권 2억원 이하, 2025-01-02 이후 취득분)
+// 정비구역 밖 주택 등은 중과 제외 → 표준세율. 정책브리핑 2025-04-22.
+test('중과 제외 주택은 다주택이어도 표준세율로 계산한다', () => {
+  const ids = ['acquisition-tax', 'local-education-tax'];
+  const result = calculateHomeBuyingFunds(
+    createInput({
+      salePrice: 200_000_000,
+      standardPrice: 150_000_000,
+      houseCount: 2,
+      isAdjustedArea: false,
+      isHeavyTaxExcluded: true,
+    })
+  );
+
+  assert.deepEqual(amountsOf(result, ids), {
+    'acquisition-tax': 2_000_000,
+    'local-education-tax': 200_000,
+  });
+});
+
+test('일시적 2주택 선택은 1주택 보유자일 때만 계산에 반영된다', () => {
+  const twoHousesOwned = calculateAcquisitionTax(
+    createInput({
+      salePrice: 800_000_000,
+      houseCount: 2,
+      isAdjustedArea: true,
+      isTempTwoHouse: true,
+    })
+  );
+
+  assert.equal(twoHousesOwned, 96_000_000);
+});
