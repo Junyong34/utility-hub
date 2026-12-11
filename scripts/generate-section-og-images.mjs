@@ -17,71 +17,222 @@ const boldFontPath = path.join(
   'noto-sans-kr-korean-700-normal.woff2'
 );
 
+/**
+ * Zento Warm Editorial (DESIGN.md) 색상 토큰만 사용한다.
+ * 순백, 순흑, 차가운 슬레이트/블루/틸 색상은 사용하지 않는다.
+ */
+const TOKENS = {
+  canvas: '#FFFDF8',
+  surface: '#FAF7EF',
+  creamSoft: '#FFF8E7',
+  cream: '#FFF2CD',
+  creamDeeper: '#F3D997',
+  footerCream: '#FFF1C5',
+  primary: '#FF6A00',
+  primaryDeep: '#C94B00',
+  sunshine300: '#FFD58A',
+  sunshine500: '#FFB238',
+  sunshine700: '#F47B20',
+  sunshine900: '#A83A08',
+  ink: '#211712',
+  inkTint: '#33231A',
+  slate: '#695C4C',
+  onPrimary: '#FFFAF0',
+  hairline: '#EEE3CF',
+  hairlineSoft: '#F3EADB',
+  beigeDeep: '#DFC99E',
+};
+
 const pages = [
   {
     filename: 'home-og-image.webp',
-    label: 'ZENTO HOME',
-    title: '아이와 갈 곳,\n조건별로 빠르게 찾으세요',
+    label: 'ZENTO',
+    title: '집 살 때 필요한 계산과 준비,\n한곳에서 끝내세요',
     description:
-      '지역, 연령, 날씨, 예산 기준으로 오늘 갈 만한 장소를 빠르게 좁혀보세요.',
-    background: '#fffdf8',
-    panel: '#fff8e7',
-    accent: '#ff6a00',
-    accentSoft: '#ffd58a',
-    secondary: '#2f7d62',
-    visual: 'map',
+      '면적·구입 자금 계산부터 주담대 공시 금리,\n잔금·이사 일정 정리까지 순서대로 확인하세요.',
+    footerPath: 'zento.kr',
+    background: TOKENS.surface,
+    cardBg: TOKENS.canvas,
+    panel: TOKENS.creamSoft,
+    badgeBg: TOKENS.primaryDeep,
+    badgeText: TOKENS.onPrimary,
+    accent: TOKENS.primary,
+    accentDeep: TOKENS.primaryDeep,
+    accentSoft: TOKENS.sunshine300,
+    border: TOKENS.hairline,
+    titleSize: 45,
+    visual: 'home',
   },
   {
-    filename: 'places-og-image.webp',
-    label: 'PLACES',
-    title: '아이와 가볼 곳',
+    filename: 'home-buying-og-image.webp',
+    label: 'HOME BUYING',
+    title: '매매 준비\n평수·필요한 현금·월 상환액',
     description:
-      '서울·경기·인천 장소를 지역, 연령, 날씨, 예산 기준으로 비교하세요.',
-    background: '#fff8e7',
-    panel: '#fffdf8',
-    accent: '#ffb238',
-    accentSoft: '#ffe1a8',
-    secondary: '#1d6f8f',
-    visual: 'pin',
+      '계약 전 면적을 맞추고 취득세·중개보수를 포함한 필요 현금과 대출 월 상환액을 계산합니다.',
+    footerPath: 'zento.kr/home-buying',
+    background: TOKENS.creamSoft,
+    cardBg: TOKENS.canvas,
+    panel: TOKENS.cream,
+    badgeBg: TOKENS.ink,
+    badgeText: TOKENS.onPrimary,
+    accent: TOKENS.primary,
+    accentDeep: TOKENS.primaryDeep,
+    accentSoft: TOKENS.sunshine300,
+    border: TOKENS.beigeDeep,
+    titleSize: 46,
+    visual: 'floorplan',
+  },
+  {
+    filename: 'mortgage-rates-og-image.webp',
+    label: 'MORTGAGE RATES',
+    title: '은행별 주담대·\n전세자금대출 금리',
+    description:
+      '고정·변동 공시 최저·최고금리와 금융채 6개월·5년 추이를\n공시월·출처와 함께 확인하세요.',
+    footerPath: 'zento.kr/mortgage-rates',
+    background: TOKENS.surface,
+    cardBg: TOKENS.canvas,
+    panel: TOKENS.creamSoft,
+    badgeBg: TOKENS.primaryDeep,
+    badgeText: TOKENS.onPrimary,
+    accent: TOKENS.sunshine700,
+    accentDeep: TOKENS.sunshine900,
+    accentSoft: TOKENS.sunshine300,
+    border: TOKENS.hairline,
+    titleSize: 50,
+    visual: 'rates',
+  },
+  {
+    filename: 'moving-og-image.webp',
+    label: 'MOVING GUIDE',
+    title: '입주·이사 준비\n4단계 체크리스트',
+    description:
+      '계약 전부터 잔금·입주 준비, 이사 당일, 전입신고까지 단계별 할 일과 공식 경로를 정리했습니다.',
+    footerPath: 'zento.kr/moving',
+    background: TOKENS.creamSoft,
+    cardBg: TOKENS.canvas,
+    panel: TOKENS.cream,
+    badgeBg: TOKENS.creamDeeper,
+    badgeText: TOKENS.ink,
+    accent: TOKENS.primary,
+    accentDeep: TOKENS.primaryDeep,
+    accentSoft: TOKENS.sunshine300,
+    border: TOKENS.beigeDeep,
+    titleSize: 50,
+    visual: 'checklist',
   },
   {
     filename: 'tools-og-image.webp',
     label: 'TOOLS',
-    title: '육아·생활 도구 모음',
+    title: '도구 모음\n주거·생활 실전 계산기',
     description:
-      '나들이 예산부터 생활비·금융 계산까지 바로 쓰는 도구를 모았습니다.',
-    background: '#fffbec',
-    panel: '#fff7d7',
-    accent: '#f47b20',
-    accentSoft: '#ffd21f',
-    secondary: '#3c6e71',
-    visual: 'tool',
+      '평수 환산, 주택 구입 비용, 대출·DSR 계산기부터\n바로 쓰는 생활 도구를 모았습니다.',
+    footerPath: 'zento.kr/tools',
+    background: TOKENS.cream,
+    cardBg: TOKENS.canvas,
+    panel: TOKENS.creamSoft,
+    badgeBg: TOKENS.primaryDeep,
+    badgeText: TOKENS.onPrimary,
+    accent: TOKENS.sunshine700,
+    accentDeep: TOKENS.primaryDeep,
+    accentSoft: TOKENS.sunshine500,
+    border: TOKENS.beigeDeep,
+    titleSize: 50,
+    visual: 'calculator',
+  },
+  {
+    filename: 'blog-og-image.webp',
+    label: 'BLOG',
+    title: 'Zento Blog\n생활가이드 및 팁 정보',
+    description:
+      '생활 속 선택과 비용 판단에 필요한 정보를\n비교표와 체크리스트 중심으로 정리합니다.',
+    footerPath: 'zento.kr/blog',
+    background: TOKENS.creamDeeper,
+    cardBg: TOKENS.canvas,
+    panel: TOKENS.creamSoft,
+    badgeBg: TOKENS.sunshine900,
+    badgeText: TOKENS.onPrimary,
+    accent: TOKENS.sunshine900,
+    accentDeep: TOKENS.ink,
+    accentSoft: TOKENS.sunshine300,
+    border: TOKENS.beigeDeep,
+    titleSize: 50,
+    visual: 'book',
   },
   {
     filename: 'benefits-og-image.webp',
     label: 'BENEFITS',
     title: '육아 혜택·지원금',
     description:
-      '부모급여, 아동수당, 지역 혜택을 공식 출처 기준으로 확인하세요.',
-    background: '#fff8e7',
-    panel: '#fffdf8',
-    accent: '#2f9e7e',
-    accentSoft: '#b8efd9',
-    secondary: '#ff6a00',
-    visual: 'gift',
+      '부모급여, 아동수당, 지역 혜택과 절약 가이드를\n공식 출처 기준으로 확인하세요.',
+    footerPath: 'zento.kr/benefits',
+    background: TOKENS.creamSoft,
+    cardBg: TOKENS.canvas,
+    panel: TOKENS.cream,
+    badgeBg: TOKENS.primaryDeep,
+    badgeText: TOKENS.onPrimary,
+    accent: TOKENS.primary,
+    accentDeep: TOKENS.primaryDeep,
+    accentSoft: TOKENS.sunshine300,
+    border: TOKENS.beigeDeep,
+    titleSize: 54,
+    visual: 'benefit',
   },
   {
-    filename: 'blog-og-image.webp',
-    label: 'BLOG',
-    title: '생활가이드 및 팁 정보',
+    filename: 'about-og-image.webp',
+    label: 'ABOUT ZENTO',
+    title: 'Zento 소개',
     description:
-      '생활 속 선택과 비용 판단에 필요한 정보를 비교표와 체크리스트로 정리합니다.',
-    background: '#f3d997',
-    panel: '#fff8e7',
-    accent: '#a83a08',
-    accentSoft: '#ffd58a',
-    secondary: '#3d3027',
-    visual: 'book',
+      '매매 준비·주담대 금리·입주/이사 준비를\n어떤 기준과 공식 출처로 정리하는지 안내합니다.',
+    footerPath: 'zento.kr/about',
+    background: TOKENS.surface,
+    cardBg: TOKENS.canvas,
+    panel: TOKENS.creamSoft,
+    badgeBg: TOKENS.ink,
+    badgeText: TOKENS.onPrimary,
+    accent: TOKENS.primary,
+    accentDeep: TOKENS.primaryDeep,
+    accentSoft: TOKENS.creamDeeper,
+    border: TOKENS.hairline,
+    titleSize: 56,
+    visual: 'editorial',
+  },
+  {
+    filename: 'faq-og-image.webp',
+    label: 'FAQ',
+    title: '자주 묻는 질문',
+    description:
+      '계산기 사용법, 금리 기준일과 출처,\n입주·이사 플래너 저장 방식과 면책 안내를 확인하세요.',
+    footerPath: 'zento.kr/faq',
+    background: TOKENS.footerCream,
+    cardBg: TOKENS.canvas,
+    panel: TOKENS.creamSoft,
+    badgeBg: TOKENS.creamDeeper,
+    badgeText: TOKENS.ink,
+    accent: TOKENS.primaryDeep,
+    accentDeep: TOKENS.sunshine900,
+    accentSoft: TOKENS.sunshine300,
+    border: TOKENS.beigeDeep,
+    titleSize: 56,
+    visual: 'faq',
+  },
+  {
+    filename: 'post/tool-pomodoro.webp',
+    label: 'POMODORO',
+    title: '뽀모도로 타이머',
+    description:
+      '25분 집중·5분 휴식 사이클과 작업 단위 Task 모드를\n브라우저에서 바로 실행하는 타이머입니다.',
+    footerPath: 'zento.kr/tools/pomodoro',
+    background: TOKENS.creamSoft,
+    cardBg: TOKENS.canvas,
+    panel: TOKENS.cream,
+    badgeBg: TOKENS.primaryDeep,
+    badgeText: TOKENS.onPrimary,
+    accent: TOKENS.primary,
+    accentDeep: TOKENS.primaryDeep,
+    accentSoft: TOKENS.sunshine300,
+    border: TOKENS.beigeDeep,
+    titleSize: 54,
+    visual: 'pomodoro',
   },
 ];
 
@@ -89,253 +240,940 @@ function createElement(type, props, ...children) {
   return React.createElement(type, props, ...children);
 }
 
-function shapeStyle(base) {
-  return {
-    position: 'absolute',
-    display: 'flex',
-    ...base,
-  };
+function box(style, ...children) {
+  return createElement(
+    'div',
+    {
+      style: {
+        display: 'flex',
+        ...style,
+      },
+    },
+    ...children
+  );
 }
 
 function Visual({ page }) {
-  const common = {
-    position: 'absolute',
-    display: 'flex',
-    border: `4px solid ${page.secondary}`,
-  };
-
-  if (page.visual === 'map') {
-    return createElement(
-      'div',
-      null,
-      createElement('div', {
-        style: {
-          ...common,
-          width: 250,
-          height: 250,
-          left: 70,
-          top: 70,
-          borderRadius: 36,
-          backgroundColor: page.panel,
-          transform: 'rotate(-8deg)',
+  if (page.visual === 'home') {
+    return box(
+      {
+        position: 'relative',
+        width: '100%',
+        height: '100%',
+        alignItems: 'center',
+        justifyContent: 'center',
+      },
+      // 집 지붕 + 본체 카드
+      box(
+        {
+          position: 'relative',
+          width: 268,
+          height: 280,
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'flex-end',
         },
-      }),
-      createElement('div', {
-        style: {
-          ...common,
-          width: 116,
-          height: 116,
-          left: 150,
-          top: 135,
-          borderRadius: '999px 999px 999px 18px',
+        // 지붕 삼각 프레임 (둥근 사각형 회전 조합)
+        box({
+          position: 'absolute',
+          top: 22,
+          width: 176,
+          height: 176,
+          borderRadius: 24,
           backgroundColor: page.accent,
-          transform: 'rotate(-45deg)',
-        },
-      }),
-      createElement('div', {
-        style: {
+          border: `3px solid ${TOKENS.ink}`,
+          transform: 'rotate(45deg)',
+        }),
+        // 굴뚝 포인트
+        box({
           position: 'absolute',
-          display: 'flex',
-          width: 44,
-          height: 44,
-          left: 186,
-          top: 171,
-          borderRadius: '999px',
-          backgroundColor: page.background,
-        },
-      })
-    );
-  }
-
-  if (page.visual === 'pin') {
-    return createElement(
-      'div',
-      null,
-      createElement('div', {
-        style: {
-          ...common,
-          width: 190,
-          height: 190,
-          left: 105,
-          top: 70,
-          borderRadius: '999px 999px 999px 34px',
-          backgroundColor: page.accent,
-          transform: 'rotate(-45deg)',
-        },
-      }),
-      createElement('div', {
-        style: {
-          position: 'absolute',
-          display: 'flex',
-          width: 72,
-          height: 72,
-          left: 164,
-          top: 129,
-          borderRadius: '999px',
-          backgroundColor: page.background,
-        },
-      }),
-      createElement('div', {
-        style: {
-          position: 'absolute',
-          display: 'flex',
-          left: 76,
-          top: 312,
-          width: 260,
-          height: 44,
-          borderRadius: '999px',
-          backgroundColor: page.accentSoft,
-        },
-      })
-    );
-  }
-
-  if (page.visual === 'tool') {
-    return createElement(
-      'div',
-      null,
-      [82, 180, 278].map((top, index) =>
-        createElement(
-          'div',
+          top: 16,
+          right: 54,
+          width: 28,
+          height: 54,
+          borderRadius: 8,
+          backgroundColor: TOKENS.creamDeeper,
+          border: `3px solid ${TOKENS.ink}`,
+        }),
+        // 본체 카드
+        box(
           {
-            key: top,
-            style: {
-              position: 'absolute',
-              display: 'flex',
-              left: 70,
-              top,
-              width: 270,
-              height: 24,
-              borderRadius: '999px',
-              backgroundColor: index === 1 ? page.secondary : page.accent,
-            },
+            position: 'relative',
+            width: 236,
+            height: 176,
+            borderRadius: 22,
+            backgroundColor: TOKENS.canvas,
+            border: `3px solid ${TOKENS.ink}`,
+            padding: 24,
+            flexDirection: 'column',
+            justifyContent: 'space-between',
           },
-          createElement('div', {
-            style: {
-              position: 'absolute',
-              display: 'flex',
-              left: index === 0 ? 160 : index === 1 ? 60 : 205,
-              top: -26,
-              width: 72,
-              height: 72,
-              borderRadius: '999px',
-              backgroundColor: page.panel,
-              border: `4px solid ${page.secondary}`,
+          box(
+            {
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              width: '100%',
             },
+            box({
+              width: 72,
+              height: 14,
+              borderRadius: 999,
+              backgroundColor: page.accent,
+            }),
+            box({
+              width: 34,
+              height: 14,
+              borderRadius: 999,
+              backgroundColor: TOKENS.creamDeeper,
+            })
+          ),
+          // 3단계 진행 바
+          box(
+            {
+              flexDirection: 'column',
+              gap: 12,
+              width: '100%',
+            },
+            box(
+              { alignItems: 'center', gap: 10 },
+              box({
+                width: 18,
+                height: 18,
+                borderRadius: 999,
+                backgroundColor: TOKENS.primaryDeep,
+              }),
+              box({
+                flex: 1,
+                height: 12,
+                borderRadius: 999,
+                backgroundColor: TOKENS.hairline,
+              })
+            ),
+            box(
+              { alignItems: 'center', gap: 10 },
+              box({
+                width: 18,
+                height: 18,
+                borderRadius: 999,
+                backgroundColor: TOKENS.sunshine500,
+              }),
+              box({
+                width: 120,
+                height: 12,
+                borderRadius: 999,
+                backgroundColor: TOKENS.hairline,
+              })
+            ),
+            box(
+              { alignItems: 'center', gap: 10 },
+              box({
+                width: 18,
+                height: 18,
+                borderRadius: 999,
+                backgroundColor: TOKENS.ink,
+              }),
+              box({
+                width: 92,
+                height: 12,
+                borderRadius: 999,
+                backgroundColor: TOKENS.hairline,
+              })
+            )
+          )
+        )
+      )
+    );
+  }
+
+  if (page.visual === 'floorplan') {
+    return box(
+      {
+        position: 'relative',
+        width: '100%',
+        height: '100%',
+        alignItems: 'center',
+        justifyContent: 'center',
+      },
+      box(
+        {
+          flexDirection: 'column',
+          gap: 16,
+          width: 274,
+          padding: 22,
+          borderRadius: 24,
+          backgroundColor: TOKENS.canvas,
+          border: `3px solid ${TOKENS.ink}`,
+        },
+        // 도면 박스
+        box(
+          {
+            width: '100%',
+            height: 120,
+            borderRadius: 14,
+            backgroundColor: TOKENS.creamSoft,
+            border: `2px solid ${TOKENS.beigeDeep}`,
+            padding: 12,
+            gap: 10,
+          },
+          box({
+            flex: 1,
+            height: '100%',
+            borderRadius: 10,
+            backgroundColor: TOKENS.cream,
+            border: `2px solid ${TOKENS.beigeDeep}`,
+          }),
+          box(
+            {
+              width: 82,
+              flexDirection: 'column',
+              gap: 10,
+            },
+            box({
+              flex: 1,
+              borderRadius: 10,
+              backgroundColor: TOKENS.sunshine300,
+              border: `2px solid ${TOKENS.primaryDeep}`,
+            }),
+            box({
+              height: 32,
+              borderRadius: 8,
+              backgroundColor: TOKENS.primary,
+            })
+          )
+        ),
+        // 3단계 스텝 카드
+        ...[
+          { tag: '1', label: '면적 환산', active: true },
+          { tag: '2', label: '필요 현금', active: false },
+          { tag: '3', label: '월 상환액', active: false },
+        ].map(step =>
+          box(
+            {
+              key: step.tag,
+              alignItems: 'center',
+              gap: 12,
+              padding: '10px 14px',
+              borderRadius: 12,
+              backgroundColor: step.active ? TOKENS.cream : TOKENS.surface,
+              border: `1.5px solid ${step.active ? TOKENS.primaryDeep : TOKENS.hairline}`,
+            },
+            box(
+              {
+                width: 28,
+                height: 28,
+                borderRadius: 999,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: step.active ? TOKENS.primaryDeep : TOKENS.ink,
+                color: TOKENS.onPrimary,
+                fontSize: 15,
+                fontWeight: 700,
+              },
+              step.tag
+            ),
+            box(
+              {
+                fontSize: 17,
+                fontWeight: 700,
+                color: TOKENS.ink,
+              },
+              step.label
+            )
+          )
+        )
+      )
+    );
+  }
+
+  if (page.visual === 'rates') {
+    const bars = [
+      { height: 96, color: TOKENS.creamDeeper, label: 'A' },
+      { height: 138, color: TOKENS.sunshine500, label: 'B' },
+      { height: 84, color: TOKENS.primary, label: 'C' },
+      { height: 154, color: TOKENS.primaryDeep, label: 'D' },
+    ];
+    return box(
+      {
+        position: 'relative',
+        width: '100%',
+        height: '100%',
+        alignItems: 'center',
+        justifyContent: 'center',
+      },
+      box(
+        {
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          width: 274,
+          height: 296,
+          padding: 24,
+          borderRadius: 24,
+          backgroundColor: TOKENS.canvas,
+          border: `3px solid ${TOKENS.ink}`,
+        },
+        box(
+          {
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            width: '100%',
+          },
+          box(
+            {
+              padding: '6px 14px',
+              borderRadius: 999,
+              backgroundColor: TOKENS.cream,
+              border: `1.5px solid ${TOKENS.beigeDeep}`,
+              color: TOKENS.ink,
+              fontSize: 16,
+              fontWeight: 700,
+            },
+            '연 % 공시'
+          ),
+          box({
+            width: 14,
+            height: 14,
+            borderRadius: 999,
+            backgroundColor: TOKENS.primary,
+          })
+        ),
+        box(
+          {
+            alignItems: 'flex-end',
+            justifyContent: 'space-between',
+            gap: 14,
+            height: 172,
+            paddingTop: 12,
+            borderBottom: `2px solid ${TOKENS.hairline}`,
+          },
+          ...bars.map(bar =>
+            box(
+              {
+                key: bar.label,
+                flex: 1,
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                height: '100%',
+              },
+              box({
+                width: '100%',
+                height: bar.height,
+                borderRadius: '10px 10px 4px 4px',
+                backgroundColor: bar.color,
+                border: `2px solid ${TOKENS.ink}`,
+              })
+            )
+          )
+        ),
+        box(
+          {
+            justifyContent: 'space-between',
+            width: '100%',
+          },
+          box({
+            width: 84,
+            height: 10,
+            borderRadius: 999,
+            backgroundColor: TOKENS.ink,
+          }),
+          box({
+            width: 58,
+            height: 10,
+            borderRadius: 999,
+            backgroundColor: TOKENS.beigeDeep,
           })
         )
       )
     );
   }
 
-  if (page.visual === 'gift') {
-    return createElement(
-      'div',
-      null,
-      createElement('div', {
-        style: {
-          ...common,
-          width: 240,
-          height: 190,
-          left: 82,
-          top: 145,
-          borderRadius: 28,
-          backgroundColor: page.panel,
-        },
-      }),
-      createElement('div', {
-        style: {
-          position: 'absolute',
-          display: 'flex',
-          left: 190,
-          top: 145,
-          width: 34,
-          height: 190,
-          backgroundColor: page.accent,
-        },
-      }),
-      createElement('div', {
-        style: {
-          position: 'absolute',
-          display: 'flex',
-          left: 70,
-          top: 112,
-          width: 264,
-          height: 58,
+  if (page.visual === 'checklist') {
+    const steps = [
+      { num: '01', done: true, width: 140 },
+      { num: '02', done: true, width: 118 },
+      { num: '03', done: false, width: 148 },
+      { num: '04', done: false, width: 106 },
+    ];
+    return box(
+      {
+        width: '100%',
+        height: '100%',
+        alignItems: 'center',
+        justifyContent: 'center',
+      },
+      box(
+        {
+          flexDirection: 'column',
+          gap: 14,
+          width: 274,
+          padding: 24,
           borderRadius: 24,
-          backgroundColor: page.accent,
-          border: `4px solid ${page.secondary}`,
+          backgroundColor: TOKENS.canvas,
+          border: `3px solid ${TOKENS.ink}`,
         },
-      }),
-      createElement('div', {
-        style: {
-          position: 'absolute',
-          display: 'flex',
-          left: 132,
-          top: 58,
-          width: 78,
-          height: 78,
-          borderRadius: '999px 999px 999px 16px',
-          border: `14px solid ${page.secondary}`,
-          transform: 'rotate(24deg)',
-        },
-      }),
-      createElement('div', {
-        style: {
-          position: 'absolute',
-          display: 'flex',
-          left: 196,
-          top: 58,
-          width: 78,
-          height: 78,
-          borderRadius: '999px 999px 16px 999px',
-          border: `14px solid ${page.secondary}`,
-          transform: 'rotate(-24deg)',
-        },
-      })
+        ...steps.map(step =>
+          box(
+            {
+              key: step.num,
+              alignItems: 'center',
+              gap: 14,
+              padding: '10px 12px',
+              borderRadius: 14,
+              backgroundColor: step.done ? TOKENS.creamSoft : TOKENS.surface,
+              border: `1.5px solid ${step.done ? TOKENS.beigeDeep : TOKENS.hairline}`,
+            },
+            box(
+              {
+                width: 34,
+                height: 34,
+                borderRadius: 10,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: step.done
+                  ? TOKENS.primaryDeep
+                  : TOKENS.creamDeeper,
+                color: step.done ? TOKENS.onPrimary : TOKENS.ink,
+                fontSize: 14,
+                fontWeight: 700,
+              },
+              step.num
+            ),
+            box({
+              width: step.width,
+              height: 12,
+              borderRadius: 999,
+              backgroundColor: step.done ? TOKENS.ink : TOKENS.beigeDeep,
+            })
+          )
+        )
+      )
     );
   }
 
-  return createElement(
-    'div',
-    null,
-    createElement('div', {
-      style: {
-        ...common,
-        width: 210,
-        height: 270,
-        left: 92,
-        top: 70,
-        borderRadius: '24px 46px 46px 24px',
-        backgroundColor: page.panel,
+  if (page.visual === 'calculator') {
+    const keys = [
+      ['7', '8', '9', '÷'],
+      ['4', '5', '6', '×'],
+      ['1', '2', '3', '-'],
+      ['0', '.', '=', '+'],
+    ];
+    return box(
+      {
+        width: '100%',
+        height: '100%',
+        alignItems: 'center',
+        justifyContent: 'center',
       },
-    }),
-    createElement('div', {
-      style: {
-        position: 'absolute',
-        display: 'flex',
-        width: 22,
-        height: 270,
-        left: 134,
-        top: 70,
-        backgroundColor: page.accent,
-      },
-    }),
-    [128, 178, 228].map(top =>
-      createElement('div', {
-        key: top,
-        style: {
-          position: 'absolute',
-          display: 'flex',
-          width: 92,
-          height: 14,
-          left: 184,
-          top,
-          borderRadius: '999px',
-          backgroundColor: page.secondary,
-          opacity: 0.55,
+      box(
+        {
+          flexDirection: 'column',
+          gap: 14,
+          width: 246,
+          padding: 20,
+          borderRadius: 24,
+          backgroundColor: TOKENS.canvas,
+          border: `3px solid ${TOKENS.ink}`,
         },
-      })
+        // 디스플레이
+        box(
+          {
+            width: '100%',
+            height: 62,
+            borderRadius: 14,
+            backgroundColor: TOKENS.cream,
+            border: `2px solid ${TOKENS.beigeDeep}`,
+            alignItems: 'center',
+            justifyContent: 'flex-end',
+            padding: '0 16px',
+            color: TOKENS.ink,
+            fontSize: 24,
+            fontWeight: 700,
+          },
+          '3.45%'
+        ),
+        // 키패드 4x4
+        box(
+          {
+            flexDirection: 'column',
+            gap: 8,
+            width: '100%',
+          },
+          ...keys.map((row, rowIdx) =>
+            box(
+              {
+                key: rowIdx,
+                gap: 8,
+                width: '100%',
+              },
+              ...row.map(key => {
+                const isEq = key === '=';
+                const isOp = ['÷', '×', '-', '+'].includes(key);
+                return box(
+                  {
+                    key,
+                    flex: 1,
+                    height: 38,
+                    borderRadius: 10,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: isEq
+                      ? TOKENS.primaryDeep
+                      : isOp
+                        ? TOKENS.creamDeeper
+                        : TOKENS.surface,
+                    border: `1.5px solid ${isEq ? TOKENS.ink : TOKENS.hairline}`,
+                    color: isEq ? TOKENS.onPrimary : TOKENS.ink,
+                    fontSize: 16,
+                    fontWeight: 700,
+                  },
+                  key
+                );
+              })
+            )
+          )
+        )
+      )
+    );
+  }
+
+  if (page.visual === 'book') {
+    return box(
+      {
+        width: '100%',
+        height: '100%',
+        alignItems: 'center',
+        justifyContent: 'center',
+      },
+      box(
+        {
+          position: 'relative',
+          width: 224,
+          height: 276,
+          borderRadius: '18px 36px 36px 18px',
+          backgroundColor: TOKENS.canvas,
+          border: `3px solid ${TOKENS.ink}`,
+          overflow: 'hidden',
+        },
+        box({
+          position: 'absolute',
+          left: 28,
+          top: 0,
+          bottom: 0,
+          width: 22,
+          backgroundColor: page.accent,
+        }),
+        box(
+          {
+            flexDirection: 'column',
+            gap: 18,
+            padding: '44px 28px 44px 72px',
+            width: '100%',
+          },
+          box({
+            width: 112,
+            height: 18,
+            borderRadius: 999,
+            backgroundColor: TOKENS.ink,
+          }),
+          box({
+            width: 96,
+            height: 12,
+            borderRadius: 999,
+            backgroundColor: TOKENS.beigeDeep,
+          }),
+          box({
+            width: 108,
+            height: 12,
+            borderRadius: 999,
+            backgroundColor: TOKENS.beigeDeep,
+          }),
+          box({
+            width: 80,
+            height: 12,
+            borderRadius: 999,
+            backgroundColor: TOKENS.hairline,
+          }),
+          box(
+            {
+              marginTop: 18,
+              padding: '8px 14px',
+              borderRadius: 10,
+              backgroundColor: TOKENS.cream,
+              border: `1.5px solid ${TOKENS.beigeDeep}`,
+              color: TOKENS.ink,
+              fontSize: 14,
+              fontWeight: 700,
+              alignSelf: 'flex-start',
+            },
+            '가이드·비교표'
+          )
+        )
+      )
+    );
+  }
+
+  if (page.visual === 'benefit') {
+    return box(
+      {
+        width: '100%',
+        height: '100%',
+        alignItems: 'center',
+        justifyContent: 'center',
+      },
+      box(
+        {
+          flexDirection: 'column',
+          gap: 16,
+          width: 266,
+          padding: 24,
+          borderRadius: 24,
+          backgroundColor: TOKENS.canvas,
+          border: `3px solid ${TOKENS.ink}`,
+        },
+        box(
+          {
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          },
+          box(
+            {
+              padding: '6px 14px',
+              borderRadius: 999,
+              backgroundColor: TOKENS.creamDeeper,
+              color: TOKENS.ink,
+              fontSize: 15,
+              fontWeight: 700,
+            },
+            '공식 출처'
+          ),
+          box({
+            width: 26,
+            height: 26,
+            borderRadius: 999,
+            backgroundColor: TOKENS.primary,
+            border: `2px solid ${TOKENS.ink}`,
+          })
+        ),
+        box(
+          {
+            flexDirection: 'column',
+            gap: 10,
+            padding: 16,
+            borderRadius: 16,
+            backgroundColor: TOKENS.cream,
+            border: `1.5px solid ${TOKENS.beigeDeep}`,
+          },
+          box(
+            {
+              fontSize: 18,
+              fontWeight: 700,
+              color: TOKENS.ink,
+            },
+            '부모급여 · 아동수당'
+          ),
+          box({
+            width: 140,
+            height: 10,
+            borderRadius: 999,
+            backgroundColor: TOKENS.primaryDeep,
+          })
+        ),
+        box(
+          {
+            flexDirection: 'column',
+            gap: 10,
+            padding: 16,
+            borderRadius: 16,
+            backgroundColor: TOKENS.surface,
+            border: `1.5px solid ${TOKENS.hairline}`,
+          },
+          box(
+            {
+              fontSize: 18,
+              fontWeight: 700,
+              color: TOKENS.ink,
+            },
+            '지역 육아 지원'
+          ),
+          box({
+            width: 112,
+            height: 10,
+            borderRadius: 999,
+            backgroundColor: TOKENS.beigeDeep,
+          })
+        )
+      )
+    );
+  }
+
+  if (page.visual === 'editorial') {
+    return box(
+      {
+        width: '100%',
+        height: '100%',
+        alignItems: 'center',
+        justifyContent: 'center',
+      },
+      box(
+        {
+          flexDirection: 'column',
+          gap: 16,
+          width: 268,
+          padding: 24,
+          borderRadius: 24,
+          backgroundColor: TOKENS.canvas,
+          border: `3px solid ${TOKENS.ink}`,
+        },
+        box(
+          {
+            alignItems: 'center',
+            gap: 12,
+          },
+          box(
+            {
+              width: 40,
+              height: 40,
+              borderRadius: 12,
+              backgroundColor: TOKENS.ink,
+              color: TOKENS.onPrimary,
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 20,
+              fontWeight: 700,
+            },
+            'Z'
+          ),
+          box(
+            {
+              fontSize: 20,
+              fontWeight: 700,
+              color: TOKENS.ink,
+            },
+            '기준과 출처'
+          )
+        ),
+        ...[
+          { title: '01 매매 준비', tone: TOKENS.cream },
+          { title: '02 주담대 금리', tone: TOKENS.creamSoft },
+          { title: '03 입주·이사', tone: TOKENS.cream },
+        ].map(item =>
+          box(
+            {
+              key: item.title,
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '12px 14px',
+              borderRadius: 12,
+              backgroundColor: item.tone,
+              border: `1.5px solid ${TOKENS.beigeDeep}`,
+            },
+            box(
+              {
+                fontSize: 16,
+                fontWeight: 700,
+                color: TOKENS.ink,
+              },
+              item.title
+            ),
+            box({
+              width: 10,
+              height: 10,
+              borderRadius: 999,
+              backgroundColor: TOKENS.primaryDeep,
+            })
+          )
+        )
+      )
+    );
+  }
+
+  if (page.visual === 'faq') {
+    return box(
+      {
+        width: '100%',
+        height: '100%',
+        alignItems: 'center',
+        justifyContent: 'center',
+      },
+      box(
+        {
+          flexDirection: 'column',
+          gap: 16,
+          width: 274,
+        },
+        // Q 카드
+        box(
+          {
+            alignItems: 'center',
+            gap: 14,
+            padding: 18,
+            borderRadius: 20,
+            backgroundColor: TOKENS.canvas,
+            border: `3px solid ${TOKENS.ink}`,
+          },
+          box(
+            {
+              width: 44,
+              height: 44,
+              borderRadius: 999,
+              backgroundColor: TOKENS.primaryDeep,
+              color: TOKENS.onPrimary,
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 22,
+              fontWeight: 700,
+            },
+            'Q'
+          ),
+          box(
+            {
+              flexDirection: 'column',
+              gap: 8,
+              flex: 1,
+            },
+            box({
+              width: 150,
+              height: 12,
+              borderRadius: 999,
+              backgroundColor: TOKENS.ink,
+            }),
+            box({
+              width: 112,
+              height: 10,
+              borderRadius: 999,
+              backgroundColor: TOKENS.beigeDeep,
+            })
+          )
+        ),
+        // A 카드
+        box(
+          {
+            alignItems: 'center',
+            gap: 14,
+            padding: 18,
+            borderRadius: 20,
+            backgroundColor: TOKENS.cream,
+            border: `3px solid ${TOKENS.ink}`,
+            marginLeft: 20,
+          },
+          box(
+            {
+              width: 44,
+              height: 44,
+              borderRadius: 999,
+              backgroundColor: TOKENS.ink,
+              color: TOKENS.onPrimary,
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 22,
+              fontWeight: 700,
+            },
+            'A'
+          ),
+          box(
+            {
+              flexDirection: 'column',
+              gap: 8,
+              flex: 1,
+            },
+            box({
+              width: 142,
+              height: 12,
+              borderRadius: 999,
+              backgroundColor: TOKENS.ink,
+            }),
+            box({
+              width: 120,
+              height: 10,
+              borderRadius: 999,
+              backgroundColor: TOKENS.primaryDeep,
+            })
+          )
+        )
+      )
+    );
+  }
+
+  // pomodoro
+  return box(
+    {
+      width: '100%',
+      height: '100%',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    box(
+      {
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 16,
+        width: 266,
+        height: 292,
+        padding: 24,
+        borderRadius: 26,
+        backgroundColor: TOKENS.canvas,
+        border: `3px solid ${TOKENS.ink}`,
+      },
+      // 원형 타이머 다이얼
+      box(
+        {
+          width: 178,
+          height: 178,
+          borderRadius: 999,
+          border: `12px solid ${TOKENS.primary}`,
+          backgroundColor: TOKENS.creamSoft,
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexDirection: 'column',
+          gap: 4,
+        },
+        box(
+          {
+            fontSize: 40,
+            fontWeight: 700,
+            color: TOKENS.ink,
+          },
+          '25:00'
+        ),
+        box(
+          {
+            fontSize: 13,
+            fontWeight: 700,
+            color: TOKENS.primaryDeep,
+          },
+          'FOCUS'
+        )
+      ),
+      // 하단 25분 / 5분 필
+      box(
+        {
+          gap: 10,
+        },
+        box(
+          {
+            padding: '6px 14px',
+            borderRadius: 999,
+            backgroundColor: TOKENS.primaryDeep,
+            color: TOKENS.onPrimary,
+            fontSize: 14,
+            fontWeight: 700,
+          },
+          '25분 집중'
+        ),
+        box(
+          {
+            padding: '6px 14px',
+            borderRadius: 999,
+            backgroundColor: TOKENS.cream,
+            border: `1.5px solid ${TOKENS.beigeDeep}`,
+            color: TOKENS.ink,
+            fontSize: 14,
+            fontWeight: 700,
+          },
+          '5분 휴식'
+        )
+      )
     )
   );
 }
@@ -351,33 +1189,12 @@ function PageOgImage({ page }) {
         position: 'relative',
         overflow: 'hidden',
         backgroundColor: page.background,
-        color: '#211712',
+        color: TOKENS.ink,
         fontFamily: 'Noto Sans KR',
-        padding: 44,
+        padding: 36,
       },
     },
-    createElement('div', {
-      style: shapeStyle({
-        width: 420,
-        height: 420,
-        right: -130,
-        top: -160,
-        borderRadius: '999px',
-        backgroundColor: page.accentSoft,
-        opacity: 0.85,
-      }),
-    }),
-    createElement('div', {
-      style: shapeStyle({
-        width: 300,
-        height: 300,
-        right: 270,
-        bottom: -148,
-        borderRadius: '999px',
-        backgroundColor: page.secondary,
-        opacity: 0.12,
-      }),
-    }),
+    // 메인 에디토리얼 카드 프레임
     createElement(
       'div',
       {
@@ -385,14 +1202,15 @@ function PageOgImage({ page }) {
           display: 'flex',
           width: '100%',
           height: '100%',
-          borderRadius: 42,
-          border: '2px solid rgba(61,48,39,0.12)',
-          backgroundColor: 'rgba(255,255,255,0.54)',
-          boxShadow: '0 28px 80px rgba(61,48,39,0.10)',
+          borderRadius: 28,
+          border: `2px solid ${page.border}`,
+          backgroundColor: page.cardBg,
+          boxShadow: '0 16px 36px -8px rgba(33, 23, 18, 0.08)',
           overflow: 'hidden',
           position: 'relative',
         },
       },
+      // 좌측 텍스트 영역
       createElement(
         'div',
         {
@@ -400,8 +1218,8 @@ function PageOgImage({ page }) {
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
-            width: 720,
-            padding: '54px 34px 48px 56px',
+            width: 716,
+            padding: '48px 36px 52px 52px',
           },
         },
         createElement(
@@ -410,49 +1228,53 @@ function PageOgImage({ page }) {
             style: {
               display: 'flex',
               flexDirection: 'column',
-              gap: 28,
+              gap: 24,
             },
           },
+          // 섹션 라벨 배지
           createElement(
             'div',
             {
               style: {
                 display: 'flex',
                 alignSelf: 'flex-start',
-                padding: '10px 18px',
-                borderRadius: '999px',
-                backgroundColor: page.accent,
-                color: '#fffdf8',
-                fontSize: 20,
+                padding: '8px 18px',
+                borderRadius: 999,
+                backgroundColor: page.badgeBg,
+                color: page.badgeText,
+                fontSize: 18,
                 fontWeight: 700,
-                letterSpacing: 0,
+                letterSpacing: 0.4,
               },
             },
             page.label
           ),
+          // 메인 제목
           createElement(
             'div',
             {
               style: {
                 display: 'flex',
-                fontSize: page.title.includes('\n') ? 58 : 66,
-                lineHeight: 1.14,
+                fontSize: page.titleSize,
+                lineHeight: 1.18,
                 fontWeight: 700,
-                letterSpacing: 0,
+                color: TOKENS.ink,
+                letterSpacing: -0.5,
                 whiteSpace: 'pre-wrap',
               },
             },
             page.title
           ),
+          // 보조 설명
           createElement(
             'div',
             {
               style: {
                 display: 'flex',
-                width: 590,
-                fontSize: 28,
-                lineHeight: 1.45,
-                color: '#695c4c',
+                width: 610,
+                fontSize: 24,
+                lineHeight: 1.48,
+                color: TOKENS.slate,
                 letterSpacing: 0,
                 whiteSpace: 'pre-wrap',
               },
@@ -460,29 +1282,32 @@ function PageOgImage({ page }) {
             page.description
           )
         ),
+        // 하단 도메인 푸터
         createElement(
           'div',
           {
             style: {
               display: 'flex',
               alignItems: 'center',
-              gap: 12,
-              color: '#695c4c',
-              fontSize: 21,
+              gap: 10,
+              color: TOKENS.slate,
+              fontSize: 20,
+              fontWeight: 700,
             },
           },
           createElement('div', {
             style: {
               display: 'flex',
-              width: 12,
-              height: 12,
-              borderRadius: '999px',
+              width: 11,
+              height: 11,
+              borderRadius: 999,
               backgroundColor: page.accent,
             },
           }),
-          'zento.kr'
+          page.footerPath
         )
       ),
+      // 우측 그래픽 패널
       createElement(
         'div',
         {
@@ -491,33 +1316,51 @@ function PageOgImage({ page }) {
             flex: 1,
             position: 'relative',
             backgroundColor: page.panel,
-            borderLeft: '2px solid rgba(61,48,39,0.10)',
+            borderLeft: `1.5px solid ${page.border}`,
+            paddingBottom: 24,
           },
         },
+        // 은은한 크림 배경 카드
         createElement('div', {
-          style: shapeStyle({
-            width: 380,
-            height: 380,
-            left: 56,
-            top: 74,
-            borderRadius: 46,
+          style: {
+            position: 'absolute',
+            display: 'flex',
+            width: 316,
+            height: 316,
+            left: 48,
+            top: 96,
+            borderRadius: 36,
             backgroundColor: page.accentSoft,
-            opacity: 0.72,
-            transform: 'rotate(7deg)',
-          }),
+            opacity: 0.42,
+            transform: 'rotate(6deg)',
+          },
         }),
         createElement(Visual, { page })
       ),
+      // 하단 미니멀 라인 바
       createElement('div', {
-        style: shapeStyle({
-          left: 56,
-          right: 56,
-          bottom: 34,
-          height: 5,
-          borderRadius: '999px',
-          backgroundColor: page.accent,
-          opacity: 0.18,
-        }),
+        style: {
+          position: 'absolute',
+          display: 'flex',
+          left: 52,
+          right: 52,
+          bottom: 28,
+          height: 4,
+          borderRadius: 999,
+          backgroundColor: TOKENS.hairline,
+        },
+      }),
+      createElement('div', {
+        style: {
+          position: 'absolute',
+          display: 'flex',
+          left: 52,
+          width: 164,
+          bottom: 28,
+          height: 4,
+          borderRadius: 999,
+          backgroundColor: page.accentDeep,
+        },
       })
     )
   );
@@ -541,7 +1384,10 @@ async function loadFonts() {
     },
     {
       name: 'Noto Sans KR',
-      data: bold.buffer.slice(bold.byteOffset, bold.byteOffset + bold.byteLength),
+      data: bold.buffer.slice(
+        bold.byteOffset,
+        bold.byteOffset + bold.byteLength
+      ),
       weight: 700,
       style: 'normal',
     },
@@ -558,6 +1404,7 @@ async function renderPage(page, fonts) {
   const buffer = Buffer.from(await response.arrayBuffer());
   const outputPath = path.join(OUTPUT_DIR, page.filename);
 
+  await mkdir(path.dirname(outputPath), { recursive: true });
   await writeFile(outputPath, buffer);
   return outputPath;
 }

@@ -24,11 +24,16 @@ function normalizeBaseUrl(baseUrl: string): string {
   return baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
 }
 
-const SECTION_OG_IMAGES = {
+export const SECTION_OG_IMAGES = {
   home: '/og-images/home-og-image.webp',
+  homeBuying: '/og-images/home-buying-og-image.webp',
+  mortgageRates: '/og-images/mortgage-rates-og-image.webp',
+  moving: '/og-images/moving-og-image.webp',
   tools: '/og-images/tools-og-image.webp',
   benefits: '/og-images/benefits-og-image.webp',
   blog: '/og-images/blog-og-image.webp',
+  about: '/og-images/about-og-image.webp',
+  faq: '/og-images/faq-og-image.webp',
 } as const;
 
 export function createHomeMetadataInput(baseUrl: string): MetadataInput {
@@ -58,7 +63,7 @@ export function createBenefitsMetadataInput(baseUrl: string): MetadataInput {
   return {
     title: '육아 혜택·지원금',
     description:
-      '부모급여, 아동수당, 지역 육아 혜택과 절약 가이드를 공식 출처 기준으로 정리한 육아 혜택 입니다.',
+      '부모급여, 아동수당, 지역 육아 혜택과 절약 가이드를 공식 출처 기준으로 정리한 육아 혜택 안내입니다.',
     canonical: `${siteUrl}/benefits`,
     keywords: [
       '육아 혜택',
@@ -124,6 +129,7 @@ export function createAboutMetadataInput(baseUrl: string): MetadataInput {
       '주택담보대출 금리 정보',
       '입주·이사 준비',
     ],
+    ogImage: SECTION_OG_IMAGES.about,
   };
 }
 
@@ -142,6 +148,68 @@ export function createFaqMetadataInput(baseUrl: string): MetadataInput {
       '주택담보대출 금리 FAQ',
       '입주·이사 플래너 FAQ',
     ],
+    ogImage: SECTION_OG_IMAGES.faq,
+  };
+}
+
+export function createHomeBuyingMetadataInput(baseUrl: string): MetadataInput {
+  const siteUrl = normalizeBaseUrl(baseUrl);
+
+  return {
+    title: '매매 준비 – 평수·필요한 현금·월 상환액 계산',
+    description:
+      '집을 사기 전에 확인할 세 가지를 순서대로 정리했습니다. 평수(면적)를 맞추고, 필요한 현금과 매달 갚을 대출 상환액을 계산해 보세요.',
+    canonical: `${siteUrl}/home-buying`,
+    keywords: [
+      '아파트 매매 준비',
+      '집 살 때 필요한 돈',
+      '평수 계산',
+      '주택 구입 자금 계산',
+      '주택담보대출 월 상환액',
+      'DSR 계산',
+    ],
+    ogImage: SECTION_OG_IMAGES.homeBuying,
+  };
+}
+
+export function createMortgageRatesMetadataInput(
+  baseUrl: string
+): MetadataInput {
+  const siteUrl = normalizeBaseUrl(baseUrl);
+
+  return {
+    title: '은행별 주택담보대출·전세자금대출 금리 - 공시 최저·최고금리',
+    description:
+      '은행별 주택담보대출과 전세자금대출의 고정·변동 공시 최저·최고금리를 공시월과 출처와 함께 보여줍니다.',
+    canonical: `${siteUrl}/mortgage-rates`,
+    keywords: [
+      '주택담보대출 금리',
+      '주담대 금리',
+      '전세자금대출 금리',
+      '전세대출 금리',
+    ],
+    ogImage: SECTION_OG_IMAGES.mortgageRates,
+    robots: { index: false, follow: false },
+  };
+}
+
+export function createMovingMetadataInput(baseUrl: string): MetadataInput {
+  const siteUrl = normalizeBaseUrl(baseUrl);
+
+  return {
+    title: '입주·이사 준비 – 계약부터 전입신고까지 4단계 체크리스트',
+    description:
+      '계약 전부터 잔금·입주 준비, 이사 당일, 전입신고까지 이사할 때 해야 할 일을 4단계로 정리했습니다. 단계별 체크리스트와 공식 신청 경로를 확인하세요.',
+    canonical: `${siteUrl}/moving`,
+    keywords: [
+      '이사 체크리스트',
+      '입주 준비',
+      '이사 준비 순서',
+      '잔금일 할 일',
+      '전입신고',
+      '소유권이전등기',
+    ],
+    ogImage: SECTION_OG_IMAGES.moving,
   };
 }
 

@@ -660,7 +660,7 @@ test('OG API는 GET 200/404·query·기본 model·cache 계약을 유지한다',
     "label: tool.badge || 'TOOL'",
     'footerText: `zento.kr/tools/${tool.id}`',
     "layoutVariant: 'tool-card'",
-    'mascotEnabled: true',
+    'mascotEnabled: false',
   ]);
   assertSourceContains(blogRoute, [
     "return new Response('Post not found'",
@@ -669,7 +669,7 @@ test('OG API는 GET 200/404·query·기본 model·cache 계약을 유지한다',
     'label: post.category',
     'footerText: `zento.kr/blog/${post.categorySlug}`',
     "layoutVariant: 'play-card'",
-    'mascotEnabled: true',
+    'mascotEnabled: false',
   ]);
   assertSourceContains('lib/seo/og-renderer.tsx', [
     "'public, max-age=0, s-maxage=86400, stale-while-revalidate=604800'",

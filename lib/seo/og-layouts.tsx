@@ -2,41 +2,38 @@
  * OG Image 레이아웃 변형
  *
  * Takumi(@takumi-rs/image-response) 렌더러에서 사용하는 JSX 컴포넌트.
- * 각 레이아웃은 OgThemePreset 토큰을 받아 일관된 브랜드 톤을 유지한다.
+ * 각 레이아웃은 Zento Warm Editorial (DESIGN.md) 토큰을 받아 일관된 브랜드 톤을 유지한다.
  */
-import type { OgThemePreset } from './og-theme'
+import type { OgThemePreset } from './og-theme';
 
 /* ── 공통 props ── */
 export interface OgLayoutProps {
-  title: string
-  description?: string
-  label: string
-  footerText: string
-  theme: OgThemePreset
-  imageUrl?: string
-  mascotUrl?: string
+  title: string;
+  description?: string;
+  label: string;
+  footerText: string;
+  theme: OgThemePreset;
+  imageUrl?: string;
 }
 
 /* ── 유틸 ── */
 function clampText(value: string, maxLength: number): string {
-  return value.length > maxLength ? `${value.slice(0, maxLength - 1)}…` : value
-}
-
-function buildPlayCardMascotStyle(hasImage: boolean): React.CSSProperties {
-  return {
-    position: hasImage ? 'absolute' : 'relative',
-    bottom: hasImage ? '-4px' : '0px',
-    ...(hasImage ? { right: '0px' } : {}),
-    width: hasImage ? '180px' : '320px',
-    height: hasImage ? '180px' : '420px',
-    display: 'flex',
-  }
+  return value.length > maxLength ? `${value.slice(0, maxLength - 1)}…` : value;
 }
 
 /* ── 공통 데코 요소: 둥근 블롭 ── */
 function DecoBlobs({ accent }: { accent: string }) {
   return (
-    <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', display: 'flex' }}>
+    <div
+      style={{
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+      }}
+    >
       <div
         style={{
           position: 'absolute',
@@ -62,12 +59,12 @@ function DecoBlobs({ accent }: { accent: string }) {
         }}
       />
     </div>
-  )
+  );
 }
 
 /* ────────────────────────────────────
    Template A: play-card
-   블로그 기본 OG / 혜택·가이드 글
+   블로그 기본 OG / 가이드 글
    ──────────────────────────────────── */
 export function PlayCardLayout({
   title,
@@ -76,13 +73,12 @@ export function PlayCardLayout({
   footerText,
   theme,
   imageUrl,
-  mascotUrl,
 }: OgLayoutProps) {
-  const hasSideVisual = !!(imageUrl || mascotUrl)
-  const clampedTitle = clampText(title.trim(), hasSideVisual ? 68 : 96)
+  const hasSideVisual = !!imageUrl;
+  const clampedTitle = clampText(title.trim(), hasSideVisual ? 68 : 96);
   const clampedDesc = description?.trim()
     ? clampText(description.trim(), hasSideVisual ? 120 : 180)
-    : undefined
+    : undefined;
 
   return (
     <div
@@ -99,17 +95,14 @@ export function PlayCardLayout({
     >
       <DecoBlobs accent={theme.accent} />
 
-      {/* 좌측 하단 라인 장식 */}
+      {/* 외곽 헤어라인 프레임 */}
       <div
         style={{
           position: 'absolute',
-          bottom: '36px',
-          left: '36px',
-          right: '36px',
-          height: '4px',
-          borderRadius: '999px',
-          backgroundColor: theme.barColor,
-          opacity: 0.18,
+          inset: '20px',
+          borderRadius: '28px',
+          border: '1.5px solid #EEE3CF',
+          opacity: 0.9,
         }}
       />
 
@@ -129,7 +122,7 @@ export function PlayCardLayout({
             flexDirection: 'column',
             justifyContent: 'space-between',
             width: hasSideVisual ? '60%' : '100%',
-            padding: '18px 20px 18px 20px',
+            padding: '22px 24px',
           }}
         >
           <div
@@ -145,7 +138,7 @@ export function PlayCardLayout({
                 display: 'flex',
                 alignItems: 'center',
                 alignSelf: 'flex-start',
-                padding: '8px 16px',
+                padding: '8px 18px',
                 borderRadius: '999px',
                 backgroundColor: theme.labelBg,
                 color: theme.labelText,
@@ -162,7 +155,7 @@ export function PlayCardLayout({
               style={{
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '14px',
+                gap: '16px',
               }}
             >
               <div
@@ -226,81 +219,60 @@ export function PlayCardLayout({
 
             <div
               style={{
-                width: '100px',
-                height: '10px',
+                width: '108px',
+                height: '4px',
                 borderRadius: '999px',
                 backgroundColor: theme.barColor,
-                opacity: 0.5,
+                opacity: 0.45,
               }}
             />
           </div>
         </div>
 
-        {/* 우측 시각 요소 (이미지 또는 마스코트) */}
-        {hasSideVisual ? (
+        {/* 우측 시각 요소 (이미지) */}
+        {imageUrl ? (
           <div
             style={{
               width: '40%',
               display: 'flex',
-              alignItems: 'flex-end',
+              alignItems: 'center',
               justifyContent: 'center',
-              padding: '0 16px 0 0',
+              padding: '12px 16px 12px 0',
               position: 'relative',
             }}
           >
-            {imageUrl ? (
-              <div
+            <div
+              style={{
+                width: '100%',
+                height: '100%',
+                display: 'flex',
+                borderRadius: '24px',
+                overflow: 'hidden',
+                border: '1.5px solid #EEE3CF',
+                boxShadow: '0 12px 24px -4px rgba(33,23,18,0.08)',
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={imageUrl}
+                alt={title}
                 style={{
                   width: '100%',
                   height: '100%',
-                  display: 'flex',
-                  borderRadius: '24px',
-                  overflow: 'hidden',
-                  border: '2px solid rgba(0,0,0,0.06)',
-                  boxShadow: '0 12px 40px rgba(0,0,0,0.08)',
-                  margin: '16px 0',
+                  objectFit: 'cover',
                 }}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={imageUrl}
-                  alt={title}
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                  }}
-                />
-              </div>
-            ) : null}
-
-            {/* 마스코트: 이미지 없으면 우측 크게, 있으면 우하단 겹침 */}
-            {mascotUrl ? (
-              <div
-                style={buildPlayCardMascotStyle(!!imageUrl)}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={mascotUrl}
-                  alt="mascot"
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'contain',
-                  }}
-                />
-              </div>
-            ) : null}
+              />
+            </div>
           </div>
         ) : null}
       </div>
     </div>
-  )
+  );
 }
 
 /* ────────────────────────────────────
    Template B: tool-card
-   도구 전용
+   도구 전용 (Warm Editorial 카드 레이아웃)
    ──────────────────────────────────── */
 export function ToolCardLayout({
   title,
@@ -308,12 +280,11 @@ export function ToolCardLayout({
   label,
   footerText,
   theme,
-  mascotUrl,
 }: OgLayoutProps) {
-  const clampedTitle = clampText(title.trim(), 68)
+  const clampedTitle = clampText(title.trim(), 72);
   const clampedDesc = description?.trim()
-    ? clampText(description.trim(), 140)
-    : undefined
+    ? clampText(description.trim(), 160)
+    : undefined;
 
   return (
     <div
@@ -330,16 +301,16 @@ export function ToolCardLayout({
     >
       <DecoBlobs accent={theme.accent} />
 
-      {/* 중앙 포인트 카드 */}
+      {/* 중앙 포인트 카드 (#FFFDF8 Warm Canvas + #EEE3CF Hairline) */}
       <div
         style={{
           display: 'flex',
           flex: 1,
           borderRadius: '24px',
-          backgroundColor: '#FFFFFF',
-          border: '2px solid rgba(0,0,0,0.08)',
-          boxShadow: '0 8px 32px rgba(0,0,0,0.06)',
-          padding: '40px 44px',
+          backgroundColor: '#FFFDF8',
+          border: '1.5px solid #EEE3CF',
+          boxShadow: '0 4px 12px rgba(33,23,18,0.04)',
+          padding: '44px 48px',
           position: 'relative',
           zIndex: 1,
           overflow: 'hidden',
@@ -350,8 +321,8 @@ export function ToolCardLayout({
           style={{
             position: 'absolute',
             top: 0,
-            left: '44px',
-            right: '44px',
+            left: '48px',
+            right: '48px',
             height: '4px',
             backgroundColor: theme.accent,
             borderRadius: '0 0 4px 4px',
@@ -370,7 +341,7 @@ export function ToolCardLayout({
             style={{
               display: 'flex',
               flexDirection: 'column',
-              gap: '20px',
+              gap: '22px',
             }}
           >
             {/* 라벨 */}
@@ -379,7 +350,7 @@ export function ToolCardLayout({
                 display: 'flex',
                 alignItems: 'center',
                 alignSelf: 'flex-start',
-                padding: '6px 14px',
+                padding: '8px 18px',
                 borderRadius: '999px',
                 backgroundColor: theme.labelBg,
                 color: theme.labelText,
@@ -395,11 +366,11 @@ export function ToolCardLayout({
             <div
               style={{
                 display: 'flex',
-                fontSize: '48px',
+                fontSize: '54px',
                 fontWeight: 700,
                 lineHeight: 1.15,
                 letterSpacing: '-0.03em',
-                color: theme.titleColor,
+                color: '#211712',
                 whiteSpace: 'pre-wrap',
               }}
             >
@@ -411,11 +382,11 @@ export function ToolCardLayout({
               <div
                 style={{
                   display: 'flex',
-                  fontSize: '24px',
-                  lineHeight: 1.5,
-                  color: theme.descColor,
+                  fontSize: '26px',
+                  lineHeight: 1.45,
+                  color: '#695C4C',
                   whiteSpace: 'pre-wrap',
-                  maxWidth: '80%',
+                  maxWidth: '94%',
                 }}
               >
                 {clampedDesc}
@@ -428,48 +399,41 @@ export function ToolCardLayout({
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: '10px',
-              fontSize: '18px',
-              color: theme.footerColor,
+              justifyContent: 'space-between',
+              gap: '24px',
             }}
           >
             <div
               style={{
-                width: '10px',
-                height: '10px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                fontSize: '20px',
+                color: '#695C4C',
+              }}
+            >
+              <div
+                style={{
+                  width: '12px',
+                  height: '12px',
+                  borderRadius: '999px',
+                  backgroundColor: theme.footerDotColor,
+                }}
+              />
+              {footerText}
+            </div>
+
+            <div
+              style={{
+                width: '108px',
+                height: '4px',
                 borderRadius: '999px',
-                backgroundColor: theme.footerDotColor,
+                backgroundColor: '#EEE3CF',
               }}
             />
-            {footerText}
           </div>
         </div>
-
-        {/* 마스코트 — 카드 우측에 크게 배치 */}
-        {mascotUrl ? (
-          <div
-            style={{
-              position: 'absolute',
-              bottom: '-8px',
-              right: '24px',
-              width: '240px',
-              height: '300px',
-              display: 'flex',
-            }}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={mascotUrl}
-              alt="mascot"
-              style={{
-                width: '100%',
-                height: '100%',
-                objectFit: 'contain',
-              }}
-            />
-          </div>
-        ) : null}
       </div>
     </div>
-  )
+  );
 }

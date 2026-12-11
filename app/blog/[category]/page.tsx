@@ -4,6 +4,8 @@ import { getAllCategories, getPostsByCategory } from '@/lib/blog/posts';
 import { Button } from '@/shared/ui/button';
 import { SITE_CONFIG, generateMetadata as createMetadata } from '@/lib/seo';
 import { createPageStructuredData } from '@/lib/seo';
+import { buildCustomOgImagePath } from '@/lib/seo/og';
+import { resolveBlogCategoryPresetName } from '@/lib/seo/og-theme';
 import { Breadcrumb } from '@/components/seo';
 import { JsonLdMultiple } from '@/components/seo';
 import { BlogContent } from '@/components/blog/BlogContent';
@@ -57,12 +59,22 @@ export async function generateMetadata({
   });
   const pageSuffix =
     initialPage.currentPage > 1 ? ` - 페이지 ${initialPage.currentPage}` : '';
+  const title = `${categoryInfo.name} 카테고리${pageSuffix}`;
+  const description = `${categoryInfo.name} 관련 실전 가이드와 참고 글을 모았습니다. 총 ${categoryInfo.count}개의 글이 있습니다.`;
 
   return createMetadata({
-    title: `${categoryInfo.name} 카테고리${pageSuffix}`,
-    description: `${categoryInfo.name} 관련 실전 가이드와 참고 글을 모았습니다. 총 ${categoryInfo.count}개의 글이 있습니다.`,
+    title,
+    description,
     canonical: `${SITE_CONFIG.url}${canonicalPath}`,
     keywords: [categoryInfo.name, '실전 가이드', '비교', '체크리스트'],
+    ogImage: buildCustomOgImagePath({
+      title: `${categoryInfo.name}${pageSuffix}`,
+      description,
+      label: `BLOG · ${category}`,
+      themePreset: resolveBlogCategoryPresetName(category),
+      layoutVariant: 'play-card',
+      mascotEnabled: false,
+    }),
   });
 }
 

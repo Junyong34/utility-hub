@@ -40,8 +40,9 @@ export const metadata: Metadata = createMetadata({
       '로또 번호 통계 기반 추천 정보를 확인하세요. 최근 회차 기준 hot/cold 번호와 출현 빈도를 한눈에 볼 수 있습니다.',
     image: '/og-images/post/tool-lotto.webp',
     label: 'LOTTO',
-    bgColor: '#0f172a',
-    accentColor: '#3b82f6',
+    themePreset: 'cream',
+    layoutVariant: 'play-card',
+    mascotEnabled: false,
   }),
 });
 
@@ -62,7 +63,11 @@ export default function LottoStatsPage() {
     name: '로또 번호 통계 추천',
     description:
       '로또 번호 통계 기반 추천 정보를 제공합니다. hot/cold 번호, 출현 빈도, 회차별 통계를 확인하세요.',
-    breadcrumbs: getToolStructuredDataBreadcrumbs('lotto', 'stats', '번호 통계'),
+    breadcrumbs: getToolStructuredDataBreadcrumbs(
+      'lotto',
+      'stats',
+      '번호 통계'
+    ),
   });
 
   return (
