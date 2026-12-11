@@ -171,3 +171,82 @@ test('잘못된 enum과 숫자는 현재 parser별 기본값 또는 null로 복�
     }
   );
 });
+
+test('기납부 금액 파서는 계약금·옵션·중도금 차수 배열을 URL 문자열로 왕복한다', () => {
+  assert.deepEqual(
+    {
+      paidDownPayment: parsers.paidDownPaymentParser.parseServerSide(null),
+      paidOptionAmount: parsers.paidOptionAmountParser.parseServerSide(null),
+      paidInterimPayments:
+        parsers.paidInterimPaymentsParser.parseServerSide(null),
+    },
+    {
+      paidDownPayment: 0,
+      paidOptionAmount: 0,
+      paidInterimPayments: [],
+    }
+  );
+
+  const serializedInterim = parsers.paidInterimPaymentsParser.serialize([
+    50_000_000, 0, 30_000_000,
+  ]);
+  assert.equal(serializedInterim, '50000000,0,30000000');
+  assert.deepEqual(
+    parsers.paidInterimPaymentsParser.parse(serializedInterim),
+    [50_000_000, 0, 30_000_000]
+  );
+  assert.deepEqual(
+    parsers.paidInterimPaymentsParser.parse('50000000,invalid,-100'),
+    [50_000_000, 0, 0]
+  );
+});
+
+test('매매·분양 유형과 분양 세부 가격 파서는 기본값과 왕복 직렬화를 유지한다', () => {
+  assert.deepEqual(
+    {
+      purchaseType: parsers.purchaseTypeParser.parseServerSide(null),
+      invalidType: parsers.purchaseTypeParser.parseServerSide('unknown'),
+      balconyExtensionFee:
+        parsers.balconyExtensionFeeParser.parseServerSide(null),
+      optionFee: parsers.optionFeeParser.parseServerSide(null),
+    },
+    {
+      purchaseType: 'resale',
+      invalidType: 'resale',
+      balconyExtensionFee: 0,
+      optionFee: 0,
+    }
+  );
+
+  assert.equal(parsers.purchaseTypeParser.parse('presale'), 'presale');
+  assert.equal(parsers.purchaseTypeParser.serialize('presale'), 'presale');
+  assert.equal(parsers.balconyExtensionFeeParser.parse('15000000'), 15_000_000);
+  assert.equal(parsers.optionFeeParser.parse('12000000'), 12_000_000);
+});
+
+test('취득세 감면 유형과 직접 입력 감면액 파서는 기본값과 왕복 직렬화를 유지한다', () => {
+  assert.equal(
+    parsers.acquisitionTaxReliefTypeParser.parseServerSide(null),
+    null
+  );
+  assert.equal(
+    parsers.acquisitionTaxReliefTypeParser.parseServerSide('invalid'),
+    null
+  );
+  assert.equal(
+    parsers.acquisitionTaxReliefTypeParser.parse('newborn'),
+    'newborn'
+  );
+  assert.equal(
+    parsers.acquisitionTaxReliefTypeParser.parse('manual'),
+    'manual'
+  );
+  assert.equal(
+    parsers.manualAcquisitionTaxReliefParser.parseServerSide(null),
+    0
+  );
+  assert.equal(
+    parsers.manualAcquisitionTaxReliefParser.parse('3000000'),
+    3_000_000
+  );
+});

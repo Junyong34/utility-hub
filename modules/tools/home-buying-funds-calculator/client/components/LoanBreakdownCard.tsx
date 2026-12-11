@@ -2,335 +2,379 @@
 
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
-import { Minus, Plus, Equal, ChevronDown, ChevronUp } from 'lucide-react';
-import { NumberTicker } from '@/shared/client/number-ticker';
 import { Button } from '@/shared/ui/button';
+import type { PaidAmountsSummary, PurchasePriceSummary } from '../../public';
 
 interface LoanBreakdownCardProps {
-  salePrice: number;
+  priceSummary: PurchasePriceSummary;
   loanAmount: number;
   hasDefenseFund: boolean;
   defenseFundAmount: number;
-  downPayment: number;
-  balance: number;
+  housingCash: number;
   totalTaxes: number;
   totalPracticalCosts: number;
   totalOtherCosts: number;
-  hasDownPaymentPaid: boolean;
+  paidSummary: PaidAmountsSummary;
+}
+
+function formatWon(value: number) {
+  return `${value.toLocaleString('ko-KR')}원`;
 }
 
 export function LoanBreakdownCard({
-  salePrice,
+  priceSummary,
   loanAmount,
   hasDefenseFund,
   defenseFundAmount,
-  downPayment,
-  balance,
+  housingCash,
   totalTaxes,
   totalPracticalCosts,
   totalOtherCosts,
-  hasDownPaymentPaid,
+  paidSummary,
 }: LoanBreakdownCardProps) {
   const [isOpen, setIsOpen] = useState(true);
+
   const actualLoanAmount = hasDefenseFund
-    ? loanAmount - defenseFundAmount
+    ? Math.max(0, loanAmount - defenseFundAmount)
     : loanAmount;
+  const totalExtraCosts = totalTaxes + totalPracticalCosts + totalOtherCosts;
+  const totalFunding = Math.max(
+    0,
+    actualLoanAmount + housingCash + totalExtraCosts
+  );
+  const totalRequiredCash = housingCash + totalExtraCosts;
+  const remainingRequiredCash = Math.max(
+    0,
+    totalRequiredCash - paidSummary.totalPaidAmount
+  );
+
+  const dealLabel = priceSummary.isPresale ? '분양' : '매매';
+
+  const paidBreakdownRows = [
+    paidSummary.paidDownPayment > 0
+      ? { label: '계약금', amount: paidSummary.paidDownPayment }
+      : null,
+    paidSummary.paidOptionAmount > 0
+      ? { label: '옵션', amount: paidSummary.paidOptionAmount }
+      : null,
+    ...paidSummary.paidInterimPayments.map((amount, index) =>
+      amount > 0 ? { label: `중도금 ${index + 1}차`, amount } : null
+    ),
+  ].filter((row): row is { label: string; amount: number } => row !== null);
+
+  const segments = [
+    {
+      id: 'loan',
+      label: '대출금',
+      amount: actualLoanAmount,
+      barClass: 'bg-charcoal dark:bg-stone',
+      dotClass: 'bg-charcoal dark:bg-stone',
+    },
+    {
+      id: 'housing-cash',
+      label: `${dealLabel} 현금`,
+      amount: housingCash,
+      barClass: 'bg-primary',
+      dotClass: 'bg-primary',
+    },
+    {
+      id: 'extra-costs',
+      label: '세금·부대비용',
+      amount: totalExtraCosts,
+      barClass: 'bg-sunshine-500',
+      dotClass: 'bg-sunshine-500',
+    },
+  ].map(segment => ({
+    ...segment,
+    ratio:
+      totalFunding > 0 ? Math.round((segment.amount / totalFunding) * 100) : 0,
+    widthPercent: totalFunding > 0 ? (segment.amount / totalFunding) * 100 : 0,
+  }));
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
-            <span className="flex h-5 w-5 items-center justify-center text-base font-bold">
-              ₩
-            </span>
-            자금 구성 한눈에 보기
-          </CardTitle>
+    <Card className="border-hairline-soft shadow-subtle">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <CardTitle className="text-base">자금 구성 한눈에 보기</CardTitle>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {priceSummary.isPresale ? '분양 대금' : '매매 대금'}, 대출,
+              세금·부대비용을 그룹별로 나누어 정리했습니다.
+            </p>
+          </div>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => setIsOpen(!isOpen)}
-            className="h-8 w-8 p-0"
-            aria-label={isOpen ? '접기' : '펼치기'}
+            className="h-8 shrink-0 px-2.5 text-xs font-medium text-muted-foreground"
+            type="button"
           >
-            {isOpen ? (
-              <ChevronUp className="h-4 w-4" />
-            ) : (
-              <ChevronDown className="h-4 w-4" />
-            )}
+            {isOpen ? '접기' : '펼치기'}
           </Button>
         </div>
       </CardHeader>
-      {isOpen && (
-        <CardContent className="space-y-6">
-          {/* 매매가 구성 */}
-          <div className="space-y-3">
-            <h4 className="text-sm font-semibold text-muted-foreground">
-              💰 매매가 구성
-            </h4>
-            <div className="space-y-2 rounded-lg bg-muted/50 p-4">
-              {/* 매매가 */}
-              <div className="flex items-center justify-between text-base font-bold">
-                <span>매매가</span>
-                <span className="tabular-nums">
-                  <NumberTicker value={salePrice} className="font-bold" />원
-                </span>
-              </div>
 
-              <div className="h-px bg-border" />
+      {isOpen ? (
+        <CardContent className="space-y-5 pt-0">
+          {/* 전체 매수 자금 비중 시각화 */}
+          <div className="space-y-3 rounded-lg border border-hairline-soft bg-surface/60 p-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="text-xs font-semibold text-muted-foreground">
+                전체 매수 자금 비중
+              </span>
+              <span className="text-sm font-bold whitespace-nowrap text-foreground tabular-nums">
+                총 {formatWon(totalFunding)}
+              </span>
+            </div>
 
-              {/* 계약금 */}
-              <div className="flex items-center justify-between text-sm">
-                <span className="flex items-center gap-1.5">
-                  <Minus className="h-3.5 w-3.5 text-muted-foreground" />
-                  계약금
-                </span>
-                <span className="tabular-nums text-muted-foreground">
-                  <NumberTicker
-                    value={downPayment}
-                    className="text-muted-foreground"
+            {/* 비례 스택 막대 */}
+            <div
+              aria-hidden="true"
+              className="flex h-3 w-full overflow-hidden rounded-full bg-hairline-soft"
+            >
+              {segments.map(segment =>
+                segment.widthPercent > 0 ? (
+                  <div
+                    key={segment.id}
+                    className={`h-full first:rounded-l-full last:rounded-r-full ${segment.barClass}`}
+                    style={{ width: `${segment.widthPercent}%` }}
                   />
-                  원
-                </span>
-              </div>
-
-              {/* 대출금 */}
-              <div className="flex items-center justify-between text-sm">
-                <span className="flex items-center gap-1.5">
-                  <Minus className="h-3.5 w-3.5 text-muted-foreground" />
-                  대출금 {hasDefenseFund && '(요청금액)'}
-                </span>
-                <span className="tabular-nums text-muted-foreground">
-                  <NumberTicker
-                    value={loanAmount}
-                    className="text-muted-foreground"
-                  />
-                  원
-                </span>
-              </div>
-
-              {/* 방공제 (매매가 구성에서 표시) */}
-              {hasDefenseFund && (
-                <>
-                  <div className="flex items-center justify-between text-sm pl-4">
-                    <span className="flex items-center gap-1.5 text-xs">
-                      <Minus className="h-3 w-3 text-destructive" />
-                      방공제 차감분
-                    </span>
-                    <span className="tabular-nums text-destructive text-xs">
-                      <NumberTicker
-                        value={defenseFundAmount}
-                        className="text-destructive"
-                      />
-                      원
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="flex items-center gap-1.5">
-                      <Minus className="h-3.5 w-3.5 text-muted-foreground" />
-                      대출 (승인액)
-                    </span>
-                    <span className="tabular-nums text-muted-foreground">
-                      <NumberTicker
-                        value={actualLoanAmount}
-                        className="text-muted-foreground"
-                      />
-                      원
-                    </span>
-                  </div>
-                </>
+                ) : null
               )}
+            </div>
 
-              <div className="h-px bg-border" />
-
-              {/* 잔금 */}
-              <div className="flex items-center justify-between text-sm font-semibold">
-                <span className="flex items-center gap-1.5">
-                  <Equal className="h-3.5 w-3.5" />
-                  잔금 (현금 필요)
-                </span>
-                <span className="tabular-nums text-primary">
-                  <NumberTicker value={balance} className="text-primary" />원
-                </span>
-              </div>
+            {/* 그룹별 범례 + 비중 + 금액 */}
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {segments.map(segment => (
+                <div
+                  key={segment.id}
+                  className="flex items-center justify-between gap-2 rounded-md border border-hairline-soft bg-card px-3 py-2 sm:flex-col sm:items-start sm:gap-1"
+                >
+                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <span
+                      aria-hidden="true"
+                      className={`size-2.5 shrink-0 rounded-[3px] ${segment.dotClass}`}
+                    />
+                    <span>{segment.label}</span>
+                    <span className="font-semibold text-foreground tabular-nums">
+                      {segment.ratio}%
+                    </span>
+                  </div>
+                  <span className="text-sm font-bold whitespace-nowrap text-foreground tabular-nums">
+                    {formatWon(segment.amount)}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
 
-          {/* 대출금 구성 (방공제가 있을 경우) */}
-          {hasDefenseFund && (
-            <div className="space-y-3">
-              <h4 className="text-sm font-semibold text-muted-foreground">
-                🏦 대출금 구성
-              </h4>
-              <div className="space-y-2 rounded-lg bg-muted/50 p-4">
-                <div className="flex items-center justify-between text-base font-bold">
-                  <span>대출 승인액</span>
-                  <span className="tabular-nums">
-                    <NumberTicker value={loanAmount} className="font-bold" />원
-                  </span>
-                </div>
-
-                <div className="h-px bg-border" />
-
-                <div className="flex items-center justify-between text-sm">
-                  <span className="flex items-center gap-1.5">
-                    <Minus className="h-3.5 w-3.5 text-destructive" />
-                    방공제 (은행 차감)
-                  </span>
-                  <span className="tabular-nums text-destructive">
-                    <NumberTicker
-                      value={defenseFundAmount}
-                      className="text-destructive"
-                    />
-                    원
-                  </span>
-                </div>
-
-                <div className="h-px bg-border" />
-
-                <div className="flex items-center justify-between text-sm font-semibold">
-                  <span className="flex items-center gap-1.5">
-                    <Equal className="h-3.5 w-3.5 text-primary" />
-                    실제 받는 금액
-                  </span>
-                  <span className="tabular-nums text-primary">
-                    <NumberTicker
-                      value={actualLoanAmount}
-                      className="text-primary"
-                    />
-                    원
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* 부대비용 요약 */}
-          <div className="space-y-3">
-            <h4 className="text-sm font-semibold text-muted-foreground">
-              📋 부대비용 요약
-            </h4>
-            <div className="space-y-2 rounded-lg bg-muted/50 p-4">
-              <div className="flex items-center justify-between text-sm">
-                <span className="flex items-center gap-1.5">
-                  <Plus className="h-3.5 w-3.5 text-muted-foreground" />
-                  세금 합계
-                </span>
-                <span className="tabular-nums">
-                  <NumberTicker value={totalTaxes} />원
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between text-sm">
-                <span className="flex items-center gap-1.5">
-                  <Plus className="h-3.5 w-3.5 text-muted-foreground" />
-                  실비용 합계
-                </span>
-                <span className="tabular-nums">
-                  <NumberTicker value={totalPracticalCosts} />원
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between text-sm">
-                <span className="flex items-center gap-1.5">
-                  <Plus className="h-3.5 w-3.5 text-muted-foreground" />
-                  기타 비용
-                </span>
-                <span className="tabular-nums">
-                  <NumberTicker value={totalOtherCosts} />원
-                </span>
-              </div>
-
-              <div className="h-px bg-border" />
-
-              <div className="flex items-center justify-between text-sm font-semibold">
-                <span className="flex items-center gap-1.5">
-                  <Equal className="h-3.5 w-3.5" />
-                  부대비용 총액
-                </span>
-                <span className="tabular-nums text-orange-600 dark:text-orange-400">
-                  <NumberTicker
-                    value={totalTaxes + totalPracticalCosts + totalOtherCosts}
-                    className="text-orange-600 dark:text-orange-400"
-                  />
-                  원
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* 최종 필요 현금 */}
-          <div className="space-y-3">
-            <h4 className="text-sm font-semibold text-muted-foreground">
-              💵 필요 현금 계산
-            </h4>
-            <div className="space-y-2 rounded-lg bg-primary/5 p-4 border-2 border-primary/20">
-              {!hasDownPaymentPaid && (
-                <div className="flex items-center justify-between text-sm">
-                  <span>계약금</span>
-                  <span className="tabular-nums">
-                    <NumberTicker value={downPayment} />원
-                  </span>
-                </div>
-              )}
-
-              <div className="flex items-center justify-between text-sm">
-                <span>{hasDownPaymentPaid ? '잔금' : '+ 잔금'}</span>
-                <span className="tabular-nums">
-                  <NumberTicker value={balance} />원
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between text-sm">
-                <span className="flex items-center gap-1.5">
-                  <Plus className="h-3.5 w-3.5 text-muted-foreground" />
-                  부대비용
-                </span>
-                <span className="tabular-nums">
-                  <NumberTicker
-                    value={totalTaxes + totalPracticalCosts + totalOtherCosts}
-                  />
-                  원
-                </span>
-              </div>
-
-              {hasDownPaymentPaid && (
-                <p className="text-xs text-muted-foreground">
-                  * 계약금({downPayment.toLocaleString('ko-KR')}원)은 이미 지불
-                  완료
+          {/* 그룹 1 & 그룹 2: 데스크톱 2열, 모바일 1열 */}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {/* 그룹 1: 매매가/분양가와 대출 */}
+            <div className="flex flex-col justify-between space-y-3 rounded-lg border border-hairline-soft bg-card p-4">
+              <div className="space-y-2.5">
+                <p className="text-xs font-semibold text-muted-foreground">
+                  01 ·{' '}
+                  {priceSummary.isPresale ? '분양가와 대출' : '매매가와 대출'}
                 </p>
-              )}
 
-              <div className="h-px bg-primary/20" />
+                {priceSummary.isPresale ? (
+                  <div className="space-y-1.5 text-sm">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-muted-foreground">
+                        주택가격 (분양가)
+                      </span>
+                      <span className="whitespace-nowrap text-foreground tabular-nums">
+                        {formatWon(priceSummary.basePrice)}
+                      </span>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-muted-foreground">
+                        + 발코니 확장비
+                      </span>
+                      <span className="whitespace-nowrap text-foreground tabular-nums">
+                        {formatWon(priceSummary.balconyExtensionFee)}
+                      </span>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-muted-foreground">+ 옵션비용</span>
+                      <span className="whitespace-nowrap text-foreground tabular-nums">
+                        {formatWon(priceSummary.optionFee)}
+                      </span>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-2 border-t border-hairline-soft pt-1.5 font-bold text-foreground">
+                      <span>총 분양가</span>
+                      <span className="whitespace-nowrap tabular-nums">
+                        {formatWon(priceSummary.totalPrice)}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-baseline justify-between gap-2 text-sm font-bold text-foreground">
+                    <span>매매가</span>
+                    <span className="whitespace-nowrap tabular-nums">
+                      {formatWon(priceSummary.totalPrice)}
+                    </span>
+                  </div>
+                )}
 
-              <div className="flex items-center justify-between text-base font-bold">
-                <span className="flex items-center gap-1.5">
-                  <Equal className="h-4 w-4 text-primary" />
-                  최소 필요 현금
+                <div className="h-px bg-hairline-soft" />
+
+                <div className="space-y-1.5 text-sm">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-muted-foreground">
+                      − 대출금{hasDefenseFund ? ' (요청액)' : ''}
+                    </span>
+                    <span className="whitespace-nowrap text-muted-foreground tabular-nums">
+                      {formatWon(loanAmount)}
+                    </span>
+                  </div>
+
+                  {hasDefenseFund ? (
+                    <>
+                      <div className="flex items-baseline justify-between gap-2 pl-3 text-xs">
+                        <span className="text-destructive">
+                          + 방공제 차감분
+                        </span>
+                        <span className="whitespace-nowrap text-destructive tabular-nums">
+                          {formatWon(defenseFundAmount)}
+                        </span>
+                      </div>
+                      <div className="flex items-baseline justify-between gap-2 text-xs">
+                        <span className="text-muted-foreground">
+                          실제 대출 수령액
+                        </span>
+                        <span className="font-semibold whitespace-nowrap text-foreground tabular-nums">
+                          {formatWon(actualLoanAmount)}
+                        </span>
+                      </div>
+                    </>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="border-t border-hairline-soft pt-2.5">
+                <div className="flex items-baseline justify-between gap-2 text-sm font-bold">
+                  <span className="text-foreground">
+                    = {dealLabel} 현금 (대출 제외)
+                  </span>
+                  <span className="whitespace-nowrap text-primary-deep tabular-nums dark:text-primary">
+                    {formatWon(housingCash)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* 그룹 2: 세금 및 부대비용 */}
+            <div className="flex flex-col justify-between space-y-3 rounded-lg border border-hairline-soft bg-card p-4">
+              <div className="space-y-2.5">
+                <p className="text-xs font-semibold text-muted-foreground">
+                  02 · 세금 및 부대비용
+                </p>
+
+                <div className="space-y-1.5 text-sm">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-muted-foreground">
+                      세금·등기 (취득세·채권·인지세)
+                    </span>
+                    <span className="whitespace-nowrap text-foreground tabular-nums">
+                      {formatWon(totalTaxes)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-muted-foreground">
+                      {priceSummary.isPresale
+                        ? '법무·이사·실비용'
+                        : '중개·법무·실비용'}
+                    </span>
+                    <span className="whitespace-nowrap text-foreground tabular-nums">
+                      {formatWon(totalPracticalCosts)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-muted-foreground">예비비·기타</span>
+                    <span className="whitespace-nowrap text-foreground tabular-nums">
+                      {formatWon(totalOtherCosts)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="border-t border-hairline-soft pt-2.5">
+                <div className="flex items-baseline justify-between gap-2 text-sm font-bold">
+                  <span className="text-foreground">= 부대비용 합계</span>
+                  <span className="whitespace-nowrap text-foreground tabular-nums">
+                    {formatWon(totalExtraCosts)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 그룹 3: 최종 준비할 현금 합계 */}
+          <div className="space-y-2.5 rounded-lg border border-beige-deep/80 bg-cream-soft/75 p-4 dark:border-hairline dark:bg-cream/25">
+            <p className="text-xs font-semibold text-muted-foreground">
+              03 · 준비할 현금 합계
+            </p>
+
+            <div className="space-y-1.5 text-sm">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-muted-foreground">
+                  {dealLabel} 현금 (대출 제외)
                 </span>
-                <span className="tabular-nums text-primary">
-                  <NumberTicker
-                    value={
-                      hasDownPaymentPaid
-                        ? balance +
-                          totalTaxes +
-                          totalPracticalCosts +
-                          totalOtherCosts
-                        : downPayment +
-                          balance +
-                          totalTaxes +
-                          totalPracticalCosts +
-                          totalOtherCosts
-                    }
-                    className="text-primary font-bold"
-                  />
-                  원
+                <span className="whitespace-nowrap text-foreground tabular-nums">
+                  {formatWon(housingCash)}
+                </span>
+              </div>
+
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-muted-foreground">+ 세금·부대비용</span>
+                <span className="whitespace-nowrap text-foreground tabular-nums">
+                  {formatWon(totalExtraCosts)}
+                </span>
+              </div>
+
+              {paidSummary.hasAnyPaidAmount ? (
+                <div className="space-y-1 border-t border-beige-deep/50 pt-2 dark:border-hairline">
+                  <div className="flex items-baseline justify-between gap-2 font-semibold">
+                    <span className="text-foreground">− 이미 납부한 금액</span>
+                    <span className="whitespace-nowrap text-foreground tabular-nums">
+                      −{formatWon(paidSummary.totalPaidAmount)}
+                    </span>
+                  </div>
+                  {paidBreakdownRows.map(row => (
+                    <div
+                      key={row.label}
+                      className="flex items-baseline justify-between gap-2 pl-3 text-xs text-muted-foreground"
+                    >
+                      <span>{row.label}</span>
+                      <span className="whitespace-nowrap tabular-nums">
+                        {formatWon(row.amount)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+
+            <div className="border-t border-beige-deep/70 pt-2.5 dark:border-hairline">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-sm font-bold text-foreground">
+                  ={' '}
+                  {paidSummary.hasAnyPaidAmount
+                    ? '앞으로 필요한 현금'
+                    : '총 필요 현금'}
+                </span>
+                <span className="text-lg font-bold whitespace-nowrap text-primary-deep tabular-nums dark:text-primary">
+                  {formatWon(remainingRequiredCash)}
                 </span>
               </div>
             </div>
           </div>
         </CardContent>
-      )}
+      ) : null}
     </Card>
   );
 }

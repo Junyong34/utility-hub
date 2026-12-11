@@ -24,7 +24,30 @@ test.describe('/tools/home-buying-funds-calculator', () => {
     await expect(page).toHaveURL(url => {
       return url.searchParams.get('salePrice') === '500000000';
     });
-    await expect(page.getByText('계약금: 50,000,000원')).toBeVisible();
     await expect(totalCost).toContainText('511,499,600원');
+  });
+
+  test('분양 아파트 전환 시 주택가격·발코니 확장비·옵션비용 합계와 중개보수 0원을 반영한다', async ({
+    page,
+  }) => {
+    await page.goto('/tools/home-buying-funds-calculator', {
+      waitUntil: 'networkidle',
+    });
+
+    await page.getByRole('button', { name: '분양 아파트' }).click();
+
+    await page
+      .getByLabel('주택가격 (분양가)', { exact: true })
+      .fill('500000000');
+    await page.getByLabel('발코니 확장비', { exact: true }).fill('15000000');
+    await page.getByLabel('옵션비용', { exact: true }).fill('10000000');
+
+    await expect(page).toHaveURL(
+      url =>
+        url.searchParams.get('purchaseType') === 'presale' &&
+        url.searchParams.get('balconyExtensionFee') === '15000000' &&
+        url.searchParams.get('optionFee') === '10000000'
+    );
+    await expect(page.getByText('525,000,000원').first()).toBeVisible();
   });
 });

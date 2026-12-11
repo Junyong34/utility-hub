@@ -10,18 +10,62 @@ import {
 } from 'nuqs';
 
 // 기본 정보
+export const purchaseTypeParser = createParser<'resale' | 'presale'>({
+  parse: (value: string) => {
+    if (value === 'presale' || value === 'resale') return value;
+    return 'resale';
+  },
+  serialize: String,
+}).withDefault('resale');
 export const salePriceParser = parseAsInteger.withDefault(0);
+export const balconyExtensionFeeParser = parseAsInteger.withDefault(0);
+export const optionFeeParser = parseAsInteger.withDefault(0);
 export const loanAmountParser = parseAsInteger.withDefault(0);
 export const currentCashParser = parseAsInteger.withDefault(0);
 export const downPaymentRatioParser = parseAsFloat.withDefault(10);
 export const hasDefenseFundParser = parseAsBoolean.withDefault(false);
 export const hasDownPaymentPaidParser = parseAsBoolean.withDefault(false);
+export const paidDownPaymentParser = parseAsInteger.withDefault(0);
+export const paidOptionAmountParser = parseAsInteger.withDefault(0);
+export const paidInterimPaymentsParser = createParser<number[]>({
+  parse: (value: string) => {
+    if (value.trim() === '') return [];
+    return value
+      .split(',')
+      .slice(0, 12)
+      .map(part => {
+        const parsed = Number.parseInt(part.trim(), 10);
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+      });
+  },
+  serialize: (values: number[]) =>
+    values.map(value => Math.max(0, Math.floor(value))).join(','),
+  eq: (a: number[], b: number[]) =>
+    a.length === b.length && a.every((value, index) => value === b[index]),
+}).withDefault([]);
 
 // 세금/규제 정보
 export const isAdjustedAreaParser = parseAsBoolean.withDefault(false);
 export const houseCountParser = parseAsInteger.withDefault(0);
 export const isOver85m2Parser = parseAsBoolean.withDefault(false);
 export const isFirstTimeParser = parseAsBoolean.withDefault(false);
+export const acquisitionTaxReliefTypeParser = createParser<
+  'none' | 'first-time' | 'newborn' | 'manual'
+>({
+  parse: (value: string) => {
+    if (
+      value === 'none' ||
+      value === 'first-time' ||
+      value === 'newborn' ||
+      value === 'manual'
+    ) {
+      return value;
+    }
+    return null;
+  },
+  serialize: String,
+});
+export const manualAcquisitionTaxReliefParser = parseAsInteger.withDefault(0);
 export const isTempTwoHouseParser = parseAsBoolean.withDefault(false);
 export const standardPriceParser = parseAsInteger.withDefault(0);
 export const regionalTypeParser = createParser({

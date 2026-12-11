@@ -137,6 +137,13 @@ export function PracticalCostCard({ input, onChange }: PracticalCostCardProps) {
               </SelectItem>
             </SelectContent>
           </Select>
+          {input.purchaseType === 'presale' &&
+          input.brokerageFeePreset === 'auto' ? (
+            <p className="text-xs text-muted-foreground">
+              분양 아파트는 자동 계산 시 중개보수 0원으로 반영됩니다. 분양권
+              전매 등 복비가 필요하면 직접 입력을 선택하세요.
+            </p>
+          ) : null}
           {input.brokerageFeePreset === 'manual' && (
             <ManualCostInput
               field="manualBrokerageFee"

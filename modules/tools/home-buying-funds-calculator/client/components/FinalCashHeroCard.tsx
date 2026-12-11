@@ -1,171 +1,152 @@
 'use client';
 
 import { Card, CardContent } from '@/shared/ui/card';
-import { Badge } from '@/shared/ui/badge';
-import {
-  CheckCircle,
-  AlertCircle,
-  TrendingUp,
-  TrendingDown,
-} from 'lucide-react';
-import type { HomeBuyingResult } from '../../public';
-import { NumberTicker } from '@/shared/client/number-ticker';
+import { cn } from '@/shared/ui/class-names';
 
 interface FinalCashHeroCardProps {
-  result: HomeBuyingResult;
+  requiredCash: number;
   currentCash: number;
+  totalPaidAmount: number;
+}
+
+function formatWon(value: number) {
+  return `${Math.max(0, value).toLocaleString('ko-KR')}원`;
 }
 
 export function FinalCashHeroCard({
-  result,
+  requiredCash,
   currentCash,
+  totalPaidAmount,
 }: FinalCashHeroCardProps) {
-  const isSufficient = result.cashGap >= 0;
+  const hasPaidAmount = totalPaidAmount > 0;
+  const cashGap = currentCash - requiredCash;
+  const isSufficient = cashGap >= 0;
+  const isExact = cashGap === 0;
   const progressPercent =
-    result.minRequiredCash > 0
-      ? Math.min((currentCash / result.minRequiredCash) * 100, 100)
+    requiredCash > 0
+      ? Math.min(100, Math.round((currentCash / requiredCash) * 100))
       : 100;
+
+  const title = isExact
+    ? '필요 현금 충족'
+    : isSufficient
+      ? '남는 현금'
+      : '부족한 현금';
+
+  const statusLabel = isExact
+    ? '금액 일치'
+    : isSufficient
+      ? '자금 충분'
+      : '자금 부족';
+
+  const headlineAmount = Math.abs(cashGap);
+
+  const requiredLabel = hasPaidAmount ? '앞으로 필요한 현금' : '필요한 현금';
+  const currentLabel = hasPaidAmount ? '현재 남은 현금' : '현재 보유 현금';
 
   return (
     <Card
-      className={
-        isSufficient
-          ? 'border-green-500 overflow-hidden'
-          : 'border-destructive overflow-hidden'
-      }
+      className={cn(
+        'border bg-card shadow-subtle transition-colors duration-150',
+        isSufficient ? 'border-hairline' : 'border-destructive/40'
+      )}
     >
-      {/* 상단 상태 스트라이프 */}
-      <div
-        className={`h-1 w-full ${isSufficient ? 'bg-green-500' : 'bg-destructive'}`}
-      />
-
-      <CardContent className="pt-5 pb-6 px-5 space-y-5">
-        {/* 헤더: 라벨 + 배지 */}
-        <div className="flex items-center justify-between">
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            최종 보유현금
-          </p>
-          <Badge
-            className={
-              isSufficient
-                ? 'bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/30 gap-1'
-                : 'bg-destructive/10 text-destructive border-destructive/30 gap-1'
-            }
-            variant="outline"
-          >
-            {isSufficient ? (
-              <>
-                <CheckCircle className="h-3 w-3" />
-                충분
-              </>
-            ) : (
-              <>
-                <AlertCircle className="h-3 w-3" />
-                부족
-              </>
-            )}
-          </Badge>
-        </div>
-
-        {/* 금액 + 트렌드 아이콘 */}
-        <div className="flex items-end gap-3">
-          <p
-            className={`text-4xl font-bold tracking-tight ${
-              isSufficient
-                ? 'text-green-600 dark:text-green-400'
-                : 'text-destructive'
-            }`}
-          >
-            {isSufficient ? '+' : '-'}
-            <NumberTicker
-              value={Math.abs(result.cashGap)}
-              className={`text-4xl font-bold tracking-tight ${
-                isSufficient
-                  ? 'text-green-600 dark:text-green-400'
-                  : 'text-destructive'
-              }`}
-            />
-            <span className="ml-1 text-xl font-semibold">원</span>
-          </p>
-          {isSufficient ? (
-            <TrendingUp className="h-6 w-6 text-green-500 mb-1 shrink-0" />
-          ) : (
-            <TrendingDown className="h-6 w-6 text-destructive mb-1 shrink-0" />
-          )}
-        </div>
-
-        {/* 프로그레스 바 영역 */}
-        <div className="space-y-2">
-          {/* 라벨 행 */}
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span>
-              보유현금{' '}
-              <span className="font-semibold text-foreground">
-                <NumberTicker
-                  value={currentCash}
-                  className="font-semibold text-foreground"
-                />
-                원
-              </span>
-            </span>
-            <span>
-              필요현금{' '}
-              <span className="font-semibold text-foreground">
-                <NumberTicker
-                  value={result.minRequiredCash}
-                  className="font-semibold text-foreground"
-                />
-                원
-              </span>
-            </span>
+      <CardContent className="space-y-5 p-5 sm:p-6">
+        {/* 제목 + 상태 배지 */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="space-y-0.5">
+            <p className="text-sm font-semibold text-muted-foreground">
+              {title}
+            </p>
+            {hasPaidAmount ? (
+              <p className="text-xs text-muted-foreground">
+                이미 납부한 금액 {formatWon(totalPaidAmount)} 제외 기준
+              </p>
+            ) : null}
           </div>
 
-          {/* 프로그레스 바 */}
-          <div className="relative h-2.5 w-full rounded-full bg-muted overflow-hidden">
+          <span
+            className={cn(
+              'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors duration-150',
+              isExact
+                ? 'border-hairline bg-surface text-foreground'
+                : isSufficient
+                  ? 'border-schedule-cleaning/30 bg-schedule-cleaning/10 text-schedule-cleaning'
+                  : 'border-destructive/30 bg-destructive/10 text-destructive'
+            )}
+          >
+            {statusLabel}
+          </span>
+        </div>
+
+        {/* 핵심 강조 금액 (즉시 표시) */}
+        <div className="space-y-1.5">
+          <p
+            className={cn(
+              'text-3xl font-bold tracking-tight whitespace-nowrap tabular-nums transition-colors duration-150 sm:text-4xl',
+              isExact
+                ? 'text-foreground'
+                : isSufficient
+                  ? 'text-schedule-cleaning'
+                  : 'text-destructive'
+            )}
+          >
+            {headlineAmount.toLocaleString('ko-KR')}
+            <span className="ml-1 text-xl font-semibold sm:text-2xl">원</span>
+          </p>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {isExact
+              ? '보유 현금과 예상 필요 현금이 정확히 일치합니다.'
+              : isSufficient
+                ? '예상 비용을 모두 치른 뒤 남는 여유 금액입니다.'
+                : '추가 현금 마련이나 대출 한도 조정이 필요합니다.'}
+          </p>
+        </div>
+
+        {/* 필요 현금 vs 보유 현금 대조 표 */}
+        <dl className="grid grid-cols-1 divide-y divide-hairline-soft rounded-lg border border-hairline-soft bg-surface/75 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+          <div className="space-y-1 px-4 py-3">
+            <dt className="text-xs font-medium text-muted-foreground">
+              {requiredLabel}
+            </dt>
+            <dd className="text-lg font-bold whitespace-nowrap text-foreground tabular-nums">
+              {formatWon(requiredCash)}
+            </dd>
+          </div>
+          <div className="space-y-1 px-4 py-3">
+            <dt className="text-xs font-medium text-muted-foreground">
+              {currentLabel}
+            </dt>
+            <dd className="text-lg font-bold whitespace-nowrap text-foreground tabular-nums">
+              {formatWon(currentCash)}
+            </dd>
+          </div>
+        </dl>
+
+        {/* 현금 충족률 막대 (즉시 반영, 색 전환만 150ms) */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">현금 충족률</span>
+            <span className="font-semibold text-foreground tabular-nums">
+              {progressPercent}%
+            </span>
+          </div>
+          <div
+            role="progressbar"
+            aria-label="현금 충족률"
+            aria-valuenow={progressPercent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="h-2 w-full overflow-hidden rounded-full bg-hairline-soft"
+          >
             <div
-              className={`h-full rounded-full transition-all duration-500 ${
-                isSufficient ? 'bg-green-500' : 'bg-destructive'
-              }`}
+              className={cn(
+                'h-full rounded-full transition-colors duration-150',
+                isSufficient ? 'bg-schedule-cleaning' : 'bg-destructive'
+              )}
               style={{ width: `${progressPercent}%` }}
             />
           </div>
-
-          {/* 여유/부족 요약 */}
-          <p
-            className={`text-xs text-right font-medium ${
-              isSufficient
-                ? 'text-green-600 dark:text-green-400'
-                : 'text-destructive'
-            }`}
-          >
-            {isSufficient ? (
-              <>
-                여유자금 +
-                <NumberTicker
-                  value={result.cashGap}
-                  className={`font-medium ${
-                    isSufficient
-                      ? 'text-green-600 dark:text-green-400'
-                      : 'text-destructive'
-                  }`}
-                />
-                원
-              </>
-            ) : (
-              <>
-                부족액 -
-                <NumberTicker
-                  value={Math.abs(result.cashGap)}
-                  className={`font-medium ${
-                    isSufficient
-                      ? 'text-green-600 dark:text-green-400'
-                      : 'text-destructive'
-                  }`}
-                />
-                원 · 추가 자금 마련이나 대출 증액을 고려하세요
-              </>
-            )}
-          </p>
         </div>
       </CardContent>
     </Card>

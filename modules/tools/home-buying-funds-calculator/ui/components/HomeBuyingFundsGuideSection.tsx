@@ -81,13 +81,14 @@ export function HomeBuyingFundsGuideSection() {
         </ul>
       </section>
 
-      <p className="text-xs text-muted-foreground">
-        세법·요율 기준: 취득세·지방교육세 계산은{' '}
-        {HOME_BUYING_FUNDS_CALCULATOR_MANIFEST.updatedAt} 확인 기준의 법정
-        세율을 따릅니다. 중개보수·국민주택채권·인지세·등록면허세는 근사치로
-        계산되어 실제 법정 기준과 다를 수 있으니, 위 가이드에서 차이를 확인하고
-        필요하면 직접 입력으로 바꿔 쓰세요. 최종 계약 전 세무사·법무사 확인도
-        함께 받으시길 권합니다.
+      <p className="rounded-lg border border-hairline-soft bg-surface/70 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+        안내: 이 계산기의 결과는 참고용 추정치이므로 100% 그대로 신뢰하지
+        마시고, 여유 자금을 두고 보수적으로 접근하세요. 실제 대출 한도·금리·상환
+        조건은 반드시 은행 대출 상담을 통해 계산해야 합니다. 취득세·지방교육세
+        계산은 {HOME_BUYING_FUNDS_CALCULATOR_MANIFEST.updatedAt} 확인 기준의
+        법정 세율을 따르며, 중개보수·국민주택채권·인지세·등록면허세는 근사치로
+        실제 금액과 다를 수 있으니 계약 전 세무사·법무사 확인도 함께 받으시길
+        권합니다.
       </p>
     </div>
   );
