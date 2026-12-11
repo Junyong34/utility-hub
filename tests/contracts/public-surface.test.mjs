@@ -110,7 +110,7 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
   'home-buying-funds-calculator':
     'f2a879dc57da770f1ab58e40c733b81ac897676cce32f51545fffbf84f6f6791',
   'pyeong-calculator':
-    'a25439e316ecd811ba460e841b97af31f5426994bd06196eb0ecc5a914d1c5cd',
+    '6e82cea2e4917244b2ee4721683e513373be75de101a00f7dfec9bb0268d9abf',
 };
 
 function listFiles(directory) {
@@ -414,8 +414,8 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       category: 'calculator',
       ogImage: null,
       badge: 'NEW',
-      faqCount: 5,
-      howToCount: 4,
+      faqCount: 7,
+      howToCount: 5,
       applicationCategory: 'UtilitiesApplication',
       estimatedTime: 'PT1M',
       relatedTools: [

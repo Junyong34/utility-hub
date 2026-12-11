@@ -9,6 +9,14 @@ export const PYEONG_QUERY_KEYS = {
   supply: 'supply',
 } as const;
 
+/** 평단가 영역의 쿼리 키. 금액을 넣었을 때만 주소에 붙는다. */
+export const PYEONG_PRICE_QUERY_KEYS = {
+  priceMode: 'priceMode',
+  price: 'price',
+  pyeongPrice: 'pyeongPrice',
+  basis: 'basis',
+} as const;
+
 /** 허브 등 다른 화면에서 같은 입력으로 평수 계산기를 여는 링크를 만든다. */
 export function buildPyeongCalculatorHref(input: {
   area?: string | null;

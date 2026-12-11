@@ -10,7 +10,9 @@ import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group';
 import { COMMON_EXCLUSIVE_AREAS, type AreaUnit } from '../public.ts';
 import { PyeongResultHero, SupplyAreaComparisonView } from '../ui.ts';
 import { ShareButton } from './ShareButton.tsx';
+import { UnitPriceSection } from './UnitPriceSection.tsx';
 import { usePyeongCalculator } from './usePyeongCalculator.ts';
+import { usePyeongPrice } from './usePyeongPrice.ts';
 
 const UNIT_LABELS: Record<AreaUnit, { toggle: string; input: string }> = {
   sqm: { toggle: '㎡ → 평', input: '전용면적 (㎡)' },
@@ -25,6 +27,7 @@ const NEXT_STEPS = [
 export function PyeongCalculatorForm() {
   const {
     unit,
+    areas,
     area,
     supply,
     conversion,
@@ -35,6 +38,12 @@ export function PyeongCalculatorForm() {
     selectPreset,
     reset,
   } = usePyeongCalculator();
+  const price = usePyeongPrice(areas);
+
+  const resetAll = () => {
+    reset();
+    price.reset();
+  };
 
   return (
     <div className="space-y-8">
@@ -143,9 +152,11 @@ export function PyeongCalculatorForm() {
             <SupplyAreaComparisonView result={supplyResult} />
           </div>
 
+          <UnitPriceSection unit={unit} areas={areas} price={price} />
+
           <div className="flex flex-wrap gap-2">
             <ShareButton />
-            <Button type="button" variant="outline" onClick={reset}>
+            <Button type="button" variant="outline" onClick={resetAll}>
               <RotateCcw aria-hidden="true" className="size-4" />
               초기화
             </Button>
