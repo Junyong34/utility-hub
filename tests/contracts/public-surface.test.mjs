@@ -99,6 +99,7 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/tools/pomodoro',
   '/tools/pyeong-calculator',
   '/tools/rent-conversion-calculator',
+  '/tools/rent-tax-credit-calculator',
   '/tools/savings-calculator',
 ].sort();
 
@@ -125,6 +126,8 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
     '892f3a50e04d87ff83786717870c3b7a5836d6b0e24ae457dab2760316e89eb6',
   'brokerage-fee-calculator':
     '367574b5735ecbc2dd2c462df93f186bda7c578708970d8eab4ef0ee9c004f75',
+  'rent-tax-credit-calculator':
+    'c71202b2a0352ed56d4cc851b85963f3fa68b82866ec9e79cb62a3b076fc334b',
 };
 
 function listFiles(directory) {
@@ -505,6 +508,20 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
         'acquisition-tax-calculator',
         'rent-conversion-calculator',
       ],
+    },
+    {
+      id: 'rent-tax-credit-calculator',
+      href: '/tools/rent-tax-credit-calculator',
+      name: '월세 세액공제 계산기',
+      publishedAt: '2026-12-11',
+      category: 'calculator',
+      ogImage: null,
+      badge: null,
+      faqCount: 3,
+      howToCount: 3,
+      applicationCategory: 'FinanceApplication',
+      estimatedTime: null,
+      relatedTools: ['rent-conversion-calculator'],
     },
   ]);
 

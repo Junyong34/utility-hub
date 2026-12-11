@@ -38,6 +38,7 @@ const EXPECTED_TOOL_IDS = [
   'mortgage-limit-calculator',
   'acquisition-tax-calculator',
   'brokerage-fee-calculator',
+  'rent-tax-credit-calculator',
 ];
 
 const EXPECTED_MANIFEST_DIGESTS = {
@@ -63,6 +64,8 @@ const EXPECTED_MANIFEST_DIGESTS = {
     '892f3a50e04d87ff83786717870c3b7a5836d6b0e24ae457dab2760316e89eb6',
   'brokerage-fee-calculator':
     '367574b5735ecbc2dd2c462df93f186bda7c578708970d8eab4ef0ee9c004f75',
+  'rent-tax-credit-calculator':
+    'c71202b2a0352ed56d4cc851b85963f3fa68b82866ec9e79cb62a3b076fc334b',
 };
 
 const EXPECTED_LEGACY_RUNTIME_EXPORTS = [
@@ -296,6 +299,13 @@ test('client navigation DTO는 전체 FAQ와 HowTo를 노출하지 않는다', (
       shortName: '중개보수 계산기',
       category: 'calculator',
       href: '/tools/brokerage-fee-calculator',
+    },
+    {
+      id: 'rent-tax-credit-calculator',
+      name: '월세 세액공제 계산기',
+      shortName: '월세 세액공제 계산기',
+      category: 'calculator',
+      href: '/tools/rent-tax-credit-calculator',
     },
   ]);
 });
