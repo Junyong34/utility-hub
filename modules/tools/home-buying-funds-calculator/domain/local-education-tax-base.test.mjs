@@ -150,12 +150,10 @@ test('취득세를 직접 입력하면 지방교육세는 표준세율 보정 �
   assert.equal(findAmount(result.breakdown, 'local-education-tax'), 500_000);
 });
 
-test('생애최초 감면을 받아도 농어촌특별세는 (미해결 사항으로 남겨둔) 기존 방식대로 감면 후 취득세 기준으로 계산된다', () => {
-  // 「농어촌특별세법」 제5조제1항에는 감면세액 기준 항목(제1호, 20%)과 2%-의제 취득세액
-  // 기준 항목(제6호, 10%)이 있고 이 사안에 어떻게 적용/중첩되는지 원문만으로 확정하지
-  // 못했다(taxes.ts의 calculateRuralSpecialTax 주석 참고). 잘못 추측하는 대신 기존 근사식
-  // (실제 취득세 × 10%)을 그대로 유지했음을 이 테스트로 고정해 향후 의도치 않은 변경을
-  // 방지한다 — 법령 해석이 확정되면 이 테스트와 함께 구현을 갱신해야 한다.
+test('85㎡ 초과 생애최초 매수자의 농어촌특별세는 감면 없는 0.2%로 계산하고 확인 필요로 표시한다', () => {
+  // 「농어촌특별세법」 제5조제1항제6호(표준세율 2% 의제 취득세액의 10%)로 계산한다.
+  // 제1호(감면세액의 20%)가 더해지는지는 원문만으로 확정하지 못해 신뢰도를 low로 낮춰 표시한다
+  // (taxes.ts의 calculateRuralSpecialTax 주석 참고).
   const result = calculateHomeBuyingFunds(
     createInput({
       salePrice: 800_000_000,
@@ -164,7 +162,10 @@ test('생애최초 감면을 받아도 농어촌특별세는 (미해결 사항�
       isOver85m2: true,
     })
   );
+  const rural = result.breakdown.find(item => item.id === 'rural-special-tax');
 
-  assert.equal(findAmount(result.breakdown, 'acquisition-tax'), 16_640_000);
-  assert.equal(findAmount(result.breakdown, 'rural-special-tax'), 1_664_000);
+  assert.deepEqual(
+    { amount: rural.amount, confidence: rural.confidence },
+    { amount: 1_600_000, confidence: 'low' }
+  );
 });

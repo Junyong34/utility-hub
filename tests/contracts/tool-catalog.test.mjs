@@ -48,7 +48,7 @@ const EXPECTED_MANIFEST_DIGESTS = {
     '9d2d945dd153070174189494110bc13f775de3b748b88d32ecedc814a952f42f',
   pomodoro: '13b2526d85708311b7d1392ed9f3866e4b32c388d10dab5ebc85b688dd60cd3d',
   'home-buying-funds-calculator':
-    'caf5c964dc12219e55dee82182e7e6d149e472ddb1995ff73c94c60576ce262e',
+    'f2a879dc57da770f1ab58e40c733b81ac897676cce32f51545fffbf84f6f6791',
   'pyeong-calculator':
     'a25439e316ecd811ba460e841b97af31f5426994bd06196eb0ecc5a914d1c5cd',
 };

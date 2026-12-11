@@ -12,6 +12,8 @@ const QUERY_PARSERS = {
   hasDownPaymentPaid: parsers.hasDownPaymentPaidParser,
   isAdjustedArea: parsers.isAdjustedAreaParser,
   houseCount: parsers.houseCountParser,
+  ownedHouseCount: parsers.ownedHouseCountParser,
+  isHeavyTaxExcluded: parsers.isHeavyTaxExcludedParser,
   isOver85m2: parsers.isOver85m2Parser,
   isFirstTime: parsers.isFirstTimeParser,
   isTempTwoHouse: parsers.isTempTwoHouseParser,
@@ -46,7 +48,7 @@ function decodeAbsentQuery() {
   );
 }
 
-test('query가 없으면 31개 입력을 현재 초기화 상태로 복구한다', () => {
+test('query가 없으면 33개 입력을 현재 초기화 상태로 복구한다', () => {
   assert.deepEqual(decodeAbsentQuery(), {
     salePrice: 0,
     loanAmount: 0,
@@ -56,6 +58,8 @@ test('query가 없으면 31개 입력을 현재 초기화 상태로 복구한다
     hasDownPaymentPaid: false,
     isAdjustedArea: false,
     houseCount: 0,
+    ownedHouseCount: null,
+    isHeavyTaxExcluded: false,
     isOver85m2: false,
     isFirstTime: false,
     isTempTwoHouse: false,
@@ -82,7 +86,7 @@ test('query가 없으면 31개 입력을 현재 초기화 상태로 복구한다
   });
 });
 
-test('31개 공개 query key는 수동 0원 값을 포함해 URL 문자열로 왕복한다', () => {
+test('33개 공개 query key는 수동 0원 값을 포함해 URL 문자열로 왕복한다', () => {
   const state = {
     salePrice: 500_000_000,
     loanAmount: 350_000_000,
@@ -92,6 +96,8 @@ test('31개 공개 query key는 수동 0원 값을 포함해 URL 문자열로 �
     hasDownPaymentPaid: true,
     isAdjustedArea: true,
     houseCount: 2,
+    ownedHouseCount: 1,
+    isHeavyTaxExcluded: true,
     isOver85m2: true,
     isFirstTime: true,
     isTempTwoHouse: true,
@@ -134,7 +140,7 @@ test('31개 공개 query key는 수동 0원 값을 포함해 URL 문자열로 �
     },
     {
       serialized:
-        'salePrice=500000000&loanAmount=350000000&currentCash=150000000&downPaymentRatio=10.5&hasDefenseFund=true&hasDownPaymentPaid=true&isAdjustedArea=true&houseCount=2&isOver85m2=true&isFirstTime=true&isTempTwoHouse=true&standardPrice=350000000&regionalType=overconcentration&brokerageFeePreset=manual&lawyerFeePreset=manual&cleaningFeePreset=premium&movingFeePreset=large&interiorFeePreset=standard&manualAcquisitionTax=0&manualLocalEducationTax=10000&manualRuralSpecialTax=20000&manualRegistrationTax=30000&manualNationalHousingBond=40000&manualBrokerageFee=50000&manualLawyerFee=60000&manualManagementDeposit=70000&manualCleaningFee=80000&manualMovingFee=90000&manualInteriorFee=100000&manualDefenseFundAmount=0&contingencyRatio=7.5',
+        'salePrice=500000000&loanAmount=350000000&currentCash=150000000&downPaymentRatio=10.5&hasDefenseFund=true&hasDownPaymentPaid=true&isAdjustedArea=true&houseCount=2&ownedHouseCount=1&isHeavyTaxExcluded=true&isOver85m2=true&isFirstTime=true&isTempTwoHouse=true&standardPrice=350000000&regionalType=overconcentration&brokerageFeePreset=manual&lawyerFeePreset=manual&cleaningFeePreset=premium&movingFeePreset=large&interiorFeePreset=standard&manualAcquisitionTax=0&manualLocalEducationTax=10000&manualRuralSpecialTax=20000&manualRegistrationTax=30000&manualNationalHousingBond=40000&manualBrokerageFee=50000&manualLawyerFee=60000&manualManagementDeposit=70000&manualCleaningFee=80000&manualMovingFee=90000&manualInteriorFee=100000&manualDefenseFundAmount=0&contingencyRatio=7.5',
       hydrated: state,
     }
   );
@@ -169,5 +175,96 @@ test('잘못된 enum과 숫자는 현재 parser별 기본값 또는 null로 복�
       contingencyRatio: 5,
       manualAcquisitionTax: null,
     }
+  );
+});
+
+test('보유 주택 수는 새 query를 우선하고 예전 houseCount 링크는 결과가 유지되도록 1을 뺀다', () => {
+  const cases = [
+    { ownedHouseCount: 1, houseCount: 3 },
+    { ownedHouseCount: null, houseCount: 0 },
+    { ownedHouseCount: null, houseCount: 1 },
+    { ownedHouseCount: null, houseCount: 2 },
+    { ownedHouseCount: null, houseCount: 3 },
+  ];
+
+  assert.deepEqual(cases.map(parsers.resolveOwnedHouseCount), [1, 0, 0, 1, 2]);
+});
+
+test('기납부 금액 파서는 계약금·옵션·중도금 차수 배열을 URL 문자열로 왕복한다', () => {
+  assert.deepEqual(
+    {
+      paidDownPayment: parsers.paidDownPaymentParser.parseServerSide(null),
+      paidOptionAmount: parsers.paidOptionAmountParser.parseServerSide(null),
+      paidInterimPayments:
+        parsers.paidInterimPaymentsParser.parseServerSide(null),
+    },
+    {
+      paidDownPayment: 0,
+      paidOptionAmount: 0,
+      paidInterimPayments: [],
+    }
+  );
+
+  const serializedInterim = parsers.paidInterimPaymentsParser.serialize([
+    50_000_000, 0, 30_000_000,
+  ]);
+  assert.equal(serializedInterim, '50000000,0,30000000');
+  assert.deepEqual(
+    parsers.paidInterimPaymentsParser.parse(serializedInterim),
+    [50_000_000, 0, 30_000_000]
+  );
+  assert.deepEqual(
+    parsers.paidInterimPaymentsParser.parse('50000000,invalid,-100'),
+    [50_000_000, 0, 0]
+  );
+});
+
+test('매매·분양 유형과 분양 세부 가격 파서는 기본값과 왕복 직렬화를 유지한다', () => {
+  assert.deepEqual(
+    {
+      purchaseType: parsers.purchaseTypeParser.parseServerSide(null),
+      invalidType: parsers.purchaseTypeParser.parseServerSide('unknown'),
+      balconyExtensionFee:
+        parsers.balconyExtensionFeeParser.parseServerSide(null),
+      optionFee: parsers.optionFeeParser.parseServerSide(null),
+    },
+    {
+      purchaseType: 'resale',
+      invalidType: 'resale',
+      balconyExtensionFee: 0,
+      optionFee: 0,
+    }
+  );
+
+  assert.equal(parsers.purchaseTypeParser.parse('presale'), 'presale');
+  assert.equal(parsers.purchaseTypeParser.serialize('presale'), 'presale');
+  assert.equal(parsers.balconyExtensionFeeParser.parse('15000000'), 15_000_000);
+  assert.equal(parsers.optionFeeParser.parse('12000000'), 12_000_000);
+});
+
+test('취득세 감면 유형과 직접 입력 감면액 파서는 기본값과 왕복 직렬화를 유지한다', () => {
+  assert.equal(
+    parsers.acquisitionTaxReliefTypeParser.parseServerSide(null),
+    null
+  );
+  assert.equal(
+    parsers.acquisitionTaxReliefTypeParser.parseServerSide('invalid'),
+    null
+  );
+  assert.equal(
+    parsers.acquisitionTaxReliefTypeParser.parse('newborn'),
+    'newborn'
+  );
+  assert.equal(
+    parsers.acquisitionTaxReliefTypeParser.parse('manual'),
+    'manual'
+  );
+  assert.equal(
+    parsers.manualAcquisitionTaxReliefParser.parseServerSide(null),
+    0
+  );
+  assert.equal(
+    parsers.manualAcquisitionTaxReliefParser.parse('3000000'),
+    3_000_000
   );
 });

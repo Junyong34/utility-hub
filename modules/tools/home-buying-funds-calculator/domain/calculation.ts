@@ -15,8 +15,11 @@ import {
   calculateRuralSpecialTax,
   calculateRegistrationTax,
   calculateStampTax,
+  calculateContractStampTax,
+  getHeavyAcquisitionTaxRate,
   calculateNationalHousingBond,
   calculateDefenseFundAmount,
+  resolveAcquisitionTaxRelief,
 } from './taxes.ts';
 import {
   calculateBrokerageFee,
@@ -26,6 +29,8 @@ import {
   calculateInteriorFee,
 } from './practical-costs.ts';
 import { resolveManagementDepositAmount } from './management-deposit.ts';
+import { summarizePaidAmounts } from './paid-amounts.ts';
+import { resolvePurchasePrice } from './purchase-price.ts';
 
 /**
  * 전체 필요자금 계산
@@ -34,11 +39,15 @@ export function calculateHomeBuyingFunds(
   input: HomeBuyingInput
 ): HomeBuyingResult {
   const breakdown: CostBreakdownItem[] = [];
+  const priceSummary = resolvePurchasePrice(input);
+  const totalPrice = priceSummary.totalPrice;
+  const effectiveInput: HomeBuyingInput = {
+    ...input,
+    salePrice: totalPrice,
+  };
 
   // 계약금
-  const downPayment = Math.floor(
-    input.salePrice * (input.downPaymentRatio / 100)
-  );
+  const downPayment = Math.floor(totalPrice * (input.downPaymentRatio / 100));
   breakdown.push({
     id: 'down-payment',
     stage: 'contract',
@@ -47,12 +56,40 @@ export function calculateHomeBuyingFunds(
     amount: downPayment,
     calculationMode: 'auto',
     confidence: 'high',
-    formula: `매매가 × ${input.downPaymentRatio}%`,
+    formula: `${priceSummary.isPresale ? '총 분양가' : '매매가'} × ${input.downPaymentRatio}%`,
+  });
+
+  // 매매계약서 인지세 (매수인 부담분)
+  const contractStampTax = calculateContractStampTax(totalPrice);
+  breakdown.push({
+    id: 'contract-stamp-tax',
+    stage: 'contract',
+    category: 'public',
+    label: '인지세(매매계약서)',
+    amount: contractStampTax,
+    calculationMode: 'auto',
+    confidence: 'medium',
+    note:
+      contractStampTax === 0
+        ? '주택 1억원 이하 비과세'
+        : `${(contractStampTax * 2) / 10_000}만원 중 매수인 절반 기준(관행)`,
   });
 
   // 취득세
+  const acquisitionTaxRelief = resolveAcquisitionTaxRelief(effectiveInput);
   const acquisitionTax =
-    input.manualAcquisitionTax ?? calculateAcquisitionTax(input);
+    input.manualAcquisitionTax ?? calculateAcquisitionTax(effectiveInput);
+  const acquisitionTaxNote = input.manualAcquisitionTax
+    ? '사용자 직접 입력'
+    : acquisitionTaxRelief.appliedDeduction > 0
+      ? acquisitionTaxRelief.type === 'newborn'
+        ? `출산가구 감면 −${acquisitionTaxRelief.appliedDeduction.toLocaleString('ko-KR')}원 적용`
+        : acquisitionTaxRelief.type === 'first-time'
+          ? `생애최초 감면 −${acquisitionTaxRelief.appliedDeduction.toLocaleString('ko-KR')}원 적용`
+          : `취득세 감면 직접 입력 −${acquisitionTaxRelief.appliedDeduction.toLocaleString('ko-KR')}원 적용`
+      : priceSummary.isPresale
+        ? '총 분양가(확장·옵션 포함), 주택 수, 지역, 면적 기준 자동 계산'
+        : '주택 수, 지역, 면적 기준 자동 계산';
   breakdown.push({
     id: 'acquisition-tax',
     stage: 'balance',
@@ -61,16 +98,16 @@ export function calculateHomeBuyingFunds(
     amount: acquisitionTax,
     calculationMode: input.manualAcquisitionTax ? 'manual' : 'auto',
     confidence: input.manualAcquisitionTax ? 'high' : 'medium',
-    note: input.manualAcquisitionTax
-      ? '사용자 직접 입력'
-      : '주택 수, 지역, 면적 기준 자동 계산',
+    note: acquisitionTaxNote,
   });
+
+  const isHeavyTaxed = getHeavyAcquisitionTaxRate(effectiveInput) !== null;
 
   // 지방교육세 (과세표준은 감면 전 표준세율 기준 산출세액 — calculateLocalEducationTaxBase 참고)
   const localEducationTax =
     input.manualLocalEducationTax ??
     calculateLocalEducationTax(
-      calculateLocalEducationTaxBase(input, acquisitionTax)
+      calculateLocalEducationTaxBase(effectiveInput, acquisitionTax)
     );
   breakdown.push({
     id: 'local-education-tax',
@@ -85,13 +122,18 @@ export function calculateHomeBuyingFunds(
     // calculateLocalEducationTaxBase 참고. 감면이 없으면 산출세액 = 취득세라 값이 같다.
     formula: input.manualLocalEducationTax
       ? undefined
-      : '산출세액(감면 전) × 10%',
+      : isHeavyTaxed
+        ? '매매가 × 0.4% (다주택 중과)'
+        : '산출세액(감면 전) × 10%',
   });
 
   // 농어촌특별세
+  const isFirstTimeReliefOver85 =
+    input.manualRuralSpecialTax === undefined &&
+    input.isOver85m2 &&
+    acquisitionTaxRelief.appliedDeduction > 0;
   const ruralSpecialTax =
-    input.manualRuralSpecialTax ??
-    calculateRuralSpecialTax(input, acquisitionTax);
+    input.manualRuralSpecialTax ?? calculateRuralSpecialTax(effectiveInput);
   breakdown.push({
     id: 'rural-special-tax',
     stage: 'balance',
@@ -99,14 +141,17 @@ export function calculateHomeBuyingFunds(
     label: '농어촌특별세',
     amount: ruralSpecialTax,
     calculationMode: input.manualRuralSpecialTax ? 'manual' : 'auto',
-    confidence: 'medium',
-    note: ruralSpecialTax === 0 ? '면제 조건 충족' : undefined,
+    confidence: isFirstTimeReliefOver85 ? 'low' : 'medium',
+    note: !input.isOver85m2
+      ? '전용 85㎡ 이하 비과세'
+      : isFirstTimeReliefOver85
+        ? '취득세 감면 시 농특세는 관할 지자체 확인 필요'
+        : undefined,
   });
 
   // 등록면허세
   const registrationTax =
-    input.manualRegistrationTax ??
-    calculateRegistrationTax(input.standardPrice);
+    input.manualRegistrationTax ?? calculateRegistrationTax();
   breakdown.push({
     id: 'registration-tax',
     stage: 'registration',
@@ -115,7 +160,9 @@ export function calculateHomeBuyingFunds(
     amount: registrationTax,
     calculationMode: input.manualRegistrationTax ? 'manual' : 'auto',
     confidence: 'high',
-    formula: input.manualRegistrationTax ? undefined : '시가표준액 × 0.2%',
+    note: input.manualRegistrationTax
+      ? '사용자 직접 입력'
+      : '매매 소유권이전은 취득세에 포함되어 별도 부과 없음',
   });
 
   // 인지세
@@ -124,18 +171,22 @@ export function calculateHomeBuyingFunds(
     id: 'stamp-tax',
     stage: 'loan',
     category: 'loan-registration',
-    label: '인지세',
+    label: '인지세(대출약정)',
     amount: stampTax,
     calculationMode: 'auto',
     confidence: 'high',
-    note: input.loanAmount === 0 ? '대출 없음' : undefined,
+    note:
+      input.loanAmount === 0
+        ? '대출 없음'
+        : stampTax === 0
+          ? '대출 5천만원 이하 비과세'
+          : '은행과 50%씩 부담',
   });
 
   // 국민주택채권
+  // 국민주택채권 요율은 '특별시·광역시'와 '그 외 지역'으로만 나뉜다.
   const isMetro =
-    input.regionalType === 'seoul' ||
-    input.regionalType === 'overconcentration' ||
-    input.regionalType === 'metro';
+    input.regionalType === 'seoul' || input.regionalType === 'metro';
   const nationalHousingBond =
     input.manualNationalHousingBond ??
     calculateNationalHousingBond(input.standardPrice, isMetro);
@@ -153,9 +204,10 @@ export function calculateHomeBuyingFunds(
   // 방공제는 대출금에서 차감되므로 잔금 계산에만 반영하고 breakdown에는 추가하지 않음
   // (실제 지출이 아니라 대출 승인액과 실제 받는 금액의 차이일 뿐)
 
-  // 중개보수
+  // 중개보수 (분양 아파트는 자동 계산 시 0원, 전매 등 직접 입력 시 사용자 값 반영)
   const brokerageFee =
-    input.manualBrokerageFee ?? calculateBrokerageFee(input.salePrice);
+    input.manualBrokerageFee ??
+    (priceSummary.isPresale ? 0 : calculateBrokerageFee(totalPrice));
   breakdown.push({
     id: 'brokerage-fee',
     stage: 'contract',
@@ -163,13 +215,17 @@ export function calculateHomeBuyingFunds(
     label: '중개보수(복비)',
     amount: brokerageFee,
     calculationMode: input.manualBrokerageFee ? 'manual' : 'auto',
-    confidence: input.manualBrokerageFee ? 'high' : 'medium',
-    note: '법정 상한 요율 기준',
+    confidence:
+      input.manualBrokerageFee || priceSummary.isPresale ? 'high' : 'medium',
+    note: input.manualBrokerageFee
+      ? '사용자 직접 입력'
+      : priceSummary.isPresale
+        ? '분양 아파트 중개보수 없음 (전매 시 직접 입력)'
+        : '법정 상한 요율 기준, 부가세 별도',
   });
 
   // 법무사 비용
-  const lawyerFee =
-    input.manualLawyerFee ?? calculateLawyerFee(input.salePrice);
+  const lawyerFee = input.manualLawyerFee ?? calculateLawyerFee(totalPrice);
   breakdown.push({
     id: 'lawyer-fee',
     stage: 'registration',
@@ -234,7 +290,7 @@ export function calculateHomeBuyingFunds(
   const interiorFee =
     input.interiorFeePreset === 'manual'
       ? (input.manualInteriorFee ?? 0)
-      : calculateInteriorFee(input.salePrice, input.interiorFeePreset);
+      : calculateInteriorFee(totalPrice, input.interiorFeePreset);
   if (interiorFee > 0) {
     breakdown.push({
       id: 'interior-fee',
@@ -274,8 +330,9 @@ export function calculateHomeBuyingFunds(
         calculateDefenseFundAmount(input.regionalType))
     : input.loanAmount;
 
-  // 잔금 (매매가 - 계약금 - 실제받는대출금)
-  const balance = input.salePrice - downPayment - actualLoanAmount;
+  // 잔금 (총 취득가액 - 계약금 - 실제받는대출금)
+  const balance = totalPrice - downPayment - actualLoanAmount;
+  const priceLabel = priceSummary.isPresale ? '총 분양가' : '매매가';
   breakdown.push({
     id: 'balance',
     stage: 'balance',
@@ -285,8 +342,8 @@ export function calculateHomeBuyingFunds(
     calculationMode: 'auto',
     confidence: 'high',
     formula: input.hasDefenseFund
-      ? '매매가 - 계약금 - 실제받는대출금 (방공제 차감 후)'
-      : '매매가 - 계약금 - 대출금',
+      ? `${priceLabel} - 계약금 - 실제받는대출금 (방공제 차감 후)`
+      : `${priceLabel} - 계약금 - 대출금`,
   });
 
   // 총 필요 자기자본 (이미 대출금이 제외된 금액)
@@ -304,13 +361,11 @@ export function calculateHomeBuyingFunds(
   // 대출 없을 경우 필요 현금 (잔금에 대출금을 더함)
   const cashWithoutLoan = minRequiredCash + input.loanAmount;
 
-  // 실제 보유 현금 (계약금 지불 완료 시 계약금을 더함)
-  const actualCash = input.hasDownPaymentPaid
-    ? input.currentCash + downPayment
-    : input.currentCash;
+  // 이미 납부한 금액(계약금·옵션·중도금 1~n차, 레거시 hasDownPaymentPaid 포함)
+  const { totalPaidAmount } = summarizePaidAmounts(effectiveInput);
 
-  // 현재 보유 현금 대비 부족액/여유자금
-  const cashGap = actualCash - minRequiredCash;
+  // 현재 보유 현금 대비 부족액/여유자금 (총 필요 현금에서 이미 납부한 금액을 차감해 비교)
+  const cashGap = input.currentCash - (minRequiredCash - totalPaidAmount);
 
   return {
     totalRequiredEquity,

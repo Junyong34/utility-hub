@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { Button } from '@/shared/ui/button';
-import { Share2, Check } from 'lucide-react';
 import { copyTextToClipboard } from '@/shared/client/clipboard';
 import { ARIA_LABELS } from '../../ui';
 
@@ -29,19 +28,9 @@ export function ShareButton() {
       size="sm"
       onClick={handleShare}
       aria-label={ARIA_LABELS.shareButton}
-      className="gap-2"
+      className="min-w-[100px] justify-center"
     >
-      {copied ? (
-        <>
-          <Check className="h-4 w-4" />
-          복사됨
-        </>
-      ) : (
-        <>
-          <Share2 className="h-4 w-4" />
-          URL 복사
-        </>
-      )}
+      {copied ? '복사됨' : 'URL 복사'}
     </Button>
   );
 }

@@ -12,16 +12,27 @@ import {
   type HomeBuyingResult,
 } from '../../public';
 import {
+  purchaseTypeParser,
   salePriceParser,
+  balconyExtensionFeeParser,
+  optionFeeParser,
   loanAmountParser,
   currentCashParser,
   downPaymentRatioParser,
   hasDefenseFundParser,
   hasDownPaymentPaidParser,
+  paidDownPaymentParser,
+  paidOptionAmountParser,
+  paidInterimPaymentsParser,
   isAdjustedAreaParser,
   houseCountParser,
+  ownedHouseCountParser,
+  isHeavyTaxExcludedParser,
+  resolveOwnedHouseCount,
   isOver85m2Parser,
   isFirstTimeParser,
+  acquisitionTaxReliefTypeParser,
+  manualAcquisitionTaxReliefParser,
   isTempTwoHouseParser,
   standardPriceParser,
   regionalTypeParser,
@@ -48,16 +59,26 @@ import {
 export function useHomeBuyingFundsCalculator() {
   const [state, setState] = useQueryStates(
     {
+      purchaseType: purchaseTypeParser,
       salePrice: salePriceParser,
+      balconyExtensionFee: balconyExtensionFeeParser,
+      optionFee: optionFeeParser,
       loanAmount: loanAmountParser,
       currentCash: currentCashParser,
       downPaymentRatio: downPaymentRatioParser,
       hasDefenseFund: hasDefenseFundParser,
       hasDownPaymentPaid: hasDownPaymentPaidParser,
+      paidDownPayment: paidDownPaymentParser,
+      paidOptionAmount: paidOptionAmountParser,
+      paidInterimPayments: paidInterimPaymentsParser,
       isAdjustedArea: isAdjustedAreaParser,
       houseCount: houseCountParser,
+      ownedHouseCount: ownedHouseCountParser,
+      isHeavyTaxExcluded: isHeavyTaxExcludedParser,
       isOver85m2: isOver85m2Parser,
       isFirstTime: isFirstTimeParser,
+      acquisitionTaxReliefType: acquisitionTaxReliefTypeParser,
+      manualAcquisitionTaxRelief: manualAcquisitionTaxReliefParser,
       isTempTwoHouse: isTempTwoHouseParser,
       standardPrice: standardPriceParser,
       regionalType: regionalTypeParser,
@@ -88,16 +109,25 @@ export function useHomeBuyingFundsCalculator() {
 
   const input: HomeBuyingInput = useMemo(
     () => ({
+      purchaseType: state.purchaseType,
       salePrice: state.salePrice,
+      balconyExtensionFee: state.balconyExtensionFee,
+      optionFee: state.optionFee,
       loanAmount: state.loanAmount,
       currentCash: state.currentCash,
       downPaymentRatio: state.downPaymentRatio,
       hasDefenseFund: state.hasDefenseFund,
       hasDownPaymentPaid: state.hasDownPaymentPaid,
+      paidDownPayment: state.paidDownPayment,
+      paidOptionAmount: state.paidOptionAmount,
+      paidInterimPayments: state.paidInterimPayments,
       isAdjustedArea: state.isAdjustedArea,
-      houseCount: state.houseCount,
+      houseCount: resolveOwnedHouseCount(state),
+      isHeavyTaxExcluded: state.isHeavyTaxExcluded,
       isOver85m2: state.isOver85m2,
       isFirstTime: state.isFirstTime,
+      acquisitionTaxReliefType: state.acquisitionTaxReliefType ?? undefined,
+      manualAcquisitionTaxRelief: state.manualAcquisitionTaxRelief,
       isTempTwoHouse: state.isTempTwoHouse,
       standardPrice: state.standardPrice,
       regionalType: state.regionalType as
@@ -147,16 +177,26 @@ export function useHomeBuyingFundsCalculator() {
 
   const reset = () => {
     setState({
+      purchaseType: 'resale',
       salePrice: 0,
+      balconyExtensionFee: 0,
+      optionFee: 0,
       loanAmount: 0,
       currentCash: 0,
       downPaymentRatio: 10,
       hasDefenseFund: false,
       hasDownPaymentPaid: false,
+      paidDownPayment: 0,
+      paidOptionAmount: 0,
+      paidInterimPayments: [],
       isAdjustedArea: false,
-      houseCount: 0,
+      houseCount: null,
+      ownedHouseCount: null,
+      isHeavyTaxExcluded: false,
       isOver85m2: false,
       isFirstTime: false,
+      acquisitionTaxReliefType: null,
+      manualAcquisitionTaxRelief: 0,
       isTempTwoHouse: false,
       standardPrice: 0,
       regionalType: 'seoul',
@@ -181,11 +221,22 @@ export function useHomeBuyingFundsCalculator() {
     });
   };
 
+  // 화면의 houseCount는 '현재 보유 주택 수'라서 새 query(ownedHouseCount)에 쓰고 예전 query는 지운다.
+  const updateInput = (updates: Partial<HomeBuyingInput>) => {
+    const { houseCount, ...rest } = updates;
+    setState(
+      houseCount === undefined
+        ? rest
+        : { ...rest, ownedHouseCount: houseCount, houseCount: null }
+    );
+  };
+
   return {
     input,
     result,
     state,
     setState,
+    updateInput,
     reset,
   };
 }

@@ -1,10 +1,9 @@
 'use client';
 
+import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Label } from '@/shared/ui/label';
 import { Input } from '@/shared/ui/input';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip';
-import { Info } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -13,14 +12,36 @@ import {
   SelectValue,
 } from '@/shared/ui/select';
 import { Toggle } from '@/shared/ui/toggle';
-import type { HomeBuyingInput } from '../../public';
+import { cn } from '@/shared/ui/class-names';
+import {
+  resolveAcquisitionTaxRelief,
+  resolveAcquisitionTaxReliefType,
+  resolvePurchasePrice,
+  type AcquisitionTaxReliefType,
+  type HomeBuyingInput,
+} from '../../public';
 import {
   ARIA_LABELS,
   FIELD_LABELS,
   FIELD_TOOLTIPS,
   HOUSE_COUNT_OPTIONS,
 } from '../../ui';
+import { FieldHelpPopover } from './FieldHelpPopover';
 import { StandardPriceInfoDialog } from './StandardPriceInfoDialog';
+
+const RELIEF_OPTIONS: ReadonlyArray<{
+  value: AcquisitionTaxReliefType;
+  label: string;
+}> = [
+  { value: 'none', label: '해당 없음' },
+  { value: 'first-time', label: '생애최초 (200만)' },
+  { value: 'newborn', label: '출산가구 (500만)' },
+  { value: 'manual', label: '직접 입력' },
+];
+
+const MANUAL_RELIEF_QUICK_AMOUNTS = [
+  1_000_000, 2_000_000, 3_000_000, 5_000_000,
+] as const;
 
 interface TaxRuleCardProps {
   input: HomeBuyingInput;
@@ -31,6 +52,21 @@ export function TaxRuleCard({ input, onChange }: TaxRuleCardProps) {
   const handleAmountChange = (field: keyof HomeBuyingInput, value: string) => {
     const numericValue = value.replace(/[^\d]/g, '');
     onChange({ [field]: numericValue === '' ? 0 : parseInt(numericValue, 10) });
+  };
+
+  const priceSummary = resolvePurchasePrice(input);
+  const effectiveInput: HomeBuyingInput = {
+    ...input,
+    salePrice: priceSummary.totalPrice,
+  };
+  const reliefType = resolveAcquisitionTaxReliefType(input);
+  const reliefSummary = resolveAcquisitionTaxRelief(effectiveInput);
+
+  const handleReliefTypeChange = (nextType: AcquisitionTaxReliefType) => {
+    onChange({
+      acquisitionTaxReliefType: nextType,
+      isFirstTime: nextType === 'first-time',
+    });
   };
 
   return (
@@ -45,20 +81,10 @@ export function TaxRuleCard({ input, onChange }: TaxRuleCardProps) {
             <Label htmlFor="isAdjustedArea" className="text-base font-bold">
               {FIELD_LABELS.isAdjustedArea}
             </Label>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  aria-label={`${FIELD_LABELS.isAdjustedArea} 도움말`}
-                  className="text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <Info className="h-4 w-4" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="right">
-                <p className="max-w-xs">{FIELD_TOOLTIPS.isAdjustedArea}</p>
-              </TooltipContent>
-            </Tooltip>
+            <FieldHelpPopover
+              label={FIELD_LABELS.isAdjustedArea}
+              content={FIELD_TOOLTIPS.isAdjustedArea}
+            />
           </div>
           <div className="flex gap-2">
             <Toggle
@@ -84,20 +110,10 @@ export function TaxRuleCard({ input, onChange }: TaxRuleCardProps) {
             <Label htmlFor="houseCount" className="text-base font-bold">
               {FIELD_LABELS.houseCount}
             </Label>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  aria-label={`${FIELD_LABELS.houseCount} 도움말`}
-                  className="text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <Info className="h-4 w-4" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="right">
-                <p className="max-w-xs">{FIELD_TOOLTIPS.houseCount}</p>
-              </TooltipContent>
-            </Tooltip>
+            <FieldHelpPopover
+              label={FIELD_LABELS.houseCount}
+              content={FIELD_TOOLTIPS.houseCount}
+            />
           </div>
           <Select
             value={input.houseCount.toString()}
@@ -127,20 +143,10 @@ export function TaxRuleCard({ input, onChange }: TaxRuleCardProps) {
             <Label htmlFor="isOver85m2" className="text-base font-bold">
               {FIELD_LABELS.isOver85m2}
             </Label>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  aria-label={`${FIELD_LABELS.isOver85m2} 도움말`}
-                  className="text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <Info className="h-4 w-4" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="right">
-                <p className="max-w-xs">{FIELD_TOOLTIPS.isOver85m2}</p>
-              </TooltipContent>
-            </Tooltip>
+            <FieldHelpPopover
+              label={FIELD_LABELS.isOver85m2}
+              content={FIELD_TOOLTIPS.isOver85m2}
+            />
           </div>
           <div className="flex gap-2">
             <Toggle
@@ -160,83 +166,203 @@ export function TaxRuleCard({ input, onChange }: TaxRuleCardProps) {
           </div>
         </div>
 
-        {/* 생애최초 */}
-        <div className="space-y-2">
+        {/* 취득세 감면 (생애최초 200만 / 출산가구 500만 / 직접 입력) */}
+        <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <Label htmlFor="isFirstTime" className="text-base font-bold">
-              {FIELD_LABELS.isFirstTime}
-            </Label>
-            <Tooltip>
-              <TooltipTrigger asChild>
+            <span className="text-base font-bold text-foreground">
+              취득세 감면
+            </span>
+            <FieldHelpPopover
+              label="취득세 감면"
+              content={
+                '생애최초(무주택·12억 이하, 최대 200만원) 또는 2024년 1월 이후 자녀 출생 출산가구(1가구 1주택·12억 이하, 최대 500만원) 감면을 선택할 수 있습니다. 두 감면은 중복 적용되지 않으며, 제도 변경이나 소형주택(300만원) 등은 직접 입력으로 반영하세요.'
+              }
+            />
+          </div>
+
+          <div
+            role="group"
+            aria-label="취득세 감면 유형"
+            className="grid grid-cols-2 gap-2"
+          >
+            {RELIEF_OPTIONS.map(option => {
+              const active = reliefType === option.value;
+              return (
                 <button
+                  key={option.value}
                   type="button"
-                  aria-label={`${FIELD_LABELS.isFirstTime} 도움말`}
-                  className="text-muted-foreground transition-colors hover:text-foreground"
+                  aria-pressed={active}
+                  onClick={() => handleReliefTypeChange(option.value)}
+                  className={cn(
+                    'rounded-md border px-3 py-2 text-left text-sm font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none',
+                    active
+                      ? 'border-primary bg-cream-soft font-semibold text-foreground dark:bg-cream/40'
+                      : 'border-hairline-strong/80 bg-card text-muted-foreground hover:border-primary/45 hover:text-foreground'
+                  )}
                 >
-                  <Info className="h-4 w-4" />
+                  {option.label}
                 </button>
-              </TooltipTrigger>
-              <TooltipContent side="right">
-                <p className="max-w-xs">{FIELD_TOOLTIPS.isFirstTime}</p>
-              </TooltipContent>
-            </Tooltip>
+              );
+            })}
           </div>
-          <div className="flex gap-2">
-            <Toggle
-              pressed={!input.isFirstTime}
-              onPressedChange={() => onChange({ isFirstTime: false })}
-              aria-label="생애최초 아님"
+
+          {reliefType === 'first-time' ? (
+            <p
+              className={cn(
+                'text-xs leading-relaxed',
+                reliefSummary.ineligibleReason
+                  ? 'text-destructive'
+                  : 'text-muted-foreground'
+              )}
             >
-              아니요
-            </Toggle>
-            <Toggle
-              pressed={input.isFirstTime}
-              onPressedChange={() => onChange({ isFirstTime: true })}
-              aria-label="생애최초"
+              {reliefSummary.ineligibleReason ??
+                (reliefSummary.appliedDeduction > 0
+                  ? `무주택·12억 이하 요건 충족 — 취득세에서 ${reliefSummary.appliedDeduction.toLocaleString('ko-KR')}원 공제됩니다.`
+                  : '무주택·12억 이하 주택 취득 시 최대 200만원까지 취득세가 공제됩니다.')}
+            </p>
+          ) : null}
+
+          {reliefType === 'newborn' ? (
+            <p
+              className={cn(
+                'text-xs leading-relaxed',
+                reliefSummary.ineligibleReason
+                  ? 'text-destructive'
+                  : 'text-muted-foreground'
+              )}
             >
-              생애최초
-            </Toggle>
-          </div>
+              {reliefSummary.ineligibleReason ??
+                (reliefSummary.appliedDeduction > 0
+                  ? `2024년 1월 이후 자녀 출생 기준 — 취득세에서 ${reliefSummary.appliedDeduction.toLocaleString('ko-KR')}원 공제됩니다. (생애최초와 중복 불가)`
+                  : '2024년 1월 이후 자녀 출생, 1가구 1주택·12억 이하 주택 취득 시 최대 500만원까지 공제됩니다. (생애최초와 중복 불가)')}
+            </p>
+          ) : null}
+
+          {reliefType === 'manual' ? (
+            <div className="space-y-2.5 rounded-lg border border-hairline-soft bg-surface/65 p-3.5">
+              <div className="flex items-baseline justify-between gap-2">
+                <Label
+                  htmlFor="manualAcquisitionTaxRelief"
+                  className="text-sm font-semibold text-foreground"
+                >
+                  감면 금액 직접 입력
+                </Label>
+                {reliefSummary.appliedDeduction > 0 ? (
+                  <span className="text-xs font-semibold text-primary-deep tabular-nums dark:text-primary">
+                    −{reliefSummary.appliedDeduction.toLocaleString('ko-KR')}원
+                    적용
+                  </span>
+                ) : null}
+              </div>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="manualAcquisitionTaxRelief"
+                  type="text"
+                  inputMode="numeric"
+                  value={(input.manualAcquisitionTaxRelief ?? 0).toLocaleString(
+                    'ko-KR'
+                  )}
+                  onChange={e =>
+                    handleAmountChange(
+                      'manualAcquisitionTaxRelief',
+                      e.target.value
+                    )
+                  }
+                  placeholder="3000000"
+                  className="bg-card text-base tabular-nums"
+                />
+                <span className="min-w-fit text-sm font-semibold text-foreground">
+                  원
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {MANUAL_RELIEF_QUICK_AMOUNTS.map(amount => (
+                  <Button
+                    key={amount}
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    onClick={() =>
+                      onChange({ manualAcquisitionTaxRelief: amount })
+                    }
+                    className="bg-card px-2.5 text-xs"
+                  >
+                    {(amount / 10_000).toLocaleString('ko-KR')}만
+                  </Button>
+                ))}
+              </div>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                제도 변경이나 생애최초 소형주택(300만원) 등 별도 감면 한도를
+                직접 입력하면 취득세에서 공제됩니다.
+              </p>
+            </div>
+          ) : null}
         </div>
 
-        {/* 일시적 2주택 */}
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <Label htmlFor="isTempTwoHouse" className="text-base font-bold">
-              {FIELD_LABELS.isTempTwoHouse}
-            </Label>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  aria-label={`${FIELD_LABELS.isTempTwoHouse} 도움말`}
-                  className="text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <Info className="h-4 w-4" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="right">
-                <p className="max-w-xs">{FIELD_TOOLTIPS.isTempTwoHouse}</p>
-              </TooltipContent>
-            </Tooltip>
+        {/* 일시적 2주택: 1주택 보유자가 한 채 더 살 때만 의미가 있다 */}
+        {input.houseCount === 1 && (
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Label htmlFor="isTempTwoHouse" className="text-base font-bold">
+                {FIELD_LABELS.isTempTwoHouse}
+              </Label>
+              <FieldHelpPopover
+                label={FIELD_LABELS.isTempTwoHouse}
+                content={FIELD_TOOLTIPS.isTempTwoHouse}
+              />
+            </div>
+            <div className="flex gap-2">
+              <Toggle
+                pressed={!input.isTempTwoHouse}
+                onPressedChange={() => onChange({ isTempTwoHouse: false })}
+                aria-label="일시적 2주택 아님"
+              >
+                아니요
+              </Toggle>
+              <Toggle
+                pressed={input.isTempTwoHouse}
+                onPressedChange={() => onChange({ isTempTwoHouse: true })}
+                aria-label="일시적 2주택"
+              >
+                예
+              </Toggle>
+            </div>
           </div>
-          <div className="flex gap-2">
-            <Toggle
-              pressed={!input.isTempTwoHouse}
-              onPressedChange={() => onChange({ isTempTwoHouse: false })}
-              aria-label="일시적 2주택 아님"
-            >
-              아니요
-            </Toggle>
-            <Toggle
-              pressed={input.isTempTwoHouse}
-              onPressedChange={() => onChange({ isTempTwoHouse: true })}
-              aria-label="일시적 2주택"
-            >
-              예
-            </Toggle>
+        )}
+
+        {/* 중과 제외 주택: 다주택자일 때만 의미가 있다 */}
+        {input.houseCount >= 1 && (
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Label
+                htmlFor="isHeavyTaxExcluded"
+                className="text-base font-bold"
+              >
+                {FIELD_LABELS.isHeavyTaxExcluded}
+              </Label>
+              <FieldHelpPopover
+                label={FIELD_LABELS.isHeavyTaxExcluded}
+                content={FIELD_TOOLTIPS.isHeavyTaxExcluded}
+              />
+            </div>
+            <div className="flex gap-2">
+              <Toggle
+                pressed={!input.isHeavyTaxExcluded}
+                onPressedChange={() => onChange({ isHeavyTaxExcluded: false })}
+                aria-label="중과 제외 주택 아님"
+              >
+                아니요
+              </Toggle>
+              <Toggle
+                pressed={input.isHeavyTaxExcluded}
+                onPressedChange={() => onChange({ isHeavyTaxExcluded: true })}
+                aria-label="중과 제외 주택"
+              >
+                예
+              </Toggle>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* 시가표준액 */}
         <div className="space-y-2">
@@ -261,6 +387,9 @@ export function TaxRuleCard({ input, onChange }: TaxRuleCardProps) {
             />
             <span className="text-base font-semibold min-w-fit">원</span>
           </div>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            입력한 시가표준액으로 국민주택채권 실부담액이 자동 계산됩니다.
+          </p>
         </div>
       </CardContent>
     </Card>

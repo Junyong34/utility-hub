@@ -2,7 +2,144 @@
  * 주택 매수 관련 세금 계산 함수
  */
 
-import type { HomeBuyingInput } from './types.ts';
+import type { AcquisitionTaxReliefType, HomeBuyingInput } from './types.ts';
+import {
+  BUYER_STAMP_TAX_SHARE,
+  CONTRACT_STAMP_TAX_RATES,
+  STAMP_TAX_RATES,
+} from './presets.ts';
+
+export const FIRST_TIME_RELIEF_LIMIT = 2_000_000; // 생애최초 감면 한도 200만원
+export const NEWBORN_RELIEF_LIMIT = 5_000_000; // 출산가구 감면 한도 500만원 (2024년 1월 이후 출생)
+export const RELIEF_PRICE_CAP = 1_200_000_000; // 감면 주택가액 상한 12억원
+
+export interface AcquisitionTaxReliefSummary {
+  type: AcquisitionTaxReliefType;
+  eligible: boolean;
+  maxDeduction: number;
+  appliedDeduction: number;
+  ineligibleReason?: string;
+}
+
+/**
+ * 취득세 감면 유형 해석 (명시값이 없으면 기존 isFirstTime 불리언으로 하위 호환)
+ */
+export function resolveAcquisitionTaxReliefType(
+  input: Pick<HomeBuyingInput, 'acquisitionTaxReliefType' | 'isFirstTime'>
+): AcquisitionTaxReliefType {
+  if (input.acquisitionTaxReliefType) {
+    return input.acquisitionTaxReliefType;
+  }
+  return input.isFirstTime ? 'first-time' : 'none';
+}
+
+/**
+ * 감면 전 기본 취득세 산출 (표준세율 및 다주택 중과 반영)
+ */
+export function calculateBaseAcquisitionTax(input: HomeBuyingInput): number {
+  const heavyRate = getHeavyAcquisitionTaxRate(input);
+  if (heavyRate === null) {
+    // 지방세법 제11조제1항제8호 가~다목 표준세율 (1주택, 비조정 2주택, 일시적 2주택, 중과 제외)
+    return calculateStandardHomeAcquisitionTax(input.salePrice);
+  }
+  return Math.floor((input.salePrice * Math.round(heavyRate * 100)) / 100);
+}
+
+/**
+ * 취득세 감면 적용 요약 (생애최초 200만원 / 출산가구 500만원 / 직접 입력)
+ * - 생애최초: 「지방세특례제한법」 제36조의3 (무주택, 취득가액 12억 이하, 최대 200만원)
+ * - 출산가구: 「지방세특례제한법」 제36조의4 (2024년 1월 이후 자녀 출생, 1주택 이하, 12억 이하, 최대 500만원)
+ * - 직접 입력: 향후 제도 변경·소형주택(300만원) 등 별도 한도를 직접 공제
+ */
+export function resolveAcquisitionTaxRelief(
+  input: HomeBuyingInput,
+  baseTax: number = calculateBaseAcquisitionTax(input)
+): AcquisitionTaxReliefSummary {
+  const type = resolveAcquisitionTaxReliefType(input);
+
+  if (type === 'none') {
+    return {
+      type,
+      eligible: false,
+      maxDeduction: 0,
+      appliedDeduction: 0,
+    };
+  }
+
+  if (type === 'first-time') {
+    if (input.houseCount !== 0) {
+      return {
+        type,
+        eligible: false,
+        maxDeduction: FIRST_TIME_RELIEF_LIMIT,
+        appliedDeduction: 0,
+        ineligibleReason: '무주택자(0주택)만 생애최초 감면이 적용됩니다.',
+      };
+    }
+    if (input.salePrice > RELIEF_PRICE_CAP) {
+      return {
+        type,
+        eligible: false,
+        maxDeduction: FIRST_TIME_RELIEF_LIMIT,
+        appliedDeduction: 0,
+        ineligibleReason: '취득가액 12억원 이하 주택에만 적용됩니다.',
+      };
+    }
+    return {
+      type,
+      eligible: true,
+      maxDeduction: FIRST_TIME_RELIEF_LIMIT,
+      appliedDeduction: Math.min(baseTax, FIRST_TIME_RELIEF_LIMIT),
+    };
+  }
+
+  if (type === 'newborn') {
+    // houseCount는 현재 보유 주택 수: 무주택이거나 1주택 보유 중 일시적 2주택일 때만 1가구 1주택
+    const isOneHouseHousehold =
+      input.houseCount === 0 ||
+      (input.houseCount === 1 && input.isTempTwoHouse);
+    if (!isOneHouseHousehold) {
+      return {
+        type,
+        eligible: false,
+        maxDeduction: NEWBORN_RELIEF_LIMIT,
+        appliedDeduction: 0,
+        ineligibleReason:
+          '출산가구 감면은 1가구 1주택(무주택·일시적 1주택) 기준으로 적용됩니다.',
+      };
+    }
+    if (input.salePrice > RELIEF_PRICE_CAP) {
+      return {
+        type,
+        eligible: false,
+        maxDeduction: NEWBORN_RELIEF_LIMIT,
+        appliedDeduction: 0,
+        ineligibleReason: '취득가액 12억원 이하 주택에만 적용됩니다.',
+      };
+    }
+    return {
+      type,
+      eligible: true,
+      maxDeduction: NEWBORN_RELIEF_LIMIT,
+      appliedDeduction: Math.min(baseTax, NEWBORN_RELIEF_LIMIT),
+    };
+  }
+
+  // manual: 사용자 직접 입력 감면액
+  const manualAmount =
+    typeof input.manualAcquisitionTaxRelief === 'number' &&
+    Number.isFinite(input.manualAcquisitionTaxRelief) &&
+    input.manualAcquisitionTaxRelief > 0
+      ? Math.floor(input.manualAcquisitionTaxRelief)
+      : 0;
+
+  return {
+    type,
+    eligible: manualAmount > 0,
+    maxDeduction: manualAmount,
+    appliedDeduction: Math.min(baseTax, manualAmount),
+  };
+}
 
 // 「지방세법」 제11조제1항제8호 가목~다목 (2026-01-01 시행, 공포일자 2025.12.31., 법률 제21308호)
 // 무주택자·1주택자의 유상거래 주택 취득 표준세율 구간 경계값.
@@ -55,64 +192,53 @@ export function calculateStandardHomeAcquisitionTax(salePrice: number): number {
 }
 
 /**
+ * 이번 취득 후의 주택 수.
+ * 화면의 '주택 수'는 현재 보유 주택 수(이번 취득 전)이므로 1을 더한다.
+ */
+function getHouseCountAfterPurchase(input: HomeBuyingInput): number {
+  return Math.max(0, input.houseCount) + 1;
+}
+
+/**
+ * 「지방세법」 제13조의2 다주택 중과세율. 중과 대상이 아니면 null.
+ *
+ * 근거(2026-12-11 확인): 여수시 2026 지방세 안내 주택 유상승계취득 세율표
+ * (https://www.yeosu.go.kr/contents/7316/tax_2026.pdf)
+ * - 취득 후 2주택: 조정대상지역 8%, 비조정 표준세율(1~3%)
+ * - 취득 후 3주택: 조정대상지역 12%, 비조정 8%
+ * - 취득 후 4주택 이상: 12%
+ * - 일시적 2주택: 1주택 표준세율. 처분기한은 3년이고, 2026-10-01 이후 취득분 중 종전·신규 주택이
+ *   모두 조정대상지역이면 2년(지방세법 시행령 2026-09-30 개정, 경과규정 있음). 기한은 사용자가
+ *   판단해 선택하므로 계산에서는 선택 여부만 본다.
+ * - 중과 제외 주택(지방세법 시행령 제28조의2: 공시가격 1억원 이하, 비수도권 2억원 이하 등):
+ *   표준세율. 해당 여부는 사용자가 선택한다.
+ */
+export function getHeavyAcquisitionTaxRate(
+  input: HomeBuyingInput
+): 0.08 | 0.12 | null {
+  if (input.isHeavyTaxExcluded) return null;
+
+  const housesAfter = getHouseCountAfterPurchase(input);
+
+  if (housesAfter <= 1) return null;
+  if (housesAfter === 2) {
+    if (input.isTempTwoHouse || !input.isAdjustedArea) return null;
+    return 0.08;
+  }
+  if (housesAfter === 3) {
+    return input.isAdjustedArea ? 0.12 : 0.08;
+  }
+  return 0.12;
+}
+
+/**
  * 취득세 계산
- * 주택 수, 지역, 면적, 생애최초 여부에 따라 세율 차등 적용
+ * 주택 수, 조정대상지역, 중과 제외, 취득세 감면(생애최초·출산가구·직접 입력)에 따라 산출
  */
 export function calculateAcquisitionTax(input: HomeBuyingInput): number {
-  const { salePrice, houseCount, isAdjustedArea, isTempTwoHouse, isFirstTime } =
-    input;
-
-  let rate = 0;
-
-  // 생애최초 주택 구입 취득세 감면
-  // 「지방세특례제한법」 제36조의3제1항 (2026-08-03 기준, [시행 2026.6.2.] [법률 제21738호])
-  // 요건: 본인 및 배우자가 주택을 "소유한 사실이 없는 경우"(houseCount === 0으로 근사)로서
-  //       취득당시가액 12억원 이하인 주택을 유상거래로 취득. 전용면적(85㎡ 등) 요건은 없음.
-  if (
-    isFirstTime &&
-    houseCount === 0 &&
-    salePrice <= 1_200_000_000 // 12억원 (제1항 본문)
-  ) {
-    const standardTax = calculateStandardHomeAcquisitionTax(salePrice);
-
-    // 제1항제2호: 제1호 외 주택 — 산출세액 200만원 이하 면제, 초과분은 산출세액에서 200만원 공제.
-    // 제1항제1호(전용 60㎡ 이하 공동주택/도시형생활주택, 다가구주택, 인구감소지역 주택)는
-    // 300만원 한도가 적용되지만 이를 판별할 입력값이 없어 미구현 — 해당 유형이면 실제 감면 폭이
-    // 여기 계산보다 더 클 수 있음(최대 100만원 차이).
-    // 그 외 미성년자 취득 제외(제1항 단서), 3년 내 처분·타용도 사용 시 추징(제4항),
-    // 2028-12-31 일몰(제1항 본문)도 모델링하지 않음.
-    const FIRST_TIME_RELIEF_DEDUCTION = 2_000_000; // 200만원
-    return standardTax <= FIRST_TIME_RELIEF_DEDUCTION
-      ? 0
-      : standardTax - FIRST_TIME_RELIEF_DEDUCTION;
-  }
-
-  // 일시적 2주택 (종전 주택 매도 조건)
-  // 참고: 아래는 가격 구간과 무관하게 1%로 고정하는 기존 단순화 로직으로, 이번 태스크의
-  // 검증 범위(제36조의3, 제11조제1항제8호)에 포함되지 않아 손대지 않았음. 고가 일시적
-  // 2주택의 경우 실제로는 표준세율표(가~다목)를 적용해야 하므로 추가 검증이 필요할 수 있음.
-  if (isTempTwoHouse && houseCount === 2) {
-    rate = 0.01; // 1% (일반세율)
-  } else if (houseCount === 0 || houseCount === 1) {
-    // 무주택자 또는 1주택자 기본 세율 (지방세법 제11조제1항제8호 가~다목)
-    return calculateStandardHomeAcquisitionTax(salePrice);
-  } else if (houseCount === 2) {
-    // 2주택자
-    if (isAdjustedArea) {
-      rate = 0.08; // 조정지역 8%
-    } else {
-      rate = 0.01; // 비조정 1%
-    }
-  } else if (houseCount >= 3) {
-    // 3주택 이상
-    if (isAdjustedArea) {
-      rate = 0.12; // 조정지역 12%
-    } else {
-      rate = 0.03; // 비조정 3%
-    }
-  }
-
-  return Math.floor(salePrice * rate);
+  const baseTax = calculateBaseAcquisitionTax(input);
+  const relief = resolveAcquisitionTaxRelief(input, baseTax);
+  return Math.max(0, baseTax - relief.appliedDeduction);
 }
 
 /**
@@ -142,13 +268,21 @@ export function calculateLocalEducationTaxBase(
   input: HomeBuyingInput,
   acquisitionTax: number
 ): number {
-  const isAutoCalculatedFirstTimeRelief =
-    input.manualAcquisitionTax === undefined &&
-    input.isFirstTime &&
-    input.houseCount === 0 &&
-    input.salePrice <= 1_200_000_000;
+  // 「지방세법」 제151조제1항제1호나목: 제13조의2 중과 시 지방교육세는
+  // (제11조제1항제7호나목 4% − 중과기준세율 2%) × 20% = 과세표준의 0.4%.
+  // calculateLocalEducationTax가 과세표준(산출세액)의 10%를 취하므로 과세표준의 4%를 넘긴다.
+  // 중과 여부는 입력 조건으로 정해지므로 취득세를 직접 입력해도 같은 기준을 쓴다.
+  if (getHeavyAcquisitionTaxRate(input) !== null) {
+    return Math.floor((input.salePrice * 4) / 100);
+  }
 
-  return isAutoCalculatedFirstTimeRelief
+  if (input.manualAcquisitionTax !== undefined) {
+    return acquisitionTax;
+  }
+
+  // 감면이 적용돼도 과세표준은 감면 전 표준세율 산출세액이다(정액 공제형 감면).
+  const relief = resolveAcquisitionTaxRelief(input);
+  return relief.eligible
     ? calculateStandardHomeAcquisitionTax(input.salePrice)
     : acquisitionTax;
 }
@@ -162,67 +296,71 @@ export function calculateLocalEducationTax(acquisitionTax: number): number {
 }
 
 /**
- * 농어촌특별세 계산
- * 조건에 따라 취득세의 10% 또는 면제
+ * 농어촌특별세 계산 (2026-12-11 확인)
  *
- * ⚠ 미해결 사항(2026-08-03 fix round 1 조사): 「농어촌특별세법」 제5조제1항(law.go.kr,
- * MST=285905, JO=000500)에는 이 세액 계산에 관련될 수 있는 항목이 최소 두 개 있다.
- *   - 제1호: "「지방세법」 및 「지방세특례제한법」에 따라 감면을 받는 … 취득세 … 의 감면세액"의
- *     100분의 20 — 즉 "감면받은 금액" 자체에 20%를 물리는 항목.
- *   - 제6호: "「지방세법」 제11조 및 제12조의 표준세율을 100분의 2로 적용하여 … 산출한
- *     취득세액"의 100분의 10 — 즉 실제 적용 세율과 무관하게 "2%로 의제한 가상의 취득세액"에
- *     10%를 물리는 항목.
- * 아래 구현은 이 둘 중 어느 것도 아닌 "실제 취득세액 × 10%"라는 기존 근사식을 그대로 쓰고
- * 있다. 제1호와 제6호가 이 사안(생애최초 감면을 받은 유상취득 주택)에 동시에 적용되는지,
- * 배타적으로 적용되는지, 「지방세특례제한법」 제36조의3처럼 정액 공제형 감면의 "감면세액"을
- * 제1호가 어떻게 산정하는지를 조문 원문만으로는 확정하지 못했다(농어촌특별세법 제4조 비과세
- * 목록도 확인했으나 제36조의3은 열거되어 있지 않다 — 즉 제1호 과세대상에서 제외되지 않는다는
- * 것만 확인됨). 잘못 추측해 고치는 대신, 이번 fix round에서는 기존 동작(감면 후 취득세 ×
- * 10%, 85㎡ 이하 국민주택 규모는 비과세)을 그대로 유지한다. 별도 태스크로 제1호·제6호의
- * 적용 관계를 확정한 뒤 다시 검토해야 한다.
+ * - 「농어촌특별세법」 제4조제11호·시행령 제4조: 국민주택규모(전용 85㎡) 이하 주택은
+ *   가격·주택 수와 무관하게 비과세.
+ * - 제5조제1항제6호: 85㎡ 초과 주택은 "표준세율을 100분의 2로 적용하여 산출한 취득세액"의
+ *   100분의 10 = 취득가액의 0.2%.
+ * - 제13조의2 중과 주택(85㎡ 초과): 8% 중과 0.6%, 12% 중과 1.0%
+ *   (2차 출처: https://glasswallet.com/calculate/real-estate-acquisition-tax/multi-home).
+ *
+ * ⚠ 미해결: 85㎡ 초과 주택에 생애최초 감면을 받은 경우, 제5조제1항제1호(감면세액의 20%)가
+ * 추가로 붙는지와 제6호의 "지방세특례제한법에 따라 산출한 취득세액"이 감면을 반영하는지를
+ * 원문만으로 확정하지 못했다. 이 경우 감면 없는 0.2%로 계산하고 화면에 확인 필요로 표시한다.
  */
-export function calculateRuralSpecialTax(
-  input: HomeBuyingInput,
-  acquisitionTax: number
+export function calculateRuralSpecialTax(input: HomeBuyingInput): number {
+  if (!input.isOver85m2) return 0;
+
+  const heavyRate = getHeavyAcquisitionTaxRate(input);
+  const perMille = heavyRate === 0.12 ? 10 : heavyRate === 0.08 ? 6 : 2;
+  return Math.floor((input.salePrice * perMille) / 1000);
+}
+
+/**
+ * 등록면허세 계산 (매매 소유권이전)
+ * 「지방세법」 제23조제1호: 취득을 원인으로 하는 등기는 등록면허세 대상이 아니며 취득세에
+ * 통합되어 있다. 따라서 매매에서는 0원이다. 근저당 설정 등록면허세는 은행 부담이라 넣지 않는다
+ * (하나은행 대출 상품설명서 2025-12-01: 등록세·교육세·법무사 수수료는 은행 부담).
+ */
+export function calculateRegistrationTax(): number {
+  return 0;
+}
+
+function findStampTax(
+  amount: number,
+  rates: ReadonlyArray<{ max: number; tax: number }>
 ): number {
-  const { houseCount, salePrice, isOver85m2 } = input;
-
-  // 무주택 또는 1주택, 85㎡ 이하, 6억 이하 면제
-  if (
-    (houseCount === 0 || houseCount === 1) &&
-    !isOver85m2 &&
-    salePrice <= 600_000_000
-  ) {
-    return 0;
-  }
-
-  // 그 외 취득세의 10% (위 미해결 사항 참고)
-  return Math.floor(acquisitionTax * 0.1);
+  const bracket = rates.find(rate => amount <= rate.max);
+  return bracket ? bracket.tax : 0;
 }
 
 /**
- * 등록면허세 계산
- * 표준주택가격(시가표준액)의 0.2%
- */
-export function calculateRegistrationTax(standardPrice: number): number {
-  return Math.floor(standardPrice * 0.002);
-}
-
-/**
- * 인지세 계산
- * 대출금액 구간별 고정 금액
+ * 대출 약정 인지세의 매수인 부담분
+ * 「인지세법」 제3조제1항제2호·제6조제8호, 은행과 고객이 50%씩 부담
  */
 export function calculateStampTax(loanAmount: number): number {
-  if (loanAmount === 0) return 0;
-  if (loanAmount <= 10_000_000) return 0;
-  if (loanAmount <= 50_000_000) return 50_000;
-  if (loanAmount <= 100_000_000) return 100_000;
-  return 150_000;
+  return Math.floor(
+    findStampTax(loanAmount, STAMP_TAX_RATES) * BUYER_STAMP_TAX_SHARE
+  );
+}
+
+/**
+ * 매매계약서 인지세의 매수인 부담분
+ * 「인지세법」 제3조제1항제1호·제6조제5호, 매도인과 통상 절반씩 부담
+ */
+export function calculateContractStampTax(salePrice: number): number {
+  return Math.floor(
+    findStampTax(salePrice, CONTRACT_STAMP_TAX_RATES) * BUYER_STAMP_TAX_SHARE
+  );
 }
 
 /**
  * 국민주택채권 실부담액 계산
  * 지역별 요율 적용 후 할인율 반영
+ * isMetro는 '특별시·광역시' 여부다. 서울 밖 과밀억제권역은 '그 외 지역' 요율을 쓴다
+ * (KB Think 국민주택채권 매입률 표, 2026-12-11 확인). 즉시매도 할인율은 매일 바뀌므로
+ * 아래 12%는 보수적 추정치다.
  */
 export function calculateNationalHousingBond(
   standardPrice: number,
@@ -256,7 +394,8 @@ export function calculateNationalHousingBond(
 /**
  * 방공제 금액 계산
  * 소액임차인 최우선변제 보호를 위해 은행이 대출금액에서 차감하는 금액
- * 지역별로 다른 기준 적용
+ * 「주택임대차보호법 시행령」 제10조제1항 (2023-02-21 개정, 2026-12-11 확인)
+ * MCI·MCG 등 보증보험에 가입하면 차감하지 않는다.
  */
 export function calculateDefenseFundAmount(
   regionalType: 'seoul' | 'overconcentration' | 'metro' | 'other'
@@ -265,12 +404,12 @@ export function calculateDefenseFundAmount(
     case 'seoul':
       return 55_000_000; // 서울: 5,500만원
     case 'overconcentration':
-      return 50_000_000; // 과밀억제권역: 5,000만원
+      return 48_000_000; // 과밀억제권역·세종·용인·화성·김포: 4,800만원
     case 'metro':
-      return 28_000_000; // 광역시: 2,800만원
+      return 28_000_000; // 광역시·안산·광주·파주·이천·평택: 2,800만원
     case 'other':
-      return 20_000_000; // 기타: 2,000만원
+      return 25_000_000; // 그 밖의 지역: 2,500만원
     default:
-      return 20_000_000;
+      return 25_000_000;
   }
 }

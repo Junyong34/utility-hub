@@ -1,14 +1,9 @@
 import * as React from 'react';
-import { Info } from 'lucide-react';
 
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/shared/ui/tooltip';
+import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover';
 import { cn } from '@/shared/ui/class-names';
 
 interface AmountInputQuickAction {
@@ -52,20 +47,23 @@ function AmountInputField({
             {label}
           </Label>
           {tooltipContent ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
+            <Popover>
+              <PopoverTrigger asChild>
                 <button
                   type="button"
                   aria-label={`${label} 도움말`}
-                  className="text-muted-foreground transition-colors hover:text-foreground"
+                  className="inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-hairline-strong bg-surface text-[11px] font-semibold leading-none text-muted-foreground transition-colors duration-150 hover:border-primary/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
                 >
-                  <Info className="h-4 w-4" />
+                  ?
                 </button>
-              </TooltipTrigger>
-              <TooltipContent side="right">
-                <p className="max-w-xs">{tooltipContent}</p>
-              </TooltipContent>
-            </Tooltip>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                className="w-64 p-3 text-xs leading-relaxed text-foreground shadow-card"
+              >
+                <p className="whitespace-pre-line">{tooltipContent}</p>
+              </PopoverContent>
+            </Popover>
           ) : null}
         </div>
       </div>

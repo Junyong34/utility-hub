@@ -8,13 +8,18 @@ export const DEFAULT_CONTINGENCY_RATIO = 5; // 예비비 5%
 
 export const DEFAULT_STANDARD_PRICE_RATIO = 0.7; // 시가표준액 70%
 
-// 중개보수 상한 요율 (매매가 구간별)
+// 주택 매매 중개보수 상한요율 (2026-12-11 확인)
+// 근거: 서울특별시 주택중개보수 등에 관한 조례 별표1(2021-12-30 시행), 서울부동산정보광장
+// https://land.seoul.go.kr/land/broker/brokerageCommission.do
+// 각 구간은 `below` 미만까지 적용한다. 요율은 부동소수점 오차를 피하려고 천분율(perMille)로 둔다.
+// 부가가치세(일반과세자 10%)는 포함하지 않는다.
 export const BROKERAGE_FEE_RATES = [
-  { max: 50_000_000, rate: 0.006, limit: 250_000 },
-  { max: 200_000_000, rate: 0.005, limit: null },
-  { max: 600_000_000, rate: 0.004, limit: null },
-  { max: 900_000_000, rate: 0.005, limit: null },
-  { max: Infinity, rate: 0.009, limit: null },
+  { below: 50_000_000, perMille: 6, limit: 250_000 },
+  { below: 200_000_000, perMille: 5, limit: 800_000 },
+  { below: 900_000_000, perMille: 4, limit: null },
+  { below: 1_200_000_000, perMille: 5, limit: null },
+  { below: 1_500_000_000, perMille: 6, limit: null },
+  { below: Infinity, perMille: 7, limit: null },
 ] as const;
 
 // 법무사 비용 프리셋 (매매가 구간별)
@@ -59,10 +64,22 @@ export const NATIONAL_HOUSING_BOND_DISCOUNT_RATE = 0.1; // 10% 할인
 // 관리비예치금 프리셋
 export const MANAGEMENT_DEPOSIT_DEFAULT = 300_000; // 30만원
 
-// 인지세 기준
+// 인지세 세액 (「인지세법」 제3조제1항제1호·제2호, 2026-12-11 확인)
+// 각 구간은 `max` 이하까지 적용한다. 금액은 문서 1통 전체 세액이다.
+// - 금전소비대차(대출 약정): 5천만원 이하 비과세(제6조제8호), 은행·고객 50%씩 부담
+// - 주택 소유권 이전(매매계약서): 1억원 이하 비과세(제6조제5호), 매도·매수인 통상 절반씩 부담
 export const STAMP_TAX_RATES = [
-  { max: 10_000_000, tax: 0 },
-  { max: 50_000_000, tax: 50_000 },
-  { max: 100_000_000, tax: 100_000 },
-  { max: Infinity, tax: 150_000 },
+  { max: 50_000_000, tax: 0 },
+  { max: 100_000_000, tax: 70_000 },
+  { max: 1_000_000_000, tax: 150_000 },
+  { max: Infinity, tax: 350_000 },
 ] as const;
+
+export const CONTRACT_STAMP_TAX_RATES = [
+  { max: 100_000_000, tax: 0 },
+  { max: 1_000_000_000, tax: 150_000 },
+  { max: Infinity, tax: 350_000 },
+] as const;
+
+// 매수인이 부담하는 인지세 비율 (대출: 은행과 반분, 매매계약서: 매도인과 관행상 반분)
+export const BUYER_STAMP_TAX_SHARE = 0.5;

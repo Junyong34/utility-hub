@@ -31,21 +31,38 @@ export interface CostBreakdownItem {
   formula?: string;
 }
 
+export type PurchaseType = 'resale' | 'presale';
+
+export type AcquisitionTaxReliefType =
+  | 'none'
+  | 'first-time'
+  | 'newborn'
+  | 'manual';
+
 export interface HomeBuyingInput {
   // 기본 정보
-  salePrice: number;
+  purchaseType?: PurchaseType; // 'resale': 매매 아파트, 'presale': 분양 아파트
+  salePrice: number; // 매매가 (분양 시 주택가격)
+  balconyExtensionFee?: number; // 분양 아파트: 발코니 확장비
+  optionFee?: number; // 분양 아파트: 옵션비용
   loanAmount: number;
   currentCash: number;
   downPaymentRatio: number;
   hasDefenseFund: boolean; // 방공제 적용 여부
-  hasDownPaymentPaid: boolean; // 계약금 지불 여부
+  hasDownPaymentPaid: boolean; // (레거시 URL 호환) 계약금 지불 여부
+  paidDownPayment?: number; // 이미 납부한 계약금
+  paidOptionAmount?: number; // 이미 납부한 옵션 금액
+  paidInterimPayments?: number[]; // 이미 납부한 중도금 (1차 ~ n차)
 
   // 세금/규제 정보
   isAdjustedArea: boolean;
   houseCount: number;
   isOver85m2: boolean;
-  isFirstTime: boolean;
+  isFirstTime: boolean; // (하위 호환) 생애최초 여부
+  acquisitionTaxReliefType?: AcquisitionTaxReliefType; // 취득세 감면 유형
+  manualAcquisitionTaxRelief?: number; // 직접 입력 취득세 감면액 (원)
   isTempTwoHouse: boolean;
+  isHeavyTaxExcluded?: boolean; // 지방세법 시행령 제28조의2 중과 제외 주택(저가주택 등)
   standardPrice: number;
   regionalType: 'seoul' | 'overconcentration' | 'metro' | 'other'; // 지역 구분 (방공제 및 국민주택채권 계산용)
 

@@ -3,10 +3,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Label } from '@/shared/ui/label';
 import { Input } from '@/shared/ui/input';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip';
-import { Info } from 'lucide-react';
 import type { HomeBuyingInput } from '../../public';
 import { ARIA_LABELS, FIELD_LABELS, FIELD_TOOLTIPS } from '../../ui';
+import { FieldHelpPopover } from './FieldHelpPopover';
 
 interface AdvancedOptionsCardProps {
   input: HomeBuyingInput;
@@ -34,20 +33,10 @@ export function AdvancedOptionsCard({
             <Label htmlFor="contingencyRatio" className="text-base font-bold">
               {FIELD_LABELS.contingencyRatio}
             </Label>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  aria-label={`${FIELD_LABELS.contingencyRatio} 도움말`}
-                  className="text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <Info className="h-4 w-4" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="right">
-                <p className="max-w-xs">{FIELD_TOOLTIPS.contingencyRatio}</p>
-              </TooltipContent>
-            </Tooltip>
+            <FieldHelpPopover
+              label={FIELD_LABELS.contingencyRatio}
+              content={FIELD_TOOLTIPS.contingencyRatio}
+            />
           </div>
           <div className="flex items-center gap-2">
             <Input
