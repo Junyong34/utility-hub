@@ -1,7 +1,9 @@
 export { HOME_BUYING_FUNDS_CALCULATOR_MANIFEST } from './domain/manifest.ts';
 export {
   BROKERAGE_FEE_RATES,
+  BUYER_STAMP_TAX_SHARE,
   CLEANING_FEE_PRESETS,
+  CONTRACT_STAMP_TAX_RATES,
   DEFAULT_CONTINGENCY_RATIO,
   DEFAULT_DOWN_PAYMENT_RATIO,
   DEFAULT_STANDARD_PRICE_RATIO,
@@ -15,6 +17,7 @@ export {
 } from './domain/presets.ts';
 export {
   calculateAcquisitionTax,
+  calculateContractStampTax,
   calculateDefenseFundAmount,
   calculateLocalEducationTax,
   calculateLocalEducationTaxBase,
@@ -23,6 +26,7 @@ export {
   calculateRuralSpecialTax,
   calculateStampTax,
   calculateStandardHomeAcquisitionTax,
+  getHeavyAcquisitionTaxRate,
 } from './domain/taxes.ts';
 export {
   calculateBrokerageFee,

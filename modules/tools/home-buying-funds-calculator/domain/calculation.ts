@@ -15,6 +15,8 @@ import {
   calculateRuralSpecialTax,
   calculateRegistrationTax,
   calculateStampTax,
+  calculateContractStampTax,
+  getHeavyAcquisitionTaxRate,
   calculateNationalHousingBond,
   calculateDefenseFundAmount,
 } from './taxes.ts';
@@ -50,6 +52,22 @@ export function calculateHomeBuyingFunds(
     formula: `매매가 × ${input.downPaymentRatio}%`,
   });
 
+  // 매매계약서 인지세 (매수인 부담분)
+  const contractStampTax = calculateContractStampTax(input.salePrice);
+  breakdown.push({
+    id: 'contract-stamp-tax',
+    stage: 'contract',
+    category: 'public',
+    label: '인지세(매매계약서)',
+    amount: contractStampTax,
+    calculationMode: 'auto',
+    confidence: 'medium',
+    note:
+      contractStampTax === 0
+        ? '주택 1억원 이하 비과세'
+        : `${(contractStampTax * 2) / 10_000}만원 중 매수인 절반 기준(관행)`,
+  });
+
   // 취득세
   const acquisitionTax =
     input.manualAcquisitionTax ?? calculateAcquisitionTax(input);
@@ -65,6 +83,10 @@ export function calculateHomeBuyingFunds(
       ? '사용자 직접 입력'
       : '주택 수, 지역, 면적 기준 자동 계산',
   });
+
+  const isHeavyTaxed =
+    input.manualAcquisitionTax === undefined &&
+    getHeavyAcquisitionTaxRate(input) !== null;
 
   // 지방교육세 (과세표준은 감면 전 표준세율 기준 산출세액 — calculateLocalEducationTaxBase 참고)
   const localEducationTax =
@@ -85,13 +107,20 @@ export function calculateHomeBuyingFunds(
     // calculateLocalEducationTaxBase 참고. 감면이 없으면 산출세액 = 취득세라 값이 같다.
     formula: input.manualLocalEducationTax
       ? undefined
-      : '산출세액(감면 전) × 10%',
+      : isHeavyTaxed
+        ? '매매가 × 0.4% (다주택 중과)'
+        : '산출세액(감면 전) × 10%',
   });
 
   // 농어촌특별세
+  const isFirstTimeReliefOver85 =
+    input.manualRuralSpecialTax === undefined &&
+    input.isOver85m2 &&
+    input.isFirstTime &&
+    input.houseCount === 0 &&
+    input.salePrice <= 1_200_000_000;
   const ruralSpecialTax =
-    input.manualRuralSpecialTax ??
-    calculateRuralSpecialTax(input, acquisitionTax);
+    input.manualRuralSpecialTax ?? calculateRuralSpecialTax(input);
   breakdown.push({
     id: 'rural-special-tax',
     stage: 'balance',
@@ -99,14 +128,17 @@ export function calculateHomeBuyingFunds(
     label: '농어촌특별세',
     amount: ruralSpecialTax,
     calculationMode: input.manualRuralSpecialTax ? 'manual' : 'auto',
-    confidence: 'medium',
-    note: ruralSpecialTax === 0 ? '면제 조건 충족' : undefined,
+    confidence: isFirstTimeReliefOver85 ? 'low' : 'medium',
+    note: !input.isOver85m2
+      ? '전용 85㎡ 이하 비과세'
+      : isFirstTimeReliefOver85
+        ? '생애최초 감면 시 농특세는 관할 지자체 확인 필요'
+        : undefined,
   });
 
   // 등록면허세
   const registrationTax =
-    input.manualRegistrationTax ??
-    calculateRegistrationTax(input.standardPrice);
+    input.manualRegistrationTax ?? calculateRegistrationTax();
   breakdown.push({
     id: 'registration-tax',
     stage: 'registration',
@@ -115,7 +147,9 @@ export function calculateHomeBuyingFunds(
     amount: registrationTax,
     calculationMode: input.manualRegistrationTax ? 'manual' : 'auto',
     confidence: 'high',
-    formula: input.manualRegistrationTax ? undefined : '시가표준액 × 0.2%',
+    note: input.manualRegistrationTax
+      ? '사용자 직접 입력'
+      : '매매 소유권이전은 취득세에 포함되어 별도 부과 없음',
   });
 
   // 인지세
@@ -124,18 +158,22 @@ export function calculateHomeBuyingFunds(
     id: 'stamp-tax',
     stage: 'loan',
     category: 'loan-registration',
-    label: '인지세',
+    label: '인지세(대출약정)',
     amount: stampTax,
     calculationMode: 'auto',
     confidence: 'high',
-    note: input.loanAmount === 0 ? '대출 없음' : undefined,
+    note:
+      input.loanAmount === 0
+        ? '대출 없음'
+        : stampTax === 0
+          ? '대출 5천만원 이하 비과세'
+          : '은행과 50%씩 부담',
   });
 
   // 국민주택채권
+  // 국민주택채권 요율은 '특별시·광역시'와 '그 외 지역'으로만 나뉜다.
   const isMetro =
-    input.regionalType === 'seoul' ||
-    input.regionalType === 'overconcentration' ||
-    input.regionalType === 'metro';
+    input.regionalType === 'seoul' || input.regionalType === 'metro';
   const nationalHousingBond =
     input.manualNationalHousingBond ??
     calculateNationalHousingBond(input.standardPrice, isMetro);
@@ -164,7 +202,7 @@ export function calculateHomeBuyingFunds(
     amount: brokerageFee,
     calculationMode: input.manualBrokerageFee ? 'manual' : 'auto',
     confidence: input.manualBrokerageFee ? 'high' : 'medium',
-    note: '법정 상한 요율 기준',
+    note: '법정 상한 요율 기준, 부가세 별도',
   });
 
   // 법무사 비용

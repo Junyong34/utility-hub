@@ -4,11 +4,9 @@ import test from 'node:test';
 import {
   calculateAcquisitionTax,
   calculateCleaningFee,
-  calculateDefenseFundAmount,
   calculateHomeBuyingFunds,
   calculateInteriorFee,
   calculateNationalHousingBond,
-  calculateStampTax,
 } from '../public.ts';
 
 function createInput(overrides = {}) {
@@ -60,6 +58,7 @@ test('공개 기본 입력은 현재 157만5천원의 필요자금을 계산한�
       cashGap: -1_575_000,
       breakdown: [
         { id: 'down-payment', amount: 0, calculationMode: 'auto' },
+        { id: 'contract-stamp-tax', amount: 0, calculationMode: 'auto' },
         { id: 'acquisition-tax', amount: 0, calculationMode: 'auto' },
         { id: 'local-education-tax', amount: 0, calculationMode: 'auto' },
         { id: 'rural-special-tax', amount: 0, calculationMode: 'auto' },
@@ -113,7 +112,7 @@ test('계약금은 소수 원 단위를 버림한다', () => {
   );
 });
 
-test('취득세와 인지세는 지방세법 제11조제1항제8호 기준 구간 경계 결과를 갖는다', () => {
+test('취득세는 지방세법 제11조제1항제8호 기준 구간 경계 결과를 갖는다', () => {
   // 2026-08-03 기준 「지방세법」 제11조제1항제8호(law.go.kr, MST=282559, JO=001100) 검증 결과,
   // 기존 취득세 구간(6천만원 breakpoint, 1.3%/2.8%/4% 임의 기울기)이 법정 세율표와 달라
   // 아래 기대값을 실제 법령 기준(6억 이하 1%, 6~9억 보간식, 9억 초과 3%)으로 갱신했다.
@@ -130,10 +129,6 @@ test('취득세와 인지세는 지방세법 제11조제1항제8호 기준 구�
           calculateAcquisitionTax(createInput({ salePrice })),
         ]
       ),
-      stampTax: [
-        0, 10_000_000, 10_000_001, 50_000_000, 50_000_001, 100_000_000,
-        100_000_001,
-      ].map(loanAmount => [loanAmount, calculateStampTax(loanAmount)]),
     },
     {
       acquisitionTax: [
@@ -141,15 +136,6 @@ test('취득세와 인지세는 지방세법 제11조제1항제8호 기준 구�
         [600_000_001, 6_000_000],
         [900_000_000, 27_000_000],
         [900_000_001, 27_000_000],
-      ],
-      stampTax: [
-        [0, 0],
-        [10_000_000, 0],
-        [10_000_001, 50_000],
-        [50_000_000, 50_000],
-        [50_000_001, 100_000],
-        [100_000_000, 100_000],
-        [100_000_001, 150_000],
       ],
     }
   );
@@ -203,21 +189,6 @@ test('국민주택채권은 수도권 여부와 모든 가격 구간 경계를 �
         [600_000_000, 1_872_000],
       ],
     }
-  );
-});
-
-test('방공제는 네 지역의 고정 금액을 반환한다', () => {
-  assert.deepEqual(
-    ['seoul', 'overconcentration', 'metro', 'other'].map(regionalType => [
-      regionalType,
-      calculateDefenseFundAmount(regionalType),
-    ]),
-    [
-      ['seoul', 55_000_000],
-      ['overconcentration', 50_000_000],
-      ['metro', 28_000_000],
-      ['other', 20_000_000],
-    ]
   );
 });
 

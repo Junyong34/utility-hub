@@ -82,12 +82,12 @@ export function HomeBuyingFundsGuideSection() {
       </section>
 
       <p className="text-xs text-muted-foreground">
-        세법·요율 기준: 취득세·지방교육세 계산은{' '}
-        {HOME_BUYING_FUNDS_CALCULATOR_MANIFEST.updatedAt} 확인 기준의 법정
-        세율을 따릅니다. 중개보수·국민주택채권·인지세·등록면허세는 근사치로
-        계산되어 실제 법정 기준과 다를 수 있으니, 위 가이드에서 차이를 확인하고
-        필요하면 직접 입력으로 바꿔 쓰세요. 최종 계약 전 세무사·법무사 확인도
-        함께 받으시길 권합니다.
+        세법·요율 기준: 취득세·지방교육세·농어촌특별세·인지세·중개보수·방공제는{' '}
+        {HOME_BUYING_FUNDS_CALCULATOR_MANIFEST.updatedAt} 확인 기준의 법령과
+        공시 요율을 따릅니다. 국민주택채권 즉시매도 할인율은 매일 바뀌어
+        추정치를 쓰고, 중개보수 부가세는 포함하지 않으며 법무사 비용은
+        근사치입니다. 필요하면 직접 입력으로 바꿔 쓰고, 최종 계약 전
+        세무사·법무사 확인도 함께 받으시길 권합니다.
       </p>
     </div>
   );

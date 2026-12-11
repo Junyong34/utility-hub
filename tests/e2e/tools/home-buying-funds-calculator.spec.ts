@@ -25,6 +25,8 @@ test.describe('/tools/home-buying-funds-calculator', () => {
       return url.searchParams.get('salePrice') === '500000000';
     });
     await expect(page.getByText('계약금: 50,000,000원')).toBeVisible();
-    await expect(totalCost).toContainText('511,499,600원');
+    // 5억, 무주택, 85㎡ 이하, 시가표준액 0: 계약금 5천만 + 매매계약서 인지세 7.5만 + 취득세 500만
+    // + 지방교육세 50만 + 중개보수 200만 + 법무사 100만 + 이사 100만 + 예비비 47.875만 + 잔금 4.5억
+    await expect(totalCost).toContainText('510,053,750원');
   });
 });

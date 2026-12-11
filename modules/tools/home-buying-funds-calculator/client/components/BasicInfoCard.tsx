@@ -107,8 +107,8 @@ export function BasicInfoCard({ input, onChange }: BasicInfoCardProps) {
             }))}
           />
           <p className="text-xs text-muted-foreground">
-            * 인지세는 대출금액에 따라 자동 계산됩니다 (1천만원~5천만원: 5만원,
-            5천만원~1억: 10만원, 1억 초과: 15만원)
+            * 대출 인지세는 은행과 절반씩 냅니다 (5천만원 이하 비과세, 1억 이하
+            7만원, 10억 이하 15만원, 10억 초과 35만원의 절반)
           </p>
 
           {/* 방공제 체크박스 */}
@@ -180,7 +180,7 @@ export function BasicInfoCard({ input, onChange }: BasicInfoCardProps) {
                       htmlFor="regional-overconcentration-basic"
                       className="cursor-pointer font-normal text-sm"
                     >
-                      과밀억제권역 (5,000만원)
+                      과밀억제권역 (4,800만원)
                     </Label>
                   </div>
                   <div className="flex items-center space-x-2">
@@ -198,7 +198,7 @@ export function BasicInfoCard({ input, onChange }: BasicInfoCardProps) {
                       htmlFor="regional-other-basic"
                       className="cursor-pointer font-normal text-sm"
                     >
-                      기타 지방 (2,000만원)
+                      기타 지방 (2,500만원)
                     </Label>
                   </div>
                 </RadioGroup>
