@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getDsrPolicyFor, resolveDsrPolicy } from '../public.ts';
+import { getDsrPolicyFor, getKstIsoDate, resolveDsrPolicy } from '../public.ts';
 
 function selectPolicy(date) {
   const { preset, ...selection } = getDsrPolicyFor(date);
@@ -63,6 +63,12 @@ test('달력에 없는 날짜나 날짜가 아닌 값은 거부한다', () => {
   for (const date of ['', '2026-7-1', '2026-02-30', '2026-07-01T00:00:00Z']) {
     assert.throws(() => getDsrPolicyFor(date), RangeError);
   }
+});
+
+test('getKstIsoDate는 UTC 시각을 한국 날짜(YYYY-MM-DD)로 변환한다', () => {
+  assert.equal(getKstIsoDate(new Date('2026-06-30T14:59:59Z')), '2026-06-30');
+  assert.equal(getKstIsoDate(new Date('2026-06-30T15:00:00Z')), '2026-07-01');
+  assert.equal(getKstIsoDate(new Date('2026-12-31T15:00:00Z')), '2027-01-01');
 });
 
 test('2026년 하반기에도 수도권 3.0%와 지방 0.75% 스트레스 금리를 적용한다', () => {

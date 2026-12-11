@@ -136,6 +136,11 @@ export function LoanEditorCard({
               ? formatCurrencyToKoreanUnits(loan.balance)
               : undefined
           }
+          tooltipContent={
+            loan.loanType === 'credit'
+              ? '마이너스통장은 쓰지 않아도 한도 전액이 부채로 잡힙니다.'
+              : undefined
+          }
           quickActions={[
             {
               label: '+1천만',
@@ -306,9 +311,14 @@ export function LoanEditorCard({
             </Select>
           </FormFieldGroup>
         ) : (
-          <div className="rounded-lg border border-dashed px-3 py-3 text-sm text-muted-foreground">
-            신용대출은 지역 구분 없이 신용대출 합산 잔액 기준으로 스트레스 DSR을
-            판단합니다.
+          <div className="space-y-1.5 rounded-lg border border-dashed px-3 py-3 text-sm text-muted-foreground">
+            <p>
+              신용대출은 지역 구분 없이 신용대출 합산 잔액 기준으로 스트레스
+              DSR을 판단합니다.
+            </p>
+            <p className="text-xs font-medium text-foreground">
+              마이너스통장은 쓰지 않아도 한도 전액이 부채로 잡힙니다.
+            </p>
           </div>
         )}
       </div>

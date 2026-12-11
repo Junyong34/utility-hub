@@ -4,7 +4,13 @@ import {
   parseAsInteger,
   parseAsStringLiteral,
 } from 'nuqs';
-import type { DsrLoanInput, DsrPolicyVersion } from '../public.ts';
+import {
+  getDsrPolicyFor,
+  getDsrPolicyVersions,
+  getKstIsoDate,
+  type DsrLoanInput,
+  type DsrPolicyVersion,
+} from '../public.ts';
 import {
   areLoanListsEqual,
   areLoansEqual,
@@ -18,7 +24,7 @@ import {
   serializeNewLoanForQuery,
 } from '../domain/url-state.ts';
 
-const POLICY_VERSIONS = ['2025-h2', '2026-h1'] as const;
+const POLICY_VERSIONS = getDsrPolicyVersions();
 
 const newLoanParser = createParser({
   parse: parseNewLoanFromQuery,
@@ -32,13 +38,20 @@ const existingLoansParser = createParser({
   eq: areLoanListsEqual,
 });
 
-export const DSR_QUERY_PARSERS = {
-  income: parseAsInteger.withDefault(0),
-  policy: parseAsStringLiteral(POLICY_VERSIONS).withDefault('2026-h1'),
-  calculated: parseAsBoolean.withDefault(false),
-  newLoan: newLoanParser.withDefault(createDefaultNewLoan()),
-  existingLoans: existingLoansParser.withDefault([]),
-} as const;
+export function createDsrQueryParsers(date: string = getKstIsoDate()) {
+  const defaultPolicyVersion = getDsrPolicyFor(date).preset.version;
+
+  return {
+    income: parseAsInteger.withDefault(0),
+    policy:
+      parseAsStringLiteral(POLICY_VERSIONS).withDefault(defaultPolicyVersion),
+    calculated: parseAsBoolean.withDefault(false),
+    newLoan: newLoanParser.withDefault(createDefaultNewLoan()),
+    existingLoans: existingLoansParser.withDefault([]),
+  } as const;
+}
+
+export const DSR_QUERY_PARSERS = createDsrQueryParsers();
 
 export interface DsrQueryState {
   income: number | null;
@@ -46,6 +59,58 @@ export interface DsrQueryState {
   calculated: boolean;
   newLoan: DsrLoanInput;
   existingLoans: DsrLoanInput[];
+}
+
+export interface DsrShareUrlState {
+  income: number;
+  policy: DsrPolicyVersion;
+  calculated: boolean;
+  newLoan: DsrLoanInput;
+  existingLoans: DsrLoanInput[];
+}
+
+const RELATIVE_PLACEHOLDER_ORIGIN = 'https://zento.invalid';
+
+export function buildDsrShareUrl(
+  originAndPath: string,
+  state: DsrShareUrlState
+): string {
+  const isRootRelative =
+    originAndPath.startsWith('/') && !originAndPath.startsWith('//');
+  const url = isRootRelative
+    ? new URL(originAndPath, RELATIVE_PLACEHOLDER_ORIGIN)
+    : new URL(originAndPath);
+
+  const normalizedIncome = Number.isFinite(state.income)
+    ? Math.max(0, Math.round(state.income))
+    : 0;
+
+  url.searchParams.set(
+    'income',
+    DSR_QUERY_PARSERS.income.serialize(normalizedIncome)
+  );
+  url.searchParams.set(
+    'policy',
+    DSR_QUERY_PARSERS.policy.serialize(state.policy)
+  );
+  url.searchParams.set(
+    'calculated',
+    DSR_QUERY_PARSERS.calculated.serialize(state.calculated)
+  );
+  url.searchParams.set(
+    'newLoan',
+    DSR_QUERY_PARSERS.newLoan.serialize(normalizeNewLoan(state.newLoan))
+  );
+  url.searchParams.set(
+    'existingLoans',
+    DSR_QUERY_PARSERS.existingLoans.serialize(
+      reindexExistingLoans(state.existingLoans)
+    )
+  );
+
+  return isRootRelative
+    ? `${url.pathname}${url.search}${url.hash}`
+    : url.toString();
 }
 
 export {

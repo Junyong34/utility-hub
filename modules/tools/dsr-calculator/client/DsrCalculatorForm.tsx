@@ -1,6 +1,13 @@
 'use client';
 
-import { Calculator, ExternalLink, Info, Plus } from 'lucide-react';
+import {
+  AlertTriangle,
+  Calculator,
+  ExternalLink,
+  Info,
+  Plus,
+} from 'lucide-react';
+import { trackGaEvent } from '@/shared/client/analytics';
 import { AmountInputField } from '@/shared/ui/AmountInputField';
 import { Button } from '@/shared/ui/button';
 import {
@@ -27,12 +34,22 @@ import {
 import { DSR_DEFINITION_REFERENCE, DSR_POLICY_OPTIONS } from '../ui.ts';
 import { DsrResultCard } from './DsrResultCard.tsx';
 import { LoanEditorCard } from './LoanEditorCard.tsx';
+import { buildDsrShareUrl } from './parsers.ts';
 import { useDsrCalculator } from './useDsrCalculator.ts';
 
-export function DsrCalculatorForm() {
+export interface DsrCalculatorFormProps {
+  mortgageLimitHref?: string | null;
+  loanCalculatorHref?: string | null;
+}
+
+export function DsrCalculatorForm({
+  mortgageLimitHref = null,
+  loanCalculatorHref = '/tools/loan-calculator',
+}: DsrCalculatorFormProps = {}) {
   const {
     annualIncome,
     policyVersion,
+    policySelection,
     existingLoans,
     newLoan,
     hasCalculated,
@@ -50,6 +67,18 @@ export function DsrCalculatorForm() {
   const selectedPolicy =
     DSR_POLICY_OPTIONS.find(option => option.value === policyVersion) ??
     DSR_POLICY_OPTIONS[0];
+  const shareUrl = buildDsrShareUrl(
+    typeof window !== 'undefined'
+      ? `${window.location.origin}${window.location.pathname}`
+      : '/tools/dsr-calculator',
+    {
+      income: annualIncome,
+      policy: policyVersion,
+      calculated: hasCalculated,
+      newLoan,
+      existingLoans,
+    }
+  );
 
   return (
     <TooltipProvider delayDuration={0} skipDelayDuration={0}>
@@ -92,6 +121,25 @@ export function DsrCalculatorForm() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6 pt-4">
+            {policySelection.isOutdated ? (
+              <div
+                role="status"
+                className="flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+              >
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                <div>
+                  <p className="font-semibold">최신 정책 미반영 안내</p>
+                  <p className="mt-0.5 text-xs leading-relaxed">
+                    현재 날짜에 해당하는 DSR 정책 프리셋이 등록되기 전이므로
+                    가장 최근 기준인{' '}
+                    <strong>{policySelection.preset.label}</strong>(
+                    {policySelection.effectiveFrom} ~{' '}
+                    {policySelection.effectiveTo})을 기본값으로 적용했습니다.
+                  </p>
+                </div>
+              </div>
+            ) : null}
+
             <FormSectionGroup>
               <AmountInputField
                 id="annual-income"
@@ -242,7 +290,13 @@ export function DsrCalculatorForm() {
           <Button
             type="button"
             size="lg"
-            onClick={() => setHasCalculated(true)}
+            onClick={() => {
+              setHasCalculated(true);
+              trackGaEvent('tool_calculation_complete', {
+                tool_id: 'dsr-calculator',
+                entry_source: 'direct',
+              });
+            }}
             disabled={!canCalculate}
           >
             DSR 계산하기
@@ -258,7 +312,17 @@ export function DsrCalculatorForm() {
           한도는 금융사에서 확인하세요.
         </div>
 
-        {hasCalculated && summary ? <DsrResultCard result={summary} /> : null}
+        {hasCalculated && summary ? (
+          <DsrResultCard
+            result={summary}
+            annualIncome={annualIncome}
+            existingLoans={existingLoans}
+            mortgageLimitHref={mortgageLimitHref}
+            loanCalculatorHref={loanCalculatorHref}
+            policySelection={policySelection}
+            shareUrl={shareUrl}
+          />
+        ) : null}
       </div>
     </TooltipProvider>
   );

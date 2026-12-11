@@ -11,6 +11,7 @@ export {
   getDsrPolicyFor,
   getDsrPolicyPreset,
   getDsrPolicyVersions,
+  getKstIsoDate,
 } from './domain/policies.ts';
 export type {
   AnnualDebtService,

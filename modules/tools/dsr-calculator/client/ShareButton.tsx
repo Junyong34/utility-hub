@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Check, Share2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { copyTextToClipboard } from '@/shared/client/clipboard';
+export { buildDsrShareUrl, type DsrShareUrlState } from './parsers.ts';
 
 interface ShareButtonProps {
   variant?: 'default' | 'outline';
@@ -23,15 +24,21 @@ export function ShareButton({
   const [copied, setCopied] = useState(false);
 
   const handleShare = async () => {
-    const shareUrl = url || window.location.href;
+    const shareUrl = url
+      ? url.startsWith('/') && typeof window !== 'undefined'
+        ? `${window.location.origin}${url}`
+        : url
+      : window.location.href;
 
     try {
-      await copyTextToClipboard(shareUrl);
-      setCopied(true);
+      const copiedSuccess = await copyTextToClipboard(shareUrl);
+      if (copiedSuccess) {
+        setCopied(true);
 
-      setTimeout(() => {
-        setCopied(false);
-      }, 2000);
+        setTimeout(() => {
+          setCopied(false);
+        }, 2000);
+      }
     } catch (error) {
       console.error('Failed to copy URL:', error);
     }

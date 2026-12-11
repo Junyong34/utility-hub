@@ -1,13 +1,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { getDsrPolicyFor, getKstIsoDate } from '../public.ts';
 import {
   DSR_QUERY_PARSERS,
+  buildDsrShareUrl,
+  createDefaultExistingLoan,
+  createDefaultNewLoan,
+  createDsrQueryParsers,
   parseExistingLoansFromQuery,
   parseNewLoanFromQuery,
   serializeExistingLoansForQuery,
   serializeNewLoanForQuery,
 } from './parsers.ts';
+
+const EXPECTED_TODAY_POLICY = getDsrPolicyFor(getKstIsoDate()).preset.version;
 
 test('query가 없으면 DSR 계산기의 현재 공개 기본 상태로 복구한다', () => {
   assert.deepEqual(
@@ -19,7 +26,7 @@ test('query가 없으면 DSR 계산기의 현재 공개 기본 상태로 복구�
     ),
     {
       income: 0,
-      policy: '2026-h1',
+      policy: EXPECTED_TODAY_POLICY,
       calculated: false,
       newLoan: {
         id: 'new-loan',
@@ -183,7 +190,7 @@ test('잘못된 JSON이나 enum은 parser 기본 상태로 복구한다', () => 
       invalidList: null,
       serverDefaults: {
         income: 0,
-        policy: '2026-h1',
+        policy: EXPECTED_TODAY_POLICY,
         calculated: false,
         newLoan: {
           id: 'new-loan',
@@ -200,4 +207,98 @@ test('잘못된 JSON이나 enum은 parser 기본 상태로 복구한다', () => 
       },
     }
   );
+});
+
+test('createDsrQueryParsers는 기준 날짜에 맞는 정책 버전을 기본값으로 고르고 2026-h2를 파싱한다', () => {
+  assert.deepEqual(
+    {
+      h2_2025: createDsrQueryParsers('2025-12-31').policy.parseServerSide(null),
+      h1_2026: createDsrQueryParsers('2026-06-30').policy.parseServerSide(null),
+      h2_2026: createDsrQueryParsers('2026-12-11').policy.parseServerSide(null),
+      outdated_2027:
+        createDsrQueryParsers('2027-01-01').policy.parseServerSide(null),
+      explicit_h2: DSR_QUERY_PARSERS.policy.parseServerSide('2026-h2'),
+    },
+    {
+      h2_2025: '2025-h2',
+      h1_2026: '2026-h1',
+      h2_2026: '2026-h2',
+      outdated_2027: '2026-h2',
+      explicit_h2: '2026-h2',
+    }
+  );
+});
+
+test('buildDsrShareUrl는 현재 DSR 상태를 전체 공유 URL로 직렬화하고 파서로 왕복할 수 있다', () => {
+  const newLoan = {
+    ...createDefaultNewLoan(),
+    balance: 250_000_000,
+    annualRate: 4.1,
+  };
+  const existingLoans = [
+    {
+      ...createDefaultExistingLoan(0),
+      balance: 20_000_000,
+    },
+  ];
+
+  const shareUrl = buildDsrShareUrl(
+    'https://www.zento.kr/tools/dsr-calculator',
+    {
+      income: 60_000_000,
+      policy: '2026-h2',
+      calculated: true,
+      newLoan,
+      existingLoans,
+    }
+  );
+  const parsedUrl = new URL(shareUrl);
+
+  assert.equal(parsedUrl.origin, 'https://www.zento.kr');
+  assert.equal(parsedUrl.pathname, '/tools/dsr-calculator');
+  assert.equal(
+    DSR_QUERY_PARSERS.income.parseServerSide(
+      parsedUrl.searchParams.get('income')
+    ),
+    60_000_000
+  );
+  assert.equal(
+    DSR_QUERY_PARSERS.policy.parseServerSide(
+      parsedUrl.searchParams.get('policy')
+    ),
+    '2026-h2'
+  );
+  assert.equal(
+    DSR_QUERY_PARSERS.calculated.parseServerSide(
+      parsedUrl.searchParams.get('calculated')
+    ),
+    true
+  );
+  assert.deepEqual(
+    DSR_QUERY_PARSERS.newLoan.parseServerSide(
+      parsedUrl.searchParams.get('newLoan')
+    ),
+    {
+      ...newLoan,
+      introductoryPeriodMonths: undefined,
+    }
+  );
+  assert.deepEqual(
+    DSR_QUERY_PARSERS.existingLoans.parseServerSide(
+      parsedUrl.searchParams.get('existingLoans')
+    ),
+    existingLoans.map(loan => ({
+      ...loan,
+      introductoryPeriodMonths: undefined,
+    }))
+  );
+
+  const relativeShareUrl = buildDsrShareUrl('/tools/dsr-calculator', {
+    income: 0,
+    policy: '2026-h1',
+    calculated: false,
+    newLoan: createDefaultNewLoan(),
+    existingLoans: [],
+  });
+  assert.ok(relativeShareUrl.startsWith('/tools/dsr-calculator?'));
 });

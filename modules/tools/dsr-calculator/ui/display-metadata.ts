@@ -22,6 +22,26 @@ export const DSR_POLICY_OPTIONS: Array<{
   }>;
 }> = [
   {
+    value: '2026-h2',
+    label: '2026년 하반기 정책',
+    summary:
+      '2026년 하반기(2026.07.01~2026.12.31)에는 은행권 DSR 40% 규제 아래 수도권·규제지역 주담대 3단계(하한 3.0%)와 지방 주담대 2단계 수준(하한 1.5% × 50% = 0.75%)을 유지합니다.',
+    references: [
+      {
+        label: '금융위 행정지도 변경시행',
+        href: 'https://better.fsc.go.kr/fsc_new/status/adminMap/OpertnDetail.do?muNo=145&postNo=4215&stNo=11',
+      },
+      {
+        label: '금융위 스트레스 DSR 현행 기준',
+        href: 'https://www.fsc.go.kr/no010101/88341',
+      },
+      {
+        label: '금융위 은행권 DSR 40% 유지',
+        href: 'https://www.fsc.go.kr/no010101/87517',
+      },
+    ],
+  },
+  {
     value: '2026-h1',
     label: '2026년 상반기 정책',
     summary:

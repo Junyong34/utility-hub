@@ -1,4 +1,74 @@
 import type { ToolManifest } from '../../../../shared/contracts/tool-manifest.ts';
+import { formatCurrencyToKoreanUnits } from '../../../../shared/domain/money-formatting.ts';
+import { estimateMaxNewLoanAmount } from './calculation.ts';
+import { createEmptyLoan } from './loan-input.ts';
+
+const baseNewMortgage = createEmptyLoan('new-loan', '신규 대출', {
+  loanType: 'mortgage',
+  balance: 0,
+  annualRate: 4.2,
+  termMonths: 360,
+  repaymentMethod: 'equal-payment',
+  rateType: 'variable',
+  regionType: 'capital',
+});
+
+const income60mBaseExample = estimateMaxNewLoanAmount({
+  annualIncome: 60_000_000,
+  policyContext: {
+    policyVersion: '2026-h2',
+    lenderGroup: 'bank',
+    existingLoans: [],
+    newLoan: baseNewMortgage,
+  },
+  existingLoans: [],
+  newLoan: baseNewMortgage,
+});
+
+const overdraftLoan50m = createEmptyLoan('existing-1', '마이너스통장', {
+  loanType: 'credit',
+  balance: 50_000_000,
+  annualRate: 5.0,
+  termMonths: 60,
+  repaymentMethod: 'equal-payment',
+  rateType: 'variable',
+  regionType: 'none',
+});
+
+const income60mOverdraftExample = estimateMaxNewLoanAmount({
+  annualIncome: 60_000_000,
+  policyContext: {
+    policyVersion: '2026-h2',
+    lenderGroup: 'bank',
+    existingLoans: [overdraftLoan50m],
+    newLoan: baseNewMortgage,
+  },
+  existingLoans: [overdraftLoan50m],
+  newLoan: baseNewMortgage,
+});
+
+const overdraftReduction =
+  income60mBaseExample.maxLoanAmount - income60mOverdraftExample.maxLoanAmount;
+
+const mortgage40y = createEmptyLoan('new-loan', '신규 대출', {
+  ...baseNewMortgage,
+  termMonths: 480,
+});
+
+const income60mTerm40yExample = estimateMaxNewLoanAmount({
+  annualIncome: 60_000_000,
+  policyContext: {
+    policyVersion: '2026-h2',
+    lenderGroup: 'bank',
+    existingLoans: [],
+    newLoan: mortgage40y,
+  },
+  existingLoans: [],
+  newLoan: mortgage40y,
+});
+
+const term40yIncrease =
+  income60mTerm40yExample.maxLoanAmount - income60mBaseExample.maxLoanAmount;
 
 export const DSR_CALCULATOR_MANIFEST = {
   id: 'dsr-calculator',
@@ -45,6 +115,20 @@ export const DSR_CALCULATOR_MANIFEST = {
     '은행권 40% 한도 기준 자기진단',
   ],
   faq: [
+    {
+      question: '연소득 6천만 원이면 주택담보대출을 얼마까지 빌릴 수 있나요?',
+      answer: `2026년 하반기 은행권 DSR 40% · 수도권 주담대(변동형, 스트레스 금리 +3.0%p) · 연 4.2% · 30년(360개월) 원리금균등 · 보유 대출 없음 조건에서는 약 ${formatCurrencyToKoreanUnits(income60mBaseExample.maxLoanAmount)}까지 가능합니다. 이 값은 소득(DSR)만 본 최대 한도이므로 실제 집값·지역별 LTV와 총액 상한은 주담대 한도 계산기에서 함께 확인해야 합니다.`,
+    },
+    {
+      question:
+        '마이너스통장 한도 5천만 원이 있으면 DSR 대출 한도가 얼마나 줄어드나요?',
+      answer: `연소득 6천만 원 · 수도권 주담대(연 4.2%, 변동형, 30년 원리금균등) 조건에서 5,000만 원 신용대출(연 5.0%, 60개월 원리금균등 가정)이 잡히면 가능한 주담대 한도가 ${formatCurrencyToKoreanUnits(income60mBaseExample.maxLoanAmount)}에서 ${formatCurrencyToKoreanUnits(income60mOverdraftExample.maxLoanAmount)}으로 약 ${formatCurrencyToKoreanUnits(overdraftReduction)} 줄어듭니다. 마이너스통장은 실제로 쓰지 않았더라도 한도 전액이 부채로 잡힙니다.`,
+    },
+    {
+      question:
+        '대출 만기를 30년에서 40년으로 늘리면 DSR 한도는 얼마나 늘어나나요?',
+      answer: `연소득 6천만 원 · 수도권 주담대(연 4.2%, 변동형, 원리금균등, 보유 대출 없음) 조건에서 만기를 30년(360개월)에서 40년(480개월)으로 늘리면 DSR 한도가 ${formatCurrencyToKoreanUnits(income60mBaseExample.maxLoanAmount)}에서 ${formatCurrencyToKoreanUnits(income60mTerm40yExample.maxLoanAmount)}으로 약 ${formatCurrencyToKoreanUnits(term40yIncrease)} 늘어납니다. 다만 기간을 늘리면 한도는 늘고 총 이자도 함께 늘어나므로 상환 여력을 같이 확인해야 합니다.`,
+    },
     {
       question: 'DSR은 무엇인가요?',
       answer:

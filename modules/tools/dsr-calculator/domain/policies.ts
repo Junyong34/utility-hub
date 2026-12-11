@@ -81,6 +81,11 @@ function assertIsoDate(date: string): void {
   }
 }
 
+export function getKstIsoDate(now: Date = new Date()): string {
+  const kstMs = now.getTime() + 9 * 60 * 60 * 1000;
+  return new Date(kstMs).toISOString().slice(0, 10);
+}
+
 /**
  * 한국 날짜(YYYY-MM-DD)에 시행 중인 정책을 고릅니다.
  * 해당 날짜의 정책이 없으면 그 전에 시행된 가장 최근 정책을, 그것도 없으면 가장 이른 정책을

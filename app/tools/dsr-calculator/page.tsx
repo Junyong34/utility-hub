@@ -8,6 +8,7 @@ import {
 } from '@/modules/tools/catalog/client';
 import {
   getToolBreadcrumbItems,
+  isValidToolId,
   listToolNavigationItems,
 } from '@/modules/tools/catalog/public';
 import {
@@ -25,6 +26,12 @@ export const metadata: Metadata = generateToolMetadata('dsr-calculator');
 
 export default function DsrCalculatorPage() {
   const structuredData = getToolStructuredDataArray('dsr-calculator');
+  const mortgageLimitHref = isValidToolId('mortgage-limit-calculator')
+    ? '/tools/mortgage-limit-calculator'
+    : null;
+  const loanCalculatorHref = isValidToolId('loan-calculator')
+    ? '/tools/loan-calculator'
+    : null;
 
   return (
     <>
@@ -49,7 +56,10 @@ export default function DsrCalculatorPage() {
               fallback={<div className="text-muted-foreground">로딩 중...</div>}
             >
               <div className="space-y-8">
-                <DsrCalculatorForm />
+                <DsrCalculatorForm
+                  mortgageLimitHref={mortgageLimitHref}
+                  loanCalculatorHref={loanCalculatorHref}
+                />
                 <CalculatorCategoryLinks currentToolId="dsr-calculator" />
                 <DsrCalculatorFAQ />
               </div>

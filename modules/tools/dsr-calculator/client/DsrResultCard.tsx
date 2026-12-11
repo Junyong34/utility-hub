@@ -1,7 +1,17 @@
 'use client';
 
-import { AlertTriangle, CheckCircle2, MinusCircle } from 'lucide-react';
+import Link from 'next/link';
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Info,
+  MinusCircle,
+} from 'lucide-react';
+import { trackGaEvent } from '@/shared/client/analytics';
+import { writeHandoff } from '@/shared/client/session-handoff';
 import { Badge } from '@/shared/ui/badge';
+import { Button } from '@/shared/ui/button';
 import {
   Card,
   CardContent,
@@ -11,12 +21,22 @@ import {
 } from '@/shared/ui/card';
 import { Separator } from '@/shared/ui/separator';
 import { formatCurrencyToKoreanUnits } from '@/shared/domain/money-formatting';
-import type { DsrCalculationResult } from '../public.ts';
+import type {
+  DsrCalculationResult,
+  DsrLoanInput,
+  DsrPolicySelection,
+} from '../public.ts';
 import { currencyFormatter } from '../ui.ts';
 import { ShareButton } from './ShareButton.tsx';
 
 interface DsrResultCardProps {
   result: DsrCalculationResult;
+  annualIncome?: number;
+  existingLoans?: DsrLoanInput[];
+  mortgageLimitHref?: string | null;
+  loanCalculatorHref?: string | null;
+  policySelection?: DsrPolicySelection;
+  shareUrl?: string;
 }
 
 function getStatusBadge(result: DsrCalculationResult) {
@@ -43,9 +63,28 @@ function getStatusBadge(result: DsrCalculationResult) {
   };
 }
 
-export function DsrResultCard({ result }: DsrResultCardProps) {
+export function DsrResultCard({
+  result,
+  annualIncome = 0,
+  existingLoans = [],
+  mortgageLimitHref = null,
+  loanCalculatorHref = '/tools/loan-calculator',
+  policySelection,
+  shareUrl,
+}: DsrResultCardProps) {
   const status = getStatusBadge(result);
   const StatusIcon = status.icon;
+
+  const handleGoToMortgageLimit = () => {
+    writeHandoff('zento:loan-handoff:v1', {
+      annualIncome,
+      existingLoans,
+    });
+    trackGaEvent('tool_handoff_click', {
+      from_tool: 'dsr-calculator',
+      to_tool: 'mortgage-limit-calculator',
+    });
+  };
 
   return (
     <Card className="border-primary/30 bg-gradient-to-br from-primary/12 via-primary/8 to-transparent shadow-lg shadow-primary/10">
@@ -59,7 +98,12 @@ export function DsrResultCard({ result }: DsrResultCardProps) {
             </CardDescription>
           </div>
           <div className="flex items-center gap-2">
-            <ShareButton variant="outline" size="sm" showLabel={false} />
+            <ShareButton
+              variant="outline"
+              size="sm"
+              showLabel={false}
+              url={shareUrl}
+            />
             <Badge variant={status.variant} className="gap-1">
               <StatusIcon className="h-3.5 w-3.5" />
               {status.label}
@@ -68,6 +112,24 @@ export function DsrResultCard({ result }: DsrResultCardProps) {
         </div>
       </CardHeader>
       <CardContent className="space-y-6 pt-4">
+        {policySelection?.isOutdated ? (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+          >
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+            <div>
+              <p className="font-semibold">최신 정책 미반영 안내</p>
+              <p className="mt-0.5 text-xs leading-relaxed">
+                현재 날짜에 해당하는 DSR 정책 프리셋이 등록되기 전이므로 가장
+                최근 기준인 <strong>{policySelection.preset.label}</strong>(
+                {policySelection.effectiveFrom} ~ {policySelection.effectiveTo}
+                )으로 계산했습니다.
+              </p>
+            </div>
+          </div>
+        ) : null}
+
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-xl border bg-card px-4 py-3">
             <p className="text-xs font-semibold text-muted-foreground">
@@ -235,6 +297,44 @@ export function DsrResultCard({ result }: DsrResultCardProps) {
             </div>
           </div>
         </div>
+
+        <div className="flex flex-col gap-2 rounded-xl border bg-card px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex items-center gap-2 text-muted-foreground">
+            <Info className="h-4 w-4 shrink-0 text-primary" />
+            <span>기간을 늘리면 한도는 늘고 총 이자도 는다.</span>
+          </p>
+          {loanCalculatorHref ? (
+            <Link
+              href={loanCalculatorHref}
+              onClick={() =>
+                trackGaEvent('tool_handoff_click', {
+                  from_tool: 'dsr-calculator',
+                  to_tool: 'loan-calculator',
+                })
+              }
+              className="inline-flex shrink-0 items-center gap-1 font-medium text-primary underline-offset-4 hover:underline"
+            >
+              대출 계산기에서 총 이자 확인하기
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          ) : null}
+        </div>
+
+        {mortgageLimitHref ? (
+          <Button
+            asChild
+            size="lg"
+            className="h-auto w-full justify-between gap-3 py-3 text-left whitespace-normal"
+          >
+            <Link href={mortgageLimitHref} onClick={handleGoToMortgageLimit}>
+              <span>
+                이 한도는 소득 기준만 본 값입니다. 집값·지역 기준까지 본 실제
+                한도 보기
+              </span>
+              <ArrowRight className="h-4 w-4 shrink-0" />
+            </Link>
+          </Button>
+        ) : null}
 
         <div className="rounded-xl border bg-card p-4">
           <p className="text-sm font-semibold">적용 정책 요약</p>
