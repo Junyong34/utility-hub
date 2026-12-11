@@ -1,6 +1,8 @@
 export {
   BROKERAGE_FEE_RATES,
+  BUYER_STAMP_TAX_SHARE,
   CLEANING_FEE_PRESETS,
+  CONTRACT_STAMP_TAX_RATES,
   DEFAULT_CONTINGENCY_RATIO,
   DEFAULT_DOWN_PAYMENT_RATIO,
   DEFAULT_STANDARD_PRICE_RATIO,
@@ -13,6 +15,7 @@ export {
   NATIONAL_HOUSING_BOND_RATES,
   STAMP_TAX_RATES,
   calculateAcquisitionTax,
+  calculateContractStampTax,
   calculateBrokerageFee,
   calculateCleaningFee,
   calculateDefenseFundAmount,

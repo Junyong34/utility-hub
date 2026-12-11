@@ -46,7 +46,28 @@ export const paidInterimPaymentsParser = createParser<number[]>({
 
 // 세금/규제 정보
 export const isAdjustedAreaParser = parseAsBoolean.withDefault(false);
+/**
+ * 예전 링크의 `houseCount`. 이전 계산은 0·1을 같은 1주택 세율로, 2를 취득 후 2주택으로 다뤄
+ * 사실상 '취득 후 주택 수'였다. 새 링크는 `ownedHouseCount`(현재 보유 주택 수)를 쓴다.
+ */
 export const houseCountParser = parseAsInteger.withDefault(0);
+export const ownedHouseCountParser = parseAsInteger;
+export const isHeavyTaxExcludedParser = parseAsBoolean.withDefault(false);
+
+/**
+ * 현재 보유 주택 수. 새 query가 있으면 그대로 쓰고, 예전 `houseCount`만 있으면
+ * 이전과 같은 세율이 나오도록 1을 뺀다.
+ */
+export function resolveOwnedHouseCount({
+  ownedHouseCount,
+  houseCount,
+}: {
+  ownedHouseCount: number | null;
+  houseCount: number;
+}): number {
+  if (ownedHouseCount !== null) return Math.max(0, ownedHouseCount);
+  return Math.max(0, houseCount - 1);
+}
 export const isOver85m2Parser = parseAsBoolean.withDefault(false);
 export const isFirstTimeParser = parseAsBoolean.withDefault(false);
 export const acquisitionTaxReliefTypeParser = createParser<

@@ -299,34 +299,70 @@ export function TaxRuleCard({ input, onChange }: TaxRuleCardProps) {
           ) : null}
         </div>
 
-        {/* 일시적 2주택 */}
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <Label htmlFor="isTempTwoHouse" className="text-base font-bold">
-              {FIELD_LABELS.isTempTwoHouse}
-            </Label>
-            <FieldHelpPopover
-              label={FIELD_LABELS.isTempTwoHouse}
-              content={FIELD_TOOLTIPS.isTempTwoHouse}
-            />
+        {/* 일시적 2주택: 1주택 보유자가 한 채 더 살 때만 의미가 있다 */}
+        {input.houseCount === 1 && (
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Label htmlFor="isTempTwoHouse" className="text-base font-bold">
+                {FIELD_LABELS.isTempTwoHouse}
+              </Label>
+              <FieldHelpPopover
+                label={FIELD_LABELS.isTempTwoHouse}
+                content={FIELD_TOOLTIPS.isTempTwoHouse}
+              />
+            </div>
+            <div className="flex gap-2">
+              <Toggle
+                pressed={!input.isTempTwoHouse}
+                onPressedChange={() => onChange({ isTempTwoHouse: false })}
+                aria-label="일시적 2주택 아님"
+              >
+                아니요
+              </Toggle>
+              <Toggle
+                pressed={input.isTempTwoHouse}
+                onPressedChange={() => onChange({ isTempTwoHouse: true })}
+                aria-label="일시적 2주택"
+              >
+                예
+              </Toggle>
+            </div>
           </div>
-          <div className="flex gap-2">
-            <Toggle
-              pressed={!input.isTempTwoHouse}
-              onPressedChange={() => onChange({ isTempTwoHouse: false })}
-              aria-label="일시적 2주택 아님"
-            >
-              아니요
-            </Toggle>
-            <Toggle
-              pressed={input.isTempTwoHouse}
-              onPressedChange={() => onChange({ isTempTwoHouse: true })}
-              aria-label="일시적 2주택"
-            >
-              예
-            </Toggle>
+        )}
+
+        {/* 중과 제외 주택: 다주택자일 때만 의미가 있다 */}
+        {input.houseCount >= 1 && (
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Label
+                htmlFor="isHeavyTaxExcluded"
+                className="text-base font-bold"
+              >
+                {FIELD_LABELS.isHeavyTaxExcluded}
+              </Label>
+              <FieldHelpPopover
+                label={FIELD_LABELS.isHeavyTaxExcluded}
+                content={FIELD_TOOLTIPS.isHeavyTaxExcluded}
+              />
+            </div>
+            <div className="flex gap-2">
+              <Toggle
+                pressed={!input.isHeavyTaxExcluded}
+                onPressedChange={() => onChange({ isHeavyTaxExcluded: false })}
+                aria-label="중과 제외 주택 아님"
+              >
+                아니요
+              </Toggle>
+              <Toggle
+                pressed={input.isHeavyTaxExcluded}
+                onPressedChange={() => onChange({ isHeavyTaxExcluded: true })}
+                aria-label="중과 제외 주택"
+              >
+                예
+              </Toggle>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* 시가표준액 */}
         <div className="space-y-2">
@@ -352,8 +388,7 @@ export function TaxRuleCard({ input, onChange }: TaxRuleCardProps) {
             <span className="text-base font-semibold min-w-fit">원</span>
           </div>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            입력한 시가표준액으로 등록면허세(0.2%)와 국민주택채권 실부담액이
-            자동 계산됩니다.
+            입력한 시가표준액으로 국민주택채권 실부담액이 자동 계산됩니다.
           </p>
         </div>
       </CardContent>

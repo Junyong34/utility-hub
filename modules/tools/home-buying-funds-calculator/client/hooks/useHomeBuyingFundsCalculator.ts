@@ -26,6 +26,9 @@ import {
   paidInterimPaymentsParser,
   isAdjustedAreaParser,
   houseCountParser,
+  ownedHouseCountParser,
+  isHeavyTaxExcludedParser,
+  resolveOwnedHouseCount,
   isOver85m2Parser,
   isFirstTimeParser,
   acquisitionTaxReliefTypeParser,
@@ -70,6 +73,8 @@ export function useHomeBuyingFundsCalculator() {
       paidInterimPayments: paidInterimPaymentsParser,
       isAdjustedArea: isAdjustedAreaParser,
       houseCount: houseCountParser,
+      ownedHouseCount: ownedHouseCountParser,
+      isHeavyTaxExcluded: isHeavyTaxExcludedParser,
       isOver85m2: isOver85m2Parser,
       isFirstTime: isFirstTimeParser,
       acquisitionTaxReliefType: acquisitionTaxReliefTypeParser,
@@ -117,7 +122,8 @@ export function useHomeBuyingFundsCalculator() {
       paidOptionAmount: state.paidOptionAmount,
       paidInterimPayments: state.paidInterimPayments,
       isAdjustedArea: state.isAdjustedArea,
-      houseCount: state.houseCount,
+      houseCount: resolveOwnedHouseCount(state),
+      isHeavyTaxExcluded: state.isHeavyTaxExcluded,
       isOver85m2: state.isOver85m2,
       isFirstTime: state.isFirstTime,
       acquisitionTaxReliefType: state.acquisitionTaxReliefType ?? undefined,
@@ -184,7 +190,9 @@ export function useHomeBuyingFundsCalculator() {
       paidOptionAmount: 0,
       paidInterimPayments: [],
       isAdjustedArea: false,
-      houseCount: 0,
+      houseCount: null,
+      ownedHouseCount: null,
+      isHeavyTaxExcluded: false,
       isOver85m2: false,
       isFirstTime: false,
       acquisitionTaxReliefType: null,
@@ -213,11 +221,22 @@ export function useHomeBuyingFundsCalculator() {
     });
   };
 
+  // 화면의 houseCount는 '현재 보유 주택 수'라서 새 query(ownedHouseCount)에 쓰고 예전 query는 지운다.
+  const updateInput = (updates: Partial<HomeBuyingInput>) => {
+    const { houseCount, ...rest } = updates;
+    setState(
+      houseCount === undefined
+        ? rest
+        : { ...rest, ownedHouseCount: houseCount, houseCount: null }
+    );
+  };
+
   return {
     input,
     result,
     state,
     setState,
+    updateInput,
     reset,
   };
 }

@@ -488,8 +488,8 @@ export function BasicInfoCard({ input, onChange }: BasicInfoCardProps) {
             }))}
           />
           <p className="text-xs text-muted-foreground">
-            * 인지세는 대출금액에 따라 자동 계산됩니다 (1천만원~5천만원: 5만원,
-            5천만원~1억: 10만원, 1억 초과: 15만원)
+            * 대출 인지세는 은행과 절반씩 냅니다 (5천만원 이하 비과세, 1억 이하
+            7만원, 10억 이하 15만원, 10억 초과 35만원의 절반)
           </p>
 
           {/* 방공제 체크박스 */}
@@ -518,73 +518,74 @@ export function BasicInfoCard({ input, onChange }: BasicInfoCardProps) {
             </p>
           </div>
 
-          {/* 방공제 적용 시 지역 구분 및 입력 필드 */}
+          {/* 지역 구분: 방공제와 국민주택채권 요율에 모두 쓰이므로 항상 표시 */}
+          {/* 지역 구분 */}
+          <div className="space-y-2">
+            <div className="flex items-baseline gap-2">
+              <Label className="text-sm font-semibold">
+                {FIELD_LABELS.regionalType}
+              </Label>
+              <span className="text-xs text-muted-foreground">
+                (방공제·국민주택채권 기준)
+              </span>
+            </div>
+            <RadioGroup
+              value={input.regionalType}
+              onValueChange={value =>
+                onChange({
+                  regionalType: value as
+                    | 'seoul'
+                    | 'overconcentration'
+                    | 'metro'
+                    | 'other',
+                })
+              }
+            >
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="seoul" id="regional-seoul-basic" />
+                <Label
+                  htmlFor="regional-seoul-basic"
+                  className="cursor-pointer font-normal text-sm"
+                >
+                  서울 (5,500만원)
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem
+                  value="overconcentration"
+                  id="regional-overconcentration-basic"
+                />
+                <Label
+                  htmlFor="regional-overconcentration-basic"
+                  className="cursor-pointer font-normal text-sm"
+                >
+                  과밀억제권역 (4,800만원)
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="metro" id="regional-metro-basic" />
+                <Label
+                  htmlFor="regional-metro-basic"
+                  className="cursor-pointer font-normal text-sm"
+                >
+                  광역시 (2,800만원)
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="other" id="regional-other-basic" />
+                <Label
+                  htmlFor="regional-other-basic"
+                  className="cursor-pointer font-normal text-sm"
+                >
+                  기타 지방 (2,500만원)
+                </Label>
+              </div>
+            </RadioGroup>
+          </div>
+
+          {/* 방공제 적용 시 입력 필드 */}
           {input.hasDefenseFund && (
             <>
-              {/* 지역 구분 */}
-              <div className="space-y-2">
-                <div className="flex items-baseline gap-2">
-                  <Label className="text-sm font-semibold">
-                    {FIELD_LABELS.regionalType}
-                  </Label>
-                  <span className="text-xs text-muted-foreground">
-                    (방공제 금액 기준)
-                  </span>
-                </div>
-                <RadioGroup
-                  value={input.regionalType}
-                  onValueChange={value =>
-                    onChange({
-                      regionalType: value as
-                        | 'seoul'
-                        | 'overconcentration'
-                        | 'metro'
-                        | 'other',
-                    })
-                  }
-                >
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="seoul" id="regional-seoul-basic" />
-                    <Label
-                      htmlFor="regional-seoul-basic"
-                      className="cursor-pointer font-normal text-sm"
-                    >
-                      서울 (5,500만원)
-                    </Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem
-                      value="overconcentration"
-                      id="regional-overconcentration-basic"
-                    />
-                    <Label
-                      htmlFor="regional-overconcentration-basic"
-                      className="cursor-pointer font-normal text-sm"
-                    >
-                      과밀억제권역 (5,000만원)
-                    </Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="metro" id="regional-metro-basic" />
-                    <Label
-                      htmlFor="regional-metro-basic"
-                      className="cursor-pointer font-normal text-sm"
-                    >
-                      광역시 (2,800만원)
-                    </Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="other" id="regional-other-basic" />
-                    <Label
-                      htmlFor="regional-other-basic"
-                      className="cursor-pointer font-normal text-sm"
-                    >
-                      기타 지방 (2,000만원)
-                    </Label>
-                  </div>
-                </RadioGroup>
-              </div>
-
               <AmountInputField
                 id="defenseFundAmount"
                 label="방공제 금액"

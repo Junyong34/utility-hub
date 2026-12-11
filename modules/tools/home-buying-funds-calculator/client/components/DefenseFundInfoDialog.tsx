@@ -60,7 +60,7 @@ export function DefenseFundInfoDialog() {
               </li>
               <li>
                 • <strong className="text-foreground">과밀억제권역</strong>{' '}
-                (성남, 고양, 과천 등): 5,000만원
+                (성남, 고양, 과천 등): 4,800만원
               </li>
               <li>
                 • <strong className="text-foreground">광역시</strong> (부산,
@@ -68,7 +68,7 @@ export function DefenseFundInfoDialog() {
               </li>
               <li>
                 • <strong className="text-foreground">기타 지방</strong>:
-                2,000만원
+                2,500만원
               </li>
             </ul>
           </div>

@@ -5,11 +5,7 @@ import { HomeBuyingInputSection } from './sections/HomeBuyingInputSection';
 import { HomeBuyingResultSection } from './sections/HomeBuyingResultSection';
 
 export function HomeBuyingFundsCalculatorForm() {
-  const { input, result, setState, reset } = useHomeBuyingFundsCalculator();
-
-  const handleChange = (updates: Partial<typeof input>) => {
-    setState(updates);
-  };
+  const { input, result, updateInput, reset } = useHomeBuyingFundsCalculator();
 
   return (
     <div className="space-y-8">
@@ -19,7 +15,7 @@ export function HomeBuyingFundsCalculatorForm() {
         <div className="lg:col-span-5">
           <HomeBuyingInputSection
             input={input}
-            onChange={handleChange}
+            onChange={updateInput}
             onReset={reset}
           />
         </div>

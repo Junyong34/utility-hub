@@ -14,13 +14,15 @@ import {
 
 /**
  * 중개보수 계산
- * 매매가 구간별 상한 요율 적용
+ * 매매가 구간별 상한 요율·한도 적용 (부가세 별도)
  */
 export function calculateBrokerageFee(salePrice: number): number {
   for (const bracket of BROKERAGE_FEE_RATES) {
-    if (salePrice <= bracket.max) {
-      const calculated = Math.floor(salePrice * bracket.rate);
-      return bracket.limit ? Math.min(calculated, bracket.limit) : calculated;
+    if (salePrice < bracket.below) {
+      const calculated = Math.floor((salePrice * bracket.perMille) / 1000);
+      return bracket.limit === null
+        ? calculated
+        : Math.min(calculated, bracket.limit);
     }
   }
   return 0;

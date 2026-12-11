@@ -84,11 +84,13 @@ export function HomeBuyingFundsGuideSection() {
       <p className="rounded-lg border border-hairline-soft bg-surface/70 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
         안내: 이 계산기의 결과는 참고용 추정치이므로 100% 그대로 신뢰하지
         마시고, 여유 자금을 두고 보수적으로 접근하세요. 실제 대출 한도·금리·상환
-        조건은 반드시 은행 대출 상담을 통해 계산해야 합니다. 취득세·지방교육세
-        계산은 {HOME_BUYING_FUNDS_CALCULATOR_MANIFEST.updatedAt} 확인 기준의
-        법정 세율을 따르며, 중개보수·국민주택채권·인지세·등록면허세는 근사치로
-        실제 금액과 다를 수 있으니 계약 전 세무사·법무사 확인도 함께 받으시길
-        권합니다.
+        조건은 반드시 은행 대출 상담을 통해 계산해야 합니다.
+        취득세·지방교육세·농어촌특별세·인지세·중개보수·방공제는{' '}
+        {HOME_BUYING_FUNDS_CALCULATOR_MANIFEST.updatedAt} 확인 기준의 법령과
+        공시 요율을 따르며, 국민주택채권 즉시매도 할인율은 매일 바뀌어 추정치를
+        쓰고 중개보수 부가세는 포함하지 않으며 법무사 비용은 근사치입니다.
+        필요하면 직접 입력으로 바꿔 쓰고, 최종 계약 전 세무사·법무사 확인도 함께
+        받으시길 권합니다.
       </p>
     </div>
   );
