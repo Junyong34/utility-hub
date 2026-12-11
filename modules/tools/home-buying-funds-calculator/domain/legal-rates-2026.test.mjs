@@ -56,7 +56,10 @@ test('중개보수는 2021년 개편 요율과 한도를 구간 경계(미만)�
   ];
 
   assert.deepEqual(
-    prices.map(price => [price, calculateBrokerageFee(price)]),
+    prices.map(price => [
+      price,
+      calculateBrokerageFee({ dealType: 'sale', amount: price }).fee,
+    ]),
     [
       [40_000_000, 240_000],
       [49_999_999, 250_000],
