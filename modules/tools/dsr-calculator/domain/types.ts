@@ -1,6 +1,6 @@
 import type { RepaymentMethod } from '../../loan-calculator/public.ts';
 
-export type DsrPolicyVersion = '2025-h2' | '2026-h1';
+export type DsrPolicyVersion = '2025-h2' | '2026-h1' | '2026-h2';
 
 export type DsrLenderGroup = 'bank';
 
@@ -33,12 +33,24 @@ export interface DsrPolicyContext {
 export interface DsrPolicyPreset {
   version: DsrPolicyVersion;
   label: string;
+  /** 시행 첫날과 마지막 날(한국 날짜, YYYY-MM-DD, 양 끝 포함) */
+  effectiveFrom: string;
+  effectiveTo: string;
   regulatoryLimit: number;
   generalStressRateFloor: number;
   capitalMortgageStressRateFloor: number;
   creditThreshold: number;
   defaultStageFactor: number;
   localMortgageStageFactor: number;
+  localMortgageNote: string;
+}
+
+export interface DsrPolicySelection {
+  preset: DsrPolicyPreset;
+  /** 조회한 날짜를 시행 기간에 포함하는 프리셋이 없으면 true */
+  isOutdated: boolean;
+  effectiveFrom: string;
+  effectiveTo: string;
 }
 
 export interface ResolvedDsrPolicy {
@@ -71,6 +83,12 @@ export interface MaxLoanEstimate {
   maxLoanAmount: number;
   availableAnnualDebtService: number;
   stressedAnnualDebtService: number;
+}
+
+export interface MaxPrincipalByDsr {
+  principal: number;
+  appliedStressRate: number;
+  policyVersion: DsrPolicyVersion;
 }
 
 export interface DsrCalculationResult {

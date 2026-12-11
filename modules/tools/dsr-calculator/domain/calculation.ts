@@ -7,6 +7,7 @@ import type {
   DsrLoanInput,
   DsrPolicyContext,
   MaxLoanEstimate,
+  MaxPrincipalByDsr,
   ResolvedDsrPolicy,
 } from './types.ts';
 
@@ -166,7 +167,7 @@ export function resolveDsrPolicy(context: DsrPolicyContext): ResolvedDsrPolicy {
     notes: [
       isCapitalMortgage
         ? '수도권·규제지역 주담대는 3.0% 하한을 우선 적용합니다.'
-        : '지방 주담대는 2026년 상반기에도 2단계 수준을 유지합니다.',
+        : preset.localMortgageNote,
     ],
   };
 }
@@ -286,6 +287,19 @@ export function estimateMaxNewLoanAmount(
     availableAnnualDebtService,
     stressedAnnualDebtService: bestAnnualDebtService,
   };
+}
+
+export function solveMaxPrincipalByDsr(
+  input: DsrCalculationInput
+): MaxPrincipalByDsr {
+  const { maxLoanAmount: principal } = estimateMaxNewLoanAmount(input);
+  const { appliedStressRate, version } = resolveDsrPolicy({
+    ...input.policyContext,
+    existingLoans: input.existingLoans,
+    newLoan: { ...input.newLoan, balance: principal },
+  });
+
+  return { principal, appliedStressRate, policyVersion: version };
 }
 
 export function calculateDsrSummary(
