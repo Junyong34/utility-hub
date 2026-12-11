@@ -28,10 +28,12 @@ test('HUG 한도와 가입 조건을 확인하고 신청 기한을 일정에 추
   await expect(result).toContainText('보증금과 선순위 부담 합계 · 충족');
   await expect(result).toContainText('2027-01-31');
   await expect(page).toHaveURL(/\/tools\/jeonse-guarantee-calculator$/);
-  await result
-    .getByRole('button', { name: '이사 플래너에 신청 기한 추가' })
-    .click();
-  await expect(page).toHaveURL(/\/tools\/move-in-planner\/schedule$/);
+  await Promise.all([
+    page.waitForURL(/\/tools\/move-in-planner\/schedule$/),
+    result
+      .getByRole('button', { name: '이사 플래너에 신청 기한 추가' })
+      .click(),
+  ]);
   await expect(
     page.getByText('계산기에서 신청 기한 일정을 가져왔어요.')
   ).toBeVisible();

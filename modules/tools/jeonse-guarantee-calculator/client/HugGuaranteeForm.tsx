@@ -1,17 +1,13 @@
 'use client';
 
-import {
-  useState,
-  useSyncExternalStore,
-  type FormEvent,
-  type ReactNode,
-} from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   listRegionOptions,
   resolveHousingRegion,
 } from '@/modules/housing-region/public';
 import { writeHandoff } from '@/shared/client/session-handoff';
+import { useHydrated } from '@/shared/client/use-hydrated';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
 import {
@@ -42,7 +38,6 @@ const HOUSING_TYPES = [
   ['ineligible', '그 밖의 주택·시설'],
 ] as const satisfies readonly (readonly [HugHousingType, string])[];
 const PLANNER_SCHEDULE = '/tools/move-in-planner/schedule';
-const subscribeToHydration = () => () => {};
 
 interface SelectFieldProps {
   name: string;
@@ -51,6 +46,7 @@ interface SelectFieldProps {
   onChange?: (value: string) => void;
   defaultValue?: string;
   value?: string;
+  description?: string;
 }
 
 function SelectField({
@@ -60,6 +56,7 @@ function SelectField({
   onChange,
   defaultValue,
   value,
+  description,
 }: SelectFieldProps) {
   return (
     <Field className="min-w-0">
@@ -71,10 +68,16 @@ function SelectField({
         onChange={event => onChange?.(event.currentTarget.value)}
         defaultValue={defaultValue}
         value={value}
+        aria-describedby={description ? `${name}-description` : undefined}
         className="min-h-11 min-w-0 rounded-md border border-input bg-canvas px-3 text-base focus-visible:ring-2 focus-visible:ring-ring/50 md:text-sm"
       >
         {children}
       </select>
+      {description ? (
+        <FieldDescription id={`${name}-description`}>
+          {description}
+        </FieldDescription>
+      ) : null}
     </Field>
   );
 }
@@ -130,19 +133,19 @@ function optionalNumber(data: FormData, name: string): number | null {
 
 export function HugGuaranteeForm() {
   const router = useRouter();
-  const hydrated = useSyncExternalStore(
-    subscribeToHydration,
-    () => true,
-    () => false
-  );
+  const hydrated = useHydrated();
   const [sido, setSido] = useState('');
   const [district, setDistrict] = useState('');
   const [housing, setHousing] = useState('');
   const [contractType, setContractType] = useState('new');
+  const [discountType, setDiscountType] = useState('none');
   const [result, setResult] = useState<HugGuaranteeResult | null>(null);
   const [handoffFailed, setHandoffFailed] = useState(false);
   const districts =
     REGIONS.find(region => region.code === sido)?.districts ?? [];
+  const selectedDiscount = HUG_SOCIAL_DISCOUNTS.find(
+    discount => discount.id === discountType
+  );
 
   function calculate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -188,10 +191,7 @@ export function HugGuaranteeForm() {
         startDate: fieldText(data, 'start-date'),
         endDate: fieldText(data, 'end-date'),
         applicationDate: fieldText(data, 'application-date'),
-        socialDiscount:
-          HUG_SOCIAL_DISCOUNTS.find(
-            discount => discount.id === data.get('discount')
-          )?.id ?? 'none',
+        socialDiscount: selectedDiscount?.id ?? 'none',
       })
     );
   }
@@ -392,7 +392,13 @@ export function HugGuaranteeForm() {
                 <SelectField
                   name="discount"
                   label="사회배려 할인 (선택)"
-                  defaultValue="none"
+                  value={discountType}
+                  onChange={setDiscountType}
+                  description={
+                    selectedDiscount && 'condition' in selectedDiscount
+                      ? selectedDiscount.condition
+                      : undefined
+                  }
                 >
                   <option value="none">적용 안 함</option>
                   {HUG_SOCIAL_DISCOUNTS.map(discount => (

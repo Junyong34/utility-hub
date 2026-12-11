@@ -39,26 +39,62 @@ export const HUG_FEE_RATES = [
 export const HUG_SOCIAL_DISCOUNTS = [
   {
     id: 'income',
-    label: '신청인과 배우자 합산 연소득 5천만 원 이하',
+    label: '소득 기준 충족',
+    condition: '신청인과 배우자의 합산 연소득이 5,000만 원 이하여야 해요.',
     percent: 60,
   },
-  { id: 'single-senior', label: '만 65세 이상 1인 세대주', percent: 60 },
-  { id: 'single-parent', label: '법정 지원 대상 한부모가족', percent: 60 },
-  { id: 'children', label: '미성년 자녀·태아가 3명 이상', percent: 40 },
-  { id: 'disability', label: '장애인 가구', percent: 40 },
-  { id: 'senior', label: '만 65세 이상 신청인', percent: 40 },
   {
-    id: 'senior-care',
-    label: '만 65세 이상 어르신을 1년 이상 부양',
+    id: 'single-senior',
+    label: '1인 고령가구',
+    condition: '신청인이 만 65세 이상이고 동거인 없이 단독 세대주여야 해요.',
+    percent: 60,
+  },
+  {
+    id: 'single-parent',
+    label: '한부모가족',
+    condition: '한부모가족지원법에 따른 지원 대상이어야 해요.',
+    percent: 60,
+  },
+  {
+    id: 'children',
+    label: '다자녀가구',
+    condition: '태아를 포함한 미성년 자녀가 3명 이상이어야 해요.',
     percent: 40,
   },
-  { id: 'newlyweds', label: '소득·혼인 요건을 갖춘 신혼부부', percent: 40 },
+  { id: 'disability', label: '장애인 가구', percent: 40 },
+  {
+    id: 'senior',
+    label: '고령 신청인',
+    condition: '신청인이 만 65세 이상이어야 해요.',
+    percent: 40,
+  },
+  {
+    id: 'senior-care',
+    label: '어르신 부양 가구',
+    condition:
+      '만 65세 이상인 해당 어르신과 같은 세대를 1년 이상 구성해야 해요.',
+    percent: 40,
+  },
+  {
+    id: 'newlyweds',
+    label: '신혼부부',
+    condition:
+      '부부 합산 연소득 6,000만 원 이하이고 혼인 7년 이내이거나 3개월 이내 결혼 예정이어야 해요.',
+    percent: 40,
+  },
   { id: 'multicultural', label: '다문화가구', percent: 40 },
-  { id: 'merit', label: '국가유공자 또는 선순위 유족 가구', percent: 40 },
+  {
+    id: 'merit',
+    label: '국가유공자 가구',
+    condition: '국가유공자 또는 선순위 유족 요건을 확인하세요.',
+    percent: 40,
+  },
   { id: 'rescue', label: '의사상자 가구', percent: 40 },
   {
     id: 'distribution-lawsuit',
-    label: '소득·우선변제 요건을 갖춘 배당이의 소송 당사자',
+    label: '배당이의 소송',
+    condition:
+      '신청인 또는 배우자가 소송 당사자이고 우선변제 요건을 충족해야 해요. 신청인 연소득 4,000만 원 이하(부부 합산 6,000만 원 이하)도 확인하세요.',
     percent: 40,
   },
 ] as const;

@@ -8,9 +8,12 @@ test('주택 구입 비용을 가져와 직접 수정하고 임대수익률을 �
     waitUntil: 'domcontentloaded',
   });
   await page.getByLabel('매매가', { exact: true }).fill('500000000');
-  await page
-    .getByRole('button', { name: '임대수익률에 취득 비용 가져가기' })
-    .click();
+  await Promise.all([
+    page.waitForURL(/\/tools\/rental-yield-calculator$/),
+    page
+      .getByRole('button', { name: '임대수익률에 취득 비용 가져가기' })
+      .click(),
+  ]);
 
   await expect(page).toHaveURL(/\/tools\/rental-yield-calculator$/);
   await expect(page.getByLabel('매매가 (원)', { exact: true })).toHaveValue(
