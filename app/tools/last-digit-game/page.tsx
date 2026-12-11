@@ -14,7 +14,7 @@ import {
   generateToolMetadata,
   getToolStructuredDataArray,
 } from '@/modules/tools/catalog/server';
-import { LastDigitGameTool } from '@/modules/tools/last-digit-game/client/LastDigitGameTool.tsx';
+import { LastDigitGameTool } from '@/modules/tools/last-digit-game/client';
 
 assertToolStructuredData('last-digit-game');
 const TOOL_NAVIGATION_ITEMS = listToolNavigationItems();
