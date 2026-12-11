@@ -1,5 +1,7 @@
 'use client';
 
+import { resolveHousingRegion } from '@/modules/housing-region/public';
+import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Label } from '@/shared/ui/label';
@@ -14,9 +16,13 @@ import {
 import { Toggle } from '@/shared/ui/toggle';
 import { cn } from '@/shared/ui/class-names';
 import {
+  calculateNationalHousingBondBreakdown,
+  getAcquisitionTaxDeadline,
+  isNationalHousingBondMetro,
   resolveAcquisitionTaxRelief,
   resolveAcquisitionTaxReliefType,
   resolvePurchasePrice,
+  type AcquisitionTaxDeadline,
   type AcquisitionTaxReliefType,
   type HomeBuyingInput,
 } from '../../public';
@@ -61,6 +67,42 @@ export function TaxRuleCard({ input, onChange }: TaxRuleCardProps) {
   };
   const reliefType = resolveAcquisitionTaxReliefType(input);
   const reliefSummary = resolveAcquisitionTaxRelief(effectiveInput);
+  const resolvedRegion = input.regionCode
+    ? resolveHousingRegion(input.regionCode)
+    : null;
+  const isAdjustedArea = resolvedRegion
+    ? resolvedRegion.isTaxAdjusted
+    : input.isAdjustedArea;
+  const isMetro =
+    input.regionCode && resolvedRegion
+      ? isNationalHousingBondMetro(input.regionCode)
+      : input.regionalType === 'seoul' || input.regionalType === 'metro';
+  const bondBreakdown = calculateNationalHousingBondBreakdown(
+    input.standardPrice,
+    isMetro
+  );
+  const effectiveBondLoss =
+    input.manualNationalHousingBond ?? bondBreakdown.discountLoss;
+
+  let taxDeadline: AcquisitionTaxDeadline | null = null;
+  if (input.acquisitionDate) {
+    try {
+      taxDeadline = getAcquisitionTaxDeadline({
+        acquisitionDate: input.acquisitionDate,
+        registrationDate: input.registrationDate || undefined,
+      });
+    } catch {
+      taxDeadline = null;
+    }
+  }
+
+  const handleBondLossChange = (value: string) => {
+    const numericValue = value.replace(/[^\d]/g, '');
+    onChange({
+      manualNationalHousingBond:
+        numericValue === '' ? undefined : parseInt(numericValue, 10),
+    });
+  };
 
   const handleReliefTypeChange = (nextType: AcquisitionTaxReliefType) => {
     onChange({
@@ -75,33 +117,20 @@ export function TaxRuleCard({ input, onChange }: TaxRuleCardProps) {
         <CardTitle>세금 및 규제 정보</CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
-        {/* 조정대상지역 */}
-        <div className="space-y-2">
+        {/* 조정대상지역 (소재지 자동 판정) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline-soft bg-surface/65 px-3.5 py-2.5">
           <div className="flex items-center gap-2">
-            <Label htmlFor="isAdjustedArea" className="text-base font-bold">
+            <span className="text-sm font-bold text-foreground">
               {FIELD_LABELS.isAdjustedArea}
-            </Label>
+            </span>
             <FieldHelpPopover
               label={FIELD_LABELS.isAdjustedArea}
               content={FIELD_TOOLTIPS.isAdjustedArea}
             />
           </div>
-          <div className="flex gap-2">
-            <Toggle
-              pressed={!input.isAdjustedArea}
-              onPressedChange={() => onChange({ isAdjustedArea: false })}
-              aria-label="비조정대상지역"
-            >
-              비조정
-            </Toggle>
-            <Toggle
-              pressed={input.isAdjustedArea}
-              onPressedChange={() => onChange({ isAdjustedArea: true })}
-              aria-label="조정대상지역"
-            >
-              조정지역
-            </Toggle>
-          </div>
+          <Badge variant={isAdjustedArea ? 'default' : 'secondary'}>
+            {isAdjustedArea ? '조정대상지역 적용' : '비조정대상지역 적용'}
+          </Badge>
         </div>
 
         {/* 주택 수 */}
@@ -364,32 +393,159 @@ export function TaxRuleCard({ input, onChange }: TaxRuleCardProps) {
           </div>
         )}
 
-        {/* 시가표준액 */}
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <Label htmlFor="standardPrice" className="text-base font-bold">
-              {FIELD_LABELS.standardPrice}
-            </Label>
-            <StandardPriceInfoDialog />
+        {/* 시가표준액 & 국민주택채권 매입액·할인 손실 분리 */}
+        <div className="space-y-3">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Label htmlFor="standardPrice" className="text-base font-bold">
+                {FIELD_LABELS.standardPrice}
+              </Label>
+              <StandardPriceInfoDialog />
+            </div>
+            <div className="flex items-center gap-2">
+              <Input
+                id="standardPrice"
+                type="text"
+                inputMode="numeric"
+                value={input.standardPrice.toLocaleString('ko-KR')}
+                onChange={e =>
+                  handleAmountChange('standardPrice', e.target.value)
+                }
+                placeholder="350000000"
+                className="max-w-full"
+                aria-label={ARIA_LABELS.standardPriceInput}
+              />
+              <span className="text-base font-semibold min-w-fit">원</span>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Input
-              id="standardPrice"
-              type="text"
-              inputMode="numeric"
-              value={input.standardPrice.toLocaleString('ko-KR')}
-              onChange={e =>
-                handleAmountChange('standardPrice', e.target.value)
-              }
-              placeholder="350000000"
-              className="max-w-full"
-              aria-label={ARIA_LABELS.standardPriceInput}
-            />
-            <span className="text-base font-semibold min-w-fit">원</span>
+
+          <div className="space-y-3 rounded-lg border border-hairline-soft bg-surface/65 p-3.5">
+            <div className="flex items-baseline justify-between gap-2 text-xs">
+              <span className="font-semibold text-muted-foreground">
+                채권 매입액 ({isMetro ? '특별시·광역시' : '그 외 지역'}{' '}
+                {(bondBreakdown.purchaseRate * 100).toFixed(1)}%)
+              </span>
+              <span className="text-sm font-bold whitespace-nowrap text-foreground tabular-nums">
+                {bondBreakdown.purchaseAmount.toLocaleString('ko-KR')}원
+              </span>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <Label
+                  htmlFor="manualNationalHousingBond"
+                  className="text-xs font-semibold text-foreground"
+                >
+                  예상 할인 손실 (즉시 매각 시 실부담액)
+                </Label>
+                {input.manualNationalHousingBond !== undefined ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    onClick={() =>
+                      onChange({ manualNationalHousingBond: undefined })
+                    }
+                    className="h-6 px-2 text-[11px] text-primary-deep"
+                  >
+                    자동 계산(12%)
+                  </Button>
+                ) : null}
+              </div>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="manualNationalHousingBond"
+                  type="text"
+                  inputMode="numeric"
+                  value={effectiveBondLoss.toLocaleString('ko-KR')}
+                  onChange={e => handleBondLossChange(e.target.value)}
+                  placeholder={bondBreakdown.discountLoss.toLocaleString(
+                    'ko-KR'
+                  )}
+                  aria-label="국민주택채권 예상 할인 손실"
+                  className="h-9 bg-card text-sm tabular-nums"
+                />
+                <span className="min-w-fit text-sm font-semibold text-foreground">
+                  원
+                </span>
+              </div>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                할인율은 매일 바뀌므로 그날 은행·법무사에 확인하세요. (기본 추정
+                12%)
+              </p>
+            </div>
           </div>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            입력한 시가표준액으로 국민주택채권 실부담액이 자동 계산됩니다.
-          </p>
+        </div>
+
+        {/* 취득세 신고·납부 기한 (잔금일 · 등기 예정일) */}
+        <div className="space-y-3 border-t border-hairline-soft pt-5">
+          <div className="space-y-0.5">
+            <span className="text-base font-bold text-foreground">
+              취득세 신고·납부 기한 계산
+            </span>
+            <p className="text-xs text-muted-foreground">
+              잔금일을 입력하면 지방세법 기준 신고·납부 기한과 플래너 일정을
+              자동 계산합니다.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Label
+                htmlFor="acquisitionDate"
+                className="text-xs font-semibold text-foreground"
+              >
+                잔금일 (취득일)
+              </Label>
+              <Input
+                id="acquisitionDate"
+                type="date"
+                value={input.acquisitionDate ?? ''}
+                onChange={e =>
+                  onChange({
+                    acquisitionDate: e.target.value || undefined,
+                  })
+                }
+                className="bg-card text-sm"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label
+                htmlFor="registrationDate"
+                className="text-xs font-semibold text-foreground"
+              >
+                등기 예정일 (선택)
+              </Label>
+              <Input
+                id="registrationDate"
+                type="date"
+                value={input.registrationDate ?? ''}
+                onChange={e =>
+                  onChange({
+                    registrationDate: e.target.value || undefined,
+                  })
+                }
+                className="bg-card text-sm"
+              />
+            </div>
+          </div>
+          {taxDeadline ? (
+            <div
+              data-testid="acquisition-tax-deadline"
+              className="space-y-1 rounded-lg border border-beige-deep/70 bg-cream-soft/65 px-3.5 py-2.5 text-xs"
+            >
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-semibold text-foreground">
+                  신고·납부 기한
+                </span>
+                <span className="text-sm font-bold text-primary-deep tabular-nums dark:text-primary">
+                  {taxDeadline.dueDate}
+                </span>
+              </div>
+              <p className="leading-relaxed text-muted-foreground">
+                {taxDeadline.notice}
+              </p>
+            </div>
+          ) : null}
         </div>
       </CardContent>
     </Card>

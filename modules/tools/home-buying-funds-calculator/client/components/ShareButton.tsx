@@ -1,16 +1,49 @@
 'use client';
 
-import { useState } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Button } from '@/shared/ui/button';
 import { copyTextToClipboard } from '@/shared/client/clipboard';
 import { ARIA_LABELS } from '../../ui';
 
-export function ShareButton() {
+type BuildShareUrlFn = () => string;
+
+const HomeBuyingShareUrlContext = createContext<BuildShareUrlFn | null>(null);
+
+export interface HomeBuyingShareUrlProviderProps {
+  buildShareUrl: BuildShareUrlFn;
+  children: ReactNode;
+}
+
+export function HomeBuyingShareUrlProvider({
+  buildShareUrl,
+  children,
+}: HomeBuyingShareUrlProviderProps) {
+  return (
+    <HomeBuyingShareUrlContext.Provider value={buildShareUrl}>
+      {children}
+    </HomeBuyingShareUrlContext.Provider>
+  );
+}
+
+export interface ShareButtonProps {
+  shareUrl?: string;
+  buildShareUrl?: BuildShareUrlFn;
+}
+
+export function ShareButton({
+  shareUrl,
+  buildShareUrl: buildShareUrlProp,
+}: ShareButtonProps = {}) {
   const [copied, setCopied] = useState(false);
+  const buildShareUrlFromContext = useContext(HomeBuyingShareUrlContext);
 
   const handleShare = async () => {
     try {
-      const url = window.location.href;
+      const url =
+        shareUrl ??
+        buildShareUrlProp?.() ??
+        buildShareUrlFromContext?.() ??
+        window.location.href;
       const success = await copyTextToClipboard(url);
       if (success) {
         setCopied(true);

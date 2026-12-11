@@ -2,6 +2,7 @@
  * 주택 매수 필요자금 전체 계산 및 정규화
  */
 
+import { resolveHousingRegion } from '../../../housing-region/public.ts';
 import type {
   HomeBuyingInput,
   HomeBuyingResult,
@@ -17,8 +18,9 @@ import {
   calculateStampTax,
   calculateContractStampTax,
   getHeavyAcquisitionTaxRate,
-  calculateNationalHousingBond,
+  calculateNationalHousingBondBreakdown,
   calculateDefenseFundAmount,
+  isNationalHousingBondMetro,
   resolveAcquisitionTaxRelief,
 } from './taxes.ts';
 import { calculateBrokerageFee } from './brokerage-fee.ts';
@@ -41,9 +43,18 @@ export function calculateHomeBuyingFunds(
   const breakdown: CostBreakdownItem[] = [];
   const priceSummary = resolvePurchasePrice(input);
   const totalPrice = priceSummary.totalPrice;
+  const resolvedRegion = input.regionCode
+    ? resolveHousingRegion(input.regionCode)
+    : null;
   const effectiveInput: HomeBuyingInput = {
     ...input,
     salePrice: totalPrice,
+    ...(resolvedRegion
+      ? {
+          isAdjustedArea: resolvedRegion.isTaxAdjusted,
+          regionalType: resolvedRegion.defenseFundZone,
+        }
+      : {}),
   };
 
   // 계약금
@@ -186,10 +197,16 @@ export function calculateHomeBuyingFunds(
   // 국민주택채권
   // 국민주택채권 요율은 '특별시·광역시'와 '그 외 지역'으로만 나뉜다.
   const isMetro =
-    input.regionalType === 'seoul' || input.regionalType === 'metro';
+    input.regionCode && resolvedRegion
+      ? isNationalHousingBondMetro(input.regionCode)
+      : effectiveInput.regionalType === 'seoul' ||
+        effectiveInput.regionalType === 'metro';
+  const bondBreakdown = calculateNationalHousingBondBreakdown(
+    input.standardPrice,
+    isMetro
+  );
   const nationalHousingBond =
-    input.manualNationalHousingBond ??
-    calculateNationalHousingBond(input.standardPrice, isMetro);
+    input.manualNationalHousingBond ?? bondBreakdown.discountLoss;
   breakdown.push({
     id: 'national-housing-bond',
     stage: 'registration',
@@ -198,7 +215,15 @@ export function calculateHomeBuyingFunds(
     amount: nationalHousingBond,
     calculationMode: input.manualNationalHousingBond ? 'manual' : 'auto',
     confidence: 'medium',
-    note: '즉시 매각 시 할인 반영',
+    note:
+      bondBreakdown.purchaseAmount > 0
+        ? `채권 매입액 ${bondBreakdown.purchaseAmount.toLocaleString('ko-KR')}원 · ${input.manualNationalHousingBond !== undefined ? '예상 할인 손실 직접 입력' : '즉시매도 12% 기준'} (할인율은 매일 바뀌므로 그날 은행·법무사에 확인)`
+        : '즉시 매각 시 할인 반영 (할인율은 매일 바뀌므로 그날 은행·법무사에 확인)',
+    ...(bondBreakdown.purchaseAmount > 0
+      ? {
+          formula: `채권 매입액 ${bondBreakdown.purchaseAmount.toLocaleString('ko-KR')}원 (매입률 ${(bondBreakdown.purchaseRate * 100).toFixed(1)}%)`,
+        }
+      : {}),
   });
 
   // 방공제는 대출금에서 차감되므로 잔금 계산에만 반영하고 breakdown에는 추가하지 않음
@@ -236,7 +261,9 @@ export function calculateHomeBuyingFunds(
     amount: lawyerFee,
     calculationMode: input.manualLawyerFee ? 'manual' : 'auto',
     confidence: 'low',
-    note: '실제 견적은 법무사마다 차이 있음',
+    note: input.manualLawyerFee
+      ? '사용자 직접 입력'
+      : '실제 견적은 법무사마다 차이 있음 · 대출 시 지정 법무사·근저당 설정 등기로 보수 상승 가능 (보수와 세금·실비 분리 견적 권장)',
   });
 
   // 관리비예치금
@@ -325,11 +352,14 @@ export function calculateHomeBuyingFunds(
     });
   }
 
-  // 실제 받는 대출금 (방공제 차감 후)
+  // 실제 받는 대출금 (방공제 차감 후 0원 하한 적용)
   const actualLoanAmount = input.hasDefenseFund
-    ? input.loanAmount -
-      (input.manualDefenseFundAmount ??
-        calculateDefenseFundAmount(input.regionalType))
+    ? Math.max(
+        0,
+        input.loanAmount -
+          (input.manualDefenseFundAmount ??
+            calculateDefenseFundAmount(effectiveInput.regionalType))
+      )
     : input.loanAmount;
 
   // 잔금 (총 취득가액 - 계약금 - 실제받는대출금)

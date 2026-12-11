@@ -17,12 +17,14 @@ interface HomeBuyingInputSectionProps {
   input: HomeBuyingInput;
   onChange: (updates: Partial<HomeBuyingInput>) => void;
   onReset: () => void;
+  hasMortgageLimitCalculator?: boolean;
 }
 
 export function HomeBuyingInputSection({
   input,
   onChange,
   onReset,
+  hasMortgageLimitCalculator = false,
 }: HomeBuyingInputSectionProps) {
   const [isPracticalOpen, setIsPracticalOpen] = useState(false);
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
@@ -38,7 +40,11 @@ export function HomeBuyingInputSection({
       </div>
 
       {/* 기본 정보 - 항상 표시 */}
-      <BasicInfoCard input={input} onChange={onChange} />
+      <BasicInfoCard
+        input={input}
+        onChange={onChange}
+        hasMortgageLimitCalculator={hasMortgageLimitCalculator}
+      />
 
       {/* 모바일 빠른 결과 이동 */}
       <div className="lg:hidden">

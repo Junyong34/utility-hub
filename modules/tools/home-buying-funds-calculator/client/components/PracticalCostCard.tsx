@@ -187,6 +187,11 @@ export function PracticalCostCard({ input, onChange }: PracticalCostCardProps) {
               </SelectItem>
             </SelectContent>
           </Select>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            대출을 받으면 금융기관이 정한 법무사를 쓰는 경우가 많고 근저당 설정
+            등기가 더해져 보수가 오를 수 있습니다. 견적은 보수와 세금·실비를
+            나눠 받아보세요.
+          </p>
           {input.lawyerFeePreset === 'manual' && (
             <ManualCostInput
               field="manualLawyerFee"

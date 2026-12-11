@@ -7,6 +7,7 @@ interface CostSummaryCardsProps {
   housingCashAmount: number;
   extraCostsAmount: number;
   requiredCashAmount: number;
+  totalPrice?: number;
   hasPaidAmount: boolean;
   isPresale: boolean;
 }
@@ -16,16 +17,21 @@ interface StatItem {
   subLabel: string;
   value: number;
   highlighted?: boolean;
+  percentLine?: string;
+  interpretation?: string;
 }
 
 export function CostSummaryCards({
   housingCashAmount,
   extraCostsAmount,
   requiredCashAmount,
+  totalPrice = 0,
   hasPaidAmount,
   isPresale,
 }: CostSummaryCardsProps) {
   const dealLabel = isPresale ? '분양' : '매매';
+  const extraCostsPercent =
+    totalPrice > 0 ? ((extraCostsAmount / totalPrice) * 100).toFixed(1) : null;
 
   const stats: StatItem[] = [
     {
@@ -41,6 +47,13 @@ export function CostSummaryCards({
         ? '취득세·등기·실비용 (복비 0원)'
         : '취득세·중개·등기·실비용',
       value: Math.max(0, extraCostsAmount),
+      ...(extraCostsPercent !== null
+        ? {
+            percentLine: `${isPresale ? '총 분양가' : '매매가'}의 약 ${extraCostsPercent}%`,
+            interpretation:
+              '1주택이면 대체로 2% 안팎, 다주택 중과면 크게 올라요.',
+          }
+        : {}),
     },
     {
       label: hasPaidAmount ? '앞으로 필요 현금' : '총 필요 현금',
@@ -79,9 +92,22 @@ export function CostSummaryCards({
               {stat.value.toLocaleString('ko-KR')}
               <span className="ml-0.5 text-sm font-semibold">원</span>
             </p>
+            {stat.percentLine ? (
+              <p
+                data-testid="extra-costs-ratio"
+                className="text-xs font-semibold text-primary-deep tabular-nums dark:text-primary"
+              >
+                {stat.percentLine}
+              </p>
+            ) : null}
             <p className="text-xs leading-snug text-muted-foreground">
               {stat.subLabel}
             </p>
+            {stat.interpretation ? (
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                {stat.interpretation}
+              </p>
+            ) : null}
           </CardContent>
         </Card>
       ))}

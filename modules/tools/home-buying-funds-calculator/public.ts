@@ -16,6 +16,7 @@ export {
   STAMP_TAX_RATES,
 } from './domain/presets.ts';
 export {
+  DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE,
   FIRST_TIME_RELIEF_LIMIT,
   NEWBORN_RELIEF_LIMIT,
   RELIEF_PRICE_CAP,
@@ -26,14 +27,17 @@ export {
   calculateLocalEducationTax,
   calculateLocalEducationTaxBase,
   calculateNationalHousingBond,
+  calculateNationalHousingBondBreakdown,
   calculateRegistrationTax,
   calculateRuralSpecialTax,
   calculateStampTax,
   calculateStandardHomeAcquisitionTax,
   getHeavyAcquisitionTaxRate,
+  isNationalHousingBondMetro,
   resolveAcquisitionTaxRelief,
   resolveAcquisitionTaxReliefType,
   type AcquisitionTaxReliefSummary,
+  type NationalHousingBondBreakdown,
 } from './domain/taxes.ts';
 export {
   getAcquisitionTaxDeadline,

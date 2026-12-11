@@ -2,12 +2,45 @@
  * 주택 매수 관련 세금 계산 함수
  */
 
+import { resolveHousingRegion } from '../../../housing-region/public.ts';
 import type { AcquisitionTaxReliefType, HomeBuyingInput } from './types.ts';
 import {
   BUYER_STAMP_TAX_SHARE,
   CONTRACT_STAMP_TAX_RATES,
   STAMP_TAX_RATES,
 } from './presets.ts';
+
+export const DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE = 0.12;
+
+const NATIONAL_BOND_METRO_SIDO_CODES = new Set([
+  '11', // 서울특별시
+  '26', // 부산광역시
+  '27', // 대구광역시
+  '28', // 인천광역시
+  '30', // 대전광역시
+  '31', // 울산광역시
+]);
+
+const NATIONAL_BOND_GWANGJU_DISTRICT_CODES = new Set([
+  '12210', // 전남광주통합특별시 동구
+  '12240', // 전남광주통합특별시 서구
+  '12270', // 전남광주통합특별시 남구
+  '12300', // 전남광주통합특별시 북구
+  '12330', // 전남광주통합특별시 광산구
+]);
+
+/**
+ * 국민주택채권 '특별시·광역시' 요율 대상 여부.
+ * 방공제 구역의 `'metro'`는 경기 5개 시를 포함하고 인천을 `'overconcentration'`으로 묶으므로,
+ * 반드시 법정동 시·도 코드(서울·6대 광역시 및 전남광주통합특별시 자치구) 기준으로 판정한다.
+ */
+export function isNationalHousingBondMetro(regionCode: string): boolean {
+  const sidoCode = regionCode.slice(0, 2);
+  return (
+    NATIONAL_BOND_METRO_SIDO_CODES.has(sidoCode) ||
+    NATIONAL_BOND_GWANGJU_DISTRICT_CODES.has(regionCode)
+  );
+}
 
 export const FIRST_TIME_RELIEF_LIMIT = 2_000_000; // 생애최초 감면 한도 200만원
 export const NEWBORN_RELIEF_LIMIT = 5_000_000; // 출산가구 감면 한도 500만원 (2024년 1월 이후 출생)
@@ -218,15 +251,22 @@ export function getHeavyAcquisitionTaxRate(
 ): 0.08 | 0.12 | null {
   if (input.isHeavyTaxExcluded) return null;
 
+  const resolvedRegion = input.regionCode
+    ? resolveHousingRegion(input.regionCode)
+    : null;
+  const isAdjustedArea = resolvedRegion
+    ? resolvedRegion.isTaxAdjusted
+    : input.isAdjustedArea;
+
   const housesAfter = getHouseCountAfterPurchase(input);
 
   if (housesAfter <= 1) return null;
   if (housesAfter === 2) {
-    if (input.isTempTwoHouse || !input.isAdjustedArea) return null;
+    if (input.isTempTwoHouse || !isAdjustedArea) return null;
     return 0.08;
   }
   if (housesAfter === 3) {
-    return input.isAdjustedArea ? 0.12 : 0.08;
+    return isAdjustedArea ? 0.12 : 0.08;
   }
   return 0.12;
 }
@@ -355,40 +395,82 @@ export function calculateContractStampTax(salePrice: number): number {
   );
 }
 
+export interface NationalHousingBondBreakdown {
+  /** 시가표준액 구간별 의무 매입 요율 */
+  purchaseRate: number;
+  /** 국민주택채권 의무 매입액 (원, 원 단위 버림) */
+  purchaseAmount: number;
+  /** 적용 할인 손실률 (기본 0.12 = 12%) */
+  discountRate: number;
+  /** 예상 할인 손실액 (즉시 매각 시 실부담액, 원 단위 버림) */
+  discountLoss: number;
+}
+
 /**
- * 국민주택채권 실부담액 계산
- * 지역별 요율 적용 후 할인율 반영
+ * 국민주택채권 매입액과 즉시 매각 시 예상 할인 손실을 분리 계산한다.
  * isMetro는 '특별시·광역시' 여부다. 서울 밖 과밀억제권역은 '그 외 지역' 요율을 쓴다
  * (KB Think 국민주택채권 매입률 표, 2026-12-11 확인). 즉시매도 할인율은 매일 바뀌므로
- * 아래 12%는 보수적 추정치다.
+ * 기본값 12%(0.12)는 보수적 추정치다.
+ */
+export function calculateNationalHousingBondBreakdown(
+  standardPrice: number,
+  isMetro: boolean,
+  discountRate: number = DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE
+): NationalHousingBondBreakdown {
+  const safePrice =
+    typeof standardPrice === 'number' &&
+    Number.isFinite(standardPrice) &&
+    standardPrice > 0
+      ? standardPrice
+      : 0;
+  const safeDiscountRate =
+    typeof discountRate === 'number' &&
+    Number.isFinite(discountRate) &&
+    discountRate >= 0
+      ? Math.min(1, discountRate)
+      : DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE;
+
+  let purchaseRate = 0;
+
+  // 시가표준액 구간별 요율 적용
+  if (safePrice < 20_000_000) {
+    purchaseRate = 0;
+  } else if (safePrice < 50_000_000) {
+    purchaseRate = 0.013;
+  } else if (safePrice < 100_000_000) {
+    purchaseRate = isMetro ? 0.019 : 0.014;
+  } else if (safePrice < 160_000_000) {
+    purchaseRate = isMetro ? 0.021 : 0.016;
+  } else if (safePrice < 260_000_000) {
+    purchaseRate = isMetro ? 0.023 : 0.018;
+  } else if (safePrice < 600_000_000) {
+    purchaseRate = isMetro ? 0.026 : 0.021;
+  } else {
+    purchaseRate = isMetro ? 0.031 : 0.026;
+  }
+
+  const purchaseAmount = Math.floor(safePrice * purchaseRate);
+  // 즉시 매각 시 약 88~90% 가격으로 매도 = 약 10~12% 손실
+  // 보수적으로 12% 손실 기준 적용
+  const discountLoss = Math.floor(purchaseAmount * safeDiscountRate);
+
+  return {
+    purchaseRate,
+    purchaseAmount,
+    discountRate: safeDiscountRate,
+    discountLoss,
+  };
+}
+
+/**
+ * 국민주택채권 실부담액(예상 할인 손실) 계산
  */
 export function calculateNationalHousingBond(
   standardPrice: number,
   isMetro: boolean
 ): number {
-  let rate = 0;
-
-  // 시가표준액 구간별 요율 적용
-  if (standardPrice < 20_000_000) {
-    rate = 0;
-  } else if (standardPrice < 50_000_000) {
-    rate = 0.013;
-  } else if (standardPrice < 100_000_000) {
-    rate = isMetro ? 0.019 : 0.014;
-  } else if (standardPrice < 160_000_000) {
-    rate = isMetro ? 0.021 : 0.016;
-  } else if (standardPrice < 260_000_000) {
-    rate = isMetro ? 0.023 : 0.018;
-  } else if (standardPrice < 600_000_000) {
-    rate = isMetro ? 0.026 : 0.021;
-  } else {
-    rate = isMetro ? 0.031 : 0.026;
-  }
-
-  const bondAmount = Math.floor(standardPrice * rate);
-  // 즉시 매각 시 약 88~90% 가격으로 매도 = 약 10~12% 손실
-  // 보수적으로 12% 손실 기준 적용
-  return Math.floor(bondAmount * 0.12);
+  return calculateNationalHousingBondBreakdown(standardPrice, isMetro)
+    .discountLoss;
 }
 
 /**

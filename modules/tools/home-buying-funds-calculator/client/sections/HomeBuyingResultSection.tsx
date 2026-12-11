@@ -1,9 +1,20 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
+import { CalendarDays } from 'lucide-react';
+import { resolveHousingRegion } from '@/modules/housing-region/public';
+import { trackGaEvent } from '@/shared/client/analytics';
+import { writeHandoff } from '@/shared/client/session-handoff';
+import { Button } from '@/shared/ui/button';
+import { Card, CardContent } from '@/shared/ui/card';
 import {
   calculateDefenseFundAmount,
+  calculateNationalHousingBondBreakdown,
+  getAcquisitionTaxDeadline,
+  isNationalHousingBondMetro,
   resolvePurchasePrice,
   summarizePaidAmounts,
+  type AcquisitionTaxDeadline,
   type HomeBuyingInput,
   type HomeBuyingResult,
 } from '../../public';
@@ -19,13 +30,16 @@ interface HomeBuyingResultSectionProps {
   result: HomeBuyingResult;
   currentCash: number;
   input: HomeBuyingInput;
+  onChange?: (updates: Partial<HomeBuyingInput>) => void;
 }
 
 export function HomeBuyingResultSection({
   result,
   currentCash,
   input,
+  onChange,
 }: HomeBuyingResultSectionProps) {
+  const router = useRouter();
   // 매매·분양 취득가액 요약
   const priceSummary = resolvePurchasePrice(input);
   const downPayment =
@@ -77,6 +91,74 @@ export function HomeBuyingResultSection({
     result.minRequiredCash - paidSummary.totalPaidAmount
   );
 
+  const resolvedRegion = input.regionCode
+    ? resolveHousingRegion(input.regionCode)
+    : null;
+  const isMetro =
+    input.regionCode && resolvedRegion
+      ? isNationalHousingBondMetro(input.regionCode)
+      : input.regionalType === 'seoul' || input.regionalType === 'metro';
+  const bondBreakdown = calculateNationalHousingBondBreakdown(
+    input.standardPrice,
+    isMetro
+  );
+
+  let taxDeadline: AcquisitionTaxDeadline | null = null;
+  if (input.acquisitionDate) {
+    try {
+      taxDeadline = getAcquisitionTaxDeadline({
+        acquisitionDate: input.acquisitionDate,
+        registrationDate: input.registrationDate || undefined,
+      });
+    } catch {
+      taxDeadline = null;
+    }
+  }
+
+  const handleSendToPlanner = () => {
+    trackGaEvent('tool_handoff_click', {
+      from_tool: 'home-buying-funds-calculator',
+      to_tool: 'move-in-planner',
+    });
+
+    const scheduleDueDate =
+      input.registrationDate && input.acquisitionDate
+        ? (taxDeadline?.dueDate ?? input.registrationDate)
+        : input.registrationDate || input.acquisitionDate;
+
+    const costs = result.breakdown
+      .filter(
+        item =>
+          item.id !== 'down-payment' && item.id !== 'balance' && item.amount > 0
+      )
+      .map(item => ({
+        label: item.label,
+        amount: item.amount,
+        ...(item.note ? { memo: item.note } : {}),
+      }));
+
+    writeHandoff('zento:planner-handoff:v1', {
+      ...(input.acquisitionDate
+        ? { acquisitionDate: input.acquisitionDate }
+        : {}),
+      ...(input.registrationDate
+        ? { registrationDate: input.registrationDate }
+        : {}),
+      ...(scheduleDueDate
+        ? {
+            acquisitionTaxSchedule: {
+              title: '취득세 신고·납부 기한',
+              dueDate: scheduleDueDate,
+              memo: '등기를 미루면 잔금일로부터 60일까지',
+            },
+          }
+        : {}),
+      costs,
+    });
+
+    router.push('/tools/move-in-planner/schedule');
+  };
+
   return (
     <div className="space-y-5">
       {/* 결과 영역 상단 액션 */}
@@ -97,9 +179,43 @@ export function HomeBuyingResultSection({
         housingCashAmount={housingCashAmount}
         extraCostsAmount={totalExtraCosts}
         requiredCashAmount={requiredCash}
+        totalPrice={priceSummary.totalPrice}
         hasPaidAmount={paidSummary.hasAnyPaidAmount}
         isPresale={priceSummary.isPresale}
       />
+
+      {/* E3: 취득세 신고·납부 기한 & 입주 플래너 연동 */}
+      <Card className="border-hairline-soft bg-surface/65 shadow-subtle">
+        <CardContent className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1 text-xs">
+            <div className="flex items-center gap-1.5 font-semibold text-foreground">
+              <CalendarDays
+                className="h-4 w-4 text-primary-deep"
+                aria-hidden="true"
+              />
+              <span>
+                {taxDeadline
+                  ? `취득세 신고·납부 기한: ${taxDeadline.dueDate}`
+                  : '계산한 부대비용과 취득세 기한을 플래너에 담을 수 있어요'}
+              </span>
+            </div>
+            <p className="leading-relaxed text-muted-foreground">
+              {taxDeadline
+                ? taxDeadline.notice
+                : '세금·규제 정보에서 잔금일을 넣으면 취득세 신고·납부 기한 일정도 함께 넘어갑니다.'}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="cream"
+            size="sm"
+            onClick={handleSendToPlanner}
+            className="shrink-0"
+          >
+            플래너로 일정·비용 넘기기
+          </Button>
+        </CardContent>
+      </Card>
 
       {/* 자금 구성 한눈에 보기 (비중 막대 + 3대 금액 그룹) */}
       <LoanBreakdownCard
@@ -126,6 +242,13 @@ export function HomeBuyingResultSection({
             breakdown={result.breakdown}
             totalPaidAmount={paidSummary.totalPaidAmount}
             hasPaidDownPayment={paidSummary.paidDownPayment > 0}
+            bondPurchaseAmount={bondBreakdown.purchaseAmount}
+            manualNationalHousingBond={input.manualNationalHousingBond}
+            onManualBondLossChange={
+              onChange
+                ? value => onChange({ manualNationalHousingBond: value })
+                : undefined
+            }
           />
         </TabsContent>
 

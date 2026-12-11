@@ -9,6 +9,7 @@ import {
 } from '@/modules/tools/catalog/client';
 import {
   getToolBreadcrumbItems,
+  isValidToolId,
   listToolNavigationItems,
 } from '@/modules/tools/catalog/public';
 import {
@@ -28,6 +29,7 @@ export default function HomeBuyingFundsCalculatorPage() {
   const structuredData = getToolStructuredDataArray(
     'home-buying-funds-calculator'
   );
+  const hasMortgageLimitCalculator = isValidToolId('mortgage-limit-calculator');
 
   return (
     <>
@@ -55,7 +57,9 @@ export default function HomeBuyingFundsCalculatorPage() {
             <Suspense
               fallback={<div className="text-muted-foreground">로딩 중...</div>}
             >
-              <HomeBuyingFundsCalculatorForm />
+              <HomeBuyingFundsCalculatorForm
+                hasMortgageLimitCalculator={hasMortgageLimitCalculator}
+              />
             </Suspense>
 
             <HomeBuyingFundsGuideSection />

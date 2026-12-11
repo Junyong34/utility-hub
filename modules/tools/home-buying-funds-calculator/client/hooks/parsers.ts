@@ -8,6 +8,20 @@ import {
   parseAsInteger,
   parseAsBoolean,
 } from 'nuqs';
+import { resolveHousingRegion } from '../../../../housing-region/public.ts';
+
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function isValidIsoDate(value: string): boolean {
+  if (!ISO_DATE_PATTERN.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
 
 // 기본 정보
 export const purchaseTypeParser = createParser<'resale' | 'presale'>({
@@ -89,6 +103,10 @@ export const acquisitionTaxReliefTypeParser = createParser<
 export const manualAcquisitionTaxReliefParser = parseAsInteger.withDefault(0);
 export const isTempTwoHouseParser = parseAsBoolean.withDefault(false);
 export const standardPriceParser = parseAsInteger.withDefault(0);
+export const regionCodeParser = createParser<string>({
+  parse: (value: string) => (resolveHousingRegion(value) ? value : null),
+  serialize: String,
+});
 export const regionalTypeParser = createParser({
   parse: (value: string) => {
     if (
@@ -102,6 +120,14 @@ export const regionalTypeParser = createParser({
   },
   serialize: String,
 }).withDefault('seoul' as 'seoul' | 'overconcentration' | 'metro' | 'other');
+export const acquisitionDateParser = createParser<string>({
+  parse: (value: string) => (isValidIsoDate(value) ? value : null),
+  serialize: String,
+});
+export const registrationDateParser = createParser<string>({
+  parse: (value: string) => (isValidIsoDate(value) ? value : null),
+  serialize: String,
+});
 
 // 실무 비용 프리셋
 export const brokerageFeePresetParser = createParser({
@@ -161,3 +187,311 @@ export const manualDefenseFundAmountParser = parseAsInteger;
 
 // 고급 옵션
 export const contingencyRatioParser = parseAsFloat.withDefault(5);
+
+export const SENSITIVE_FUNDS_QUERY_KEYS = [
+  'salePrice',
+  'balconyExtensionFee',
+  'optionFee',
+  'loanAmount',
+  'currentCash',
+  'paidDownPayment',
+  'paidOptionAmount',
+  'paidInterimPayments',
+  'standardPrice',
+  'manualAcquisitionTax',
+  'manualLocalEducationTax',
+  'manualRuralSpecialTax',
+  'manualRegistrationTax',
+  'manualNationalHousingBond',
+  'manualBrokerageFee',
+  'manualLawyerFee',
+  'manualManagementDeposit',
+  'manualCleaningFee',
+  'manualMovingFee',
+  'manualInteriorFee',
+  'manualDefenseFundAmount',
+  'manualAcquisitionTaxRelief',
+] as const;
+
+export type SensitiveFundsQueryKey =
+  (typeof SENSITIVE_FUNDS_QUERY_KEYS)[number];
+
+export const NON_SENSITIVE_FUNDS_QUERY_PARSERS = {
+  purchaseType: purchaseTypeParser,
+  downPaymentRatio: downPaymentRatioParser,
+  hasDefenseFund: hasDefenseFundParser,
+  hasDownPaymentPaid: hasDownPaymentPaidParser,
+  isAdjustedArea: isAdjustedAreaParser,
+  houseCount: houseCountParser,
+  ownedHouseCount: ownedHouseCountParser,
+  isHeavyTaxExcluded: isHeavyTaxExcludedParser,
+  isOver85m2: isOver85m2Parser,
+  isFirstTime: isFirstTimeParser,
+  acquisitionTaxReliefType: acquisitionTaxReliefTypeParser,
+  isTempTwoHouse: isTempTwoHouseParser,
+  regionCode: regionCodeParser,
+  regionalType: regionalTypeParser,
+  acquisitionDate: acquisitionDateParser,
+  registrationDate: registrationDateParser,
+  brokerageFeePreset: brokerageFeePresetParser,
+  lawyerFeePreset: lawyerFeePresetParser,
+  cleaningFeePreset: cleaningFeePresetParser,
+  movingFeePreset: movingFeePresetParser,
+  interiorFeePreset: interiorFeePresetParser,
+  contingencyRatio: contingencyRatioParser,
+} as const;
+
+export const SENSITIVE_FUNDS_QUERY_PARSERS = {
+  salePrice: salePriceParser,
+  balconyExtensionFee: balconyExtensionFeeParser,
+  optionFee: optionFeeParser,
+  loanAmount: loanAmountParser,
+  currentCash: currentCashParser,
+  paidDownPayment: paidDownPaymentParser,
+  paidOptionAmount: paidOptionAmountParser,
+  paidInterimPayments: paidInterimPaymentsParser,
+  standardPrice: standardPriceParser,
+  manualAcquisitionTax: manualAcquisitionTaxParser,
+  manualLocalEducationTax: manualLocalEducationTaxParser,
+  manualRuralSpecialTax: manualRuralSpecialTaxParser,
+  manualRegistrationTax: manualRegistrationTaxParser,
+  manualNationalHousingBond: manualNationalHousingBondParser,
+  manualBrokerageFee: manualBrokerageFeeParser,
+  manualLawyerFee: manualLawyerFeeParser,
+  manualManagementDeposit: manualManagementDepositParser,
+  manualCleaningFee: manualCleaningFeeParser,
+  manualMovingFee: manualMovingFeeParser,
+  manualInteriorFee: manualInteriorFeeParser,
+  manualDefenseFundAmount: manualDefenseFundAmountParser,
+  manualAcquisitionTaxRelief: manualAcquisitionTaxReliefParser,
+} as const;
+
+export const ALL_FUNDS_QUERY_PARSERS = {
+  ...NON_SENSITIVE_FUNDS_QUERY_PARSERS,
+  ...SENSITIVE_FUNDS_QUERY_PARSERS,
+} as const;
+
+export interface HomeBuyingPersonalAmountsState {
+  salePrice: number;
+  balconyExtensionFee: number;
+  optionFee: number;
+  loanAmount: number;
+  currentCash: number;
+  paidDownPayment: number;
+  paidOptionAmount: number;
+  paidInterimPayments: number[];
+  standardPrice: number;
+  manualAcquisitionTax: number | null;
+  manualLocalEducationTax: number | null;
+  manualRuralSpecialTax: number | null;
+  manualRegistrationTax: number | null;
+  manualNationalHousingBond: number | null;
+  manualBrokerageFee: number | null;
+  manualLawyerFee: number | null;
+  manualManagementDeposit: number | null;
+  manualCleaningFee: number | null;
+  manualMovingFee: number | null;
+  manualInteriorFee: number | null;
+  manualDefenseFundAmount: number | null;
+  manualAcquisitionTaxRelief: number;
+}
+
+export const DEFAULT_PERSONAL_AMOUNTS_STATE: HomeBuyingPersonalAmountsState = {
+  salePrice: 0,
+  balconyExtensionFee: 0,
+  optionFee: 0,
+  loanAmount: 0,
+  currentCash: 0,
+  paidDownPayment: 0,
+  paidOptionAmount: 0,
+  paidInterimPayments: [],
+  standardPrice: 0,
+  manualAcquisitionTax: null,
+  manualLocalEducationTax: null,
+  manualRuralSpecialTax: null,
+  manualRegistrationTax: null,
+  manualNationalHousingBond: null,
+  manualBrokerageFee: null,
+  manualLawyerFee: null,
+  manualManagementDeposit: null,
+  manualCleaningFee: null,
+  manualMovingFee: null,
+  manualInteriorFee: null,
+  manualDefenseFundAmount: null,
+  manualAcquisitionTaxRelief: 0,
+};
+
+export type HomeBuyingCalculatorState = {
+  [K in keyof typeof ALL_FUNDS_QUERY_PARSERS]: ReturnType<
+    (typeof ALL_FUNDS_QUERY_PARSERS)[K]['parseServerSide']
+  >;
+};
+
+export function parseSensitiveFundsFromSearchParams(
+  searchParams: URLSearchParams
+): {
+  patch: Partial<HomeBuyingPersonalAmountsState>;
+  hasSensitiveParams: boolean;
+} {
+  const patch: Partial<HomeBuyingPersonalAmountsState> = {};
+  let hasSensitiveParams = false;
+
+  for (const key of SENSITIVE_FUNDS_QUERY_KEYS) {
+    if (!searchParams.has(key)) continue;
+    hasSensitiveParams = true;
+    const raw = searchParams.get(key);
+    const parser = SENSITIVE_FUNDS_QUERY_PARSERS[key];
+    (patch as Record<string, unknown>)[key] = parser.parseServerSide(
+      raw ?? undefined
+    );
+  }
+
+  return { patch, hasSensitiveParams };
+}
+
+const NON_NEGATIVE_NUMBER_PERSONAL_KEYS = [
+  'salePrice',
+  'balconyExtensionFee',
+  'optionFee',
+  'loanAmount',
+  'currentCash',
+  'paidDownPayment',
+  'paidOptionAmount',
+  'standardPrice',
+  'manualAcquisitionTaxRelief',
+] as const;
+
+const NULLABLE_NUMBER_PERSONAL_KEYS = [
+  'manualAcquisitionTax',
+  'manualLocalEducationTax',
+  'manualRuralSpecialTax',
+  'manualRegistrationTax',
+  'manualNationalHousingBond',
+  'manualBrokerageFee',
+  'manualLawyerFee',
+  'manualManagementDeposit',
+  'manualCleaningFee',
+  'manualMovingFee',
+  'manualInteriorFee',
+  'manualDefenseFundAmount',
+] as const;
+
+export function parsePersonalAmountsDraft(
+  raw: string
+): HomeBuyingPersonalAmountsState | null {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      typeof parsed !== 'object' ||
+      parsed === null ||
+      Array.isArray(parsed)
+    ) {
+      return null;
+    }
+
+    const record = parsed as Record<string, unknown>;
+    if ('version' in record && record.version !== 1) {
+      return null;
+    }
+
+    const candidate =
+      record.version === 1
+        ? typeof record.value === 'object' &&
+          record.value !== null &&
+          !Array.isArray(record.value)
+          ? (record.value as Record<string, unknown>)
+          : null
+        : record;
+
+    if (!candidate) {
+      return null;
+    }
+
+    const next: HomeBuyingPersonalAmountsState = {
+      ...DEFAULT_PERSONAL_AMOUNTS_STATE,
+      paidInterimPayments: [],
+    };
+
+    for (const key of NON_NEGATIVE_NUMBER_PERSONAL_KEYS) {
+      const value = candidate[key];
+      if (typeof value === 'number' && Number.isFinite(value) && value >= 0) {
+        next[key] = Math.floor(value);
+      }
+    }
+
+    for (const key of NULLABLE_NUMBER_PERSONAL_KEYS) {
+      const value = candidate[key];
+      if (value === null) {
+        next[key] = null;
+      } else if (
+        typeof value === 'number' &&
+        Number.isFinite(value) &&
+        value >= 0
+      ) {
+        next[key] = Math.floor(value);
+      }
+    }
+
+    if (Array.isArray(candidate.paidInterimPayments)) {
+      next.paidInterimPayments = candidate.paidInterimPayments
+        .slice(0, 12)
+        .map(item =>
+          typeof item === 'number' && Number.isFinite(item) && item > 0
+            ? Math.floor(item)
+            : 0
+        );
+    }
+
+    return next;
+  } catch {
+    return null;
+  }
+}
+
+const DEFAULT_SHARE_BASE_URL = '/tools/home-buying-funds-calculator';
+const PLACEHOLDER_SHARE_ORIGIN = 'https://zento.invalid';
+
+function isDefaultParserValue(
+  parser: (typeof ALL_FUNDS_QUERY_PARSERS)[keyof typeof ALL_FUNDS_QUERY_PARSERS],
+  value: unknown
+): boolean {
+  if (value === null || value === undefined) {
+    return true;
+  }
+  const defaultValue = (parser as { defaultValue?: unknown }).defaultValue;
+  if (defaultValue === undefined) {
+    return false;
+  }
+  if (typeof parser.eq === 'function') {
+    return (parser.eq as (a: unknown, b: unknown) => boolean)(
+      value,
+      defaultValue
+    );
+  }
+  return value === defaultValue;
+}
+
+export function buildHomeBuyingShareUrl(
+  state: Partial<HomeBuyingCalculatorState>,
+  baseUrl: string = DEFAULT_SHARE_BASE_URL
+): string {
+  const isRelative = baseUrl.startsWith('/') && !baseUrl.startsWith('//');
+  const url = isRelative
+    ? new URL(baseUrl, PLACEHOLDER_SHARE_ORIGIN)
+    : new URL(baseUrl);
+
+  url.search = '';
+
+  for (const [key, parser] of Object.entries(ALL_FUNDS_QUERY_PARSERS)) {
+    const value = (state as Record<string, unknown>)[key];
+    if (isDefaultParserValue(parser, value)) {
+      continue;
+    }
+    const serialized = (parser.serialize as (v: unknown) => string)(value);
+    url.searchParams.set(key, serialized);
+  }
+
+  return isRelative
+    ? `${url.pathname}${url.search}${url.hash}`
+    : url.toString();
+}

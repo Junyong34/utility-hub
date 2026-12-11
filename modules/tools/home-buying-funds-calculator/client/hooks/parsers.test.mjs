@@ -268,3 +268,153 @@ test('취득세 감면 유형과 직접 입력 감면액 파서는 기본값과 
     3_000_000
   );
 });
+
+test('소재지 코드와 잔금일·등기 예정일 파서는 유효값만 통과시키고 기본값은 null을 유지한다', () => {
+  assert.equal(parsers.regionCodeParser.parseServerSide(null), null);
+  assert.equal(parsers.regionCodeParser.parseServerSide('invalid'), null);
+  assert.equal(parsers.regionCodeParser.parseServerSide('11'), null); // 시·도 코드는 불가
+  assert.equal(parsers.regionCodeParser.parse('11680'), '11680');
+  assert.equal(parsers.regionCodeParser.serialize('41135'), '41135');
+
+  assert.equal(parsers.acquisitionDateParser.parseServerSide(null), null);
+  assert.equal(
+    parsers.acquisitionDateParser.parseServerSide('2026-02-30'),
+    null
+  );
+  assert.equal(parsers.acquisitionDateParser.parse('2026-12-20'), '2026-12-20');
+  assert.equal(
+    parsers.registrationDateParser.parseServerSide('2026/12/24'),
+    null
+  );
+  assert.equal(
+    parsers.registrationDateParser.parse('2026-12-24'),
+    '2026-12-24'
+  );
+});
+
+test('개인 금액 키와 비민감 URL 파서가 겹치지 않고 전체 44개 필드를 나눈다', () => {
+  const sensitiveKeys = [...parsers.SENSITIVE_FUNDS_QUERY_KEYS];
+  const nonSensitiveKeys = Object.keys(
+    parsers.NON_SENSITIVE_FUNDS_QUERY_PARSERS
+  );
+  const overlap = sensitiveKeys.filter(key => nonSensitiveKeys.includes(key));
+
+  assert.deepEqual(overlap, []);
+  assert.equal(sensitiveKeys.length, 22);
+  assert.equal(nonSensitiveKeys.length, 22);
+  assert.equal(Object.keys(parsers.ALL_FUNDS_QUERY_PARSERS).length, 44);
+});
+
+test('parseSensitiveFundsFromSearchParams는 URL의 개인 금액 파라미터만 파싱하고 존재 여부를 알린다', () => {
+  const empty = parsers.parseSensitiveFundsFromSearchParams(
+    new URLSearchParams('regionCode=11680&purchaseType=presale')
+  );
+  assert.deepEqual(empty, { patch: {}, hasSensitiveParams: false });
+
+  const hydrated = parsers.parseSensitiveFundsFromSearchParams(
+    new URLSearchParams(
+      'regionCode=11680&salePrice=500000000&manualAcquisitionTax=0&paidInterimPayments=50000000,0,30000000&loanAmount=invalid'
+    )
+  );
+  assert.deepEqual(hydrated, {
+    hasSensitiveParams: true,
+    patch: {
+      salePrice: 500_000_000,
+      loanAmount: 0,
+      paidInterimPayments: [50_000_000, 0, 30_000_000],
+      manualAcquisitionTax: 0,
+    },
+  });
+});
+
+test('buildHomeBuyingShareUrl은 기본값을 생략하고 수동 0원을 포함한 전체 공유 URL을 만든다', () => {
+  assert.equal(
+    parsers.buildHomeBuyingShareUrl(
+      {
+        ...parsers.DEFAULT_PERSONAL_AMOUNTS_STATE,
+        purchaseType: 'resale',
+        downPaymentRatio: 10,
+        contingencyRatio: 5,
+      },
+      'https://www.zento.kr/tools/home-buying-funds-calculator'
+    ),
+    'https://www.zento.kr/tools/home-buying-funds-calculator'
+  );
+
+  const shareUrl = parsers.buildHomeBuyingShareUrl(
+    {
+      ...parsers.DEFAULT_PERSONAL_AMOUNTS_STATE,
+      purchaseType: 'presale',
+      salePrice: 500_000_000,
+      balconyExtensionFee: 15_000_000,
+      optionFee: 10_000_000,
+      regionCode: '28185',
+      manualAcquisitionTax: 0,
+      paidInterimPayments: [50_000_000, 30_000_000],
+    },
+    'https://www.zento.kr/tools/home-buying-funds-calculator'
+  );
+  const parsed = new URL(shareUrl);
+
+  assert.equal(parsed.origin, 'https://www.zento.kr');
+  assert.equal(parsed.pathname, '/tools/home-buying-funds-calculator');
+  assert.equal(parsed.searchParams.get('purchaseType'), 'presale');
+  assert.equal(parsed.searchParams.get('salePrice'), '500000000');
+  assert.equal(parsed.searchParams.get('balconyExtensionFee'), '15000000');
+  assert.equal(parsed.searchParams.get('optionFee'), '10000000');
+  assert.equal(parsed.searchParams.get('regionCode'), '28185');
+  assert.equal(parsed.searchParams.get('manualAcquisitionTax'), '0');
+  assert.equal(
+    parsed.searchParams.get('paidInterimPayments'),
+    '50000000,30000000'
+  );
+  assert.equal(parsed.searchParams.has('loanAmount'), false);
+  assert.equal(parsed.searchParams.has('downPaymentRatio'), false);
+
+  const restoredSensitive = parsers.parseSensitiveFundsFromSearchParams(
+    parsed.searchParams
+  );
+  assert.deepEqual(restoredSensitive, {
+    hasSensitiveParams: true,
+    patch: {
+      salePrice: 500_000_000,
+      balconyExtensionFee: 15_000_000,
+      optionFee: 10_000_000,
+      paidInterimPayments: [50_000_000, 30_000_000],
+      manualAcquisitionTax: 0,
+    },
+  });
+});
+
+test('parsePersonalAmountsDraft는 유효한 v1 draft를 복구하고 손상되거나 버전이 다른 값은 거부한다', () => {
+  assert.equal(parsers.parsePersonalAmountsDraft('{broken'), null);
+  assert.equal(parsers.parsePersonalAmountsDraft('[]'), null);
+  assert.equal(
+    parsers.parsePersonalAmountsDraft(
+      JSON.stringify({ version: 2, value: { salePrice: 100 } })
+    ),
+    null
+  );
+
+  const parsed = parsers.parsePersonalAmountsDraft(
+    JSON.stringify({
+      version: 1,
+      value: {
+        salePrice: 500_000_000,
+        loanAmount: -100,
+        manualAcquisitionTax: 0,
+        manualBrokerageFee: null,
+        paidInterimPayments: [50_000_000, -1, 30_000_000],
+      },
+    })
+  );
+
+  assert.deepEqual(parsed, {
+    ...parsers.DEFAULT_PERSONAL_AMOUNTS_STATE,
+    salePrice: 500_000_000,
+    loanAmount: 0,
+    manualAcquisitionTax: 0,
+    manualBrokerageFee: null,
+    paidInterimPayments: [50_000_000, 0, 30_000_000],
+  });
+});

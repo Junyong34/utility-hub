@@ -1,6 +1,8 @@
 'use client';
 
+import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Input } from '@/shared/ui/input';
 import type { CostBreakdownItem } from '../../public';
 import { CATEGORY_LABELS, STAGE_LABELS } from '../../ui';
 import { NationalHousingBondInfoDialog } from './NationalHousingBondInfoDialog';
@@ -9,6 +11,9 @@ interface CostBreakdownTableProps {
   breakdown: CostBreakdownItem[];
   totalPaidAmount?: number;
   hasPaidDownPayment?: boolean;
+  bondPurchaseAmount?: number;
+  manualNationalHousingBond?: number;
+  onManualBondLossChange?: (value: number | undefined) => void;
 }
 
 const STAGE_ORDER = [
@@ -38,6 +43,9 @@ export function CostBreakdownTable({
   breakdown,
   totalPaidAmount = 0,
   hasPaidDownPayment = false,
+  bondPurchaseAmount = 0,
+  manualNationalHousingBond,
+  onManualBondLossChange,
 }: CostBreakdownTableProps) {
   const groupedByStage = breakdown.reduce(
     (acc, item) => {
@@ -121,6 +129,74 @@ export function CostBreakdownTable({
                               <p className="mt-0.5 font-mono text-[11px] text-muted-foreground/80">
                                 {item.formula}
                               </p>
+                            ) : null}
+                            {shouldShowNationalHousingBondInfo(item) ? (
+                              <div className="mt-2 space-y-1.5 rounded-md border border-hairline-soft bg-surface/65 px-3 py-2 text-xs">
+                                <div className="flex items-baseline justify-between gap-2">
+                                  <span className="text-muted-foreground">
+                                    채권 매입액
+                                  </span>
+                                  <span className="font-semibold text-foreground tabular-nums">
+                                    {bondPurchaseAmount.toLocaleString('ko-KR')}
+                                    원
+                                  </span>
+                                </div>
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="text-muted-foreground">
+                                    예상 할인 손실
+                                  </span>
+                                  {onManualBondLossChange ? (
+                                    <div className="flex items-center gap-1.5">
+                                      <Input
+                                        type="text"
+                                        inputMode="numeric"
+                                        aria-label="상세표 국민주택채권 예상 할인 손실"
+                                        value={item.amount.toLocaleString(
+                                          'ko-KR'
+                                        )}
+                                        onChange={e => {
+                                          const numericValue =
+                                            e.target.value.replace(
+                                              /[^\d]/g,
+                                              ''
+                                            );
+                                          onManualBondLossChange(
+                                            numericValue === ''
+                                              ? undefined
+                                              : parseInt(numericValue, 10)
+                                          );
+                                        }}
+                                        className="h-7 w-28 bg-card px-2 text-right text-xs tabular-nums"
+                                      />
+                                      <span className="font-medium text-foreground">
+                                        원
+                                      </span>
+                                      {manualNationalHousingBond !==
+                                      undefined ? (
+                                        <Button
+                                          type="button"
+                                          variant="ghost"
+                                          size="xs"
+                                          onClick={() =>
+                                            onManualBondLossChange(undefined)
+                                          }
+                                          className="h-7 px-1.5 text-[11px] text-primary-deep"
+                                        >
+                                          자동(12%)
+                                        </Button>
+                                      ) : null}
+                                    </div>
+                                  ) : (
+                                    <span className="font-semibold text-foreground tabular-nums">
+                                      {item.amount.toLocaleString('ko-KR')}원
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-[11px] text-muted-foreground">
+                                  할인율은 매일 바뀌므로 그날 은행·법무사에
+                                  확인하세요.
+                                </p>
+                              </div>
                             ) : null}
                           </div>
                           <p className="shrink-0 text-sm font-bold whitespace-nowrap text-foreground tabular-nums">

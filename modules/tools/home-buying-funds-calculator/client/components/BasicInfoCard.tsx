@@ -1,5 +1,13 @@
 'use client';
 
+import Link from 'next/link';
+import {
+  listRegionOptions,
+  resolveHousingRegion,
+  type DefenseFundZone,
+} from '@/modules/housing-region/public';
+import { trackGaEvent } from '@/shared/client/analytics';
+import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { AmountInputField } from '@/shared/ui/AmountInputField';
@@ -7,7 +15,15 @@ import { Label } from '@/shared/ui/label';
 import { Input } from '@/shared/ui/input';
 import { Checkbox } from '@/shared/ui/checkbox';
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/ui/select';
+import {
   calculateDefenseFundAmount,
+  isNationalHousingBondMetro,
   resolvePurchasePrice,
   summarizePaidAmounts,
   type HomeBuyingInput,
@@ -22,14 +38,27 @@ import {
 } from '../../ui';
 import { DefenseFundInfoDialog } from './DefenseFundInfoDialog';
 import { FieldHelpPopover } from './FieldHelpPopover';
-import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group';
+
+const REGION_OPTIONS = listRegionOptions();
+
+const DEFENSE_FUND_ZONE_LABELS: Record<DefenseFundZone, string> = {
+  seoul: '서울 5,500만',
+  overconcentration: '과밀억제권역 등 4,800만',
+  metro: '광역시 등 2,800만',
+  other: '그 밖의 지역 2,500만',
+};
 
 interface BasicInfoCardProps {
   input: HomeBuyingInput;
   onChange: (updates: Partial<HomeBuyingInput>) => void;
+  hasMortgageLimitCalculator?: boolean;
 }
 
-export function BasicInfoCard({ input, onChange }: BasicInfoCardProps) {
+export function BasicInfoCard({
+  input,
+  onChange,
+  hasMortgageLimitCalculator = false,
+}: BasicInfoCardProps) {
   const handleAmountChange = (field: keyof HomeBuyingInput, value: string) => {
     const numericValue = value.replace(/[^\d]/g, '');
     onChange({ [field]: numericValue === '' ? 0 : parseInt(numericValue, 10) });
@@ -55,10 +84,30 @@ export function BasicInfoCard({ input, onChange }: BasicInfoCardProps) {
     input.manualDefenseFundAmount ??
     calculateDefenseFundAmount(input.regionalType);
 
-  // 실제 대출 가능 금액
+  // 실제 대출 가능 금액 (0원 하한 제한으로 주담대 한도 계산기 실수령액과 일치)
   const actualLoanAmount = input.hasDefenseFund
-    ? input.loanAmount - defenseFundAmount
+    ? Math.max(0, input.loanAmount - defenseFundAmount)
     : input.loanAmount;
+
+  const selectedSido = input.regionCode
+    ? REGION_OPTIONS.find(sido =>
+        sido.districts.some(district => district.code === input.regionCode)
+      )
+    : undefined;
+  const selectedDistrict = selectedSido?.districts.find(
+    district => district.code === input.regionCode
+  );
+  const resolvedRegion = input.regionCode
+    ? resolveHousingRegion(input.regionCode)
+    : null;
+
+  const handleSidoChange = (nextSidoCode: string) => {
+    const nextSido = REGION_OPTIONS.find(sido => sido.code === nextSidoCode);
+    const firstDistrictCode = nextSido?.districts[0]?.code;
+    if (firstDistrictCode) {
+      onChange({ regionCode: firstDistrictCode });
+    }
+  };
 
   // 이미 납부한 금액 요약 (레거시 ?hasDownPaymentPaid=true 호환 포함)
   const paidSummary = summarizePaidAmounts({
@@ -306,6 +355,123 @@ export function BasicInfoCard({ input, onChange }: BasicInfoCardProps) {
           />
         )}
 
+        {/* 소재지 (시·도 → 시·군·구) */}
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <span className="text-base font-bold text-foreground">소재지</span>
+            <span className="text-xs text-muted-foreground">
+              조정지역·방공제·국민주택채권 자동 반영
+            </span>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Label
+                htmlFor="region-sido"
+                className="text-xs font-semibold text-muted-foreground"
+              >
+                시·도
+              </Label>
+              <Select
+                value={selectedSido?.code ?? ''}
+                onValueChange={handleSidoChange}
+              >
+                <SelectTrigger
+                  id="region-sido"
+                  className="w-full"
+                  aria-label="시·도 선택"
+                >
+                  <SelectValue placeholder="시·도 선택" />
+                </SelectTrigger>
+                <SelectContent>
+                  {REGION_OPTIONS.map(sido => (
+                    <SelectItem key={sido.code} value={sido.code}>
+                      {sido.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1">
+              <Label
+                htmlFor="region-district"
+                className="text-xs font-semibold text-muted-foreground"
+              >
+                시·군·구
+              </Label>
+              <Select
+                value={selectedDistrict?.code ?? ''}
+                onValueChange={value => onChange({ regionCode: value })}
+                disabled={!selectedSido}
+              >
+                <SelectTrigger
+                  id="region-district"
+                  className="w-full"
+                  aria-label="시·군·구 선택"
+                >
+                  <SelectValue
+                    placeholder={
+                      selectedSido ? '시·군·구 선택' : '시·도를 먼저 선택'
+                    }
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  {(selectedSido?.districts ?? []).map(district => (
+                    <SelectItem key={district.code} value={district.code}>
+                      {district.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {resolvedRegion && input.regionCode ? (
+            <div className="space-y-1.5 rounded-lg border border-hairline-soft bg-surface/65 px-3 py-2.5 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Badge
+                  variant={
+                    resolvedRegion.isTaxAdjusted ? 'default' : 'secondary'
+                  }
+                >
+                  {resolvedRegion.isTaxAdjusted
+                    ? '조정대상지역'
+                    : '비조정대상지역'}
+                </Badge>
+                <Badge variant="outline">
+                  방공제:{' '}
+                  {DEFENSE_FUND_ZONE_LABELS[resolvedRegion.defenseFundZone]}
+                </Badge>
+                <Badge variant="outline">
+                  채권:{' '}
+                  {isNationalHousingBondMetro(input.regionCode)
+                    ? '특별시·광역시'
+                    : '그 외 지역'}
+                </Badge>
+              </div>
+              {selectedDistrict?.defenseFundZoneSplit ? (
+                <p className="leading-relaxed text-muted-foreground">
+                  일부 지역 안내: {selectedDistrict.defenseFundZoneSplit.areas}{' '}
+                  지역은 방공제 기준(
+                  {
+                    DEFENSE_FUND_ZONE_LABELS[
+                      selectedDistrict.defenseFundZoneSplit.zone
+                    ]
+                  }
+                  )이 다르게 적용될 수 있어요.
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              소재지를 선택하면 조정대상지역·방공제·채권 기준이 자동 적용됩니다.
+              (현재 미선택:{' '}
+              {input.isAdjustedArea ? '조정대상지역' : '비조정대상지역'} ·
+              방공제 {DEFENSE_FUND_ZONE_LABELS[input.regionalType]})
+            </p>
+          )}
+        </div>
+
         {/* 이미 납부한 금액 */}
         <div
           aria-labelledby="paid-amounts-title"
@@ -487,6 +653,25 @@ export function BasicInfoCard({ input, onChange }: BasicInfoCardProps) {
                 onChange({ loanAmount: input.loanAmount + action.amount }),
             }))}
           />
+          {hasMortgageLimitCalculator ? (
+            <div className="flex items-center justify-between gap-2 rounded-md border border-hairline-soft bg-surface/65 px-3 py-2 text-xs">
+              <span className="text-muted-foreground">
+                대출 가능 금액을 아직 모른다면
+              </span>
+              <Link
+                href="/tools/mortgage-limit-calculator"
+                onClick={() =>
+                  trackGaEvent('tool_handoff_click', {
+                    from_tool: 'home-buying-funds-calculator',
+                    to_tool: 'mortgage-limit-calculator',
+                  })
+                }
+                className="font-semibold text-primary-deep underline underline-offset-4 hover:text-primary"
+              >
+                한도 계산해 보기
+              </Link>
+            </div>
+          ) : null}
           <p className="text-xs text-muted-foreground">
             * 대출 인지세는 은행과 절반씩 냅니다 (5천만원 이하 비과세, 1억 이하
             7만원, 10억 이하 15만원, 10억 초과 35만원의 절반)
@@ -516,70 +701,6 @@ export function BasicInfoCard({ input, onChange }: BasicInfoCardProps) {
               <br />
               체크 해제 시 방공제 없이 대출금 전액을 받을 수 있습니다.
             </p>
-          </div>
-
-          {/* 지역 구분: 방공제와 국민주택채권 요율에 모두 쓰이므로 항상 표시 */}
-          <div className="space-y-2">
-            <div className="flex items-baseline gap-2">
-              <Label className="text-sm font-semibold">
-                {FIELD_LABELS.regionalType}
-              </Label>
-              <span className="text-xs text-muted-foreground">
-                (방공제·국민주택채권 기준)
-              </span>
-            </div>
-            <RadioGroup
-              value={input.regionalType}
-              onValueChange={value =>
-                onChange({
-                  regionalType: value as
-                    | 'seoul'
-                    | 'overconcentration'
-                    | 'metro'
-                    | 'other',
-                })
-              }
-            >
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="seoul" id="regional-seoul-basic" />
-                <Label
-                  htmlFor="regional-seoul-basic"
-                  className="cursor-pointer font-normal text-sm"
-                >
-                  서울 (5,500만원)
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem
-                  value="overconcentration"
-                  id="regional-overconcentration-basic"
-                />
-                <Label
-                  htmlFor="regional-overconcentration-basic"
-                  className="cursor-pointer font-normal text-sm"
-                >
-                  과밀억제권역 (4,800만원)
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="metro" id="regional-metro-basic" />
-                <Label
-                  htmlFor="regional-metro-basic"
-                  className="cursor-pointer font-normal text-sm"
-                >
-                  광역시 (2,800만원)
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="other" id="regional-other-basic" />
-                <Label
-                  htmlFor="regional-other-basic"
-                  className="cursor-pointer font-normal text-sm"
-                >
-                  기타 지방 (2,500만원)
-                </Label>
-              </div>
-            </RadioGroup>
           </div>
 
           {/* 방공제 적용 시 입력 필드 */}

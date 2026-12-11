@@ -192,7 +192,9 @@ test('국민주택채권은 수도권 여부와 모든 가격 구간 경계를 �
   );
 });
 
-test('방공제가 대출금보다 크면 음수 실제 대출금을 그대로 잔금에 반영한다', () => {
+// T1(주담대 한도 계산기)의 실수령액 `Math.max(0, commitmentAmount - defenseFundAmount)`와
+// 1원 오차 없이 일치하도록 대출금이 방공제보다 작으면 실제 받는 대출금을 0원으로 하한 제한한다.
+test('방공제가 대출금보다 크면 실제 대출금을 0원으로 제한해 잔금에 반영한다', () => {
   const result = calculateHomeBuyingFunds(
     createInput({
       salePrice: 100_000_000,
@@ -222,7 +224,7 @@ test('방공제가 대출금보다 크면 음수 실제 대출금을 그대로 �
       stage: 'balance',
       category: 'other',
       label: '잔금',
-      amount: 135_000_000,
+      amount: 90_000_000,
       calculationMode: 'auto',
       confidence: 'high',
       formula: '매매가 - 계약금 - 실제받는대출금 (방공제 차감 후)',
