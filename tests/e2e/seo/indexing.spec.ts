@@ -3,6 +3,73 @@ import { expect, test } from '@playwright/test';
 const PAGE_URL_TAG =
   /<(?:link\b[^>]*\srel=["']canonical["']|meta\b[^>]*\sproperty=["']og:url["'])/i;
 
+function decodeHtmlEntities(value: string) {
+  return value.replaceAll('&amp;', '&');
+}
+
+function extractMetaContent(
+  html: string,
+  attrName: 'property' | 'name',
+  attrValue: string
+) {
+  const metaTags = html.match(/<meta\b[^>]*>/gi) ?? [];
+  const keyPattern = new RegExp(`\\s${attrName}=(["'])${attrValue}\\1`, 'i');
+
+  for (const tag of metaTags) {
+    if (!keyPattern.test(tag)) {
+      continue;
+    }
+
+    const content = tag.match(/\scontent=(["'])(.*?)\1/i)?.[2];
+    if (content !== undefined) {
+      return decodeHtmlEntities(content);
+    }
+  }
+
+  return null;
+}
+
+function readImageDimensions(buffer: Buffer, contentType: string) {
+  if (contentType.includes('png')) {
+    const pngSignature = '89504e470d0a1a0a';
+    expect(buffer.subarray(0, 8).toString('hex')).toBe(pngSignature);
+    return {
+      width: buffer.readUInt32BE(16),
+      height: buffer.readUInt32BE(20),
+    };
+  }
+
+  if (contentType.includes('webp')) {
+    expect(buffer.toString('ascii', 0, 4)).toBe('RIFF');
+    expect(buffer.toString('ascii', 8, 12)).toBe('WEBP');
+    const chunk = buffer.toString('ascii', 12, 16);
+
+    if (chunk === 'VP8X') {
+      return {
+        width: 1 + (buffer[24] | (buffer[25] << 8) | (buffer[26] << 16)),
+        height: 1 + (buffer[27] | (buffer[28] << 8) | (buffer[29] << 16)),
+      };
+    }
+
+    if (chunk === 'VP8 ') {
+      return {
+        width: buffer.readUInt16LE(26) & 0x3fff,
+        height: buffer.readUInt16LE(28) & 0x3fff,
+      };
+    }
+
+    if (chunk === 'VP8L') {
+      const bits = buffer.readUInt32LE(21);
+      return {
+        width: (bits & 0x3fff) + 1,
+        height: ((bits >> 14) & 0x3fff) + 1,
+      };
+    }
+  }
+
+  throw new Error(`Unsupported OG image format: ${contentType}`);
+}
+
 function robotsDirectives(html: string) {
   const metaTags = html.match(/<meta\b[^>]*>/gi) ?? [];
   return metaTags
@@ -130,16 +197,109 @@ test('sitemap publishes a date for an updated article and omits an untracked hub
   );
 });
 
-test('public OG endpoints serve images', async ({ request }) => {
+test('public OG endpoints serve 1200x630 images', async ({ request }) => {
   const paths = [
-    '/api/og/blog/parking/national-children-museum-parking',
+    '/api/og/tools/dsr-calculator',
     '/api/og/tools/pyeong-calculator',
-    '/api/og/custom?title=Zento',
+    '/api/og/blog/parking/national-children-museum-parking',
+    '/api/og/custom?title=Test',
   ];
 
-  for (const path of paths) {
-    const response = await request.get(path, { maxRedirects: 0 });
-    expect(response.status(), path).toBe(200);
-    expect(response.headers()['content-type'], path).toMatch(/^image\//);
+  for (const ogPath of paths) {
+    const response = await request.get(ogPath, { maxRedirects: 0 });
+    expect(response.status(), ogPath).toBe(200);
+    const contentType = response.headers()['content-type'] ?? '';
+    expect(contentType, ogPath).toMatch(/^image\//);
+
+    const body = await response.body();
+    expect(body.length, `${ogPath} non-empty buffer`).toBeGreaterThan(0);
+    expect(readImageDimensions(body, contentType), ogPath).toEqual({
+      width: 1200,
+      height: 630,
+    });
+  }
+});
+
+test('public routes and move-in-planner emit non-legacy OG and Twitter image metadata', async ({
+  request,
+}) => {
+  const routeExpectations = [
+    { path: '/', expectedSubstring: '/og-images/home-og-image.webp' },
+    {
+      path: '/home-buying',
+      expectedSubstring: '/og-images/home-buying-og-image.webp',
+    },
+    { path: '/moving', expectedSubstring: '/og-images/moving-og-image.webp' },
+    {
+      path: '/mortgage-rates',
+      expectedSubstring: '/og-images/mortgage-rates-og-image.webp',
+    },
+    { path: '/tools', expectedSubstring: '/og-images/tools-og-image.webp' },
+    { path: '/blog', expectedSubstring: '/og-images/blog-og-image.webp' },
+    {
+      path: '/blog/parking',
+      expectedSubstring: '/api/og/custom?',
+      extraSubstrings: ['mascotEnabled=0', 'themePreset=cream'],
+    },
+    {
+      path: '/benefits',
+      expectedSubstring: '/og-images/benefits-og-image.webp',
+    },
+    { path: '/about', expectedSubstring: '/og-images/about-og-image.webp' },
+    { path: '/faq', expectedSubstring: '/og-images/faq-og-image.webp' },
+    {
+      path: '/tools/move-in-planner',
+      expectedSubstring: '/og-images/moving-og-image.webp',
+    },
+  ];
+
+  for (const route of routeExpectations) {
+    const response = await request.get(route.path);
+    expect(response.ok(), route.path).toBe(true);
+    const html = await response.text();
+
+    const ogImage = extractMetaContent(html, 'property', 'og:image');
+    const twitterImage = extractMetaContent(html, 'name', 'twitter:image');
+
+    expect(ogImage, `${route.path} og:image`).toBeTruthy();
+    expect(twitterImage, `${route.path} twitter:image`).toBeTruthy();
+    expect(ogImage, `${route.path} og:image`).toContain(
+      route.expectedSubstring
+    );
+    expect(twitterImage, `${route.path} twitter:image`).toContain(
+      route.expectedSubstring
+    );
+
+    for (const extra of route.extraSubstrings ?? []) {
+      expect(ogImage, `${route.path} og:image extra`).toContain(extra);
+      expect(twitterImage, `${route.path} twitter:image extra`).toContain(
+        extra
+      );
+    }
+
+    for (const legacyFragment of [
+      'main-og-image',
+      'places-og-image',
+      'mascot_dinosaur',
+    ]) {
+      expect(ogImage, `${route.path} og:image legacy`).not.toContain(
+        legacyFragment
+      );
+      expect(twitterImage, `${route.path} twitter:image legacy`).not.toContain(
+        legacyFragment
+      );
+    }
+
+    if (route.path === '/tools/move-in-planner') {
+      expect(robotsDirectives(html)).toEqual(['nofollow', 'noindex']);
+      expect(extractMetaContent(html, 'property', 'og:title')).toBeTruthy();
+      expect(
+        extractMetaContent(html, 'property', 'og:description')
+      ).toBeTruthy();
+      expect(extractMetaContent(html, 'name', 'twitter:card')).toBe(
+        'summary_large_image'
+      );
+      expect(html).not.toMatch(PAGE_URL_TAG);
+    }
   }
 });

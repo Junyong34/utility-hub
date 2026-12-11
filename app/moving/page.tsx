@@ -8,6 +8,7 @@ import {
   createPageStructuredData,
   generateMetadata as createMetadata,
 } from '@/lib/seo';
+import { createMovingMetadataInput } from '@/lib/seo/site-section-seo';
 import {
   MOVING_CHECKLIST_STAGES,
   type ChecklistStageId,
@@ -88,19 +89,9 @@ const STAGE_LINKS: Record<
   },
 };
 
-export const metadata: Metadata = createMetadata({
-  title: '입주·이사 준비 – 계약부터 전입신고까지 4단계 체크리스트',
-  description: PAGE_DESCRIPTION,
-  canonical: `${SITE_CONFIG.url}${PAGE_PATH}`,
-  keywords: [
-    '이사 체크리스트',
-    '입주 준비',
-    '이사 준비 순서',
-    '잔금일 할 일',
-    '전입신고',
-    '소유권이전등기',
-  ],
-});
+export const metadata: Metadata = createMetadata(
+  createMovingMetadataInput(SITE_CONFIG.url)
+);
 
 function StageItems({ stage }: { stage: ChecklistTemplateStage }) {
   return (

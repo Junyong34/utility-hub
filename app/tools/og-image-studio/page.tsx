@@ -53,14 +53,14 @@ const TOOL_OPTIONS = getAllToolConfigs().map(tool => ({
 const DEFAULT_CUSTOM_VALUES: StudioCustomValues = {
   title: 'Zento OG Image',
   description: 'Takumi 기반으로 배경, 텍스트, 이미지를 조합한 미리보기입니다.',
-  image: '/og-images/',
-  imageEnabled: true,
+  image: '',
+  imageEnabled: false,
   bgColor: '#FFFDF8',
   accentColor: '#FF6A00',
   label: 'GUIDE',
   themePreset: 'cream',
   layoutVariant: 'play-card',
-  mascotEnabled: true,
+  mascotEnabled: false,
 };
 
 export const metadata: Metadata = createMetadata({
@@ -76,6 +76,7 @@ export const metadata: Metadata = createMetadata({
     label: 'STUDIO',
     themePreset: 'cream',
     layoutVariant: 'play-card',
+    mascotEnabled: false,
   }),
 });
 

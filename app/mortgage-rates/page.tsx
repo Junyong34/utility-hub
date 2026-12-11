@@ -2,11 +2,11 @@ import type { Metadata } from 'next';
 
 import { allowsFixtureScenarioOverride } from '@/config/runtime/verification.server';
 import { SITE_CONFIG, generateMetadata as createMetadata } from '@/lib/seo';
+import { createMortgageRatesMetadataInput } from '@/lib/seo/site-section-seo';
 import {
   BankRateExplorer,
   MarketRateSparkline,
 } from '@/modules/mortgage-rates/client';
-import { MORTGAGE_RATES_PATH } from '@/modules/mortgage-rates/public';
 import {
   loadMortgageRatesSnapshot,
   resolveFixtureScenario,
@@ -18,19 +18,9 @@ import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 export const dynamic = 'force-dynamic';
 
 // 자동 수집까지 검증한 뒤 index로 바꾸고 사이트맵에 넣는다.
-export const metadata: Metadata = createMetadata({
-  title: '은행별 주택담보대출·전세자금대출 금리 - 공시 최저·최고금리',
-  description:
-    '은행별 주택담보대출과 전세자금대출의 고정·변동 공시 최저·최고금리를 공시월과 출처와 함께 보여줍니다.',
-  keywords: [
-    '주택담보대출 금리',
-    '주담대 금리',
-    '전세자금대출 금리',
-    '전세대출 금리',
-  ],
-  canonical: `${SITE_CONFIG.url}${MORTGAGE_RATES_PATH}`,
-  robots: { index: false, follow: false },
-});
+export const metadata: Metadata = createMetadata(
+  createMortgageRatesMetadataInput(SITE_CONFIG.url)
+);
 
 interface MortgageRatesPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

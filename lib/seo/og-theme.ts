@@ -1,25 +1,31 @@
 /**
- * OG Image 육아형 브랜드 테마 토큰
+ * Zento Warm Editorial OG 테마 토큰 (DESIGN.md 기준)
  *
  * 색상, 프리셋, 카테고리-톤 매핑을 중앙에서 관리한다.
  */
 
-/* ── Base Colors ── */
+/* ── Base Colors (DESIGN.md Warm Editorial) ── */
 export const OG_COLORS = {
   'cream-50': '#FFFDF8',
+  surface: '#FAF7EF',
   'cream-100': '#FFF8E7',
   'cream-200': '#FFF2CD',
   'cream-300': '#F3D997',
+  'sun-bg': '#FFFBEC',
   'orange-500': '#FF6A00',
+  'primary-deep': '#C94B00',
   'orange-700': '#F47B20',
   'orange-900': '#A83A08',
   'sun-300': '#FFD58A',
   'sun-500': '#FFB238',
   'yellow-500': '#FFD21F',
   'ink-900': '#211712',
-  'ink-700': '#3D3027',
+  'ink-tint': '#33231A',
   'slate-600': '#695C4C',
+  'on-primary': '#FFFAF0',
+  'surface-code': '#17120F',
   'line-200': '#EEE3CF',
+  'beige-deep': '#DFC99E',
 } as const;
 
 export type OgColorToken = keyof typeof OG_COLORS;
@@ -43,8 +49,8 @@ export const OG_THEME_PRESETS: Record<string, OgThemePreset> = {
     name: '크림',
     bg: OG_COLORS['cream-50'],
     accent: OG_COLORS['orange-500'],
-    labelBg: OG_COLORS['orange-500'],
-    labelText: '#FFFAF0',
+    labelBg: OG_COLORS['primary-deep'],
+    labelText: OG_COLORS['on-primary'],
     titleColor: OG_COLORS['ink-900'],
     descColor: OG_COLORS['slate-600'],
     footerColor: OG_COLORS['slate-600'],
@@ -55,8 +61,8 @@ export const OG_THEME_PRESETS: Record<string, OgThemePreset> = {
     name: '크림 소프트',
     bg: OG_COLORS['cream-100'],
     accent: OG_COLORS['orange-700'],
-    labelBg: OG_COLORS['orange-700'],
-    labelText: '#FFFAF0',
+    labelBg: OG_COLORS['ink-900'],
+    labelText: OG_COLORS['on-primary'],
     titleColor: OG_COLORS['ink-900'],
     descColor: OG_COLORS['slate-600'],
     footerColor: OG_COLORS['slate-600'],
@@ -67,17 +73,17 @@ export const OG_THEME_PRESETS: Record<string, OgThemePreset> = {
     name: '선셋 라이트',
     bg: OG_COLORS['cream-200'],
     accent: OG_COLORS['sun-500'],
-    labelBg: OG_COLORS['sun-500'],
+    labelBg: OG_COLORS['cream-300'],
     labelText: OG_COLORS['ink-900'],
     titleColor: OG_COLORS['ink-900'],
     descColor: OG_COLORS['slate-600'],
     footerColor: OG_COLORS['slate-600'],
-    footerDotColor: OG_COLORS['sun-500'],
+    footerDotColor: OG_COLORS['orange-500'],
     barColor: OG_COLORS['sun-500'],
   },
   sun: {
     name: '선',
-    bg: '#FFFBEC',
+    bg: OG_COLORS['sun-bg'],
     accent: OG_COLORS['sun-500'],
     labelBg: OG_COLORS['sun-500'],
     labelText: OG_COLORS['ink-900'],
@@ -92,23 +98,23 @@ export const OG_THEME_PRESETS: Record<string, OgThemePreset> = {
     bg: OG_COLORS['cream-300'],
     accent: OG_COLORS['orange-900'],
     labelBg: OG_COLORS['orange-900'],
-    labelText: '#FFFAF0',
+    labelText: OG_COLORS['on-primary'],
     titleColor: OG_COLORS['ink-900'],
-    descColor: OG_COLORS['ink-700'],
-    footerColor: OG_COLORS['ink-700'],
+    descColor: OG_COLORS['ink-tint'],
+    footerColor: OG_COLORS['ink-tint'],
     footerDotColor: OG_COLORS['orange-900'],
     barColor: OG_COLORS['orange-900'],
   },
-  /** 기존 다크 테마 — 레거시 호환용 */
+  /** 다크 테마 (Warm Espresso) */
   dark: {
-    name: '다크 (레거시)',
-    bg: '#17120F',
+    name: '다크',
+    bg: OG_COLORS['surface-code'],
     accent: OG_COLORS['orange-500'],
-    labelBg: 'rgba(255,106,0,0.22)',
-    labelText: '#FFF8E7',
-    titleColor: '#FFF8E7',
-    descColor: 'rgba(255,248,231,0.82)',
-    footerColor: 'rgba(255,248,231,0.76)',
+    labelBg: OG_COLORS['primary-deep'],
+    labelText: OG_COLORS['on-primary'],
+    titleColor: OG_COLORS['on-primary'],
+    descColor: OG_COLORS['line-200'],
+    footerColor: OG_COLORS['beige-deep'],
     footerDotColor: OG_COLORS['orange-500'],
     barColor: OG_COLORS['orange-500'],
   },
@@ -121,35 +127,22 @@ export type OgLayoutVariant = 'play-card' | 'tool-card' | 'custom-studio';
 
 /* ── Category → Theme 매핑 ── */
 export const BLOG_CATEGORY_THEME_MAP: Record<string, string> = {
-  // 장소/체험
-  places: 'sky',
-  experience: 'sky',
-  // 혜택/지원금
+  investment: 'sun',
+  parking: 'cream',
+  consumer: 'mint',
   benefits: 'mint',
-  support: 'mint',
-  // 육아 생활 정보
   parenting: 'cream',
-  // 실전 가이드
-  guide: 'cream',
-  tips: 'cream',
-  // 비교/리뷰
-  comparison: 'peach',
-  review: 'peach',
-  // 금융/비용
-  finance: 'sun',
-  cost: 'sun',
+  places: 'sky',
+  lotto: 'peach',
+  'ai-image-creator': 'sky',
 };
 
 export const TOOL_CATEGORY_THEME_MAP: Record<string, string> = {
-  // 연령/성장
-  growth: 'sky',
-  age: 'sky',
-  // 비용/예산
-  budget: 'sun',
-  cost: 'sun',
-  // 세금/증여
-  tax: 'peach',
-  gift: 'peach',
+  calculator: 'sun',
+  generator: 'peach',
+  converter: 'sky',
+  utility: 'cream',
+  other: 'mint',
 };
 
 /* ── Helpers ── */

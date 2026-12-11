@@ -15,6 +15,7 @@ import {
   createPageStructuredData,
   generateMetadata as createMetadata,
 } from '@/lib/seo';
+import { createHomeBuyingMetadataInput } from '@/lib/seo/site-section-seo';
 import { PyeongQuickCalc } from '@/modules/tools/pyeong-calculator/client';
 import { PYEONG_CALCULATOR_PATH } from '@/modules/tools/pyeong-calculator/public';
 import { Button } from '@/shared/ui/button';
@@ -33,20 +34,9 @@ const PAGE_TITLE = '매매 준비';
 const PAGE_DESCRIPTION =
   '집을 사기 전에 확인할 세 가지를 순서대로 정리했습니다. 평수(면적)를 맞추고, 필요한 현금과 매달 갚을 대출 상환액을 계산해 보세요.';
 
-export const metadata: Metadata = createMetadata({
-  title: '매매 준비 – 평수·필요한 현금·월 상환액 계산',
-  description: PAGE_DESCRIPTION,
-  canonical: `${SITE_CONFIG.url}${PAGE_PATH}`,
-  keywords: [
-    '아파트 매매 준비',
-    '집 살 때 필요한 돈',
-    '평수 계산',
-    '주택 구입 자금 계산',
-    '주택담보대출 월 상환액',
-    'DSR 계산',
-  ],
-  ogImage: '/og-images/tools-og-image.webp',
-});
+export const metadata: Metadata = createMetadata(
+  createHomeBuyingMetadataInput(SITE_CONFIG.url)
+);
 
 const STEP_ANCHORS = [
   { href: '#area', label: '① 면적' },

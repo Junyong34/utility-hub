@@ -38,7 +38,7 @@ async function getRequiredRound(params: PageProps['params']) {
 }
 
 export async function generateStaticParams() {
-  return getLottoRoundResults().map((item) => ({
+  return getLottoRoundResults().map(item => ({
     round: String(item.round),
   }));
 }
@@ -63,8 +63,9 @@ export async function generateMetadata({
       description: `로또 ${roundData.round}회 번호, 보너스 번호, 패턴 분석 정보를 확인할 수 있습니다.`,
       image: '/og-images/post/tool-lotto.webp',
       label: `LOTTO ${roundData.round}`,
-      bgColor: '#0f172a',
-      accentColor: '#3b82f6',
+      themePreset: 'cream',
+      layoutVariant: 'play-card',
+      mascotEnabled: false,
     }),
   });
 }
@@ -74,7 +75,9 @@ export default async function LottoRoundPage({ params }: PageProps) {
 
   const patterns = analyzeLottoRoundPattern(roundData.numbers);
   const roundList = getLottoRoundResults();
-  const currentIndex = roundList.findIndex((item) => item.round === roundData.round);
+  const currentIndex = roundList.findIndex(
+    item => item.round === roundData.round
+  );
   const newerRound = currentIndex > 0 ? roundList[currentIndex - 1] : null;
   const olderRound =
     currentIndex >= 0 && currentIndex + 1 < roundList.length
@@ -130,7 +133,7 @@ export default async function LottoRoundPage({ params }: PageProps) {
           <Card className="p-6">
             <h2 className="text-xl font-bold mb-4">당첨 번호</h2>
             <div className="flex flex-wrap gap-3 mb-4">
-              {roundData.numbers.map((number) => (
+              {roundData.numbers.map(number => (
                 <LottoBall key={number} number={number} />
               ))}
               <span className="text-muted-foreground self-center">+</span>
@@ -184,7 +187,7 @@ export default async function LottoRoundPage({ params }: PageProps) {
             </div>
 
             <LottoRoundYearFilter
-              rounds={roundList.map((item) => ({
+              rounds={roundList.map(item => ({
                 round: item.round,
                 drawYear: item.drawYear,
               }))}

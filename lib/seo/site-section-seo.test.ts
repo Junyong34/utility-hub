@@ -2,9 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  SECTION_OG_IMAGES,
+  createAboutMetadataInput,
   createBlogIndexMetadataInput,
   createBenefitsMetadataInput,
+  createFaqMetadataInput,
+  createHomeBuyingMetadataInput,
   createHomeMetadataInput,
+  createMortgageRatesMetadataInput,
+  createMovingMetadataInput,
   createToolsMainMetadataInput,
 } from './site-section-seo.ts';
 
@@ -51,4 +57,106 @@ test('createBlogIndexMetadataInput은 블로그 페이지네이션 canonical을 
 
   assert.equal(result.title, '블로그 - 페이지 2');
   assert.equal(result.canonical, 'https://www.zento.kr/blog?page=2');
+});
+
+test('SECTION_OG_IMAGES는 모든 섹션에 중복 없는 비어 있지 않은 정적 경로를 제공한다', () => {
+  const entries = Object.entries(SECTION_OG_IMAGES);
+  assert.equal(entries.length, 9);
+
+  for (const [key, ogPath] of entries) {
+    assert.equal(
+      typeof ogPath,
+      'string',
+      `${key} OG 경로가 문자열이어야 합니다.`
+    );
+    assert.ok(
+      ogPath.startsWith('/og-images/'),
+      `${key} OG 경로는 /og-images/로 시작해야 합니다.`
+    );
+    assert.ok(
+      ogPath.endsWith('.webp'),
+      `${key} OG 경로는 .webp 확장자여야 합니다.`
+    );
+  }
+
+  assert.equal(new Set(Object.values(SECTION_OG_IMAGES)).size, entries.length);
+});
+
+test('모든 섹션 메타데이터 헬퍼는 화면별 고유 OG 이미지와 canonical을 반환한다', () => {
+  const baseUrl = 'https://www.zento.kr';
+  const allSectionMetadata = {
+    '/': {
+      metadata: createHomeMetadataInput(baseUrl),
+      expectedOgImage: SECTION_OG_IMAGES.home,
+      expectedCanonical: 'https://www.zento.kr',
+    },
+    '/home-buying': {
+      metadata: createHomeBuyingMetadataInput(baseUrl),
+      expectedOgImage: SECTION_OG_IMAGES.homeBuying,
+      expectedCanonical: 'https://www.zento.kr/home-buying',
+    },
+    '/mortgage-rates': {
+      metadata: createMortgageRatesMetadataInput(baseUrl),
+      expectedOgImage: SECTION_OG_IMAGES.mortgageRates,
+      expectedCanonical: 'https://www.zento.kr/mortgage-rates',
+    },
+    '/moving': {
+      metadata: createMovingMetadataInput(baseUrl),
+      expectedOgImage: SECTION_OG_IMAGES.moving,
+      expectedCanonical: 'https://www.zento.kr/moving',
+    },
+    '/tools': {
+      metadata: createToolsMainMetadataInput(baseUrl),
+      expectedOgImage: SECTION_OG_IMAGES.tools,
+      expectedCanonical: 'https://www.zento.kr/tools',
+    },
+    '/benefits': {
+      metadata: createBenefitsMetadataInput(baseUrl),
+      expectedOgImage: SECTION_OG_IMAGES.benefits,
+      expectedCanonical: 'https://www.zento.kr/benefits',
+    },
+    '/blog': {
+      metadata: createBlogIndexMetadataInput(baseUrl),
+      expectedOgImage: SECTION_OG_IMAGES.blog,
+      expectedCanonical: 'https://www.zento.kr/blog',
+    },
+    '/about': {
+      metadata: createAboutMetadataInput(baseUrl),
+      expectedOgImage: SECTION_OG_IMAGES.about,
+      expectedCanonical: 'https://www.zento.kr/about',
+    },
+    '/faq': {
+      metadata: createFaqMetadataInput(baseUrl),
+      expectedOgImage: SECTION_OG_IMAGES.faq,
+      expectedCanonical: 'https://www.zento.kr/faq',
+    },
+  };
+
+  const ogImages = Object.values(allSectionMetadata).map(
+    entry => entry.metadata.ogImage
+  );
+
+  assert.equal(new Set(ogImages).size, Object.keys(allSectionMetadata).length);
+
+  for (const [route, entry] of Object.entries(allSectionMetadata)) {
+    assert.ok(
+      entry.metadata.ogImage && entry.metadata.ogImage.length > 0,
+      `${route} ogImage가 비어 있습니다.`
+    );
+    assert.equal(
+      entry.metadata.ogImage,
+      entry.expectedOgImage,
+      `${route} ogImage가 일치하지 않습니다.`
+    );
+    assert.equal(
+      entry.metadata.canonical,
+      entry.expectedCanonical,
+      `${route} canonical이 일치하지 않습니다.`
+    );
+  }
+
+  assert.deepEqual(allSectionMetadata['/mortgage-rates'].metadata.robots, {
+    index: false,
+    follow: false,
+  });
 });

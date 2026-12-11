@@ -75,9 +75,6 @@ export function CustomOgForm({ defaultValues }: CustomOgFormProps) {
   const [layoutVariant, setLayoutVariant] = useState(
     defaultValues.layoutVariant
   );
-  const [mascotEnabled, setMascotEnabled] = useState(
-    defaultValues.mascotEnabled
-  );
 
   const isLegacyLayout = layoutVariant === 'custom-studio';
 
@@ -89,11 +86,7 @@ export function CustomOgForm({ defaultValues }: CustomOgFormProps) {
         name="imageEnabled"
         value={imageEnabled ? '1' : '0'}
       />
-      <input
-        type="hidden"
-        name="mascotEnabled"
-        value={mascotEnabled ? '1' : '0'}
-      />
+      <input type="hidden" name="mascotEnabled" value="0" />
 
       {/* 테마 프리셋 */}
       <div className="grid gap-2.5">
@@ -137,25 +130,6 @@ export function CustomOgForm({ defaultValues }: CustomOgFormProps) {
           ))}
         </select>
         <input type="hidden" name="layoutVariant" value={layoutVariant} />
-      </div>
-
-      {/* 마스코트 on/off */}
-      <div className="grid gap-2.5">
-        <span className="text-sm font-medium text-foreground">마스코트</span>
-        <div className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-muted/30 p-1">
-          <SegmentedOption
-            active={mascotEnabled}
-            onClick={() => setMascotEnabled(true)}
-          >
-            사용
-          </SegmentedOption>
-          <SegmentedOption
-            active={!mascotEnabled}
-            onClick={() => setMascotEnabled(false)}
-          >
-            미사용
-          </SegmentedOption>
-        </div>
       </div>
 
       <label className="grid gap-2.5">
