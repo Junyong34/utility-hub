@@ -8,30 +8,44 @@ export type HomeShortcutId = 'home-buying' | 'mortgage-rates' | 'moving';
 export interface HomeShortcut {
   id: HomeShortcutId;
   href: string;
+  stepLabel: string;
   title: string;
   description: string;
+  ctaLabel: string;
 }
 
-/** 모바일 첫 화면의 세 주제 바로가기 */
+/** 첫 화면의 세 주제 바로가기 */
 export const HOME_SHORTCUTS: readonly HomeShortcut[] = [
   {
     id: 'home-buying',
     href: '/home-buying',
+    stepLabel: '01 계약 전',
     title: '매매 준비',
     description: '평수 · 필요한 현금 · 월 상환액',
+    ctaLabel: '계산 시작하기',
   },
   {
     id: 'mortgage-rates',
     href: '/mortgage-rates',
+    stepLabel: '02 금리 확인',
     title: '주택담보대출 금리',
     description: '은행별 주담대·전세대출 최저·최고금리',
+    ctaLabel: '공시 금리 보기',
   },
   {
     id: 'moving',
     href: '/moving',
+    stepLabel: '03 계약 후',
     title: '입주·이사 준비',
     description: '잔금 · 납부 내역 · 인테리어 일정 · 할 일 · 인쇄',
+    ctaLabel: '단계별 준비 보기',
   },
+];
+
+export const HOME_HERO_TRUST_SIGNALS: readonly string[] = [
+  '금융감독원·공식 안내 출처 표기',
+  '가입 없이 바로 계산',
+  '플래너 기록은 이 기기에만 저장',
 ];
 
 export interface HomeLink {

@@ -1,64 +1,85 @@
 'use client';
 
 import { Card, CardContent } from '@/shared/ui/card';
-import type { HomeBuyingResult } from '../../public';
-import { NumberTicker } from '@/shared/client/number-ticker';
+import { cn } from '@/shared/ui/class-names';
 
 interface CostSummaryCardsProps {
-  result: HomeBuyingResult;
+  housingCashAmount: number;
+  extraCostsAmount: number;
+  requiredCashAmount: number;
+  hasPaidAmount: boolean;
+  isPresale: boolean;
 }
 
 interface StatItem {
   label: string;
   subLabel: string;
   value: number;
-  accentClass: string;
-  valueClass: string;
+  highlighted?: boolean;
 }
 
-export function CostSummaryCards({ result }: CostSummaryCardsProps) {
+export function CostSummaryCards({
+  housingCashAmount,
+  extraCostsAmount,
+  requiredCashAmount,
+  hasPaidAmount,
+  isPresale,
+}: CostSummaryCardsProps) {
+  const dealLabel = isPresale ? '분양' : '매매';
+
   const stats: StatItem[] = [
     {
-      label: '최소 필요현금',
-      subLabel: '대출 제외 실제 필요한 현금',
-      value: result.minRequiredCash,
-      accentClass: 'bg-primary',
-      valueClass: 'text-primary',
+      label: hasPaidAmount ? `남은 ${dealLabel} 대금` : `${dealLabel} 현금`,
+      subLabel: hasPaidAmount
+        ? '대출·기납부 제외 잔액'
+        : `${isPresale ? '총 분양가' : '매매가'}에서 대출 제외`,
+      value: Math.max(0, housingCashAmount),
     },
     {
-      label: '권장 필요현금',
-      subLabel: '예비비 포함 권장 금액',
-      value: result.recommendedCash,
-      accentClass: 'bg-blue-400',
-      valueClass: 'text-blue-500 dark:text-blue-400',
+      label: '세금·부대비용',
+      subLabel: isPresale
+        ? '취득세·등기·실비용 (복비 0원)'
+        : '취득세·중개·등기·실비용',
+      value: Math.max(0, extraCostsAmount),
     },
     {
-      label: '총 필요자기자본',
-      subLabel: '대출금 포함 전체 필요 자금',
-      value: result.totalRequiredEquity,
-      accentClass: 'bg-muted-foreground/40',
-      valueClass: 'text-foreground',
+      label: hasPaidAmount ? '앞으로 필요 현금' : '총 필요 현금',
+      subLabel: hasPaidAmount
+        ? '기납부 제외 준비할 현금 합계'
+        : '대출 제외 준비할 현금 합계',
+      value: Math.max(0, requiredCashAmount),
+      highlighted: true,
     },
   ];
 
   return (
-    <div className="grid grid-cols-3 gap-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       {stats.map(stat => (
-        <Card key={stat.label} className="overflow-hidden">
-          {/* 상단 컬러 액센트 라인 */}
-          <div className={`h-0.5 w-full ${stat.accentClass}`} />
-          <CardContent className="pt-4 pb-4 px-3 space-y-1.5">
-            <p className="text-xs font-medium text-muted-foreground leading-tight">
+        <Card
+          key={stat.label}
+          className={cn(
+            'shadow-subtle',
+            stat.highlighted
+              ? 'border-beige-deep bg-cream-soft/75 dark:border-hairline dark:bg-cream/30'
+              : 'border-hairline-soft bg-card'
+          )}
+        >
+          <CardContent className="space-y-1.5 px-4 py-4">
+            <p className="text-xs font-semibold text-muted-foreground">
               {stat.label}
             </p>
-            <p className={`text-lg font-bold leading-tight ${stat.valueClass}`}>
-              <NumberTicker
-                value={stat.value}
-                className={`text-lg font-bold ${stat.valueClass}`}
-              />
-              <span className="text-xs font-semibold ml-0.5">원</span>
+            <p
+              className={cn(
+                'text-lg font-bold whitespace-nowrap tabular-nums',
+                stat.highlighted
+                  ? 'text-primary-deep dark:text-primary'
+                  : 'text-foreground'
+              )}
+            >
+              {stat.value.toLocaleString('ko-KR')}
+              <span className="ml-0.5 text-sm font-semibold">원</span>
             </p>
-            <p className="text-[11px] text-muted-foreground leading-tight">
+            <p className="text-xs leading-snug text-muted-foreground">
               {stat.subLabel}
             </p>
           </CardContent>

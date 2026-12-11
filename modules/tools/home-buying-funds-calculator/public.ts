@@ -16,8 +16,12 @@ export {
   STAMP_TAX_RATES,
 } from './domain/presets.ts';
 export {
+  FIRST_TIME_RELIEF_LIMIT,
+  NEWBORN_RELIEF_LIMIT,
+  RELIEF_PRICE_CAP,
   calculateAcquisitionTax,
   calculateContractStampTax,
+  calculateBaseAcquisitionTax,
   calculateDefenseFundAmount,
   calculateLocalEducationTax,
   calculateLocalEducationTaxBase,
@@ -27,6 +31,9 @@ export {
   calculateStampTax,
   calculateStandardHomeAcquisitionTax,
   getHeavyAcquisitionTaxRate,
+  resolveAcquisitionTaxRelief,
+  resolveAcquisitionTaxReliefType,
+  type AcquisitionTaxReliefSummary,
 } from './domain/taxes.ts';
 export {
   calculateBrokerageFee,
@@ -40,7 +47,18 @@ export {
   calculateHomeBuyingFunds,
   generateFlowChartNodes,
 } from './domain/calculation.ts';
+export {
+  summarizePaidAmounts,
+  type PaidAmountsInput,
+  type PaidAmountsSummary,
+} from './domain/paid-amounts.ts';
+export {
+  resolvePurchasePrice,
+  type PurchasePriceInput,
+  type PurchasePriceSummary,
+} from './domain/purchase-price.ts';
 export type {
+  AcquisitionTaxReliefType,
   CalculationMode,
   CalculationStage,
   Confidence,
@@ -49,4 +67,5 @@ export type {
   FlowChartNode,
   HomeBuyingInput,
   HomeBuyingResult,
+  PurchaseType,
 } from './domain/types.ts';
