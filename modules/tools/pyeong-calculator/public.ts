@@ -20,9 +20,20 @@ export {
 } from './domain/presets.ts';
 export {
   PYEONG_CALCULATOR_PATH,
+  PYEONG_PRICE_QUERY_KEYS,
   PYEONG_QUERY_KEYS,
   buildPyeongCalculatorHref,
 } from './domain/share-link.ts';
+export {
+  MAX_WON_INPUT,
+  PRICE_BASES,
+  PRICE_MODES,
+  calculateTotalPrice,
+  calculateUnitPrice,
+  parseWonInput,
+  sanitizeWonText,
+} from './domain/unit-price.ts';
+export type { PriceBasis, PriceMode, UnitPrice } from './domain/unit-price.ts';
 export type {
   AreaConversion,
   AreaUnit,

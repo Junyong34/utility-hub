@@ -30,8 +30,15 @@ export function usePyeongCalculator() {
     });
   }, [conversion, supply, unit]);
 
+  // 공급면적이 전용면적보다 작으면 잘못된 입력이므로 가격 계산에 쓰지 않는다.
+  const areas = {
+    exclusive: conversion ? toExactSquareMeters(conversion.input, unit) : null,
+    supply: supplyResult?.ok === false ? null : parseAreaInput(supply),
+  };
+
   return {
     unit,
+    areas,
     area,
     supply,
     conversion,

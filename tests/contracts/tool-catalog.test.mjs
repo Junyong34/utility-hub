@@ -50,7 +50,7 @@ const EXPECTED_MANIFEST_DIGESTS = {
   'home-buying-funds-calculator':
     'f2a879dc57da770f1ab58e40c733b81ac897676cce32f51545fffbf84f6f6791',
   'pyeong-calculator':
-    'a25439e316ecd811ba460e841b97af31f5426994bd06196eb0ecc5a914d1c5cd',
+    '6e82cea2e4917244b2ee4721683e513373be75de101a00f7dfec9bb0268d9abf',
 };
 
 const EXPECTED_LEGACY_RUNTIME_EXPORTS = [
