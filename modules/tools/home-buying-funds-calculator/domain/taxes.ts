@@ -34,14 +34,15 @@ export function resolveAcquisitionTaxReliefType(
 }
 
 /**
- * 감면 전 기본 취득세 산출 (표준세율 및 다주택 중과 반영)
+ * 감면 전 기본 취득세 산출 (표준세율 및 2026 다주택 중과세율 반영)
  */
 export function calculateBaseAcquisitionTax(input: HomeBuyingInput): number {
   const heavyRate = getHeavyAcquisitionTaxRate(input);
   if (heavyRate === null) {
-    // 지방세법 제11조제1항제8호 가~다목 표준세율 (1주택, 비조정 2주택, 일시적 2주택, 중과 제외)
+    // 지방세법 제11조제1항제8호 가~다목 표준세율 (1주택, 비조정 2주택, 일시적 2주택)
     return calculateStandardHomeAcquisitionTax(input.salePrice);
   }
+
   return Math.floor((input.salePrice * Math.round(heavyRate * 100)) / 100);
 }
 
@@ -94,11 +95,7 @@ export function resolveAcquisitionTaxRelief(
   }
 
   if (type === 'newborn') {
-    // houseCount는 현재 보유 주택 수: 무주택이거나 1주택 보유 중 일시적 2주택일 때만 1가구 1주택
-    const isOneHouseHousehold =
-      input.houseCount === 0 ||
-      (input.houseCount === 1 && input.isTempTwoHouse);
-    if (!isOneHouseHousehold) {
+    if (input.houseCount > 1) {
       return {
         type,
         eligible: false,
@@ -233,7 +230,7 @@ export function getHeavyAcquisitionTaxRate(
 
 /**
  * 취득세 계산
- * 주택 수, 조정대상지역, 중과 제외, 취득세 감면(생애최초·출산가구·직접 입력)에 따라 산출
+ * 주택 수, 조정대상지역, 취득세 감면(생애최초·출산가구·직접 입력)에 따라 세율 차등 적용
  */
 export function calculateAcquisitionTax(input: HomeBuyingInput): number {
   const baseTax = calculateBaseAcquisitionTax(input);
@@ -280,7 +277,6 @@ export function calculateLocalEducationTaxBase(
     return acquisitionTax;
   }
 
-  // 감면이 적용돼도 과세표준은 감면 전 표준세율 산출세액이다(정액 공제형 감면).
   const relief = resolveAcquisitionTaxRelief(input);
   return relief.eligible
     ? calculateStandardHomeAcquisitionTax(input.salePrice)

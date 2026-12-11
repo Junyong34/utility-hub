@@ -388,8 +388,7 @@ export function TaxRuleCard({ input, onChange }: TaxRuleCardProps) {
             <span className="text-base font-semibold min-w-fit">원</span>
           </div>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            입력한 시가표준액으로 등록면허세(0.2%)와 국민주택채권 실부담액이
-            자동 계산됩니다.
+            입력한 시가표준액으로 국민주택채권 실부담액이 자동 계산됩니다.
           </p>
         </div>
       </CardContent>

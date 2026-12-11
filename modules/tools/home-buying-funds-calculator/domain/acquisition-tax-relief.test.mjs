@@ -59,9 +59,7 @@ test('newborn_relief_exempts_acquisition_tax_when_tax_is_5m_or_less', () => {
   const tax = calculateAcquisitionTax(
     createInput({
       salePrice: 500_000_000,
-      // houseCount는 현재 보유 주택 수: 1주택 보유자는 일시적 2주택일 때만 1가구 1주택이다.
       houseCount: 1,
-      isTempTwoHouse: true,
       acquisitionTaxReliefType: 'newborn',
     })
   );
