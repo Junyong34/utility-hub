@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useMemo } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ChevronRightIcon, InfoIcon, PlusIcon } from 'lucide-react';
+import { parseAsStringLiteral, useQueryState } from 'nuqs';
 
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
@@ -34,7 +34,7 @@ import { PaymentsPanel } from './PaymentsPanel';
 import { PlannerScreenIntro } from './PlannerScreenIntro';
 import { usePlanner } from './PlannerProvider';
 
-type BalanceView = 'calc' | 'payments';
+const BALANCE_VIEWS = ['calc', 'payments'] as const;
 
 function BalanceGroupSection({
   groupId,
@@ -323,26 +323,24 @@ function BalanceCalculator() {
 }
 
 export function BalanceScreen() {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const view: BalanceView =
-    searchParams.get('view') === 'payments' ? 'payments' : 'calc';
+  const [view, setView] = useQueryState(
+    'view',
+    parseAsStringLiteral(BALANCE_VIEWS).withDefault('calc').withOptions({
+      history: 'replace',
+      shallow: true,
+    })
+  );
 
-  const setView = (next: string) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (next === 'payments') params.set('view', 'payments');
-    else params.delete('view');
-    const query = params.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, {
-      scroll: false,
-    });
+  const handleViewChange = (next: string) => {
+    if (next === 'payments' || next === 'calc') {
+      void setView(next);
+    }
   };
 
   return (
     <div className="flex flex-col gap-5">
       <PlannerScreenIntro description="잔금 계산과 대출 실행일 납부 내역을 정리해요." />
-      <Tabs value={view} onValueChange={setView}>
+      <Tabs value={view} onValueChange={handleViewChange}>
         <TabsList className="mb-4">
           <TabsTrigger value="calc">잔금 계산</TabsTrigger>
           <TabsTrigger value="payments">납부 내역·계좌</TabsTrigger>

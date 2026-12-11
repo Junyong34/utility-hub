@@ -167,3 +167,18 @@ export {
 export type { LegacyQuery } from './domain/legacy-migration.ts';
 export { buildDashboardSummary } from './domain/dashboard.ts';
 export type { DashboardSummary } from './domain/dashboard.ts';
+export {
+  NECESSARY_EXPENSE_SOURCE,
+  classifyNecessaryExpense,
+} from './domain/necessary-expense.ts';
+export type {
+  NecessaryExpenseCategory,
+  NecessaryExpenseClassification,
+} from './domain/necessary-expense.ts';
+export { applyPlannerHandoff } from './domain/planner-handoff.ts';
+export type {
+  ApplyPlannerHandoffResult,
+  PlannerHandoffCostInput,
+  PlannerHandoffInput,
+  PlannerHandoffScheduleInput,
+} from './domain/planner-handoff.ts';

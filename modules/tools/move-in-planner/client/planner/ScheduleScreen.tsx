@@ -104,6 +104,11 @@ function EntryRow({
           ) : null}
           {!isUser ? <span>현황에서 날짜를 바꿀 수 있어요</span> : null}
         </span>
+        {entry.memo ? (
+          <span className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+            {entry.memo}
+          </span>
+        ) : null}
       </button>
     </li>
   );

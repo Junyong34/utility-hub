@@ -9,8 +9,11 @@ import { cn } from '@/shared/ui/class-names';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { StatTile } from '@/shared/ui/stat-tile';
+import { StatusBadge } from '@/shared/ui/status-badge';
 import {
+  classifyNecessaryExpense,
   COST_QUICK_ADD_LABELS,
+  NECESSARY_EXPENSE_SOURCE,
   summarizeCosts,
   type CostItem,
 } from '../../public';
@@ -145,6 +148,7 @@ export function CostsScreen() {
             {visible.map(cost => {
               const index = costs.findIndex(item => item.id === cost.id);
               const name = cost.label || '부대비용';
+              const expense = classifyNecessaryExpense(cost.label);
               const patch = (value: Partial<CostItem>) =>
                 setCosts(patchById(costs, cost.id, value));
 
@@ -185,6 +189,17 @@ export function CostsScreen() {
                       onRemove={() => setCosts(removeById(costs, cost.id))}
                     />
                   </div>
+                  {expense.eligible ? (
+                    <div
+                      data-testid="necessary-expense-notice"
+                      className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-cream-soft/70 px-2.5 py-1.5 text-xs"
+                    >
+                      <StatusBadge tone="ok">{expense.badgeLabel}</StatusBadge>
+                      <span className="text-muted-foreground">
+                        {expense.guidance}
+                      </span>
+                    </div>
+                  ) : null}
                   <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                     <label className="flex flex-col gap-1 text-xs text-muted-foreground">
                       예상
@@ -216,6 +231,18 @@ export function CostsScreen() {
             })}
           </ul>
         )}
+        <p
+          data-testid="necessary-expense-source"
+          className="rounded-lg border border-hairline-soft bg-surface/70 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground"
+        >
+          <strong className="font-semibold text-foreground">
+            양도소득세 필요경비 증빙 안내
+          </strong>{' '}
+          · {NECESSARY_EXPENSE_SOURCE}. 취득세·매매계약서 인지세·소유권 이전
+          법무사 보수·국민주택채권 매각차손·매수 중개보수는 추후 매도 시
+          필요경비 공제 대상일 수 있어 영수증·세금계산서 등 적격증빙을 보관하는
+          것이 좋아요. 이사비용·입주청소·줄눈·가전 설치 등은 제외됩니다.
+        </p>
       </section>
     </div>
   );

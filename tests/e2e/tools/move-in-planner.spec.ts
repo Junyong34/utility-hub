@@ -305,4 +305,122 @@ test.describe('입주·이사 플래너', () => {
     await dialog.getByRole('button', { name: '초기화', exact: true }).click();
     await expect(unit).toHaveValue('');
   });
+
+  test('부대비용에서 양도세 필요경비 인정 항목에만 증빙 보관 배지와 안내를 표시한다', async ({
+    page,
+  }) => {
+    await openPlanner(page, `${PLANNER}/costs`);
+
+    await expect(page.getByTestId('necessary-expense-source')).toContainText(
+      '소득세법 제97조·시행령 제163조'
+    );
+
+    const eligibleLabels = [
+      '취득세',
+      '중개보수',
+      '인지세',
+      '법무사 수수료',
+      '국민주택채권',
+    ];
+    const nonEligibleLabels = [
+      '이사비용',
+      '입주청소',
+      '줄눈',
+      '에어컨 이전설치',
+      '인터넷 설치',
+    ];
+
+    for (const label of [...eligibleLabels, ...nonEligibleLabels]) {
+      await page.getByRole('button', { name: `${label} 추가` }).click();
+    }
+
+    const rows = page.getByTestId('cost-row');
+    await expect(rows).toHaveCount(
+      eligibleLabels.length + nonEligibleLabels.length
+    );
+
+    for (let i = 0; i < eligibleLabels.length; i += 1) {
+      const row = rows.nth(i);
+      await expect(row.getByTestId('necessary-expense-notice')).toContainText(
+        '증빙 보관'
+      );
+    }
+
+    for (let i = 0; i < nonEligibleLabels.length; i += 1) {
+      const row = rows.nth(eligibleLabels.length + i);
+      await expect(row.getByTestId('necessary-expense-notice')).toHaveCount(0);
+    }
+
+    await expect(rows.nth(2)).toContainText('대출약정 인지세는 제외');
+    await expect(rows.nth(3)).toContainText('근저당권 설정 비용은 제외');
+  });
+
+  test('비용계산기에서 넘긴 취득세 신고·납부 기한과 부대비용이 한 번만 반영되고 새로고침 후에도 중복되지 않는다', async ({
+    page,
+  }) => {
+    await page.goto('/tools/home-buying-funds-calculator?salePrice=500000000', {
+      waitUntil: 'networkidle',
+    });
+
+    await page.getByLabel('잔금일 (취득일)').fill('2026-12-20');
+    await page
+      .getByRole('button', { name: '플래너로 일정·비용 넘기기' })
+      .click();
+
+    await expect(page).toHaveURL(/\/tools\/move-in-planner\/schedule/);
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+
+    // 일회성 handoff는 마운트 시 소비되어 sessionStorage에서 비워진다.
+    const remainingHandoff = await page.evaluate(() =>
+      window.sessionStorage.getItem('zento:planner-handoff:v1')
+    );
+    expect(remainingHandoff).toBeNull();
+
+    const taxScheduleEntry = page
+      .getByTestId('schedule-entry')
+      .filter({ hasText: '취득세 신고·납부 기한' });
+    await expect(taxScheduleEntry).toHaveCount(1);
+    await expect(taxScheduleEntry).toContainText('12.20');
+    await expect(taxScheduleEntry).toContainText(
+      '등기를 미루면 잔금일로부터 60일까지'
+    );
+
+    await page.reload();
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+    await expect(
+      page
+        .getByTestId('schedule-entry')
+        .filter({ hasText: '취득세 신고·납부 기한' })
+    ).toHaveCount(1);
+
+    await page
+      .getByRole('navigation', { name: '플래너 메뉴' })
+      .getByRole('link', { name: '비용', exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/tools\/move-in-planner\/costs/);
+
+    const acquisitionTaxRow = page
+      .getByTestId('cost-row')
+      .filter({ has: page.locator('input[value="취득세"]') });
+    await expect(acquisitionTaxRow).toHaveCount(1);
+    await expect(
+      acquisitionTaxRow.getByTestId('necessary-expense-notice')
+    ).toContainText('증빙 보관');
+
+    const brokerageRow = page
+      .getByTestId('cost-row')
+      .filter({ has: page.locator('input[value="중개보수(복비)"]') });
+    await expect(brokerageRow).toHaveCount(1);
+    await expect(
+      brokerageRow.getByTestId('necessary-expense-notice')
+    ).toContainText('증빙 보관');
+
+    const movingRow = page
+      .getByTestId('cost-row')
+      .filter({ has: page.locator('input[value="이사 비용"]') });
+    await expect(movingRow).toHaveCount(1);
+    await expect(movingRow.getByTestId('necessary-expense-notice')).toHaveCount(
+      0
+    );
+  });
 });

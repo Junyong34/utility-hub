@@ -10,7 +10,9 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { consumeHandoff } from '@/shared/client/session-handoff';
 import {
+  applyPlannerHandoff,
   createEmptyPlannerState,
   hasLegacyQuery,
   isPlannerStateEmpty,
@@ -23,6 +25,7 @@ import {
   type LegacyQuery,
   type PlannerState,
 } from '../../public';
+import { createItemId } from './ids';
 
 export type PlannerStatus = 'loading' | 'ready';
 
@@ -107,6 +110,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState<PlannerNotice | null>(null);
   const [lastSavedAt, setLastSavedAt] = useState('');
   const storageFailedRef = useRef(false);
+  const handoffNoticeRef = useRef<PlannerNotice | null>(null);
 
   // 저장값은 마운트 후에만 읽어 서버 렌더링 결과와 어긋나지 않게 한다.
   useEffect(() => {
@@ -134,6 +138,36 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
             '이 기기에 저장된 플래너가 있어 기존 체크리스트 주소의 값은 가져오지 않았어요.',
         };
       }
+    }
+
+    const plannerHandoff = consumeHandoff('zento:planner-handoff:v1');
+    if (plannerHandoff) {
+      const applied = applyPlannerHandoff(
+        initial,
+        plannerHandoff,
+        createItemId
+      );
+      initial = applied.state;
+      // StrictMode 재실행 시에도 일회성 handoff 결과가 유실되지 않도록 즉시 저장한다.
+      writeStoredState(initial);
+
+      const importedCosts = applied.addedCostCount + applied.updatedCostCount;
+      const handoffMessage =
+        applied.addedSchedule && importedCosts > 0
+          ? '주택 구입 비용 계산기에서 취득세 기한 일정과 부대비용을 가져왔어요.'
+          : applied.addedSchedule
+            ? '주택 구입 비용 계산기에서 취득세 신고·납부 기한 일정을 가져왔어요.'
+            : importedCosts > 0
+              ? '주택 구입 비용 계산기에서 부대비용을 가져왔어요.'
+              : '이미 같은 취득세 일정과 부대비용이 반영되어 있어요.';
+
+      handoffNoticeRef.current = {
+        tone: 'ok',
+        message: handoffMessage,
+      };
+      initialNotice = handoffNoticeRef.current;
+    } else if (!initialNotice && handoffNoticeRef.current) {
+      initialNotice = handoffNoticeRef.current;
     }
 
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 브라우저 저장소는 마운트 후에만 읽는다

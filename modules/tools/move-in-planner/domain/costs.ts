@@ -3,6 +3,7 @@ import type { CostItem } from './planner-types.ts';
 /** 부대비용 빠른 추가 항목 */
 export const COST_QUICK_ADD_LABELS: readonly string[] = [
   '취득세',
+  '중개보수',
   '인지세',
   '법무사 수수료',
   '국민주택채권',
