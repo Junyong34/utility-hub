@@ -56,36 +56,99 @@ export interface HomeLink {
 export interface FirstHomeStep {
   id: string;
   title: string;
+  stageLabel: string;
+  description: string;
   links: readonly HomeLink[];
+  guideKeys: readonly string[];
+  fallbackGuides: readonly HomeGuideItem[];
 }
 
-/** "처음 집을 사는 순서": 계약 전 → 대출·잔금 → 이사 전후 */
+export interface HomeStageOption {
+  id: string;
+  title: string;
+  stageLabel: string;
+  description: string;
+  links: readonly HomeLink[];
+  guides: HomeGuideItem[];
+}
+
+/** "처음 집을 사는 순서": 계약 전(집 보는 중) → 대출·잔금(계약했어요) → 이사 전후(이사 앞둠) */
 export const FIRST_HOME_STEPS: readonly FirstHomeStep[] = [
   {
     id: 'before-contract',
     title: '계약 전',
+    stageLabel: '집 보는 중',
+    description:
+      '평수와 매매 부대비용, 대출 가능 범위를 먼저 가늠하고 매물을 비교하세요.',
     links: [
       { label: '면적 확인', href: '/tools/pyeong-calculator' },
       { label: '필요한 현금', href: '/tools/home-buying-funds-calculator' },
       { label: '매매 준비 순서', href: '/home-buying' },
     ],
+    guideKeys: [
+      'investment/apartment-purchase-extra-costs-checklist',
+      'investment/first-time-buyer-acquisition-tax-guide',
+    ],
+    fallbackGuides: [
+      {
+        href: '/tools/pyeong-calculator#area-guide',
+        title: '전용·공급·계약면적, 계산엔 무엇을 쓸까',
+      },
+      {
+        href: '/home-buying',
+        title: '집 계약 전 확인해야 할 비용과 준비 순서',
+      },
+    ],
   },
   {
     id: 'loan-and-balance',
     title: '대출·잔금',
+    stageLabel: '계약했어요',
+    description:
+      '공시 금리와 월 상환액, 잔금·국민주택채권·취득세 납부 계획을 정리하세요.',
     links: [
       { label: '금리 확인', href: '/mortgage-rates' },
       { label: '월 상환액', href: '/tools/loan-calculator' },
+      { label: 'DSR 확인', href: '/tools/dsr-calculator' },
       { label: '잔금 계산', href: '/tools/move-in-planner/balance' },
+    ],
+    guideKeys: [
+      'investment/loan-calculator-total-interest-guide',
+      'investment/national-housing-bond-cost-guide',
+    ],
+    fallbackGuides: [
+      {
+        href: '/mortgage-rates',
+        title: '은행별 주택담보대출 공시 금리 비교하기',
+      },
+      {
+        href: '/tools/move-in-planner/balance',
+        title: '잔금일에 필요한 현금과 대출금 정리하기',
+      },
     ],
   },
   {
     id: 'around-moving',
     title: '이사 전후',
+    stageLabel: '이사 앞둠',
+    description:
+      '입주 일정과 체크리스트, 전입·이사 정산까지 빠진 항목이 없는지 점검하세요.',
     links: [
       { label: '이사 준비 순서', href: '/moving' },
       { label: '일정 정리', href: '/tools/move-in-planner/schedule' },
       { label: '할 일', href: '/tools/move-in-planner/todo' },
+      { label: '전월세 전환', href: '/tools/rent-conversion-calculator' },
+    ],
+    guideKeys: [],
+    fallbackGuides: [
+      {
+        href: '/moving',
+        title: '계약 이후 이사 전후까지, 단계별로 할 일',
+      },
+      {
+        href: '/tools/move-in-planner/todo',
+        title: '입주·이사 체크리스트 바로 점검하기',
+      },
     ],
   },
 ];
@@ -178,4 +241,102 @@ export function selectHomeGuides(
     }));
 
   return guides.length > 0 ? guides : [...HOME_FALLBACK_GUIDES];
+}
+
+export function selectHomeStageOptions(
+  posts: readonly HomeGuidePostSource[],
+  options?: { hasMortgageLimitCalculator?: boolean }
+): HomeStageOption[] {
+  const hasMortgageLimitCalculator =
+    options?.hasMortgageLimitCalculator ?? false;
+
+  return FIRST_HOME_STEPS.map(step => {
+    const baseLinks = [...step.links];
+    const links =
+      hasMortgageLimitCalculator && step.id === 'before-contract'
+        ? [
+            baseLinks[0],
+            baseLinks[1],
+            { label: '대출 한도', href: '/tools/mortgage-limit-calculator' },
+            ...baseLinks.slice(2),
+          ]
+        : baseLinks;
+
+    const matchedGuides =
+      step.guideKeys.length > 0
+        ? posts
+            .filter(post =>
+              step.guideKeys.includes(`${post.categorySlug}/${post.slug}`)
+            )
+            .sort((left, right) => right.date.localeCompare(left.date))
+            .map(post => ({
+              href: `/blog/${post.categorySlug}/${post.slug}`,
+              title: post.title,
+              description: post.excerpt,
+            }))
+        : [];
+
+    return {
+      id: step.id,
+      title: step.title,
+      stageLabel: step.stageLabel,
+      description: step.description,
+      links,
+      guides:
+        matchedGuides.length > 0 ? matchedGuides : [...step.fallbackGuides],
+    };
+  });
+}
+
+export interface HomeStageToolItem {
+  id: string;
+  name: string;
+  description: string;
+  href: string;
+  iconName: string;
+  badge?: string;
+}
+
+export interface HomeStageToolGroupInput {
+  id: string;
+  section: string;
+  name: string;
+  description: string;
+  tools: readonly HomeStageToolItem[];
+}
+
+export interface HomeStageToolGroup {
+  id: string;
+  name: string;
+  description: string;
+  hubHref?: string;
+  hubLabel?: string;
+  tools: HomeStageToolItem[];
+}
+
+const GROUP_HUB_LINKS: Record<string, { href: string; label: string }> = {
+  'purchase-costs': { href: '/home-buying', label: '매매 준비 보기' },
+  'loans-rates': { href: '/mortgage-rates', label: '금리 비교 보기' },
+  'closing-moving': { href: '/moving', label: '이사 준비 보기' },
+};
+
+/** 부동산 계산기 그룹(1~3)마다 대표 도구를 최대 2개씩 고른다. */
+export function selectStageRepresentativeToolGroups(
+  groups: readonly HomeStageToolGroupInput[],
+  perGroupLimit: number = 2
+): HomeStageToolGroup[] {
+  return groups
+    .filter(group => group.section === 'real-estate')
+    .slice(0, 3)
+    .map(group => {
+      const hub = GROUP_HUB_LINKS[group.id];
+      return {
+        id: group.id,
+        name: group.name,
+        description: group.description,
+        ...(hub ? { hubHref: hub.href, hubLabel: hub.label } : {}),
+        tools: group.tools.slice(0, perGroupLimit),
+      };
+    })
+    .filter(group => group.tools.length > 0);
 }

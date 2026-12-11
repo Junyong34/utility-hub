@@ -4,10 +4,6 @@ const PLANNER_STORAGE_KEY = 'zento:move-in-planner';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-function shortcuts(page: Page) {
-  return page.getByRole('navigation', { name: '주제 바로가기' });
-}
-
 async function clearPlannerStorage(page: Page) {
   await page.goto('/');
   await page.evaluate(
@@ -16,25 +12,135 @@ async function clearPlannerStorage(page: Page) {
   );
 }
 
+async function selectHeroRegion(
+  page: Page,
+  sidoName: string,
+  districtName: string
+) {
+  await page.locator('#home-hero-region-sido').click();
+  await page.getByRole('option', { name: sidoName, exact: true }).click();
+  await page.locator('#home-hero-region-district').click();
+  await page.getByRole('option', { name: districtName, exact: true }).click();
+}
+
 // 시장 지표를 수집하기 전에는 은행 공시 범위를 보여준다.
 const RATE_SUMMARY_NAME = /오늘의 금리 지표|은행 공시 금리/;
 
 test.describe('주거·생활비 홈', () => {
-  test('세 주제 바로가기가 각각 매매·금리·이사 화면으로 이동한다', async ({
+  test('H1 매매가 히어로는 초기에 비어 있고, 입력 시 3줄 결과와 가정을 표시한다', async ({
     page,
   }) => {
-    const destinations = [
-      { name: /매매 준비/, path: '/home-buying' },
-      { name: /주택담보대출 금리/, path: '/mortgage-rates' },
-      { name: /입주·이사 준비/, path: '/moving' },
-    ];
+    await page.goto('/');
 
-    for (const { name, path } of destinations) {
-      await page.goto('/');
-      await shortcuts(page).getByRole('link', { name }).click();
-      await expect(page).toHaveURL(path);
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    }
+    const salePriceInput = page.locator('#home-hero-sale-price');
+    await expect(salePriceInput).toBeVisible();
+    await expect(salePriceInput).toHaveValue('');
+    await expect(page.getByTestId('home-hero-empty')).toBeVisible();
+    await expect(page.getByTestId('home-hero-result')).toHaveCount(0);
+
+    await selectHeroRegion(page, '서울특별시', '강남구');
+    await salePriceInput.fill('500000000');
+
+    const resultBox = page.getByTestId('home-hero-result');
+    await expect(resultBox).toBeVisible();
+    await expect(resultBox).toContainText(
+      '무주택→1주택, 85㎡ 이하, 감면 미적용'
+    );
+    await expect(resultBox).toContainText('취득세·지방교육세 등 세금');
+    await expect(resultBox).toContainText('5,575,000원');
+    await expect(resultBox).toContainText('중개보수·채권 등 기타 부대비용');
+    await expect(resultBox).toContainText('예상 부대비용 합계');
+  });
+
+  test('H1에서 필요한 현금 전체 보기와 대출 한도 보기 링크로 이동하면 매매가가 반영된다', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    await selectHeroRegion(page, '서울특별시', '강남구');
+    await page.locator('#home-hero-sale-price').fill('500000000');
+
+    const resultBox = page.getByTestId('home-hero-result');
+    await resultBox
+      .getByRole('link', { name: '필요한 현금 전체 보기' })
+      .click();
+    await expect(page).toHaveURL(/\/tools\/home-buying-funds-calculator/);
+    await expect(page.locator('#salePrice')).toHaveValue('500,000,000');
+
+    await page.goto('/');
+    await selectHeroRegion(page, '서울특별시', '강남구');
+    await page.locator('#home-hero-sale-price').fill('500000000');
+    await page
+      .getByTestId('home-hero-result')
+      .getByRole('link', { name: '대출 한도 보기' })
+      .click();
+    await expect(page).toHaveURL(/\/tools\/mortgage-limit-calculator/);
+    await expect(page.locator('#mortgage-sale-price')).toHaveValue(
+      '500,000,000'
+    );
+  });
+
+  test('H2 단계 선택 버튼이 단계별 도구와 가이드를 전환한다', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    const beforeBtn = page.getByRole('button', { name: '집 보는 중' });
+    const contractBtn = page.getByRole('button', { name: '계약했어요' });
+    const movingBtn = page.getByRole('button', { name: '이사 앞둠' });
+    const panel = page.getByTestId('home-stage-panel');
+
+    await expect(beforeBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      panel.getByRole('link', { name: '필요한 현금', exact: true })
+    ).toBeVisible();
+    await expect(
+      panel.getByRole('link', { name: '면적 확인', exact: true })
+    ).toBeVisible();
+
+    await contractBtn.click();
+    await expect(contractBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      panel.getByRole('link', { name: '월 상환액', exact: true })
+    ).toBeVisible();
+    await expect(
+      panel.getByRole('link', { name: '잔금 계산', exact: true })
+    ).toBeVisible();
+    await expect(panel.getByRole('link', { name: /총이자/ })).toBeVisible();
+
+    await movingBtn.click();
+    await expect(movingBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      panel.getByRole('link', { name: '일정 정리', exact: true })
+    ).toBeVisible();
+    await expect(
+      panel.getByRole('link', { name: '할 일', exact: true })
+    ).toBeVisible();
+    await expect(
+      panel.getByRole('link', {
+        name: '계약 이후 이사 전후까지, 단계별로 할 일',
+      })
+    ).toBeVisible();
+  });
+
+  test('단계별 대표 도구가 매매 비용·대출·금리·잔금·이사 그룹별로 노출된다', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    const stageToolsSection = page.getByRole('region', {
+      name: '단계별 대표 도구',
+    });
+    await expect(stageToolsSection).toBeVisible();
+    await expect(
+      stageToolsSection.getByTestId('stage-tool-group-purchase-costs')
+    ).toBeVisible();
+    await expect(
+      stageToolsSection.getByTestId('stage-tool-group-loans-rates')
+    ).toBeVisible();
+    await expect(
+      stageToolsSection.getByTestId('stage-tool-group-closing-moving')
+    ).toBeVisible();
   });
 
   test('금리 요약은 예시 숫자 없이 출처와 함께 보인다', async ({ page }) => {
@@ -46,7 +152,7 @@ test.describe('주거·생활비 홈', () => {
     await expect(rateSummary).toContainText(/금융감독원|한국은행/);
   });
 
-  test('플래너 이어서 하기 카드는 플래너에 입력한 뒤에만 나타난다', async ({
+  test('플래너 이어서 하기 카드는 플래너에 입력한 뒤에만 최상단에 나타난다', async ({
     page,
   }) => {
     await clearPlannerStorage(page);
