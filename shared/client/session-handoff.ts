@@ -1,4 +1,5 @@
 const MAX_AGE_MS = 30 * 60 * 1000;
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 const LOAN_TYPES = ['mortgage', 'credit'] as const;
 const REPAYMENT_METHODS = [
@@ -33,8 +34,39 @@ export interface LoanHandoff {
   defenseFund?: number;
 }
 
+export interface PlannerHandoffCostItem {
+  label: string;
+  amount: number;
+  memo?: string;
+}
+
+export interface PlannerHandoffScheduleItem {
+  title: string;
+  dueDate: string;
+  memo: string;
+}
+
+export interface PlannerHandoffPayload {
+  acquisitionDate?: string;
+  registrationDate?: string;
+  acquisitionTaxSchedule?: PlannerHandoffScheduleItem;
+  costs: PlannerHandoffCostItem[];
+}
+
+export interface FundsHandoffPayload {
+  salePrice?: number;
+  regionCode?: string;
+  loanCommitment?: number;
+  defenseFund?: number;
+  hasDefenseFund?: boolean;
+  ownedHouseCount?: number;
+  isFirstTime?: boolean;
+}
+
 export interface HandoffValues {
   'zento:loan-handoff:v1': LoanHandoff;
+  'zento:planner-handoff:v1': PlannerHandoffPayload;
+  'zento:funds-handoff:v1': FundsHandoffPayload;
 }
 
 export type HandoffKey = keyof HandoffValues;
@@ -48,6 +80,8 @@ type HandoffSchemas = {
 
 const SCHEMAS: HandoffSchemas = {
   'zento:loan-handoff:v1': { version: 1, parse: parseLoanHandoff },
+  'zento:planner-handoff:v1': { version: 1, parse: parsePlannerHandoff },
+  'zento:funds-handoff:v1': { version: 1, parse: parseFundsHandoff },
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -60,6 +94,25 @@ function isAmount(value: unknown): value is number {
 
 function isOptionalAmount(value: unknown): value is number | undefined {
   return value === undefined || isAmount(value);
+}
+
+function isOptionalNonEmptyString(value: unknown): value is string | undefined {
+  return (
+    value === undefined || (typeof value === 'string' && value.trim() !== '')
+  );
+}
+
+function isOptionalBoolean(value: unknown): value is boolean | undefined {
+  return value === undefined || typeof value === 'boolean';
+}
+
+function isOptionalNonNegativeInteger(
+  value: unknown
+): value is number | undefined {
+  return (
+    value === undefined ||
+    (typeof value === 'number' && Number.isInteger(value) && value >= 0)
+  );
 }
 
 function isOneOf<T extends string>(
@@ -140,6 +193,138 @@ function parseLoanHandoff(value: unknown): LoanHandoff | null {
     existingLoans: loans,
     ...(loanCommitment !== undefined && { loanCommitment }),
     ...(defenseFund !== undefined && { defenseFund }),
+  };
+}
+
+function isIsoDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !ISO_DATE_PATTERN.test(value)) {
+    return false;
+  }
+
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+function isOptionalIsoDate(value: unknown): value is string | undefined {
+  return value === undefined || isIsoDate(value);
+}
+
+function parsePlannerCostItem(value: unknown): PlannerHandoffCostItem | null {
+  if (!isRecord(value)) return null;
+
+  const { label, amount, memo } = value;
+  if (
+    typeof label !== 'string' ||
+    label.trim() === '' ||
+    !isAmount(amount) ||
+    (memo !== undefined && typeof memo !== 'string')
+  ) {
+    return null;
+  }
+
+  return {
+    label,
+    amount,
+    ...(memo !== undefined && { memo }),
+  };
+}
+
+function parsePlannerScheduleItem(
+  value: unknown
+): PlannerHandoffScheduleItem | null {
+  if (!isRecord(value)) return null;
+
+  const { title, dueDate, memo } = value;
+  if (
+    typeof title !== 'string' ||
+    title.trim() === '' ||
+    !isIsoDate(dueDate) ||
+    typeof memo !== 'string'
+  ) {
+    return null;
+  }
+
+  return { title, dueDate, memo };
+}
+
+function parsePlannerHandoff(value: unknown): PlannerHandoffPayload | null {
+  if (!isRecord(value)) return null;
+
+  const { acquisitionDate, registrationDate, acquisitionTaxSchedule, costs } =
+    value;
+
+  if (
+    !isOptionalIsoDate(acquisitionDate) ||
+    !isOptionalIsoDate(registrationDate) ||
+    !Array.isArray(costs)
+  ) {
+    return null;
+  }
+
+  let parsedSchedule: PlannerHandoffScheduleItem | undefined;
+  if (acquisitionTaxSchedule !== undefined) {
+    const schedule = parsePlannerScheduleItem(acquisitionTaxSchedule);
+    if (!schedule) return null;
+    parsedSchedule = schedule;
+  }
+
+  const parsedCosts: PlannerHandoffCostItem[] = [];
+  for (const item of costs) {
+    const cost = parsePlannerCostItem(item);
+    if (!cost) return null;
+    parsedCosts.push(cost);
+  }
+
+  return {
+    ...(acquisitionDate !== undefined && { acquisitionDate }),
+    ...(registrationDate !== undefined && { registrationDate }),
+    ...(parsedSchedule !== undefined && {
+      acquisitionTaxSchedule: parsedSchedule,
+    }),
+    costs: parsedCosts,
+  };
+}
+
+function parseFundsHandoff(value: unknown): FundsHandoffPayload | null {
+  if (!isRecord(value)) return null;
+
+  const {
+    salePrice,
+    regionCode,
+    loanCommitment,
+    defenseFund,
+    hasDefenseFund,
+    ownedHouseCount,
+    isFirstTime,
+  } = value;
+
+  if (
+    !isOptionalAmount(salePrice) ||
+    !isOptionalNonEmptyString(regionCode) ||
+    !isOptionalAmount(loanCommitment) ||
+    !isOptionalAmount(defenseFund) ||
+    !isOptionalBoolean(hasDefenseFund) ||
+    !isOptionalNonNegativeInteger(ownedHouseCount) ||
+    !isOptionalBoolean(isFirstTime)
+  ) {
+    return null;
+  }
+
+  return {
+    ...(salePrice !== undefined && { salePrice }),
+    ...(regionCode !== undefined && { regionCode }),
+    ...(loanCommitment !== undefined && { loanCommitment }),
+    ...(defenseFund !== undefined && { defenseFund }),
+    ...(hasDefenseFund !== undefined && { hasDefenseFund }),
+    ...(ownedHouseCount !== undefined && {
+      ownedHouseCount: ownedHouseCount === 0 ? 0 : ownedHouseCount,
+    }),
+    ...(isFirstTime !== undefined && { isFirstTime }),
   };
 }
 
@@ -239,4 +424,28 @@ export function readHandoff<K extends HandoffKey>(
 
   removeEntry(storage, key);
   return null;
+}
+
+/**
+ * 저장한 지 30분이 안 된 올바른 값을 읽고, 읽은 뒤에는 sessionStorage에서 즉시 삭제한다.
+ * 만료됐거나 잘못된 항목도 삭제한 뒤 null을 반환한다.
+ */
+export function consumeHandoff<K extends HandoffKey>(
+  key: K
+): HandoffValues[K] | null {
+  const storage = getSessionStorage();
+  if (!storage) return null;
+
+  try {
+    const raw = storage.getItem(key);
+    if (raw === null) return null;
+
+    const value = parseEntry(key, raw);
+    removeEntry(storage, key);
+    return value;
+  } catch {
+    // 깨진 JSON과 저장소 오류는 값이 없는 것으로 처리한다.
+    removeEntry(storage, key);
+    return null;
+  }
 }

@@ -16,6 +16,7 @@ import { DesktopNav } from '@/components/layout/desktop-nav';
 import { BottomNav } from '@/components/layout/bottom-nav';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { FloatingShareButton } from '@/shared/client/floating-share-button';
+import { SENSITIVE_QUERY_PARAM_KEYS } from '@/shared/client/analytics';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import { Providers } from './providers';
 import { NAV_ITEMS } from '@/components/layout/nav-config';
@@ -158,7 +159,20 @@ export default function RootLayout({
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
             gtag('js', new Date());
-            gtag('config', '${WEB_ANALYTICS_CONFIG.googleTagId}');
+            (function () {
+              var cleanLocation = window.location.href;
+              try {
+                var url = new URL(window.location.href);
+                var sensitiveKeys = ${JSON.stringify(SENSITIVE_QUERY_PARAM_KEYS)};
+                for (var i = 0; i < sensitiveKeys.length; i += 1) {
+                  url.searchParams.delete(sensitiveKeys[i]);
+                }
+                cleanLocation = url.toString();
+              } catch (e) {}
+              gtag('config', '${WEB_ANALYTICS_CONFIG.googleTagId}', {
+                page_location: cleanLocation,
+              });
+            })();
           `}
         </Script>
       </head>

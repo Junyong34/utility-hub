@@ -1,9 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { readHandoff, writeHandoff } from './session-handoff.ts';
+import {
+  consumeHandoff,
+  readHandoff,
+  writeHandoff,
+} from './session-handoff.ts';
 
 const KEY = 'zento:loan-handoff:v1';
+const PLANNER_KEY = 'zento:planner-handoff:v1';
+const FUNDS_KEY = 'zento:funds-handoff:v1';
 const NOW = Date.UTC(2026, 11, 11, 3, 0, 0);
 const THIRTY_MINUTES = 30 * 60 * 1000;
 
@@ -222,5 +228,162 @@ test('stores nothing on a server whose runtime has a global sessionStorage', t =
   assert.equal(typeof window, 'undefined');
   assert.equal(writeHandoff(KEY, FULL), false);
   assert.equal(readHandoff(KEY), null);
+  assert.equal(consumeHandoff(KEY), null);
   assert.equal(storage.getItem(KEY), null);
+});
+
+const PLANNER_FULL = {
+  acquisitionDate: '2026-12-20',
+  registrationDate: '2026-12-24',
+  acquisitionTaxSchedule: {
+    title: '취득세 신고·납부 기한',
+    dueDate: '2026-12-24',
+    memo: '등기를 미루면 잔금일로부터 60일까지',
+  },
+  costs: [
+    { label: '취득세', amount: 5_000_000 },
+    { label: '중개보수(복비)', amount: 2_000_000, memo: '부가세 별도' },
+  ],
+};
+
+test('consumeHandoff reads a valid planner handoff once and removes it from sessionStorage', t => {
+  const storage = setupBrowser(t);
+
+  assert.equal(writeHandoff(PLANNER_KEY, PLANNER_FULL), true);
+  assert.deepEqual(readHandoff(PLANNER_KEY), PLANNER_FULL);
+  assert.notEqual(storage.getItem(PLANNER_KEY), null);
+
+  assert.deepEqual(consumeHandoff(PLANNER_KEY), PLANNER_FULL);
+  assert.equal(storage.getItem(PLANNER_KEY), null);
+  assert.equal(consumeHandoff(PLANNER_KEY), null);
+  assert.equal(readHandoff(PLANNER_KEY), null);
+});
+
+test('consumeHandoff removes expired or malformed entries and returns null', t => {
+  const storage = setupBrowser(t);
+  writeHandoff(PLANNER_KEY, PLANNER_FULL);
+  t.mock.timers.setTime(NOW + THIRTY_MINUTES);
+
+  assert.equal(consumeHandoff(PLANNER_KEY), null);
+  assert.equal(storage.getItem(PLANNER_KEY), null);
+
+  storage.setItem(PLANNER_KEY, '{broken');
+  assert.equal(consumeHandoff(PLANNER_KEY), null);
+  assert.equal(storage.getItem(PLANNER_KEY), null);
+});
+
+for (const [label, value] of [
+  ['costs is missing', { acquisitionDate: '2026-12-20' }],
+  ['a cost label is empty', { costs: [{ label: '  ', amount: 1000 }] }],
+  ['a cost amount is negative', { costs: [{ label: '취득세', amount: -1 }] }],
+  [
+    'acquisitionDate is not a valid ISO date',
+    { ...PLANNER_FULL, acquisitionDate: '2026-02-30' },
+  ],
+  [
+    'schedule dueDate is invalid',
+    {
+      ...PLANNER_FULL,
+      acquisitionTaxSchedule: {
+        title: '취득세',
+        dueDate: '2026/12/20',
+        memo: '메모',
+      },
+    },
+  ],
+]) {
+  test(`planner handoff returns null when ${label}`, t => {
+    const storage = setupBrowser(t);
+    storage.setItem(
+      PLANNER_KEY,
+      JSON.stringify({ version: 1, savedAt: NOW, value })
+    );
+
+    assert.equal(readHandoff(PLANNER_KEY), null);
+    assert.equal(storage.getItem(PLANNER_KEY), null);
+  });
+}
+
+const FUNDS_FULL = {
+  salePrice: 600_000_000,
+  regionCode: '11680',
+  loanCommitment: 360_000_000,
+  defenseFund: 55_000_000,
+  hasDefenseFund: true,
+  ownedHouseCount: 0,
+  isFirstTime: true,
+};
+
+test('funds handoff round-trips full and partial payloads and strips unknown fields', t => {
+  const storage = setupBrowser(t);
+
+  assert.equal(writeHandoff(FUNDS_KEY, FUNDS_FULL), true);
+  assert.deepEqual(readHandoff(FUNDS_KEY), FUNDS_FULL);
+
+  assert.equal(writeHandoff(FUNDS_KEY, { salePrice: 450_000_000 }), true);
+  assert.deepEqual(readHandoff(FUNDS_KEY), { salePrice: 450_000_000 });
+
+  assert.equal(writeHandoff(FUNDS_KEY, {}), true);
+  assert.deepEqual(readHandoff(FUNDS_KEY), {});
+
+  storage.setItem(
+    FUNDS_KEY,
+    JSON.stringify({
+      version: 1,
+      savedAt: NOW,
+      value: { ...FUNDS_FULL, extraField: 'ignored' },
+    })
+  );
+  assert.deepEqual(readHandoff(FUNDS_KEY), FUNDS_FULL);
+});
+
+test('consumeHandoff reads a valid funds handoff once and removes it from sessionStorage', t => {
+  const storage = setupBrowser(t);
+
+  assert.equal(writeHandoff(FUNDS_KEY, FUNDS_FULL), true);
+  assert.deepEqual(consumeHandoff(FUNDS_KEY), FUNDS_FULL);
+  assert.equal(storage.getItem(FUNDS_KEY), null);
+  assert.equal(consumeHandoff(FUNDS_KEY), null);
+  assert.equal(readHandoff(FUNDS_KEY), null);
+});
+
+for (const [label, value] of [
+  ['payload is null', null],
+  ['payload is an array', []],
+  ['salePrice is negative', { ...FUNDS_FULL, salePrice: -1 }],
+  ['salePrice is not a number', { ...FUNDS_FULL, salePrice: '600000000' }],
+  ['loanCommitment is negative', { ...FUNDS_FULL, loanCommitment: -100 }],
+  ['defenseFund is null', { ...FUNDS_FULL, defenseFund: null }],
+  ['regionCode is empty', { ...FUNDS_FULL, regionCode: '   ' }],
+  ['regionCode is not a string', { ...FUNDS_FULL, regionCode: 11680 }],
+  [
+    'hasDefenseFund is not a boolean',
+    { ...FUNDS_FULL, hasDefenseFund: 'true' },
+  ],
+  ['isFirstTime is not a boolean', { ...FUNDS_FULL, isFirstTime: 1 }],
+  ['ownedHouseCount is negative', { ...FUNDS_FULL, ownedHouseCount: -1 }],
+  ['ownedHouseCount is fractional', { ...FUNDS_FULL, ownedHouseCount: 1.5 }],
+  ['ownedHouseCount is not a number', { ...FUNDS_FULL, ownedHouseCount: '0' }],
+]) {
+  test(`funds handoff returns null when ${label}`, t => {
+    const storage = setupBrowser(t);
+    storage.setItem(
+      FUNDS_KEY,
+      JSON.stringify({ version: 1, savedAt: NOW, value })
+    );
+
+    assert.equal(readHandoff(FUNDS_KEY), null);
+    assert.equal(storage.getItem(FUNDS_KEY), null);
+  });
+}
+
+test('writeHandoff rejects invalid funds handoff and clears previous value', t => {
+  setupBrowser(t);
+  assert.equal(writeHandoff(FUNDS_KEY, FUNDS_FULL), true);
+
+  assert.equal(
+    writeHandoff(FUNDS_KEY, { ...FUNDS_FULL, ownedHouseCount: 1.2 }),
+    false
+  );
+  assert.equal(readHandoff(FUNDS_KEY), null);
 });
