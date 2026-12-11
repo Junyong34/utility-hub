@@ -1,6 +1,8 @@
 export {
   TOOL_CONFIGS,
+  TOOL_GROUPS,
   TOOL_MANIFESTS,
+  TOOL_SECTIONS,
   getAllToolConfigs,
   getToolConfig,
   getToolCount,
@@ -10,8 +12,15 @@ export {
   isValidToolId,
   listToolItems,
   listToolNavigationItems,
+  listToolsByGroup,
 } from './domain/catalog.ts';
-export type { ToolId } from './domain/catalog.ts';
+export type {
+  ToolGroup,
+  ToolGroupId,
+  ToolGroupWithTools,
+  ToolId,
+  ToolSectionId,
+} from './domain/catalog.ts';
 export {
   TOOLS_MAIN_LABEL,
   TOOLS_MAIN_URL,
