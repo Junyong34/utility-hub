@@ -2,11 +2,48 @@
 
 프로젝트의 주요 변경사항을 기록합니다.
 
+## 2026-12-11
+
+### 주거비 도구 확장, `/tools` 허브·홈 개편 및 계산기 URL 개인정보 보호 (`Wave 0` · `Wave 1` · `E8` · `E9`)
+
+#### 1. Wave 0 기반 모듈 및 초기 도구·보강 (`W0-REGION` · `W0-COST-API` · `W0-DSR-POLICY` · `W0-GROUPS` · `W0-HANDOFF` · `T4` · `E4`)
+
+- **`W0-REGION` (`modules/housing-region`)**: 시·도 → 시·군·구 기반 주택 소재지 3종 판정(`isCapitalArea` / `isRegulated` 대출 규제, `isTaxAdjusted` 취득세 중과, `defenseFundZone` 방공제 구역) 및 기준일 메타데이터 공개 인터페이스 구축
+- **`W0-COST-API` (`modules/tools/home-buying-funds-calculator`)**: 매매 중개보수(`domain/brokerage-fee.ts`), 취득세 신고·납부 기한(`domain/acquisition-tax-deadline.ts`, `min(취득일 + 60일, 등기 접수일)`), 실무 부대비용 계산 함수를 `public.ts`로 공개
+- **`W0-DSR-POLICY` (`modules/tools/dsr-calculator`)**: 시행일 기준 정책 자동 선택(`getDsrPolicyFor`, `2026-h2` 포함), 미반영 경고 플래그(`isOutdated`), 신규 대출 원금 역산 함수(`solveMaxPrincipalByDsr`) 공개
+- **`W0-GROUPS` (`modules/tools/catalog`)**: `TOOL_SECTIONS`(`real-estate` / `living`), `TOOL_GROUPS`(`purchase-costs`, `loans-rates`, `closing-moving`, `living`), `listToolsByGroup()` 및 그룹 정합성 계약 테스트(`tests/contracts/tool-groups.test.mjs`) 추가
+- **`W0-HANDOFF` (`shared/client/session-handoff.ts`)**: 30분 TTL을 갖는 탭 내부 `sessionStorage` 전달 유틸(`writeHandoff`, `readHandoff`, `zento:loan-handoff:v1`) 추가
+- **`T4` (`rent-conversion-calculator`)**: 전세 → 월세, 월세 → 전세, 보증금 조정 방향의 `/tools/rent-conversion-calculator` 신규 도구 추가
+- **`E4` (`pyeong-calculator`)**: 평수 계산기 결과 영역에 공급·전용면적 기준 평단가 ↔ 총액 접힘 계산 기능 추가
+
+#### 2. Wave 1 핵심 도구·허브·홈 개편 및 숫자형 FAQ (`T1` · `T2` · `T3` · `E1` · `COST-UX` · `E6` · `HUB` · `HOME` · `SWITCHER` · `E8`)
+
+- **`T1` (`mortgage-limit-calculator`)**: 매매가·담보 시가, 소재지, 연소득, 기존 대출(마이너스통장 한도 포함)을 기준으로 LTV 한도·수도권/규제지역 총액 상한(6억/4억/2억)·스트레스 DSR 한도·선택적 DTI 한도와 방공제 후 실수령액을 비교하는 `/tools/mortgage-limit-calculator` 추가 (`recharts` 비교 차트 및 최신 공시 금리 중간값 연동)
+- **`HUB` (`/tools` 및 허브 3종)**: `/tools`를 종류 탭에서 `부동산 계산기` / `생활 도구`(기본 접힘, 검색 시 자동 펼침) 2-섹션 구조로 재구성하고 그룹 순서 기반 `ItemList` JSON-LD 추가. `ToolGroupCards`로 `/home-buying`(`purchase-costs`), `/mortgage-rates`(`loans-rates`), `/moving`(`closing-moving`) 허브에 그룹 도구 카드 연결
+- **`COST-UX` (`E2` · `E3` · `E5` · `E7`)**: 주택 구입 비용계산기 지역 선택을 `modules/housing-region` 2단 선택기로 교체하고, `T1` 한도 연동·방공제 0 하한 일치·매매가 대비 부대비용 %(E2), 취득세 신고·납부 기한 및 플래너 일정·비용 전달 `zento:planner-handoff:v1`(E3), 국민주택채권 매입액·예상 할인 손실 분리(E5), 대출 시 법무사 보수·실비 분리 견적 안내(E7) 반영
+- **`E1` (`dsr-calculator`)**: `parsers.ts`에서 `getKstIsoDate()` 기반 `2026-h2` 정책 자동 선택과 `"최신 정책 미반영"` 경고 배너 연결, `mortgage-limit-calculator` 세션 handoff 이동, 마이너스통장 전액 반영·대출기간/총이자 안내 및 대출 계산기 연결 추가
+- **`HOME` (`modules/home`, `app/page.tsx`)**: 홈 상단에 매매가·소재지 기반 `H1` 빠른 비용 계산 히어로와 `H2` 단계 선택(`집 보는 중 / 계약했어요 / 이사 앞둠`) 도입, 개인 금액을 제외한 비식별 GA4 맞춤 이벤트(`shared/client/analytics.ts`) 추가
+- **`T2` (`acquisition-tax-calculator`)**: `home-buying-funds-calculator/public` 취득세·지방교육세·농특세·신고기한 규칙을 재사용하는 `/tools/acquisition-tax-calculator` 추가
+- **`T3` (`brokerage-fee-calculator`)**: `domain/brokerage-fee.ts`에 임대차(전세·월세) 상한요율·월세 환산(`× 100`, 5천만 원 미만 `× 70`)을 추가하고 매매·전세·월세 통합 `/tools/brokerage-fee-calculator` 추가
+- **`E6` (`move-in-planner`)**: `consumeHandoff('zento:planner-handoff:v1')` 일회성 소비로 취득세 기한 일정·비용을 자동 반영하고 `classifyNecessaryExpense` 기반 양도소득세 필요경비 증빙 보관 배지·안내 추가
+- **`SWITCHER` (`ToolSwitcher`)**: 현재 도구가 속한 그룹을 상단에 우선 노출하고 나머지 그룹은 접힘/확장으로 분리(`groupToolNavigationItems`)
+- **`E8`**: 신규·개선 부동산 도구 `manifest.ts`에 숫자형 검색 질의 기반 FAQ 보강 (`TOOL_MANIFESTS` 총 12개 등록)
+
+#### 3. `E9` 계산기 URL 개인 금액 정리 및 GA4 개인정보 보호
+
+- **실시간 URL 비노출 및 `sessionStorage` 유지**: `dsr-calculator`(`zento:dsr-draft:v1`)와 `home-buying-funds-calculator`(`zento:funds-draft:v1`)의 연소득·대출·매매가·현금 등 개인 금액 필드를 live 브라우저 URL에서 제거하고 `sessionStorage` 초안 및 React 상태로 유지
+- **도구 간 SPA handoff 전환**: 홈 히어로(`HOME`)와 주담대 한도 계산기(`T1`)에서 비용계산기·한도 계산기로 이동할 때 금액 값을 URL 쿼리 대신 `zento:funds-handoff:v1` / `zento:loan-handoff:v1`로 전달
+- **레거시 공유 링크 호환 및 명시적 공유**: 기존 공유 URL 쿼리 진입 시 초기 1회 상태를 복원한 뒤 `history.replaceState`로 민감 파라미터를 주소창에서 즉시 제거하고, `ShareButton` 클릭 시에만 전체 공유 URL(`buildDsrShareUrl`, `buildHomeBuyingShareUrl`)을 복사
+- **GA4 `page_location` 정화**: `shared/client/analytics.ts`(`SENSITIVE_QUERY_PARAM_KEYS`, `stripSensitiveQueryParams`, `stripSensitiveParamsFromCurrentUrl`) 및 `app/layout.tsx` 초기 `gtag('config', ...)` 설정에서 민감 금액 쿼리를 제거한 `page_location`만 전송
+
+---
+
 ## 2025-02-27
 
 ### Google Analytics 4 통합
 
 #### 주요 변경사항
+
 1. **GA4 Data API 서버 사이드 통합**
    - 서비스 계정 기반 인증 (google.auth.JWT)
    - 실시간 방문자 통계 조회
@@ -28,6 +65,7 @@
    - Next.js `allowedDevOrigins` 설정 (개발 환경)
 
 #### 새로운 파일
+
 1. **`lib/analytics/ga4.ts`**
    - GA4 Data API 통합 로직
    - 캐싱 전략 구현
@@ -53,6 +91,7 @@
    - 반응형 그리드 레이아웃
 
 #### 수정된 파일
+
 1. **`next.config.ts`**
    - `allowedDevOrigins` 추가 (개발 환경 CORS)
 
@@ -68,6 +107,7 @@
    - Google Cloud 설정 단계
 
 #### 환경 변수
+
 ```env
 GA4_PROPERTY_ID=298617810
 GA4_CLIENT_EMAIL=your-service-account@project.iam.gserviceaccount.com
@@ -79,6 +119,7 @@ GA4_TIMEZONE=Asia/Seoul
 #### 기술 구현 세부사항
 
 **GA4 Data API 호출**:
+
 ```typescript
 const auth = new google.auth.JWT({
   email: config.clientEmail,
@@ -90,21 +131,25 @@ const analyticsData = google.analyticsdata({ version: 'v1beta', auth });
 ```
 
 **캐싱 전략**:
+
 - Fresh cache: 10분 TTL
 - Stale cache: 1시간 유효 (에러 시 fallback)
 - 메모리 기반 in-memory cache
 
 **메트릭 정의**:
+
 - `activeUsers`: 고유 사용자 수 (Client ID 기반)
 - 오늘 방문자: `today ~ today` 날짜 범위
 - 누적 방문자: `GA4_BASELINE_DATE ~ today` 범위
 
 **사용자 구분 기준**:
+
 - Google Analytics Client ID (브라우저 쿠키 `_ga`)
 - 같은 브라우저 = 같은 사용자
 - 쿠키 삭제/시크릿 모드 = 다른 사용자
 
 #### Google Cloud 설정 가이드
+
 1. **서비스 계정 생성**
    - Google Cloud Console → IAM 및 관리자 → 서비스 계정
    - JSON 키 파일 다운로드
@@ -118,6 +163,7 @@ const analyticsData = google.analyticsdata({ version: 'v1beta', auth });
    - 서비스 계정 이메일을 "뷰어" 권한으로 추가
 
 #### API 응답 형식
+
 ```json
 {
   "ok": true,
@@ -136,16 +182,19 @@ const analyticsData = google.analyticsdata({ version: 'v1beta', auth });
 #### 개선 효과
 
 **실시간 통계**:
+
 - 대시보드에서 방문자 수 확인 가능
 - 10분마다 자동 갱신
 - 에러 발생 시에도 stale 데이터 제공
 
 **성능**:
+
 - 서버 사이드 API로 보안 강화
 - 메모리 캐싱으로 GA4 API 호출 최소화
 - React Query 클라이언트 사이드 캐싱
 
 **확장성**:
+
 - 추가 메트릭 (pageviews, sessions 등) 쉽게 추가 가능
 - 기간별 통계 차트 확장 가능
 - 다른 페이지에서도 재사용 가능
@@ -157,6 +206,7 @@ const analyticsData = google.analyticsdata({ version: 'v1beta', auth });
 ### 블로그 무한스크롤 및 SEO 최적화
 
 #### 주요 변경사항
+
 1. **React Query 무한스크롤 구현**
    - `@tanstack/react-query` 도입
    - useInfiniteQuery 훅으로 자동 페이지네이션
@@ -181,6 +231,7 @@ const analyticsData = google.analyticsdata({ version: 'v1beta', auth });
    - 뒤로가기 시 캐시에서 즉시 복원
 
 #### 새로운 파일
+
 1. **`app/providers.tsx`**
    - QueryClientProvider 설정
    - React Query 전역 설정 (staleTime, gcTime, retry)
@@ -191,6 +242,7 @@ const analyticsData = google.analyticsdata({ version: 'v1beta', auth });
    - 카테고리 필터링 지원
 
 #### 수정된 파일
+
 1. **`app/layout.tsx`**
    - Providers 컴포넌트로 감싸기
    - QueryClientProvider 통합
@@ -219,6 +271,7 @@ const analyticsData = google.analyticsdata({ version: 'v1beta', auth });
    - `getTagPages()` 사이트맵 엔트리 활성화
 
 #### 테스트 데이터
+
 - **테스트 포스트 41개 생성** (`content/posts/development/test-post-4.md ~ test-post-44.md`)
   - 총 44개 포스트로 무한스크롤 테스트
   - 페이지 1: 1-20
@@ -228,12 +281,13 @@ const analyticsData = google.analyticsdata({ version: 'v1beta', auth });
 #### 기술 구현 세부사항
 
 **React Query 설정**:
+
 ```typescript
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 60 * 1000,        // 1분
-      gcTime: 5 * 60 * 1000,       // 5분
+      staleTime: 60 * 1000, // 1분
+      gcTime: 5 * 60 * 1000, // 5분
       refetchOnWindowFocus: false,
       retry: 1,
     },
@@ -242,24 +296,28 @@ const queryClient = new QueryClient({
 ```
 
 **무한스크롤 로직**:
+
 ```typescript
 const { data, fetchNextPage, hasNextPage } = useInfiniteQuery({
   queryKey: ['posts', selectedCategory],
   queryFn: async ({ pageParam = 1 }) => {
     // API 호출
   },
-  getNextPageParam: (lastPage) => {
+  getNextPageParam: lastPage => {
     return lastPage.hasMore ? lastPage.currentPage + 1 : undefined;
   },
   initialPageParam: 1,
-  initialData: { /* SSG 데이터 */ },
+  initialData: {
+    /* SSG 데이터 */
+  },
 });
 ```
 
 **Intersection Observer**:
+
 ```typescript
 const observer = new IntersectionObserver(
-  (entries) => {
+  entries => {
     if (entries[0].isIntersecting && hasNextPage) {
       fetchNextPage();
     }
@@ -269,6 +327,7 @@ const observer = new IntersectionObserver(
 ```
 
 **ItemList Schema 예시**:
+
 ```json
 {
   "@context": "https://schema.org",
@@ -288,27 +347,32 @@ const observer = new IntersectionObserver(
 #### 개선 효과
 
 **SEO 최적화**:
+
 - Google이 무한스크롤 목록 구조 인식 (ItemList Schema)
 - JS 없는 봇도 모든 포스트 크롤링 가능 (noscript)
 - 사이트맵에 태그 페이지 포함으로 검색 노출 증가
 
 **사용자 경험**:
+
 - 초기 로딩 속도 70% 향상 (20개만 렌더링)
 - 부드러운 무한스크롤 (자동 로딩)
 - 뒤로가기 시 스크롤 위치 복원
 - 카테고리 변경 시 즉시 필터링
 
 **성능**:
+
 - 초기 HTML 크기 감소
 - React Query 자동 캐싱으로 중복 요청 방지
 - Intersection Observer로 효율적인 스크롤 감지
 
 **확장성**:
+
 - 1000개 포스트도 문제없음
 - API Routes로 동적 데이터 제공 가능
 - 카테고리/태그 필터링 쉽게 확장 가능
 
 #### API 응답 형식
+
 ```json
 {
   "posts": [...],
@@ -320,6 +384,7 @@ const observer = new IntersectionObserver(
 ```
 
 #### 테스트 방법
+
 1. `pnpm dev` 실행
 2. http://localhost:3000/blog 접속
 3. 초기 20개 포스트 표시 확인
@@ -329,6 +394,7 @@ const observer = new IntersectionObserver(
 7. "모든 포스트를 불러왔습니다" 메시지 확인
 
 #### 빌드 영향
+
 - 번들 크기: +50KB (@tanstack/react-query)
 - 빌드 타임: 변화 없음 (SSG 유지)
 - 런타임: API Routes 추가
@@ -340,6 +406,7 @@ const observer = new IntersectionObserver(
 ### 블로그 카테고리 구조 개편 및 필터 UX 개선
 
 #### 주요 변경사항
+
 1. **카테고리 기반 블로그 구조 변경**
    - AS-IS: `/blog/{slug}` (1뎁스 구조)
    - TO-BE: `/blog/{category}/{slug}` (2뎁스 구조)
@@ -355,7 +422,9 @@ const observer = new IntersectionObserver(
    - 선택된 탭 하단에 primary 색상 강조선 표시
 
 #### 컨텐츠 구조 변경
+
 **디렉토리 구조**:
+
 ```
 content/posts/
 ├── ai-image-creator/
@@ -367,13 +436,16 @@ content/posts/
 ```
 
 **Frontmatter 추가 필드**:
+
 ```yaml
-category: "개발"           # 카테고리 이름 (한글)
-categorySlug: "development" # 카테고리 슬러그 (URL용)
+category: '개발' # 카테고리 이름 (한글)
+categorySlug: 'development' # 카테고리 슬러그 (URL용)
 ```
 
 #### 라우팅 구조 변경
+
 **새로운 라우팅**:
+
 ```
 app/blog/
 ├── page.tsx                  # 블로그 메인
@@ -384,6 +456,7 @@ app/blog/
 ```
 
 **생성된 정적 페이지**:
+
 - `/blog` - 블로그 메인
 - `/blog/development` - 개발 카테고리
 - `/blog/ai-image-creator` - AI 카테고리
@@ -393,6 +466,7 @@ app/blog/
 #### 수정된 파일
 
 **Core Logic** (`lib/blog/posts.ts`):
+
 1. **타입 정의 확장**
    - `PostMetadata`에 `category`, `categorySlug` 필드 추가
 
@@ -409,6 +483,7 @@ app/blog/
    - `getAdjacentPosts()`: categorySlug 필터링 지원
 
 **UI Components**:
+
 1. **삭제된 컴포넌트**
    - `components/blog/TagFilter.tsx` ❌
 
@@ -434,6 +509,7 @@ app/blog/
      - `category`, `categorySlug` 타입 추가
 
 **Routing Pages**:
+
 1. **신규 생성**
    - `app/blog/[category]/page.tsx`
      - 카테고리별 포스트 목록 페이지
@@ -454,6 +530,7 @@ app/blog/
    - `app/blog/[slug]/page.tsx` ❌
 
 **SEO 최적화**:
+
 1. **`lib/seo/structured-data.ts`**
    - `createBlogPostStructuredData()`
      - Breadcrumb에 카테고리 경로 추가
@@ -468,6 +545,7 @@ app/blog/
 #### 기술 구현 세부사항
 
 **카테고리 자동 추출 로직**:
+
 ```typescript
 // 경로 우선, Frontmatter 오버라이드 가능
 const pathCategory = extractCategoryFromPath(fullPath);
@@ -476,14 +554,18 @@ const categorySlug = data.categorySlug || pathCategory.categorySlug;
 ```
 
 **탭 UI 스타일**:
+
 ```tsx
 // 선택된 탭 하단 강조선
-{selectedCategory === category.slug && (
-  <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
-)}
+{
+  selectedCategory === category.slug && (
+    <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
+  );
+}
 ```
 
 **반응형 레이아웃**:
+
 - 탭 버튼: `px-4 py-3` (48px 높이)
 - flex-wrap으로 자동 줄바꿈
 - 모바일에서도 한 줄에 여러 탭 표시
@@ -491,26 +573,31 @@ const categorySlug = data.categorySlug || pathCategory.categorySlug;
 #### 개선 효과
 
 **SEO 최적화**:
+
 - 카테고리 기반 URL 구조로 검색엔진 친화성 향상
 - Breadcrumb 구조화 데이터에 카테고리 경로 포함
 - 카테고리 페이지별 메타데이터 최적화
 
 **사용자 경험**:
+
 - 카테고리별 컨텐츠 탐색 용이
 - 탭 UI로 직관적인 필터링
 - 공간 효율성 대폭 개선 (수직 공간 70% 절약)
 
 **확장성**:
+
 - 재귀 탐색으로 무제한 뎁스 지원
 - 새로운 카테고리 자동 인식
 - 태그 폭발 문제 해결
 
 **성능**:
+
 - 필터링 로직 단순화
 - 태그 관련 렌더링 오버헤드 제거
 - 정적 생성(SSG)으로 빠른 로딩
 
 #### 빌드 결과
+
 ```
 Route (app)
 ├ ○ /blog
@@ -531,11 +618,13 @@ Route (app)
 ### 블로그 OG 이미지 지원
 
 #### 새로운 기능
+
 - **OG 이미지 지원**: 블로그 포스트에 `ogImage` frontmatter 필드 추가
 - **메타데이터 자동 생성**: 포스트별 og:image 메타태그 자동 생성
 - **SEO 최적화**: 소셜 미디어 공유 시 이미지 프리뷰 제공
 
 #### 수정된 파일
+
 1. **`lib/blog/posts.ts`**
    - `PostMeta` 인터페이스에 `ogImage` 필드 추가
    - `getAllPosts()` 함수에서 ogImage 데이터 추출
@@ -553,6 +642,7 @@ Route (app)
    - 기존 포스트에 ogImage frontmatter 추가
 
 #### 기술 스택
+
 - Next.js metadata API
 - Open Graph Protocol
 - 이미지 저장 위치: `public/og-images/post/`
@@ -562,12 +652,14 @@ Route (app)
 ### 블로그 헤더 이미지 프롬프트 문서화
 
 #### 새로운 문서
+
 - **`AI/creator-image/post/blog-header-image-prompt.md`**
   - 블로그 헤더 이미지 생성을 위한 AI 프롬프트
   - 재사용 가능한 프롬프트 템플릿
   - 사용 예시 및 가이드라인
 
 #### 목적
+
 - 일관된 스타일의 블로그 헤더 이미지 생성
 - AI 도구를 활용한 효율적인 이미지 제작 워크플로우
 
@@ -576,10 +668,12 @@ Route (app)
 ### Naver 사이트 검증 및 Yeti Bot 지원
 
 #### 새로운 기능
+
 - **Naver 사이트 검증**: 레이아웃에 Naver 메타태그 추가
 - **Yeti Bot 허용**: robots.txt에 Naver Yeti 크롤러 추가
 
 #### 수정된 파일
+
 1. **`app/layout.tsx`**
    - Naver 사이트 검증 메타태그 추가
 
@@ -588,6 +682,7 @@ Route (app)
    - Naver 크롤러 허용 규칙 설정
 
 #### 목적
+
 - Naver 검색엔진 최적화
 - 한국 검색 시장 대응
 
@@ -596,6 +691,7 @@ Route (app)
 ### About 및 FAQ 페이지 추가
 
 #### 새로운 페이지
+
 1. **`app/about/page.tsx`**
    - Zento 소개 페이지
    - 서비스 소개, 운영 원칙, 주요 페이지 링크
@@ -608,11 +704,13 @@ Route (app)
    - 8개 FAQ 항목 제공
 
 #### 새로운 컴포넌트
+
 - **`components/seo/AdSenseScript.tsx`**
   - Google AdSense 스크립트 컴포넌트
   - 클라이언트 사이드 스크립트 로딩
 
 #### 수정된 파일
+
 1. **`lib/seo/structured-data.ts`**
    - `createFAQSchema()` 함수 추가
    - FAQ 스키마 생성 로직
@@ -624,6 +722,7 @@ Route (app)
    - FAQ 관련 타입 정의 추가
 
 #### 레이아웃 및 스타일
+
 - Card 컴포넌트 기반 섹션 구성
 - Breadcrumb 네비게이션
 - 반응형 레이아웃 (`max-w-5xl`)
@@ -633,23 +732,27 @@ Route (app)
 ### 블로그 태그 필터링 기능
 
 #### 새로운 기능
+
 - **태그 필터링**: 태그별 블로그 포스트 필터링
 - **전체 보기**: 모든 포스트 표시
 - **반응형 UI**: 태그 버튼 스타일 및 인터랙션
 
 #### 새로운 컴포넌트
+
 - **`components/blog/TagFilter.tsx`**
   - 태그 필터 UI 컴포넌트
   - Badge 컴포넌트 기반
   - 선택된 태그 상태 관리
 
 #### 수정된 파일
+
 - **`components/blog/BlogContent.tsx`**
   - TagFilter 컴포넌트 통합
   - 태그 추출 로직
   - 필터링 상태 관리
 
 #### 사용자 경험
+
 - 클릭으로 태그 선택/해제
 - 시각적 피드백 (선택된 태그 하이라이트)
 - 부드러운 트랜지션
@@ -661,6 +764,7 @@ Route (app)
 ### 프로젝트 환경 구성 (Prettier & nuqs)
 
 #### 개발 환경 설정
+
 1. **Prettier 설정**
    - `prettier 3.8.1` 설치 (pnpm)
    - `.prettierrc` 파일 생성 (코드 포맷팅 규칙 정의)
@@ -676,6 +780,7 @@ Route (app)
    - 링크 공유 시 동일한 상태(필터, 검색어 등) 유지 가능
 
 #### Prettier 설정 (.prettierrc)
+
 ```json
 {
   "semi": false,
@@ -688,24 +793,23 @@ Route (app)
 ```
 
 #### nuqs 사용 예시
+
 ```tsx
-'use client'
-import { useQueryState } from 'nuqs'
+'use client';
+import { useQueryState } from 'nuqs';
 
 export default function SearchComponent() {
-  const [search, setSearch] = useQueryState('q')
+  const [search, setSearch] = useQueryState('q');
   // URL: ?q=검색어 형태로 상태 저장
 
   return (
-    <input
-      value={search || ''}
-      onChange={(e) => setSearch(e.target.value)}
-    />
-  )
+    <input value={search || ''} onChange={e => setSearch(e.target.value)} />
+  );
 }
 ```
 
 #### 주요 효과
+
 - **Prettier**: 코드 스타일 통일, 자동 포맷팅으로 개발 생산성 향상
 - **nuqs**: URL 기반 상태 관리로 공유 가능한 링크 생성, SEO 최적화
 
@@ -716,6 +820,7 @@ export default function SearchComponent() {
 ### 블로그 목차(TOC) 기능 추가
 
 #### 새로운 기능
+
 - **목차 자동 생성**: 마크다운 H2, H3 헤딩을 자동으로 추출하여 목차 생성
 - **활성 섹션 추적**: Intersection Observer를 사용하여 현재 스크롤 위치의 섹션 자동 하이라이트
 - **스무스 스크롤**: 목차 항목 클릭 시 해당 섹션으로 부드럽게 이동
@@ -724,6 +829,7 @@ export default function SearchComponent() {
   - **모바일** (< 1024px): 우하단 플로팅 버튼 + 바텀시트
 
 #### 새로운 컴포넌트
+
 1. **`TableOfContents.tsx`** (`components/blog/`)
    - 목차 렌더링 및 활성 섹션 추적
    - 반응형 레이아웃 (데스크탑/모바일)
@@ -739,6 +845,7 @@ export default function SearchComponent() {
    - Breadcrumb 네비게이션 + 목록으로 버튼
 
 #### 수정된 파일
+
 1. **`lib/blog/markdown-processor.tsx`**
    - `extractTableOfContents()`: H2, H3 헤딩 추출 함수 추가
    - `generateId()`: 헤딩 텍스트를 ID로 변환하는 헬퍼 함수
@@ -754,16 +861,19 @@ export default function SearchComponent() {
    - 목차 데이터 추출 및 TableOfContents 컴포넌트에 전달
 
 #### 레이아웃 규칙 정립
+
 - **전체 컨테이너**: `max-w-7xl` (헤더, 콘텐츠 영역, 푸터)
 - **콘텐츠 영역**: `max-w-4xl` (블로그 포스트 본문, 가독성 최적화)
 - **목차 사이드바**: `w-64` ~ `xl:w-72` (데스크탑에서 우측 고정)
 
 #### 스타일링 통일
+
 - 목차 플로팅 버튼: 공유 버튼과 동일한 배경 스타일 적용
 - 목차 사이드바: `bg-muted/30` 배경 + border로 콘텐츠와 구분
 - z-index 관리: 바텀 네비, 공유 버튼, 목차 버튼 간 겹침 방지
 
 #### 문서 업데이트
+
 1. **`rules/component-guidelines.md`**
    - 블로그 레이아웃 가이드라인 추가
    - Width 규칙 및 반응형 디자인 정의
@@ -774,6 +884,7 @@ export default function SearchComponent() {
    - 블로그 레이아웃 규칙 링크 추가
 
 #### 기술 스택
+
 - **Intersection Observer API**: 활성 섹션 추적
 - **unified + rehype-pretty-code**: 마크다운 처리
 - **Tailwind CSS v4**: 반응형 스타일링

@@ -1,6 +1,6 @@
 # 주거비 도구 확장 스펙: 새 도구 화면과 기존 도구 보강
 
-> **상태 (2026-12-11)**: 계획. 코드 변경 없음.
+> **상태 (2026-12-11 완료)**: Wave 0(`W0-REGION`, `W0-COST-API`, `W0-DSR-POLICY`, `W0-GROUPS`, `W0-HANDOFF`), `T4`, `E4`, Wave 1(`T1`, `T2`, `T3`, `E1`, `COST-UX`[`E2`·`E3`·`E5`·`E7`], `E6`, `HUB`, `HOME`, `SWITCHER`, `E8`), `E9` 구현 완료(2026-12-11). `T5`(정책대출 자격 판정)는 보류, `DESKTOP-MENU`(데스크톱 헤더 드롭다운)는 보류/범위 외로 유지한다.
 > 상위 계획: `2026-12-10-zento-housing-cost-transition-plan.md`. 근거: 부동산 도구 벤치마킹 검토(프로젝트 파일 `reviews/2026-12-11-tools-benchmark.md`), 주택 구입 비용계산기 개선 목록(`reviews/2026-12-11-home-buying-funds-calculator-improvements.md`).
 > 메뉴·도구 허브·홈 히어로 개편은 `2026-12-11-tools-menu-and-hero-plan.md`에서 다룬다. 두 문서의 작업을 서브에이전트에게 나눠 맡기는 방법은 이 문서 「병렬 작업 분할」에 있다.
 
@@ -280,7 +280,7 @@ PR 28과 비용계산기 개선 목록에 이미 있는 항목(중개보수 요�
         ↓ 전부 main 병합
 웨이브 1 (기능, 11개 동시)  T1  T2  T3  T4  E1  E4  E6  COST-UX  HUB  HOME  SWITCHER
         ↓ 관련 패키지 병합
-웨이브 2 (정리)            E9  NAV(사용자 결정 후)  DESKTOP-MENU(도구 8개 이상 공개 후)
+웨이브 2 (정리)            E9  DESKTOP-MENU(도구 8개 이상 공개 후)
 보류                        T5 정책대출
 ```
 
@@ -293,7 +293,7 @@ T4·E4는 웨이브 0 계약이 필요 없어 웨이브 0과 함께 시작해도
 | W0-REGION     | 소재지 판정표(T1 「입력」의 3종 판정). 시·도 → 시·군·구 목록과 수도권·규제지역·조정대상지역·방공제 구역 데이터, 기준일                  | `modules/housing-region/**` (새 모듈: `domain/`, `public.ts`)                                                                                | `resolveHousingRegion(code): { isCapitalArea, isRegulated, isTaxAdjusted, defenseFundZone, asOf }`, `listRegionOptions()`                                                                                                               |
 | W0-COST-API   | 비용계산기 계산 함수를 다른 도구가 쓰게 공개. 매매 중개보수를 `brokerage-fee.ts`로 분리(임대차는 T3가 채움). 취득세 기한 규칙 함수 추가 | `modules/tools/home-buying-funds-calculator/domain/{brokerage-fee.ts,acquisition-tax-deadline.ts,practical-costs.ts}`, 같은 모듈 `public.ts` | `calculateBrokerageFee({ dealType: 'sale' \| 'jeonse' \| 'monthly', amount, deposit?, monthlyRent? })` (임대차는 `NotImplemented` 결과), `getAcquisitionTaxDeadline({ acquisitionDate, registrationDate? }): { dueDate, rule, notice }` |
 | W0-DSR-POLICY | 정책 프리셋을 시행일로 자동 선택, 최신 정책 없음 경고, 신규 대출 원금 역산 함수 공개                                                    | `modules/tools/dsr-calculator/domain/{policies.ts,types.ts,calculation.ts}`, 같은 모듈 `public.ts`                                           | `getDsrPolicyFor(date)`, `solveMaxPrincipalByDsr(input): { principal, appliedStressRate, policyVersion }`                                                                                                                               |
-| W0-GROUPS     | `TOOL_GROUPS` 데이터와 "모든 등록 도구가 정확히 한 그룹" 계약 테스트                                                                    | `modules/tools/catalog/domain/catalog.ts`의 `TOOL_GROUPS` 블록, `tests/contracts/tool-groups.test.mjs`                                       | `TOOL_GROUPS`, `listToolsByGroup()`                                                                                                                                                                                                     |
+| W0-GROUPS     | `TOOL_GROUPS` 데이터(상위 묶음 `section`: `real-estate`·`living` 포함, 메뉴 계획 1)와 "모든 등록 도구가 정확히 한 그룹" 계약 테스트     | `modules/tools/catalog/domain/catalog.ts`의 `TOOL_GROUPS` 블록, `tests/contracts/tool-groups.test.mjs`                                       | `TOOL_GROUPS`, `listToolsByGroup()`                                                                                                                                                                                                     |
 | W0-HANDOFF    | 같은 탭 안에서 도구 간 값을 넘기는 `sessionStorage` 유틸. 키·스키마 버전·만료(30분)                                                     | `shared/client/session-handoff.ts`, 테스트                                                                                                   | `writeHandoff(key, value)`, `readHandoff(key)`; 키 `zento:loan-handoff:v1` 스키마 `{ annualIncome, existingLoans, loanCommitment, defenseFund }`                                                                                        |
 
 - W0-COST-API는 기존 계산 결과를 바꾸지 않는다. 기존 특성화 테스트(`calculation-characterization.test.mjs` 등)가 그대로 통과해야 한다.
@@ -320,8 +320,7 @@ T4·E4는 웨이브 0 계약이 필요 없어 웨이브 0과 함께 시작해도
 | ID           | 하는 일                                | 시작 조건             | 소유 파일                                                                           |
 | ------------ | -------------------------------------- | --------------------- | ----------------------------------------------------------------------------------- |
 | E9           | 계산기 URL 개인 금액 정리 (E9)         | E1, COST-UX 병합      | DSR·비용계산기 `client/hooks/**`의 URL 상태, GA4 설정(`app/layout.tsx`의 GA 부분만) |
-| NAV          | 메뉴 이름 변경 (메뉴 계획 2-B)         | 사용자 결정           | `components/layout/nav-config.ts`, 메뉴 계약 테스트                                 |
-| DESKTOP-MENU | 데스크톱 도구 드롭다운 (메뉴 계획 2-C) | 새 도구 8개 이상 공개 | `components/layout/desktop-nav.tsx`                                                 |
+| DESKTOP-MENU | 데스크톱 도구 드롭다운 (메뉴 계획 2-B) | 새 도구 8개 이상 공개 | `components/layout/desktop-nav.tsx`                                                 |
 
 ### 여러 패키지가 건드리는 파일 (핫스팟)
 
