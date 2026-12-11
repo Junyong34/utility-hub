@@ -28,7 +28,7 @@ import { Badge } from '@/shared/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group';
 import { cn } from '@/shared/ui/class-names';
-import { celebrate } from '@/components/magicui/confetti';
+import { celebrate } from '@/shared/client/confetti';
 import {
   createSession,
   getSessionPreview,

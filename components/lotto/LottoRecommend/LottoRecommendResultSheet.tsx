@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { BottomSheet } from '@/shared/client/bottom-sheet';
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/class-names';
-import { celebrate } from '@/components/magicui/confetti';
+import { celebrate } from '@/shared/client/confetti';
 import { LottoAnalysisLoading } from './LottoAnalysisLoading';
 import { LottoRecommendActions } from './LottoRecommendActions';
 import { LottoRecommendResults } from './LottoRecommendResults';

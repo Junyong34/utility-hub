@@ -21,7 +21,7 @@ import {
 } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
 import { cn } from '@/shared/ui/class-names';
-import { celebrate } from '@/components/magicui/confetti';
+import { celebrate } from '@/shared/client/confetti';
 import {
   calculateRankedUsers,
   calculateScore,
@@ -37,7 +37,7 @@ import {
   type LastDigitGameUser,
   DEFAULT_LAST_DIGIT_GAME_PLAYERS,
   MAX_LAST_DIGIT_GAME_PLAYERS,
-} from '@/lib/tools/last-digit-game';
+} from '../domain/game.ts';
 
 const USER_STATUSES: Record<LastDigitGameUser['status'], string> = {
   waiting: '대기',
