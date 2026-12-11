@@ -5,6 +5,7 @@ import { LOAN_CALCULATOR_MANIFEST } from '../../loan-calculator/public.ts';
 import { LOTTO_MANIFEST } from '../../lotto/public.ts';
 import { POMODORO_MANIFEST } from '../../pomodoro/public.ts';
 import { PYEONG_CALCULATOR_MANIFEST } from '../../pyeong-calculator/public.ts';
+import { RENT_CONVERSION_CALCULATOR_MANIFEST } from '../../rent-conversion-calculator/public.ts';
 import { SAVINGS_CALCULATOR_MANIFEST } from '../../savings-calculator/public.ts';
 import type {
   ToolCategory,
@@ -26,6 +27,7 @@ export const TOOL_MANIFESTS = [
   POMODORO_MANIFEST,
   HOME_BUYING_FUNDS_CALCULATOR_MANIFEST,
   PYEONG_CALCULATOR_MANIFEST,
+  RENT_CONVERSION_CALCULATOR_MANIFEST,
 ] as const satisfies readonly ToolManifest[];
 
 export type ToolId = (typeof TOOL_MANIFESTS)[number]['id'];
@@ -40,6 +42,7 @@ export const TOOL_CONFIGS: Record<string, ToolManifest> = {
   [HOME_BUYING_FUNDS_CALCULATOR_MANIFEST.id]:
     HOME_BUYING_FUNDS_CALCULATOR_MANIFEST,
   [PYEONG_CALCULATOR_MANIFEST.id]: PYEONG_CALCULATOR_MANIFEST,
+  [RENT_CONVERSION_CALCULATOR_MANIFEST.id]: RENT_CONVERSION_CALCULATOR_MANIFEST,
 };
 
 export function isValidToolId(toolId: string): toolId is ToolId {

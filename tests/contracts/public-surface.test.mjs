@@ -93,6 +93,7 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/tools/og-image-studio',
   '/tools/pomodoro',
   '/tools/pyeong-calculator',
+  '/tools/rent-conversion-calculator',
   '/tools/savings-calculator',
 ].sort();
 
@@ -111,6 +112,8 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
     'f2a879dc57da770f1ab58e40c733b81ac897676cce32f51545fffbf84f6f6791',
   'pyeong-calculator':
     'a25439e316ecd811ba460e841b97af31f5426994bd06196eb0ecc5a914d1c5cd',
+  'rent-conversion-calculator':
+    '14ebed5359f944e4c084033d061238c3faf3d7ceb4c88426a1283b215577f004',
 };
 
 function listFiles(directory) {
@@ -423,6 +426,20 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
         'loan-calculator',
         'dsr-calculator',
       ],
+    },
+    {
+      id: 'rent-conversion-calculator',
+      href: '/tools/rent-conversion-calculator',
+      name: '전월세 전환 계산기',
+      publishedAt: '2026-12-11',
+      category: 'calculator',
+      ogImage: null,
+      badge: 'NEW',
+      faqCount: 6,
+      howToCount: 4,
+      applicationCategory: 'FinanceApplication',
+      estimatedTime: 'PT1M',
+      relatedTools: ['pyeong-calculator', 'loan-calculator'],
     },
   ]);
 

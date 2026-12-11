@@ -34,6 +34,7 @@ const EXPECTED_TOOL_IDS = [
   'pomodoro',
   'home-buying-funds-calculator',
   'pyeong-calculator',
+  'rent-conversion-calculator',
 ];
 
 const EXPECTED_MANIFEST_DIGESTS = {
@@ -51,6 +52,8 @@ const EXPECTED_MANIFEST_DIGESTS = {
     'f2a879dc57da770f1ab58e40c733b81ac897676cce32f51545fffbf84f6f6791',
   'pyeong-calculator':
     'a25439e316ecd811ba460e841b97af31f5426994bd06196eb0ecc5a914d1c5cd',
+  'rent-conversion-calculator':
+    '14ebed5359f944e4c084033d061238c3faf3d7ceb4c88426a1283b215577f004',
 };
 
 const EXPECTED_LEGACY_RUNTIME_EXPORTS = [
@@ -256,6 +259,13 @@ test('client navigation DTO는 전체 FAQ와 HowTo를 노출하지 않는다', (
       shortName: '평수 계산기',
       category: 'calculator',
       href: '/tools/pyeong-calculator',
+    },
+    {
+      id: 'rent-conversion-calculator',
+      name: '전월세 전환 계산기',
+      shortName: '전월세 전환 계산기',
+      category: 'calculator',
+      href: '/tools/rent-conversion-calculator',
     },
   ]);
 });
