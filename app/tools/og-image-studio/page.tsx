@@ -13,7 +13,7 @@ import {
 } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
 import { getAllPosts } from '@/lib/blog/posts';
-import { generateMetadata as createMetadata } from '@/lib/seo';
+import { generateMetadata as createMetadata, SITE_CONFIG } from '@/lib/seo';
 import {
   buildBlogOgImagePath,
   buildCustomOgImagePath,
@@ -67,7 +67,8 @@ export const metadata: Metadata = createMetadata({
   title: 'OG Image Studio',
   description:
     'Takumi 기반 OG 이미지를 blog, tool, custom 모드로 미리보고 다운로드할 수 있는 내부 스튜디오 페이지입니다.',
-  canonical: 'https://www.zento.kr/tools/og-image-studio',
+  canonical: `${SITE_CONFIG.url}/tools/og-image-studio`,
+  robots: { index: false, follow: false },
   keywords: ['OG 이미지 생성기', 'Takumi', '동적 OG 이미지', 'OG 미리보기'],
   ogImage: buildCustomOgImagePath({
     title: 'OG Image Studio',

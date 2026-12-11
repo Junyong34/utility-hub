@@ -1,48 +1,13 @@
 import type { RobotRule } from '@/types/seo';
-import { SITE_CONFIG } from './metadata';
+import { SITE_CONFIG } from '../../config/site.ts';
 
-/**
- * robots.txt 규칙 정의
- */
-export const ROBOT_RULES: RobotRule[] = [
-  // 모든 크롤러 기본 규칙
-  {
-    userAgent: '*',
-    allow: '/',
-    disallow: [
-      '/api/', // API 경로 차단
-      '/_next/', // Next.js 내부 파일
-      '/admin/', // 관리자 페이지 (있는 경우)
-      '/private/', // 비공개 경로
-    ],
-  },
+const publicCrawlRule = {
+  userAgent: '*',
+  allow: ['/', '/_next/static/', '/_next/image', '/api/og/'],
+  disallow: ['/api/', '/_next/', '/admin/', '/private/'],
+} satisfies RobotRule;
 
-  // Google 크롤러 특별 규칙
-  {
-    userAgent: 'Googlebot',
-    allow: '/',
-  },
-
-  // 이미지 크롤러
-  {
-    userAgent: 'Googlebot-Image',
-    allow: '/',
-  },
-
-  // GEO 대상 AI 봇 허용
-  {
-    userAgent: [
-      'Bingbot',
-      'GPTBot',
-      'ChatGPT-User',
-      'PerplexityBot',
-      'ClaudeBot',
-      'anthropic-ai',
-      'Yeti',
-    ],
-    allow: '/',
-  },
-];
+export const ROBOT_RULES: RobotRule[] = [publicCrawlRule];
 
 /**
  * robots.txt 텍스트 생성
@@ -132,19 +97,22 @@ export function validateCrawlPath(path: string): {
   allowed: boolean;
   reason?: string;
 } {
-  // 차단된 경로 패턴
-  const disallowedPatterns = ROBOT_RULES.flatMap((rule) =>
-    Array.isArray(rule.disallow) ? rule.disallow : rule.disallow ? [rule.disallow] : []
-  );
+  const blockedPrefix = publicCrawlRule.disallow
+    .filter(prefix => path.startsWith(prefix))
+    .sort((left, right) => right.length - left.length)[0];
 
-  for (const pattern of disallowedPatterns) {
-    if (path.startsWith(pattern.replace('*', ''))) {
-      return {
-        allowed: false,
-        reason: `Path matches disallowed pattern: ${pattern}`,
-      };
-    }
+  if (!blockedPrefix) {
+    return { allowed: true };
   }
 
-  return { allowed: true };
+  const hasMatchingException = publicCrawlRule.allow.some(
+    prefix => prefix.length >= blockedPrefix.length && path.startsWith(prefix)
+  );
+
+  return hasMatchingException
+    ? { allowed: true }
+    : {
+        allowed: false,
+        reason: `Path matches disallowed pattern: ${blockedPrefix}`,
+      };
 }

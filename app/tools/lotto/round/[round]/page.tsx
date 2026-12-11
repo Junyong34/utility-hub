@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
 import { LottoRoundYearFilter } from '@/components/lotto/LottoRoundYearFilter';
 import { Breadcrumb, JsonLdMultiple } from '@/components/seo';
-import { generateMetadata as createMetadata } from '@/lib/seo';
+import { generateMetadata as createMetadata, SITE_CONFIG } from '@/lib/seo';
 import { buildCustomOgImagePath } from '@/lib/seo/og';
 import {
   analyzeLottoRoundPattern,
@@ -27,6 +27,16 @@ interface PageProps {
   params: Promise<{ round: string }>;
 }
 
+async function getRequiredRound(params: PageProps['params']) {
+  const { round } = await params;
+  const result = getLottoRoundResult(Number(round));
+  if (!result || String(result.round) !== round) {
+    notFound();
+  }
+
+  return result;
+}
+
 export async function generateStaticParams() {
   return getLottoRoundResults().map((item) => ({
     round: String(item.round),
@@ -36,20 +46,12 @@ export async function generateStaticParams() {
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
-  const { round } = await params;
-  const roundNumber = Number.parseInt(round, 10);
-  const roundData = getLottoRoundResult(roundNumber);
-
-  if (!roundData) {
-    return {
-      title: '회차 정보 없음',
-    };
-  }
+  const roundData = await getRequiredRound(params);
 
   return createMetadata({
     title: `로또 ${roundData.round}회 번호 분석`,
     description: `로또 ${roundData.round}회 번호, 보너스 번호, 패턴 분석 정보를 확인할 수 있습니다.`,
-    canonical: `https://www.zento.kr/tools/lotto/round/${roundData.round}`,
+    canonical: `${SITE_CONFIG.url}/tools/lotto/round/${roundData.round}`,
     keywords: [
       `로또 ${roundData.round}회`,
       `로또 ${roundData.round}회 번호`,
@@ -68,18 +70,7 @@ export async function generateMetadata({
 }
 
 export default async function LottoRoundPage({ params }: PageProps) {
-  const { round } = await params;
-  const roundNumber = Number.parseInt(round, 10);
-
-  if (!Number.isInteger(roundNumber)) {
-    notFound();
-  }
-
-  const roundData = getLottoRoundResult(roundNumber);
-
-  if (!roundData) {
-    notFound();
-  }
+  const roundData = await getRequiredRound(params);
 
   const patterns = analyzeLottoRoundPattern(roundData.numbers);
   const roundList = getLottoRoundResults();

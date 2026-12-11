@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
 import { Breadcrumb, JsonLdMultiple } from '@/components/seo';
-import { generateMetadata as createMetadata } from '@/lib/seo';
+import { generateMetadata as createMetadata, SITE_CONFIG } from '@/lib/seo';
 import { buildCustomOgImagePath } from '@/lib/seo/og';
 import {
   getToolBreadcrumbItems,
@@ -25,7 +25,7 @@ export const metadata: Metadata = createMetadata({
   title: '로또 번호 통계 추천',
   description:
     '로또 번호 통계 기반 추천 정보를 확인하세요. 최근 회차 기준 hot/cold 번호와 출현 빈도를 한눈에 볼 수 있습니다.',
-  canonical: 'https://www.zento.kr/tools/lotto/stats',
+  canonical: `${SITE_CONFIG.url}/tools/lotto/stats`,
   keywords: [
     '로또 번호 통계',
     '로또 hot number',

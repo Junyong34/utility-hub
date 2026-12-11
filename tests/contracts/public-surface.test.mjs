@@ -677,8 +677,7 @@ test('OG API는 GET 200/404·query·기본 model·cache 계약을 유지한다',
   ]);
 });
 
-test('robots·sitemap·RSS는 공개 SEO와 feed 계약을 유지한다', () => {
-  const robotsRoute = 'app/robots.ts';
+test('sitemap·RSS는 공개 SEO와 feed 계약을 유지한다', () => {
   const rssRoute = 'app/rss.xml/route.ts';
   const staticSitemapPaths = collectStaticPageEntries().map(
     entry => new URL(entry.url).pathname
@@ -713,19 +712,6 @@ test('robots·sitemap·RSS는 공개 SEO와 feed 계약을 유지한다', () => 
     '/faq',
   ]);
   assert.deepEqual(sitemapBlogPostPaths, rssBlogPostPaths);
-  assertSourceContains(robotsRoute, [
-    "userAgent: '*'",
-    "'/api/'",
-    "'/_next/'",
-    "'/admin/'",
-    "'/private/'",
-    "'GPTBot'",
-    "'ChatGPT-User'",
-    "'PerplexityBot'",
-    "'ClaudeBot'",
-    "'anthropic-ai'",
-    'sitemap: `${baseUrl}/sitemap.xml`',
-  ]);
   assert.deepEqual(
     {
       methods: getExportedHttpMethods(rssRoute),

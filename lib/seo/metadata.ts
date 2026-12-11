@@ -25,9 +25,6 @@ export function generateMetadata(seo: SEOMetadata): Metadata {
     robots: robotsOverride,
   } = seo;
 
-  // Canonical URL 처리
-  const canonicalUrl = canonical || SITE_CONFIG.url;
-
   // OG 이미지 처리
   const ogImageUrl = ogImage || SITE_CONFIG.ogImage;
   const fullOgImageUrl = ogImageUrl.startsWith('http')
@@ -51,15 +48,13 @@ export function generateMetadata(seo: SEOMetadata): Metadata {
     publisher: SITE_CONFIG.author,
 
     // Alternate links (canonical 포함)
-    alternates: {
-      canonical: canonicalUrl,
-    },
+    alternates: canonical ? { canonical } : undefined,
 
     // Open Graph
     openGraph: {
       title,
       description,
-      url: canonicalUrl,
+      url: canonical,
       siteName: SITE_CONFIG.name,
       locale: SITE_CONFIG.locale,
       type: ogType,

@@ -20,7 +20,9 @@ function getPostLastModified(post: {
 }
 
 function getLatestToolDate(): string | undefined {
-  return pickLatestDate(getAllToolConfigs().map(tool => tool.publishedAt));
+  return pickLatestDate(
+    getAllToolConfigs().map(tool => tool.updatedAt ?? tool.publishedAt)
+  );
 }
 
 /**
@@ -34,7 +36,6 @@ export function collectStaticPageEntries(): SitemapEntry[] {
   return [
     {
       url: SITE_CONFIG.url,
-      lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 1.0,
     },
@@ -42,44 +43,39 @@ export function collectStaticPageEntries(): SitemapEntry[] {
     // 입주·이사 플래너(/tools/move-in-planner/**)는 정식 공개 전까지 제외한다.
     {
       url: `${SITE_CONFIG.url}/home-buying`,
-      lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.9,
     },
     {
       url: `${SITE_CONFIG.url}/moving`,
-      lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.9,
     },
     {
       url: `${SITE_CONFIG.url}/blog`,
-      lastModified: latestPostDate ?? new Date(),
+      lastModified: latestPostDate,
       changeFrequency: 'daily',
       priority: 0.9,
     },
     {
       url: `${SITE_CONFIG.url}/benefits`,
-      lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.85,
     },
     {
       url: `${SITE_CONFIG.url}/tools`,
-      lastModified: latestToolDate ?? new Date(),
+      lastModified: latestToolDate,
       changeFrequency: 'weekly',
       priority: 0.8,
     },
     // Note: 개별 Tool 페이지는 collectToolEntries()에서 자동으로 생성됨
     {
       url: `${SITE_CONFIG.url}/about`,
-      lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.7,
     },
     {
       url: `${SITE_CONFIG.url}/faq`,
-      lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.7,
     },
@@ -109,12 +105,11 @@ export function collectBlogCategoryEntries(): SitemapEntry[] {
 
   return categories.map(category => ({
     url: `${SITE_CONFIG.url}/blog/${category.slug}`,
-    lastModified:
-      pickLatestDate(
-        posts
-          .filter(post => post.categorySlug === category.slug)
-          .map(getPostLastModified)
-      ) ?? new Date(),
+    lastModified: pickLatestDate(
+      posts
+        .filter(post => post.categorySlug === category.slug)
+        .map(getPostLastModified)
+    ),
     changeFrequency: 'weekly' as const,
     priority: 0.75,
   }));
@@ -125,10 +120,8 @@ export function collectBlogCategoryEntries(): SitemapEntry[] {
  */
 export function collectBlogPaginationEntries(): SitemapEntry[] {
   const posts = getAllPosts();
-  const latestPostDate = getLatestPostDate() ?? new Date();
   const globalEntries = buildBlogPaginationEntries({
     totalPages: queryBlogPostsPage(posts).totalPages,
-    lastModified: latestPostDate,
     priority: 0.72,
   });
 
@@ -136,13 +129,9 @@ export function collectBlogPaginationEntries(): SitemapEntry[] {
     const categoryPosts = posts.filter(
       post => post.categorySlug === category.slug
     );
-    const latestCategoryDate =
-      pickLatestDate(categoryPosts.map(getPostLastModified)) ?? latestPostDate;
-
     return buildBlogPaginationEntries({
       categorySlug: category.slug,
       totalPages: queryBlogPostsPage(categoryPosts).totalPages,
-      lastModified: latestCategoryDate,
       priority: 0.68,
     });
   });
@@ -153,12 +142,10 @@ export function collectBlogPaginationEntries(): SitemapEntry[] {
 function buildBlogPaginationEntries({
   categorySlug,
   totalPages,
-  lastModified,
   priority,
 }: {
   categorySlug?: string;
   totalPages: number;
-  lastModified: Date | string;
   priority: number;
 }): SitemapEntry[] {
   if (totalPages <= 1) {
@@ -174,7 +161,6 @@ function buildBlogPaginationEntries({
         page,
         totalPages,
       })}`,
-      lastModified,
       changeFrequency: 'weekly' as const,
       priority,
     };
@@ -198,7 +184,7 @@ export function collectToolEntries(): SitemapEntry[] {
   const tools = getAllToolConfigs();
   const toolPages = tools.map(tool => ({
     url: `${SITE_CONFIG.url}/tools/${tool.id}`,
-    lastModified: tool.updatedAt ?? tool.publishedAt ?? new Date(),
+    lastModified: tool.updatedAt ?? tool.publishedAt,
     changeFrequency: 'monthly' as const,
     priority: 0.7,
   }));
@@ -211,7 +197,6 @@ export function collectToolEntries(): SitemapEntry[] {
   const lottoSubPages: SitemapEntry[] = [
     {
       url: `${SITE_CONFIG.url}/tools/lotto/stats`,
-      lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.75,
     },
@@ -255,12 +240,12 @@ export function generateSitemapXml(entries: SitemapEntry[]): string {
 ${entries
   .map(entry => {
     const lastmod = entry.lastModified
-      ? new Date(entry.lastModified).toISOString()
-      : new Date().toISOString();
+      ? `<lastmod>${new Date(entry.lastModified).toISOString()}</lastmod>`
+      : '';
 
     return `  <url>
     <loc>${escapeXml(entry.url)}</loc>
-    <lastmod>${lastmod}</lastmod>
+    ${lastmod}
     ${entry.changeFrequency ? `<changefreq>${entry.changeFrequency}</changefreq>` : ''}
     ${entry.priority !== undefined ? `<priority>${entry.priority}</priority>` : ''}
   </url>`;
@@ -322,7 +307,6 @@ ${sitemaps
   .map(sitemap => {
     return `  <sitemap>
     <loc>${escapeXml(sitemap)}</loc>
-    <lastmod>${new Date().toISOString()}</lastmod>
   </sitemap>`;
   })
   .join('\n')}

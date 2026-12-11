@@ -1,4 +1,4 @@
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getAllCategories, getPostsByCategory } from '@/lib/blog/posts';
 import { Button } from '@/shared/ui/button';
@@ -13,13 +13,13 @@ import {
   getBlogStructuredDataBreadcrumbs,
 } from '@/lib/blog/breadcrumb';
 import {
-  buildBlogPaginationHref,
-  queryBlogPostsPage,
-} from '@/lib/blog/pagination';
+  resolveBlogListPage,
+  type BlogListSearchParams,
+} from '@/lib/blog/list-page.server';
 
 interface PageProps {
   params: Promise<{ category: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<BlogListSearchParams>;
 }
 
 /**
@@ -41,7 +41,6 @@ export async function generateMetadata({
   searchParams,
 }: PageProps): Promise<Metadata> {
   const { category } = await params;
-  const resolvedSearchParams = await searchParams;
   const categories = getAllCategories();
   const categoryInfo = categories.find(cat => cat.slug === category);
 
@@ -51,20 +50,18 @@ export async function generateMetadata({
     };
   }
 
-  const page = queryBlogPostsPage(getPostsByCategory(category), {
-    page: resolvedSearchParams.page,
+  const { initialPage, canonicalPath } = resolveBlogListPage({
+    posts: getPostsByCategory(category),
+    searchParams: await searchParams,
+    categorySlug: category,
   });
   const pageSuffix =
-    page.currentPage > 1 ? ` - 페이지 ${page.currentPage}` : '';
+    initialPage.currentPage > 1 ? ` - 페이지 ${initialPage.currentPage}` : '';
 
   return createMetadata({
     title: `${categoryInfo.name} 카테고리${pageSuffix}`,
     description: `${categoryInfo.name} 관련 실전 가이드와 참고 글을 모았습니다. 총 ${categoryInfo.count}개의 글이 있습니다.`,
-    canonical: `${SITE_CONFIG.url}${buildBlogPaginationHref({
-      categorySlug: category,
-      page: page.currentPage,
-      totalPages: page.totalPages,
-    })}`,
+    canonical: `${SITE_CONFIG.url}${canonicalPath}`,
     keywords: [categoryInfo.name, '실전 가이드', '비교', '체크리스트'],
   });
 }
@@ -78,7 +75,6 @@ export default async function CategoryPage({
   searchParams,
 }: PageProps) {
   const { category } = await params;
-  const resolvedSearchParams = await searchParams;
   const posts = getPostsByCategory(category);
   const categories = getAllCategories();
   const categoryInfo = categories.find(cat => cat.slug === category);
@@ -88,12 +84,14 @@ export default async function CategoryPage({
     notFound();
   }
 
-  const initialPage = queryBlogPostsPage(posts, {
-    page: resolvedSearchParams.page,
+  const { initialPage, canonicalPath } = resolveBlogListPage({
+    posts,
+    searchParams: await searchParams,
+    categorySlug: category,
   });
   const { webPage, breadcrumb } = createPageStructuredData({
     name: `${categoryInfo.name} 카테고리`,
-    path: `/blog/${category}`,
+    path: canonicalPath,
     description: `${categoryInfo.name} 관련 비교와 판단에 도움이 되는 글 모음입니다.`,
     breadcrumbs: getBlogStructuredDataBreadcrumbs(categoryInfo.name),
   });

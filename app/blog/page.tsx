@@ -1,4 +1,4 @@
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
 import { getAllPosts, getAllCategories } from '@/lib/blog/posts';
 import { buildBlogPostPath } from '@/lib/blog/url';
 import { SITE_CONFIG, generateMetadata as createMetadata } from '@/lib/seo';
@@ -7,10 +7,13 @@ import { JsonLdMultiple } from '@/components/seo';
 import { BlogContent } from '@/components/blog/BlogContent';
 import { getBlogStructuredDataBreadcrumbs } from '@/lib/blog/breadcrumb';
 import { createBlogIndexMetadataInput } from '@/lib/seo/site-section-seo';
-import { queryBlogPostsPage } from '@/lib/blog/pagination';
+import {
+  resolveBlogListPage,
+  type BlogListSearchParams,
+} from '@/lib/blog/list-page.server';
 
 interface PageProps {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<BlogListSearchParams>;
 }
 
 /**
@@ -20,15 +23,15 @@ interface PageProps {
 export async function generateMetadata({
   searchParams,
 }: PageProps): Promise<Metadata> {
-  const resolvedSearchParams = await searchParams;
-  const page = queryBlogPostsPage(getAllPosts(), {
-    page: resolvedSearchParams.page,
+  const { initialPage } = resolveBlogListPage({
+    posts: getAllPosts(),
+    searchParams: await searchParams,
   });
 
   return createMetadata(
     createBlogIndexMetadataInput(SITE_CONFIG.url, {
-      page: page.currentPage,
-      totalPages: page.totalPages,
+      page: initialPage.currentPage,
+      totalPages: initialPage.totalPages,
     })
   );
 }
@@ -38,15 +41,15 @@ export async function generateMetadata({
  * page 쿼리 기준으로 서버에서 현재 포스트 묶음을 렌더링합니다.
  */
 export default async function BlogPage({ searchParams }: PageProps) {
-  const resolvedSearchParams = await searchParams;
   const posts = getAllPosts();
   const categories = getAllCategories();
-  const initialPage = queryBlogPostsPage(posts, {
-    page: resolvedSearchParams.page,
+  const { initialPage, canonicalPath } = resolveBlogListPage({
+    posts,
+    searchParams: await searchParams,
   });
   const { webPage, breadcrumb } = createPageStructuredData({
     name: '블로그',
-    path: '/blog',
+    path: canonicalPath,
     description: '비용과 선택을 빠르게 정리하는 실전 가이드 모음입니다.',
     breadcrumbs: getBlogStructuredDataBreadcrumbs(),
   });

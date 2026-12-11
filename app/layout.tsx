@@ -49,22 +49,13 @@ const isDevelopment = isDevelopmentRuntime();
 /**
  * 글로벌 메타데이터 설정
  */
-export const metadata: Metadata = createMetadata({
-  title: SITE_CONFIG.title,
-  description: SITE_CONFIG.description,
-  canonical: SITE_CONFIG.url,
-  keywords: [
-    '주거비 계산',
-    '아파트 매매 준비',
-    '평수 계산기',
-    '주택 구입 비용 계산기',
-    '주택담보대출 금리',
-    '대출 상환액 계산',
-    '잔금 준비',
-    '입주 준비',
-    '이사 준비 체크리스트',
-  ],
-});
+export const metadata: Metadata = {
+  ...createMetadata({
+    title: SITE_CONFIG.title,
+    description: SITE_CONFIG.description,
+  }),
+  robots: null,
+};
 
 /**
  * Viewport 설정 (Core Web Vitals 최적화)
