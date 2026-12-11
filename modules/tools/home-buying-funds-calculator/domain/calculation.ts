@@ -131,8 +131,7 @@ export function calculateHomeBuyingFunds(
   const isFirstTimeReliefOver85 =
     input.manualRuralSpecialTax === undefined &&
     input.isOver85m2 &&
-    acquisitionTaxRelief.type === 'first-time' &&
-    acquisitionTaxRelief.eligible;
+    acquisitionTaxRelief.appliedDeduction > 0;
   const ruralSpecialTax =
     input.manualRuralSpecialTax ?? calculateRuralSpecialTax(effectiveInput);
   breakdown.push({
@@ -146,7 +145,7 @@ export function calculateHomeBuyingFunds(
     note: !input.isOver85m2
       ? '전용 85㎡ 이하 비과세'
       : isFirstTimeReliefOver85
-        ? '생애최초 감면 시 농특세는 관할 지자체 확인 필요'
+        ? '취득세 감면 시 농특세는 관할 지자체 확인 필요'
         : undefined,
   });
 

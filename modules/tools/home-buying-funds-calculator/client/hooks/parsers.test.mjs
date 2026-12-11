@@ -178,6 +178,18 @@ test('잘못된 enum과 숫자는 현재 parser별 기본값 또는 null로 복�
   );
 });
 
+test('보유 주택 수는 새 query를 우선하고 예전 houseCount 링크는 결과가 유지되도록 1을 뺀다', () => {
+  const cases = [
+    { ownedHouseCount: 1, houseCount: 3 },
+    { ownedHouseCount: null, houseCount: 0 },
+    { ownedHouseCount: null, houseCount: 1 },
+    { ownedHouseCount: null, houseCount: 2 },
+    { ownedHouseCount: null, houseCount: 3 },
+  ];
+
+  assert.deepEqual(cases.map(parsers.resolveOwnedHouseCount), [1, 0, 0, 1, 2]);
+});
+
 test('기납부 금액 파서는 계약금·옵션·중도금 차수 배열을 URL 문자열로 왕복한다', () => {
   assert.deepEqual(
     {
@@ -255,16 +267,4 @@ test('취득세 감면 유형과 직접 입력 감면액 파서는 기본값과 
     parsers.manualAcquisitionTaxReliefParser.parse('3000000'),
     3_000_000
   );
-});
-
-test('보유 주택 수는 새 query를 우선하고 예전 houseCount 링크는 결과가 유지되도록 1을 뺀다', () => {
-  const cases = [
-    { ownedHouseCount: 1, houseCount: 3 },
-    { ownedHouseCount: null, houseCount: 0 },
-    { ownedHouseCount: null, houseCount: 1 },
-    { ownedHouseCount: null, houseCount: 2 },
-    { ownedHouseCount: null, houseCount: 3 },
-  ];
-
-  assert.deepEqual(cases.map(parsers.resolveOwnedHouseCount), [1, 0, 0, 1, 2]);
 });

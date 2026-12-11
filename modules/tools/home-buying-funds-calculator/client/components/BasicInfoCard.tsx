@@ -519,7 +519,6 @@ export function BasicInfoCard({ input, onChange }: BasicInfoCardProps) {
           </div>
 
           {/* 지역 구분: 방공제와 국민주택채권 요율에 모두 쓰이므로 항상 표시 */}
-          {/* 지역 구분 */}
           <div className="space-y-2">
             <div className="flex items-baseline gap-2">
               <Label className="text-sm font-semibold">
