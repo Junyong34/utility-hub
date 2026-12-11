@@ -4,9 +4,11 @@ export {
   calculateDsrSummary,
   estimateMaxNewLoanAmount,
   resolveDsrPolicy,
+  solveMaxPrincipalByDsr,
 } from './domain/calculation.ts';
 export {
   DSR_POLICY_PRESETS,
+  getDsrPolicyFor,
   getDsrPolicyPreset,
   getDsrPolicyVersions,
 } from './domain/policies.ts';
@@ -19,9 +21,11 @@ export type {
   DsrLoanType,
   DsrPolicyContext,
   DsrPolicyPreset,
+  DsrPolicySelection,
   DsrPolicyVersion,
   DsrRateType,
   DsrRegionType,
   MaxLoanEstimate,
+  MaxPrincipalByDsr,
   ResolvedDsrPolicy,
 } from './domain/types.ts';
