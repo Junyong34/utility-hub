@@ -9,6 +9,7 @@ import {
 
 const KEY = 'zento:loan-handoff:v1';
 const PLANNER_KEY = 'zento:planner-handoff:v1';
+const RENTAL_YIELD_KEY = 'zento:rental-yield-handoff:v1';
 const FUNDS_KEY = 'zento:funds-handoff:v1';
 const NOW = Date.UTC(2026, 11, 11, 3, 0, 0);
 const THIRTY_MINUTES = 30 * 60 * 1000;
@@ -69,6 +70,17 @@ function storeEnvelope(storage, overrides) {
     JSON.stringify({ version: 1, savedAt: NOW, value: FULL, ...overrides })
   );
 }
+
+test('임대수익률 전달에는 매매가와 취득 비용만 남고 같은 탭에서 한 번만 읽을 수 있다', t => {
+  setupBrowser(t);
+  const values = { purchasePrice: 300_000_000, acquisitionCosts: 6_675_000 };
+  assert.equal(
+    writeHandoff(RENTAL_YIELD_KEY, { ...values, annualIncome: 50_000_000 }),
+    true
+  );
+  assert.deepEqual(consumeHandoff(RENTAL_YIELD_KEY), values);
+  assert.equal(consumeHandoff(RENTAL_YIELD_KEY), null);
+});
 
 test('planner v1은 일정 한 건을 저장하고 한 번만 소비할 수 있다', t => {
   setupBrowser(t);

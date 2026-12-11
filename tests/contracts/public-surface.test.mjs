@@ -101,6 +101,7 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/tools/rent-conversion-calculator',
   '/tools/rent-tax-credit-calculator',
   '/tools/jeonse-guarantee-calculator',
+  '/tools/rental-yield-calculator',
   '/tools/savings-calculator',
 ].sort();
 
@@ -131,6 +132,8 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
     'c71202b2a0352ed56d4cc851b85963f3fa68b82866ec9e79cb62a3b076fc334b',
   'jeonse-guarantee-calculator':
     'bed953aea86e70ad3af8ccff63e6ca34f6f05522af867712e344b1583b1cc912',
+  'rental-yield-calculator':
+    '6c59d4d3bff48290cfad0dc67e32753e850765d9336166ab742362ea2920974f',
 };
 
 function listFiles(directory) {
@@ -538,7 +541,27 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       howToCount: 3,
       applicationCategory: 'FinanceApplication',
       estimatedTime: null,
-      relatedTools: ['rent-conversion-calculator', 'rent-tax-credit-calculator'],
+      relatedTools: [
+        'rent-conversion-calculator',
+        'rent-tax-credit-calculator',
+      ],
+    },
+    {
+      id: 'rental-yield-calculator',
+      href: '/tools/rental-yield-calculator',
+      name: '임대수익률 계산기',
+      publishedAt: '2026-12-11',
+      category: 'calculator',
+      ogImage: null,
+      badge: null,
+      faqCount: 3,
+      howToCount: 3,
+      applicationCategory: 'FinanceApplication',
+      estimatedTime: null,
+      relatedTools: [
+        'home-buying-funds-calculator',
+        'acquisition-tax-calculator',
+      ],
     },
   ]);
 

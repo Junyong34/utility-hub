@@ -1,8 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CalendarDays } from 'lucide-react';
 import { resolveHousingRegion } from '@/modules/housing-region/public';
+import { useToolNavigationItems } from '@/modules/tools/catalog/client';
 import { trackGaEvent } from '@/shared/client/analytics';
 import { writeHandoff } from '@/shared/client/session-handoff';
 import { Button } from '@/shared/ui/button';
@@ -13,6 +15,7 @@ import {
   getAcquisitionTaxDeadline,
   isNationalHousingBondMetro,
   resolvePurchasePrice,
+  sumHomeAcquisitionCosts,
   summarizePaidAmounts,
   type AcquisitionTaxDeadline,
   type HomeBuyingInput,
@@ -40,6 +43,10 @@ export function HomeBuyingResultSection({
   onChange,
 }: HomeBuyingResultSectionProps) {
   const router = useRouter();
+  const rentalYield = useToolNavigationItems().find(
+    item => item.id === 'rental-yield-calculator'
+  );
+  const [rentalHandoffFailed, setRentalHandoffFailed] = useState(false);
   // 매매·분양 취득가액 요약
   const priceSummary = resolvePurchasePrice(input);
   const downPayment =
@@ -159,6 +166,16 @@ export function HomeBuyingResultSection({
     router.push('/tools/move-in-planner/schedule');
   };
 
+  const sendAcquisitionCosts = () => {
+    if (!rentalYield) return;
+    const saved = writeHandoff('zento:rental-yield-handoff:v1', {
+      purchasePrice: priceSummary.totalPrice,
+      acquisitionCosts: sumHomeAcquisitionCosts(result.breakdown),
+    });
+    if (saved) router.push(rentalYield.href);
+    else setRentalHandoffFailed(true);
+  };
+
   return (
     <div className="space-y-5">
       {/* 결과 영역 상단 액션 */}
@@ -216,6 +233,24 @@ export function HomeBuyingResultSection({
           </Button>
         </CardContent>
       </Card>
+
+      {rentalYield && priceSummary.totalPrice > 0 ? (
+        <div className="flex flex-col items-start gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={sendAcquisitionCosts}
+            className="min-h-11 max-w-full whitespace-normal text-start"
+          >
+            임대수익률에 취득 비용 가져가기
+          </Button>
+          {rentalHandoffFailed ? (
+            <p role="alert" className="text-sm text-destructive">
+              브라우저 저장소를 쓸 수 없어 취득 비용을 가져가지 못했어요.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       {/* 자금 구성 한눈에 보기 (비중 막대 + 3대 금액 그룹) */}
       <LoanBreakdownCard

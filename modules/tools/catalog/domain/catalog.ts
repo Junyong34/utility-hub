@@ -10,6 +10,7 @@ import { MORTGAGE_LIMIT_CALCULATOR_MANIFEST } from '../../mortgage-limit-calcula
 import { POMODORO_MANIFEST } from '../../pomodoro/public.ts';
 import { PYEONG_CALCULATOR_MANIFEST } from '../../pyeong-calculator/public.ts';
 import { RENT_CONVERSION_CALCULATOR_MANIFEST } from '../../rent-conversion-calculator/public.ts';
+import { RENTAL_YIELD_CALCULATOR_MANIFEST } from '../../rental-yield-calculator/public.ts';
 import { RENT_TAX_CREDIT_CALCULATOR_MANIFEST } from '../../rent-tax-credit-calculator/public.ts';
 import { SAVINGS_CALCULATOR_MANIFEST } from '../../savings-calculator/public.ts';
 import type {
@@ -38,6 +39,7 @@ export const TOOL_MANIFESTS = [
   BROKERAGE_FEE_CALCULATOR_MANIFEST,
   RENT_TAX_CREDIT_CALCULATOR_MANIFEST,
   JEONSE_GUARANTEE_CALCULATOR_MANIFEST,
+  RENTAL_YIELD_CALCULATOR_MANIFEST,
 ] as const satisfies readonly ToolManifest[];
 
 export type ToolId = (typeof TOOL_MANIFESTS)[number]['id'];
@@ -57,7 +59,9 @@ export const TOOL_CONFIGS: Record<string, ToolManifest> = {
   [ACQUISITION_TAX_CALCULATOR_MANIFEST.id]: ACQUISITION_TAX_CALCULATOR_MANIFEST,
   [BROKERAGE_FEE_CALCULATOR_MANIFEST.id]: BROKERAGE_FEE_CALCULATOR_MANIFEST,
   [RENT_TAX_CREDIT_CALCULATOR_MANIFEST.id]: RENT_TAX_CREDIT_CALCULATOR_MANIFEST,
-  [JEONSE_GUARANTEE_CALCULATOR_MANIFEST.id]: JEONSE_GUARANTEE_CALCULATOR_MANIFEST,
+  [JEONSE_GUARANTEE_CALCULATOR_MANIFEST.id]:
+    JEONSE_GUARANTEE_CALCULATOR_MANIFEST,
+  [RENTAL_YIELD_CALCULATOR_MANIFEST.id]: RENTAL_YIELD_CALCULATOR_MANIFEST,
 };
 
 export type ToolSectionId = 'real-estate' | 'living';
@@ -105,6 +109,7 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
       'home-buying-funds-calculator',
       'acquisition-tax-calculator',
       'brokerage-fee-calculator',
+      'rental-yield-calculator',
     ],
   },
   {
@@ -195,7 +200,7 @@ export function getToolShareText(toolId: string): string {
 }
 
 export function listToolNavigationItems(): ToolNavigationItem[] {
-  return TOOL_MANIFESTS.map(manifest => ({
+  return TOOL_MANIFESTS.map((manifest: ToolManifest) => ({
     id: manifest.id,
     name: manifest.name,
     shortName: manifest.shortName ?? manifest.name,

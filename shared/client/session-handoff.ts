@@ -64,10 +64,16 @@ export interface FundsHandoffPayload {
   isFirstTime?: boolean;
 }
 
+export interface RentalYieldHandoffPayload {
+  purchasePrice: number;
+  acquisitionCosts: number;
+}
+
 export interface HandoffValues {
   'zento:loan-handoff:v1': LoanHandoff;
   'zento:planner-handoff:v1': PlannerHandoffPayload;
   'zento:funds-handoff:v1': FundsHandoffPayload;
+  'zento:rental-yield-handoff:v1': RentalYieldHandoffPayload;
 }
 
 export type HandoffKey = keyof HandoffValues;
@@ -83,6 +89,10 @@ const SCHEMAS: HandoffSchemas = {
   'zento:loan-handoff:v1': { version: 1, parse: parseLoanHandoff },
   'zento:planner-handoff:v1': { version: 1, parse: parsePlannerHandoff },
   'zento:funds-handoff:v1': { version: 1, parse: parseFundsHandoff },
+  'zento:rental-yield-handoff:v1': {
+    version: 1,
+    parse: parseRentalYieldHandoff,
+  },
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -334,6 +344,22 @@ function parseFundsHandoff(value: unknown): FundsHandoffPayload | null {
     }),
     ...(isFirstTime !== undefined && { isFirstTime }),
   };
+}
+
+function parseRentalYieldHandoff(
+  value: unknown
+): RentalYieldHandoffPayload | null {
+  if (!isRecord(value)) return null;
+  const { purchasePrice, acquisitionCosts } = value;
+  if (
+    !isAmount(purchasePrice) ||
+    purchasePrice === 0 ||
+    !Number.isSafeInteger(purchasePrice) ||
+    !isAmount(acquisitionCosts) ||
+    !Number.isSafeInteger(acquisitionCosts)
+  )
+    return null;
+  return { purchasePrice, acquisitionCosts };
 }
 
 function getSessionStorage(): Storage | null {

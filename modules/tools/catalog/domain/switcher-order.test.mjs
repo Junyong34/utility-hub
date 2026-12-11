@@ -48,6 +48,7 @@ test('그룹 내부 도구 순서는 입력 items 순서가 아니라 그룹 too
       'home-buying-funds-calculator',
       'acquisition-tax-calculator',
       'brokerage-fee-calculator',
+      'rental-yield-calculator',
     ]
   );
 });
