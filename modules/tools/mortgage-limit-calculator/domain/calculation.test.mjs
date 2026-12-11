@@ -1,0 +1,453 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { solveMaxPrincipalByDsr } from '../../dsr-calculator/public.ts';
+import { calculateLoan } from '../../loan-calculator/public.ts';
+import {
+  MORTGAGE_LIMIT_POLICY,
+  buildHomeBuyingFundsHandoffPath,
+  calculateMortgageLimit,
+  getBlockingReasonLabel,
+  getImprovementTip,
+} from '../public.ts';
+
+const SEOUL_GANGNAM = '11680'; // 수도권 + 규제지역 + 방공제 seoul(5500만)
+const INCHEON_YEONSU = '28185'; // 수도권 + 비규제 + 방공제 overconcentration(4800만)
+const GYEONGGI_PAJU = '41480'; // 수도권 + 비규제 + 방공제 metro(2800만)
+const BUSAN_HAEUNDAE = '26350'; // 비수도권 + 비규제 + 방공제 metro(2800만)
+
+function createInput(overrides = {}) {
+  return {
+    salePrice: 900_000_000,
+    regionCode: SEOUL_GANGNAM,
+    ownedHouseCount: 0,
+    isFirstTime: false,
+    annualIncome: 100_000_000,
+    existingLoans: [],
+    overdraftLimit: 0,
+    newLoanRate: 4.2,
+    rateType: 'variable',
+    termMonths: 360,
+    repaymentMethod: 'equal-payment',
+    seniorDebt: 0,
+    hasDefenseFundInsurance: false,
+    useDti: false,
+    asOfDate: '2026-12-11',
+    ...overrides,
+  };
+}
+
+test('ltv_ratios_match_statutory_rules_across_regulation_and_house_count', () => {
+  // 규제지역(서울) 무주택 일반 -> 40%
+  const regulatedNoHouse = calculateMortgageLimit(
+    createInput({
+      regionCode: SEOUL_GANGNAM,
+      ownedHouseCount: 0,
+      isFirstTime: false,
+      salePrice: 1_000_000_000,
+    })
+  );
+  assert.equal(regulatedNoHouse.ltvRatio, 0.4);
+  assert.equal(regulatedNoHouse.ltvLimit, 400_000_000);
+
+  // 규제지역(서울) 생애최초 무주택 -> 70%
+  const regulatedFirstTime = calculateMortgageLimit(
+    createInput({
+      regionCode: SEOUL_GANGNAM,
+      ownedHouseCount: 0,
+      isFirstTime: true,
+      salePrice: 1_000_000_000,
+    })
+  );
+  assert.equal(regulatedFirstTime.ltvRatio, 0.7);
+  assert.equal(regulatedFirstTime.ltvLimit, 700_000_000);
+
+  // 규제지역(서울) 유주택(1주택 이상) -> 0% (생애최초 플래그가 있어도 0%)
+  const regulatedMultiHouse = calculateMortgageLimit(
+    createInput({
+      regionCode: SEOUL_GANGNAM,
+      ownedHouseCount: 1,
+      isFirstTime: true,
+      salePrice: 1_000_000_000,
+    })
+  );
+  assert.equal(regulatedMultiHouse.ltvRatio, 0);
+  assert.equal(regulatedMultiHouse.ltvLimit, 0);
+  assert.equal(regulatedMultiHouse.commitmentAmount, 0);
+  assert.equal(regulatedMultiHouse.blockingReason, 'ltv');
+
+  // 비규제지역 무주택 -> 70%
+  const nonRegulatedNoHouse = calculateMortgageLimit(
+    createInput({
+      regionCode: INCHEON_YEONSU,
+      ownedHouseCount: 0,
+      isFirstTime: false,
+      salePrice: 1_000_000_000,
+    })
+  );
+  assert.equal(nonRegulatedNoHouse.ltvRatio, 0.7);
+  assert.equal(nonRegulatedNoHouse.ltvLimit, 700_000_000);
+
+  // 비규제지역 유주택 -> 60%
+  const nonRegulatedMultiHouse = calculateMortgageLimit(
+    createInput({
+      regionCode: INCHEON_YEONSU,
+      ownedHouseCount: 1,
+      isFirstTime: false,
+      salePrice: 1_000_000_000,
+    })
+  );
+  assert.equal(nonRegulatedMultiHouse.ltvRatio, 0.6);
+  assert.equal(nonRegulatedMultiHouse.ltvLimit, 600_000_000);
+});
+
+test('price_cap_applies_at_exact_15_and_25_eok_boundaries_for_capital_including_non_regulated', () => {
+  // 비규제 수도권(인천 연수구, 경기 파주시)도 총액 상한 적용
+  for (const regionCode of [SEOUL_GANGNAM, INCHEON_YEONSU, GYEONGGI_PAJU]) {
+    assert.equal(
+      calculateMortgageLimit(
+        createInput({ regionCode, salePrice: 1_500_000_000 })
+      ).priceCapLimit,
+      600_000_000
+    );
+    assert.equal(
+      calculateMortgageLimit(
+        createInput({ regionCode, salePrice: 1_500_000_001 })
+      ).priceCapLimit,
+      400_000_000
+    );
+    assert.equal(
+      calculateMortgageLimit(
+        createInput({ regionCode, salePrice: 2_500_000_000 })
+      ).priceCapLimit,
+      400_000_000
+    );
+    assert.equal(
+      calculateMortgageLimit(
+        createInput({ regionCode, salePrice: 2_500_000_001 })
+      ).priceCapLimit,
+      200_000_000
+    );
+  }
+
+  // 비수도권 비규제지역(부산 해운대구)은 총액 상한 없음 (null)
+  const localResult = calculateMortgageLimit(
+    createInput({
+      regionCode: BUSAN_HAEUNDAE,
+      salePrice: 3_000_000_000,
+      annualIncome: 300_000_000,
+    })
+  );
+  assert.equal(localResult.priceCapLimit, null);
+});
+
+test('minimum_limit_selects_binding_constraint_and_blocking_reason', () => {
+  // 1) LTV가 가장 작은 경우: 서울 일반 무주택 LTV 40%, 시가 6억 -> LTV 2.4억 < 총액 상한 6억 < DSR(연소득 2억)
+  const ltvBlocked = calculateMortgageLimit(
+    createInput({
+      regionCode: SEOUL_GANGNAM,
+      salePrice: 600_000_000,
+      ownedHouseCount: 0,
+      isFirstTime: false,
+      annualIncome: 200_000_000,
+    })
+  );
+  assert.equal(ltvBlocked.blockingReason, 'ltv');
+  assert.equal(ltvBlocked.commitmentAmount, ltvBlocked.ltvLimit);
+  assert.equal(ltvBlocked.commitmentAmount, 240_000_000);
+
+  // 2) 총액 상한이 가장 작은 경우: 경기 비규제 시가 18억, 무주택 LTV 70%(12.6억), 연소득 2억(DSR > 4억) -> 상한 4억
+  const capBlocked = calculateMortgageLimit(
+    createInput({
+      regionCode: GYEONGGI_PAJU,
+      salePrice: 1_800_000_000,
+      ownedHouseCount: 0,
+      isFirstTime: false,
+      annualIncome: 200_000_000,
+    })
+  );
+  assert.equal(capBlocked.blockingReason, 'price-cap');
+  assert.equal(capBlocked.commitmentAmount, 400_000_000);
+
+  // 3) DSR이 가장 작은 경우: 비규제 인천 시가 10억(LTV 7억, 상한 6억), 연소득 5천만 -> DSR < 6억
+  const dsrBlocked = calculateMortgageLimit(
+    createInput({
+      regionCode: INCHEON_YEONSU,
+      salePrice: 1_000_000_000,
+      ownedHouseCount: 0,
+      annualIncome: 50_000_000,
+    })
+  );
+  assert.equal(dsrBlocked.blockingReason, 'dsr');
+  assert.equal(dsrBlocked.commitmentAmount, dsrBlocked.dsrLimit);
+  assert.ok(dsrBlocked.commitmentAmount < 600_000_000);
+
+  for (const reason of ['ltv', 'price-cap', 'dsr', 'dti']) {
+    assert.ok(getBlockingReasonLabel(reason).length > 0);
+    assert.ok(getImprovementTip(reason).length > 0);
+  }
+});
+
+test('defense_fund_insurance_sets_deduction_to_zero_otherwise_deducts_once', () => {
+  const withoutInsurance = calculateMortgageLimit(
+    createInput({
+      regionCode: SEOUL_GANGNAM,
+      salePrice: 1_000_000_000,
+      annualIncome: 200_000_000,
+      hasDefenseFundInsurance: false,
+    })
+  );
+  assert.equal(withoutInsurance.commitmentAmount, 400_000_000);
+  assert.equal(withoutInsurance.defenseFundAmount, 55_000_000);
+  assert.equal(withoutInsurance.netDisbursementAmount, 345_000_000);
+
+  const withInsurance = calculateMortgageLimit(
+    createInput({
+      regionCode: SEOUL_GANGNAM,
+      salePrice: 1_000_000_000,
+      annualIncome: 200_000_000,
+      hasDefenseFundInsurance: true,
+    })
+  );
+  assert.equal(withInsurance.commitmentAmount, 400_000_000);
+  assert.equal(withInsurance.defenseFundAmount, 0);
+  assert.equal(withInsurance.netDisbursementAmount, 400_000_000);
+
+  // 약정액이 방공제보다 작아도 실수령액은 0원 미만으로 내려가지 않는다.
+  const tinyLoan = calculateMortgageLimit(
+    createInput({
+      regionCode: SEOUL_GANGNAM,
+      salePrice: 100_000_000,
+      annualIncome: 200_000_000,
+      hasDefenseFundInsurance: false,
+    })
+  );
+  assert.equal(tinyLoan.commitmentAmount, 40_000_000);
+  assert.equal(tinyLoan.defenseFundAmount, 55_000_000);
+  assert.equal(tinyLoan.netDisbursementAmount, 0);
+});
+
+test('collateral_value_overrides_sale_price_for_ltv_and_price_cap', () => {
+  const result = calculateMortgageLimit(
+    createInput({
+      regionCode: INCHEON_YEONSU,
+      salePrice: 1_400_000_000, // 매매가는 15억 이하이지만
+      collateralValue: 1_600_000_000, // 담보 시가가 15억 초과 -> 상한 4억, LTV 70% = 11.2억
+      ownedHouseCount: 0,
+      annualIncome: 300_000_000,
+    })
+  );
+
+  assert.equal(result.salePrice, 1_400_000_000);
+  assert.equal(result.collateralValue, 1_600_000_000);
+  assert.equal(result.ltvLimit, 1_120_000_000);
+  assert.equal(result.priceCapLimit, 400_000_000);
+  assert.equal(result.commitmentAmount, 400_000_000);
+  assert.equal(result.blockingReason, 'price-cap');
+});
+
+test('overdraft_limit_full_amount_is_counted_as_60_month_credit_loan_in_dsr', () => {
+  const overdraftLimit = 50_000_000;
+  const fromOverdraft = calculateMortgageLimit(
+    createInput({
+      regionCode: BUSAN_HAEUNDAE,
+      salePrice: 1_000_000_000,
+      annualIncome: 80_000_000,
+      overdraftLimit,
+      existingLoans: [],
+    })
+  );
+
+  const syntheticCreditLoan = {
+    id: 'overdraft-limit',
+    name: '마이너스통장 한도',
+    loanType: 'credit',
+    balance: overdraftLimit,
+    annualRate: MORTGAGE_LIMIT_POLICY.overdraftAssumedAnnualRate,
+    termMonths: 60,
+    repaymentMethod: 'equal-payment',
+    rateType: 'variable',
+    regionType: 'none',
+  };
+
+  const directDsr = solveMaxPrincipalByDsr({
+    annualIncome: 80_000_000,
+    policyContext: {
+      policyVersion: '2026-h2',
+      lenderGroup: 'bank',
+      existingLoans: [syntheticCreditLoan],
+      newLoan: {
+        id: 'new-mortgage',
+        name: '신규 주택담보대출',
+        loanType: 'mortgage',
+        balance: 0,
+        annualRate: 4.2,
+        termMonths: 360,
+        repaymentMethod: 'equal-payment',
+        rateType: 'variable',
+        regionType: 'local',
+      },
+    },
+    existingLoans: [syntheticCreditLoan],
+    newLoan: {
+      id: 'new-mortgage',
+      name: '신규 주택담보대출',
+      loanType: 'mortgage',
+      balance: 0,
+      annualRate: 4.2,
+      termMonths: 360,
+      repaymentMethod: 'equal-payment',
+      rateType: 'variable',
+      regionType: 'local',
+    },
+  });
+
+  assert.equal(fromOverdraft.dsrLimit, directDsr.principal);
+
+  const withoutOverdraft = calculateMortgageLimit(
+    createInput({
+      regionCode: BUSAN_HAEUNDAE,
+      salePrice: 1_000_000_000,
+      annualIncome: 80_000_000,
+      overdraftLimit: 0,
+    })
+  );
+  assert.ok(fromOverdraft.dsrLimit < withoutOverdraft.dsrLimit);
+});
+
+test('dti_is_null_when_disabled_and_calculates_40_percent_limit_when_enabled', () => {
+  const dtiOff = calculateMortgageLimit(
+    createInput({
+      regionCode: INCHEON_YEONSU,
+      annualIncome: 80_000_000,
+      useDti: false,
+    })
+  );
+  assert.equal(dtiOff.dtiLimit, null);
+
+  const creditLoan = {
+    id: 'existing-1',
+    name: '보유 신용대출',
+    loanType: 'credit',
+    balance: 40_000_000,
+    annualRate: 5.0,
+    termMonths: 60,
+    repaymentMethod: 'equal-payment',
+    rateType: 'variable',
+    regionType: 'none',
+  };
+
+  const dtiOn = calculateMortgageLimit(
+    createInput({
+      regionCode: INCHEON_YEONSU,
+      salePrice: 1_500_000_000,
+      annualIncome: 80_000_000,
+      existingLoans: [creditLoan],
+      useDti: true,
+    })
+  );
+
+  assert.notEqual(dtiOn.dtiLimit, null);
+  // DTI는 스트레스 금리를 더하지 않고 신용대출 원금을 빼지 않고 이자(200만원)만 빼므로
+  // 변동금리 스트레스(+3%p) + 60개월 원리금을 빼는 DSR 한도보다 크다.
+  assert.ok(dtiOn.dtiLimit > dtiOn.dsrLimit);
+
+  // 고정금리(스트레스 금리 0%p) + 기존 대출 없음이면 DSR 40%와 DTI 40%가 일치한다.
+  const fixedNoDebt = calculateMortgageLimit(
+    createInput({
+      regionCode: INCHEON_YEONSU,
+      salePrice: 1_500_000_000,
+      annualIncome: 80_000_000,
+      rateType: 'fixed',
+      useDti: true,
+    })
+  );
+  assert.equal(fixedNoDebt.appliedStressRate, 0);
+  assert.equal(fixedNoDebt.dtiLimit, fixedNoDebt.dsrLimit);
+});
+
+test('senior_debt_reduces_ltv_limit_and_first_month_payment_matches_loan_calculator', () => {
+  const result = calculateMortgageLimit(
+    createInput({
+      regionCode: SEOUL_GANGNAM,
+      salePrice: 1_000_000_000,
+      annualIncome: 200_000_000,
+      seniorDebt: 100_000_000,
+      repaymentMethod: 'equal-principal',
+    })
+  );
+
+  assert.equal(result.ltvLimit, 300_000_000);
+  assert.equal(result.commitmentAmount, 300_000_000);
+  assert.equal(
+    result.firstMonthPayment,
+    calculateLoan(300_000_000, 4.2, 360, 'equal-principal', false)
+      .monthlyPayment
+  );
+});
+
+test('outdated_policy_date_sets_is_outdated_flag_and_invalid_region_throws', () => {
+  const outdated = calculateMortgageLimit(
+    createInput({ asOfDate: '2027-01-01' })
+  );
+  assert.equal(outdated.policySelection.isOutdated, true);
+  assert.equal(outdated.policySelection.preset.version, '2026-h2');
+
+  assert.throws(
+    () => calculateMortgageLimit(createInput({ regionCode: '99999' })),
+    RangeError
+  );
+});
+
+test('handoff_url_never_contains_amounts_income_loans_or_overdraft_and_keeps_region_flags', () => {
+  const result = calculateMortgageLimit(
+    createInput({
+      regionCode: SEOUL_GANGNAM,
+      salePrice: 900_000_000,
+      ownedHouseCount: 0,
+      isFirstTime: true,
+      annualIncome: 75_000_000,
+      overdraftLimit: 30_000_000,
+      hasDefenseFundInsurance: false,
+    })
+  );
+
+  const href = buildHomeBuyingFundsHandoffPath({
+    salePrice: result.salePrice,
+    regionCode: result.regionCode,
+    ownedHouseCount: 0,
+    isFirstTime: true,
+    region: result.region,
+    commitmentAmount: result.commitmentAmount,
+    defenseFundAmount: result.defenseFundAmount,
+    hasDefenseFundInsurance: false,
+  });
+
+  const url = new URL(href, 'https://www.zento.kr');
+  assert.equal(url.pathname, '/tools/home-buying-funds-calculator');
+  assert.equal(url.searchParams.get('regionCode'), SEOUL_GANGNAM);
+  assert.equal(url.searchParams.get('ownedHouseCount'), '0');
+  assert.equal(url.searchParams.get('isFirstTime'), 'true');
+  assert.equal(url.searchParams.get('isAdjustedArea'), 'true');
+  assert.equal(url.searchParams.get('regionalType'), 'seoul');
+  assert.equal(url.searchParams.get('hasDefenseFund'), 'true');
+
+  assert.equal(url.searchParams.has('salePrice'), false);
+  assert.equal(url.searchParams.has('loanAmount'), false);
+  assert.equal(url.searchParams.has('manualDefenseFundAmount'), false);
+  assert.equal(url.searchParams.has('annualIncome'), false);
+  assert.equal(url.searchParams.has('income'), false);
+  assert.equal(url.searchParams.has('existingLoans'), false);
+  assert.equal(url.searchParams.has('overdraftLimit'), false);
+
+  const insuredHref = buildHomeBuyingFundsHandoffPath({
+    regionCode: result.regionCode,
+    ownedHouseCount: 0,
+    isFirstTime: true,
+    region: result.region,
+    defenseFundAmount: result.defenseFundAmount,
+    hasDefenseFundInsurance: true,
+  });
+  const insuredUrl = new URL(insuredHref, 'https://www.zento.kr');
+  assert.equal(insuredUrl.searchParams.get('hasDefenseFund'), 'false');
+});
