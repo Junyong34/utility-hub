@@ -714,7 +714,7 @@ export function ScheduleScreen() {
         onDelete={handleDelete}
       />
 
-      <div className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 md:hidden print:hidden">
+      <div className="fixed right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 md:hidden print:hidden">
         <Button
           type="button"
           size="icon-lg"

@@ -108,7 +108,7 @@ export function TableOfContents({ items }: TableOfContentsProps) {
         <Button
           size="icon"
           variant="ghost"
-          className="fixed bottom-40 right-4 md:right-8 h-14 w-14 rounded-full shadow-sm z-40 bg-background/95 hover:bg-background backdrop-blur supports-[backdrop-filter]:bg-background/60 border border-border/40"
+          className="fixed right-4 bottom-[calc(9.5rem+env(safe-area-inset-bottom))] z-40 h-12 w-12 rounded-full border border-hairline bg-canvas/95 shadow-card backdrop-blur hover:bg-cream-soft md:right-8 md:bottom-28 md:h-14 md:w-14 dark:bg-card/95 print:hidden"
           onClick={() => setIsOpen(!isOpen)}
           aria-label={isOpen ? '목차 닫기' : '목차 열기'}
         >

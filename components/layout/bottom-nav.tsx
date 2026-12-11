@@ -3,12 +3,18 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { NAV_ITEMS } from './nav-config';
-import { FloatingShareButton } from '@/shared/client/floating-share-button';
+import { NavLinkPending } from './nav-link-pending';
 import {
   hasOwnTabBar,
   isNavRouteActive,
 } from '@/shared/domain/app-shell-routes';
+import { cn } from '@/shared/ui/class-names';
 
+/**
+ * Zento 사이트 전역 모바일 하단 플로팅 탭바 (양끝 라운드 필 형태).
+ * 플래너 탭바(`PlannerTabBar`)와 같은 플로팅 필 구조에 맞추되,
+ * 밝은 `canvas` 표면 + 오렌지 틴트 활성 캡슐(`bg-primary/12`)로 사이트 탐색 모드를 구분한다.
+ */
 export function BottomNav() {
   const pathname = usePathname();
 
@@ -16,48 +22,43 @@ export function BottomNav() {
   if (hasOwnTabBar(pathname)) return null;
 
   return (
-    <nav className="md:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4">
-      {/* 메인 네비게이션 바 */}
-      <div className="flex items-center gap-0 rounded-lg border border-hairline-soft bg-canvas/92 px-2 py-2 shadow-card backdrop-blur-xl dark:bg-card/92">
+    <nav
+      aria-label="주 메뉴"
+      data-site-bottom-nav
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden print:hidden"
+    >
+      <ul className="pointer-events-auto mx-auto grid max-w-md grid-cols-5 items-center rounded-full border border-beige-deep/60 bg-canvas/90 p-1.5 shadow-[0_14px_34px_-14px_rgba(33,23,18,0.22),0_2px_8px_-2px_rgba(33,23,18,0.08)] backdrop-blur-xl supports-backdrop-filter:bg-canvas/82 dark:border-hairline dark:bg-card/90">
         {NAV_ITEMS.map(item => {
           const Icon = item.icon!;
           const isActive = isNavRouteActive(pathname, item.href);
 
           return (
-            <Link
-              key={item.name}
-              href={item.href}
-              aria-current={isActive ? 'page' : undefined}
-              className={`relative flex flex-col items-center justify-center gap-0.5 w-[52px] rounded-md py-2 transition-all duration-300 ${
-                isActive
-                  ? 'text-primary shadow-md'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {/* 배경 애니메이션 */}
-              {isActive && (
-                <span
-                  className="absolute inset-0 rounded-md bg-primary/10 animate-scale-in"
-                  style={{
-                    animation: 'scaleIn 0.3s ease-out forwards',
-                  }}
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                prefetch={item.prefetch}
+                aria-current={isActive ? 'page' : undefined}
+                className={cn(
+                  'relative flex h-[50px] touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-full text-[0.6875rem] leading-none transition-[color,background-color,transform] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 motion-safe:active:scale-[0.96]',
+                  isActive
+                    ? 'bg-primary/12 font-semibold text-foreground dark:bg-primary/18'
+                    : 'font-medium text-muted-foreground hover:text-foreground'
+                )}
+              >
+                <NavLinkPending className="inset-0 rounded-full bg-primary/10" />
+                <Icon
+                  aria-hidden="true"
+                  className={cn(
+                    'relative z-10 size-[19px]',
+                    isActive && 'text-primary stroke-[2.2]'
+                  )}
                 />
-              )}
-
-              {/* 아이콘 및 텍스트 (relative로 배경 위에 표시) */}
-              <Icon
-                className={`h-5 w-5 relative z-10 transition-colors duration-300 ${isActive ? 'stroke-primary stroke-[2.5]' : ''}`}
-              />
-              <span className="text-[9px] font-medium leading-tight relative z-10">
-                {item.name}
-              </span>
-            </Link>
+                <span className="relative z-10">{item.name}</span>
+              </Link>
+            </li>
           );
         })}
-      </div>
-
-      {/* 공유하기 버튼 (분리된 원형 버튼) - FloatingShareButton 사용 */}
-      <FloatingShareButton className="static" />
+      </ul>
     </nav>
   );
 }
