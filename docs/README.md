@@ -53,6 +53,7 @@
 - [장소 페이지네이션 계획](./plans/2026-06-12-001-feat-crawlable-places-pagination-plan.md)
 - [아기 과일 섭취 리서치 실행](./plans/2026-06-30-baby-fruit-intake-research.md)
 - [도메인 모듈 구조 개선](./plans/2026-07-13-001-refactor-domain-module-structure-plan.md)
+- [부동산 도구 공백 채우기](./plans/2026-12-11-realty-tools-gap-plan.md)
 
 ## Implementation
 
