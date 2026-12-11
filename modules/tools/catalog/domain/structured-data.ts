@@ -1,5 +1,9 @@
 import type { BreadcrumbLink } from '../../../../shared/contracts/navigation.ts';
-import type { ToolManifest } from '../../../../shared/contracts/tool-manifest.ts';
+import type {
+  ToolListItem,
+  ToolManifest,
+} from '../../../../shared/contracts/tool-manifest.ts';
+import { listToolsByGroup } from './catalog.ts';
 import type { CatalogSiteContext } from './metadata.ts';
 
 interface WebPageSchema {
@@ -93,12 +97,25 @@ export interface ToolStructuredData {
   howTo: HowToSchema | null;
 }
 
+export interface ToolsItemListSchema {
+  '@context': 'https://schema.org';
+  '@type': 'ItemList';
+  itemListElement: Array<{
+    '@type': 'ListItem';
+    position: number;
+    url: string;
+    name: string;
+  }>;
+  numberOfItems: number;
+}
+
 export type ToolStructuredDataItem =
   | WebPageSchema
   | BreadcrumbSchema
   | ToolApplicationSchema
   | FAQSchema
-  | HowToSchema;
+  | HowToSchema
+  | ToolsItemListSchema;
 
 function buildWebPageSchema(
   site: CatalogSiteContext,
@@ -259,9 +276,33 @@ export function buildToolSubPageStructuredData(
   };
 }
 
-export function buildToolsMainStructuredData(site: CatalogSiteContext): {
+function buildToolsItemListSchema(
+  site: CatalogSiteContext,
+  tools: readonly Pick<ToolListItem, 'name' | 'href'>[]
+): ToolsItemListSchema {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    itemListElement: tools.map((tool, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      url: `${site.url}${tool.href}`,
+      name: tool.name,
+    })),
+    numberOfItems: tools.length,
+  };
+}
+
+export function buildToolsMainStructuredData(
+  site: CatalogSiteContext,
+  orderedTools: readonly Pick<
+    ToolListItem,
+    'name' | 'href'
+  >[] = listToolsByGroup().flatMap(group => group.tools)
+): {
   webPage: WebPageSchema;
   breadcrumb: BreadcrumbSchema;
+  itemList: ToolsItemListSchema;
 } {
   return {
     webPage: buildWebPageSchema(site, {
@@ -274,5 +315,6 @@ export function buildToolsMainStructuredData(site: CatalogSiteContext): {
       { name: '홈', url: '/' },
       { name: '도구' },
     ]),
+    itemList: buildToolsItemListSchema(site, orderedTools),
   };
 }

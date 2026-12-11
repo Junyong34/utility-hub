@@ -7,4 +7,4 @@ export {
   getToolIcon,
   getToolIcons,
   isValidIcon,
-} from '../../modules/tools/catalog/ui.ts';
+} from '../../modules/tools/catalog/ui/tool-icons.ts';

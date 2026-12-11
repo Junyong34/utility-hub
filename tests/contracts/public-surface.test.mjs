@@ -21,6 +21,8 @@ import {
   INSTALLMENT_QUERY_PARSERS,
 } from '../../modules/tools/savings-calculator/public.ts';
 import * as homeBuyingParsers from '../../modules/tools/home-buying-funds-calculator/client/hooks/parsers.ts';
+import { createDsrQueryParsers } from '../../modules/tools/dsr-calculator/client/parsers.ts';
+import { getDsrPolicyVersions } from '../../modules/tools/dsr-calculator/public.ts';
 import { queryBlogPostsPage } from '../../lib/blog/pagination.ts';
 import { getAllPosts, getCategoryName } from '../../lib/blog/posts.ts';
 import { buildBlogPostUrl } from '../../lib/blog/url.ts';
@@ -76,6 +78,8 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/rss.xml',
   '/sitemap.xml',
   '/tools',
+  '/tools/acquisition-tax-calculator',
+  '/tools/brokerage-fee-calculator',
   '/tools/dsr-calculator',
   '/tools/home-buying-funds-calculator',
   '/tools/home-check',
@@ -84,6 +88,7 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/tools/lotto',
   '/tools/lotto/round/[round]',
   '/tools/lotto/stats',
+  '/tools/mortgage-limit-calculator',
   '/tools/move-in-planner',
   '/tools/move-in-planner/balance',
   '/tools/move-in-planner/costs',
@@ -101,7 +106,7 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
   'loan-calculator':
     'b68f5aff1cd27bfcf38f2aaea954ab5d04b3db1fcacbeba2260eb0f1a5336a46',
   'dsr-calculator':
-    '52fae31aa37dcb5aac1ab23c08fe837611205e6be1759f168535e2152f70b3eb',
+    '7e45d11fe9050a5013db3e309d73a7debcd2e5dae7aa1ff3012c341de6c2d880',
   'savings-calculator':
     '192c0e8b2d9c11c95b0bff27e8acb1a9ff81cd519110ccb5d58debd26941a587',
   lotto: '0c7ce7d963a68ba161c1060af4648747e0a095c75ff882cc79068dc5d98e14c5',
@@ -109,11 +114,17 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
     '9d2d945dd153070174189494110bc13f775de3b748b88d32ecedc814a952f42f',
   pomodoro: '13b2526d85708311b7d1392ed9f3866e4b32c388d10dab5ebc85b688dd60cd3d',
   'home-buying-funds-calculator':
-    'f2a879dc57da770f1ab58e40c733b81ac897676cce32f51545fffbf84f6f6791',
+    '997e0c82ddfa7e88404a49571906c650c419bc8c4bd26be1875c16aaff561084',
   'pyeong-calculator':
     '6e82cea2e4917244b2ee4721683e513373be75de101a00f7dfec9bb0268d9abf',
   'rent-conversion-calculator':
     '14ebed5359f944e4c084033d061238c3faf3d7ceb4c88426a1283b215577f004',
+  'mortgage-limit-calculator':
+    '973b27b48fb89ae73bcf86a829cb69b93c7b91d7e555dbc0bc02aba3da2e17ae',
+  'acquisition-tax-calculator':
+    '892f3a50e04d87ff83786717870c3b7a5836d6b0e24ae457dab2760316e89eb6',
+  'brokerage-fee-calculator':
+    '367574b5735ecbc2dd2c462df93f186bda7c578708970d8eab4ef0ee9c004f75',
 };
 
 function listFiles(directory) {
@@ -333,7 +344,7 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       category: 'calculator',
       ogImage: null,
       badge: 'NEW',
-      faqCount: 6,
+      faqCount: 9,
       howToCount: 5,
       applicationCategory: 'FinanceApplication',
       estimatedTime: 'PT2M',
@@ -403,7 +414,7 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       category: 'calculator',
       ogImage: '/og-images/post/home-buying-funds.webp',
       badge: '인기',
-      faqCount: 8,
+      faqCount: 11,
       howToCount: 5,
       applicationCategory: 'FinanceApplication',
       estimatedTime: 'PT3M',
@@ -440,6 +451,60 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       applicationCategory: 'FinanceApplication',
       estimatedTime: 'PT1M',
       relatedTools: ['pyeong-calculator', 'loan-calculator'],
+    },
+    {
+      id: 'mortgage-limit-calculator',
+      href: '/tools/mortgage-limit-calculator',
+      name: '주담대 한도 계산기',
+      publishedAt: '2026-12-11',
+      category: 'calculator',
+      ogImage: null,
+      badge: 'NEW',
+      faqCount: 5,
+      howToCount: 4,
+      applicationCategory: 'FinanceApplication',
+      estimatedTime: 'PT2M',
+      relatedTools: [
+        'home-buying-funds-calculator',
+        'dsr-calculator',
+        'loan-calculator',
+      ],
+    },
+    {
+      id: 'acquisition-tax-calculator',
+      href: '/tools/acquisition-tax-calculator',
+      name: '취득세 계산기',
+      publishedAt: '2026-12-11',
+      category: 'calculator',
+      ogImage: null,
+      badge: 'NEW',
+      faqCount: 5,
+      howToCount: 4,
+      applicationCategory: 'FinanceApplication',
+      estimatedTime: 'PT1M',
+      relatedTools: [
+        'home-buying-funds-calculator',
+        'mortgage-limit-calculator',
+        'loan-calculator',
+      ],
+    },
+    {
+      id: 'brokerage-fee-calculator',
+      href: '/tools/brokerage-fee-calculator',
+      name: '중개보수 계산기',
+      publishedAt: '2026-12-11',
+      category: 'calculator',
+      ogImage: null,
+      badge: 'NEW',
+      faqCount: 5,
+      howToCount: 4,
+      applicationCategory: 'FinanceApplication',
+      estimatedTime: 'PT1M',
+      relatedTools: [
+        'home-buying-funds-calculator',
+        'acquisition-tax-calculator',
+        'rent-conversion-calculator',
+      ],
     },
   ]);
 
@@ -834,41 +899,12 @@ test('Finance는 noindex metadata를 공유하고 nav·tool·sitemap에 노출�
 });
 
 test('공유 URL query key와 기본값은 현재 직렬화 계약을 유지한다', () => {
-  const homeBuyingBindings = {
-    salePrice: 'salePriceParser',
-    loanAmount: 'loanAmountParser',
-    currentCash: 'currentCashParser',
-    downPaymentRatio: 'downPaymentRatioParser',
-    hasDefenseFund: 'hasDefenseFundParser',
-    hasDownPaymentPaid: 'hasDownPaymentPaidParser',
-    isAdjustedArea: 'isAdjustedAreaParser',
-    houseCount: 'houseCountParser',
-    ownedHouseCount: 'ownedHouseCountParser',
-    isHeavyTaxExcluded: 'isHeavyTaxExcludedParser',
-    isOver85m2: 'isOver85m2Parser',
-    isFirstTime: 'isFirstTimeParser',
-    isTempTwoHouse: 'isTempTwoHouseParser',
-    standardPrice: 'standardPriceParser',
-    regionalType: 'regionalTypeParser',
-    brokerageFeePreset: 'brokerageFeePresetParser',
-    lawyerFeePreset: 'lawyerFeePresetParser',
-    cleaningFeePreset: 'cleaningFeePresetParser',
-    movingFeePreset: 'movingFeePresetParser',
-    interiorFeePreset: 'interiorFeePresetParser',
-    manualAcquisitionTax: 'manualAcquisitionTaxParser',
-    manualLocalEducationTax: 'manualLocalEducationTaxParser',
-    manualRuralSpecialTax: 'manualRuralSpecialTaxParser',
-    manualRegistrationTax: 'manualRegistrationTaxParser',
-    manualNationalHousingBond: 'manualNationalHousingBondParser',
-    manualBrokerageFee: 'manualBrokerageFeeParser',
-    manualLawyerFee: 'manualLawyerFeeParser',
-    manualManagementDeposit: 'manualManagementDepositParser',
-    manualCleaningFee: 'manualCleaningFeeParser',
-    manualMovingFee: 'manualMovingFeeParser',
-    manualInteriorFee: 'manualInteriorFeeParser',
-    manualDefenseFundAmount: 'manualDefenseFundAmountParser',
-    contingencyRatio: 'contingencyRatioParser',
-  };
+  const nonSensitiveHomeBuyingKeys = Object.keys(
+    homeBuyingParsers.NON_SENSITIVE_FUNDS_QUERY_PARSERS
+  ).sort();
+  const sensitiveHomeBuyingKeys = [
+    ...homeBuyingParsers.SENSITIVE_FUNDS_QUERY_KEYS,
+  ].sort();
 
   assert.deepEqual(
     {
@@ -975,19 +1011,106 @@ test('공유 URL query key와 기본값은 현재 직렬화 계약을 유지한�
     }
   );
 
+  assert.deepEqual(
+    nonSensitiveHomeBuyingKeys,
+    [
+      'purchaseType',
+      'downPaymentRatio',
+      'hasDefenseFund',
+      'hasDownPaymentPaid',
+      'isAdjustedArea',
+      'houseCount',
+      'ownedHouseCount',
+      'isHeavyTaxExcluded',
+      'isOver85m2',
+      'isFirstTime',
+      'acquisitionTaxReliefType',
+      'isTempTwoHouse',
+      'regionCode',
+      'regionalType',
+      'acquisitionDate',
+      'registrationDate',
+      'brokerageFeePreset',
+      'lawyerFeePreset',
+      'cleaningFeePreset',
+      'movingFeePreset',
+      'interiorFeePreset',
+      'contingencyRatio',
+    ].sort()
+  );
+  assert.deepEqual(
+    sensitiveHomeBuyingKeys,
+    [
+      'salePrice',
+      'balconyExtensionFee',
+      'optionFee',
+      'loanAmount',
+      'currentCash',
+      'paidDownPayment',
+      'paidOptionAmount',
+      'paidInterimPayments',
+      'standardPrice',
+      'manualAcquisitionTax',
+      'manualLocalEducationTax',
+      'manualRuralSpecialTax',
+      'manualRegistrationTax',
+      'manualNationalHousingBond',
+      'manualBrokerageFee',
+      'manualLawyerFee',
+      'manualManagementDeposit',
+      'manualCleaningFee',
+      'manualMovingFee',
+      'manualInteriorFee',
+      'manualDefenseFundAmount',
+      'manualAcquisitionTaxRelief',
+    ].sort()
+  );
+  assert.equal(nonSensitiveHomeBuyingKeys.length, 22);
+  assert.equal(sensitiveHomeBuyingKeys.length, 22);
+  assert.deepEqual(
+    nonSensitiveHomeBuyingKeys.filter(key =>
+      homeBuyingParsers.SENSITIVE_FUNDS_QUERY_KEYS.includes(key)
+    ),
+    []
+  );
+  assert.deepEqual(
+    Object.keys(homeBuyingParsers.ALL_FUNDS_QUERY_PARSERS).sort(),
+    [...nonSensitiveHomeBuyingKeys, ...sensitiveHomeBuyingKeys].sort()
+  );
   assertSourceContains(
     'modules/tools/home-buying-funds-calculator/client/hooks/useHomeBuyingFundsCalculator.ts',
-    Object.entries(homeBuyingBindings).map(
-      ([queryKey, parserName]) => `${queryKey}: ${parserName}`
-    )
+    ['useQueryStates(\n    NON_SENSITIVE_FUNDS_QUERY_PARSERS,']
+  );
+
+  assert.deepEqual(getDsrPolicyVersions(), ['2025-h2', '2026-h1', '2026-h2']);
+  assert.equal(
+    createDsrQueryParsers('2026-12-11').policy.defaultValue,
+    '2026-h2'
   );
   assertSourceContains('modules/tools/dsr-calculator/client/parsers.ts', [
+    'const POLICY_VERSIONS = getDsrPolicyVersions();',
+    'export function createDsrQueryParsers(date: string = getKstIsoDate()) {',
+    'const defaultPolicyVersion = getDsrPolicyFor(date).preset.version;',
     'income: parseAsInteger.withDefault(0)',
-    "policy: parseAsStringLiteral(POLICY_VERSIONS).withDefault('2026-h1')",
+    'parseAsStringLiteral(POLICY_VERSIONS).withDefault(defaultPolicyVersion)',
     'calculated: parseAsBoolean.withDefault(false)',
     'newLoan: newLoanParser.withDefault(createDefaultNewLoan())',
     'existingLoans: existingLoansParser.withDefault([])',
   ]);
+  const dsrHookSource = readRepositoryFile(
+    'modules/tools/dsr-calculator/client/useDsrCalculator.ts'
+  );
+  const dsrQueryStatesMatch = dsrHookSource.match(
+    /useQueryStates\(\s*\{([\s\S]*?)\}\s*,/
+  );
+  assert.ok(
+    dsrQueryStatesMatch,
+    'useDsrCalculator.ts에서 useQueryStates 객체 바인딩을 찾을 수 없습니다.'
+  );
+  assert.equal(
+    dsrQueryStatesMatch[1].trim().replace(/,$/, ''),
+    'policy: DSR_QUERY_PARSERS.policy'
+  );
   assertSourceContains('modules/tools/move-in-planner/client/parsers.ts', [
     'mba: assetsParser',
     'mbt: templateItemsParser',

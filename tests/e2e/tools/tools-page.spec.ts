@@ -1,55 +1,26 @@
 import { expect, test } from '@playwright/test';
 
-const tools = [
-  {
-    id: 'loan-calculator',
-    name: '대출, 중도상환수수료 계산기',
-  },
-  {
-    id: 'dsr-calculator',
-    name: 'DSR 계산기',
-  },
-  {
-    id: 'savings-calculator',
-    name: '예금, 적금 계산기',
-  },
-  {
-    id: 'lotto',
-    name: 'AI 로또 번호 추천',
-  },
-  {
-    id: 'last-digit-game',
-    name: '랜덤 스톱워치 게임',
-  },
-  {
-    id: 'pomodoro',
-    name: '뽀모도로 타이머',
-  },
-  {
-    id: 'home-buying-funds-calculator',
-    name: '주택 구입 비용 계산기',
-  },
-  {
-    id: 'pyeong-calculator',
-    name: '평수 계산기',
-  },
-] as const;
-const featuredToolIds = [
-  'home-buying-funds-calculator',
-  'savings-calculator',
-  'dsr-calculator',
-];
-const featuredTools = featuredToolIds.flatMap(toolId => {
-  const tool = tools.find(item => item.id === toolId);
-  return tool ? [tool] : [];
-});
+import {
+  getToolGroupWithTools,
+  listToolsByGroup,
+} from '../../../modules/tools/catalog/public.ts';
 
-function escapeRegExp(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
+const GROUPS = listToolsByGroup();
+const REAL_ESTATE_GROUPS = GROUPS.filter(
+  group => group.section === 'real-estate'
+);
+const LIVING_TOOLS = GROUPS.filter(group => group.section === 'living').flatMap(
+  group => group.tools
+);
 
-test.describe('/tools', () => {
-  test('renders hero, compact featured shortcuts, and all tool cards', async ({
+const HUB_HREF_BY_GROUP: Record<string, string> = {
+  'purchase-costs': '/home-buying',
+  'loans-rates': '/mortgage-rates',
+  'closing-moving': '/moving',
+};
+
+test.describe('/tools 허브', () => {
+  test('종류 탭과 추천 섹션 없이 부동산 계산기·생활 도구 2개 묶음으로 렌더링한다', async ({
     page,
   }) => {
     await page.goto('/tools', { waitUntil: 'networkidle' });
@@ -58,97 +29,175 @@ test.describe('/tools', () => {
       page.getByRole('heading', { name: '필요한 계산과 비교를 찾아보세요' })
     ).toBeVisible();
 
-    const featuredSection = page.getByLabel('주요 도구 바로가기');
-    await expect(featuredSection).toBeVisible();
+    await expect(page.getByText('바로 쓰는 도구')).toHaveCount(0);
+    await expect(page.getByText(/추천·실험형 도구/)).toHaveCount(0);
+
+    const jumpNav = page.getByRole('navigation', { name: '도구 묶음 이동' });
     await expect(
-      featuredSection.getByRole('heading', { name: '바로 쓰는 도구' })
-    ).toBeVisible();
-    await expect(featuredSection.getByRole('link')).toHaveCount(3);
-    await expect(featuredSection.getByText('사용하기')).toHaveCount(0);
-
-    const allToolsSection = page
-      .locator('section')
-      .filter({ has: page.getByRole('heading', { name: '모든 도구' }) });
-    await expect(allToolsSection.getByRole('link')).toHaveCount(tools.length);
-  });
-
-  test('featured and all tool links keep the public tool hrefs', async ({
-    page,
-  }) => {
-    const firstFeaturedTool = featuredTools[0]!;
-    const firstTool = tools[0]!;
-
-    await page.goto('/tools', { waitUntil: 'networkidle' });
-
-    await expect(
-      page.getByLabel(`${firstFeaturedTool.name} 바로가기`)
-    ).toHaveAttribute('href', `/tools/${firstFeaturedTool.id}`);
-
-    const allToolsSection = page
-      .locator('section')
-      .filter({ has: page.getByRole('heading', { name: '모든 도구' }) });
-    await expect(
-      allToolsSection
-        .getByRole('link', {
-          name: new RegExp(escapeRegExp(firstTool.name)),
-        })
-        .first()
-    ).toHaveAttribute('href', `/tools/${firstTool.id}`);
-  });
-
-  test('search hides featured shortcuts and narrows the tool list', async ({
-    page,
-  }) => {
-    await page.goto('/tools', { waitUntil: 'networkidle' });
-
-    await page.getByPlaceholder(/도구 검색/).fill('DSR');
-
-    await expect(page.getByLabel('주요 도구 바로가기')).toHaveCount(0);
-    await expect(
-      page.getByRole('heading', { name: '검색 결과' })
+      jumpNav.getByRole('button', { name: /부동산 계산기/ })
     ).toBeVisible();
     await expect(
-      page.getByRole('button', { name: '필터 초기화' })
+      jumpNav.getByRole('button', { name: /생활 도구/ })
     ).toBeVisible();
-    await expect(page.getByRole('link', { name: /DSR 계산기/ })).toBeVisible();
     await expect(
-      page.getByRole('link', { name: /AI 로또 번호 추천/ })
+      page.getByRole('button', { name: /^전체\s+\d+$/ })
     ).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: /^생성기\s+\d+$/ })
+    ).toHaveCount(0);
+
+    const realEstateSection = page.locator('#section-real-estate');
+    await expect(
+      realEstateSection.getByRole('heading', {
+        level: 2,
+        name: '부동산 계산기',
+      })
+    ).toBeVisible();
+
+    for (const group of REAL_ESTATE_GROUPS) {
+      const groupContainer = realEstateSection.locator(`#group-${group.id}`);
+      await expect(
+        groupContainer.getByRole('heading', { level: 3, name: group.name })
+      ).toBeVisible();
+
+      for (const tool of group.tools) {
+        const toolLink = groupContainer.locator(`a[href="${tool.href}"]`);
+        await expect(toolLink).toBeVisible();
+      }
+
+      const hubHref = HUB_HREF_BY_GROUP[group.id];
+      if (hubHref) {
+        await expect(
+          groupContainer.locator(`a[href="${hubHref}"]`)
+        ).toBeVisible();
+      }
+    }
   });
 
-  test('category filters keep count chips and update visible tools', async ({
+  test('생활 도구는 기본 접힘이지만 HTML DOM에 링크가 남고, 칩·토글로 펼칠 수 있다', async ({
     page,
   }) => {
     await page.goto('/tools', { waitUntil: 'networkidle' });
 
-    await expect(
-      page.getByRole('button', { name: /전체\s+\d+/ })
-    ).toBeVisible();
-    await page.getByRole('button', { name: /생성기\s+\d+/ }).click();
+    const livingSection = page.locator('#section-living');
+    const toggleButton = livingSection.getByRole('button', {
+      name: /펼쳐보기|접기/,
+    });
 
-    await expect(page.getByLabel('주요 도구 바로가기')).toHaveCount(0);
     await expect(
-      page.getByRole('button', { name: /생성기\s+\d+/ })
-    ).toHaveAttribute('aria-pressed', 'true');
-    await expect(
-      page.getByRole('link', { name: /AI 로또 번호 추천/ })
+      livingSection.getByRole('heading', { level: 2, name: '생활 도구' })
     ).toBeVisible();
-    await expect(page.getByRole('link', { name: /DSR 계산기/ })).toHaveCount(0);
+    await expect(toggleButton).toHaveAttribute('aria-expanded', 'false');
+
+    for (const tool of LIVING_TOOLS) {
+      const link = livingSection.locator(`a[href="${tool.href}"]`);
+      await expect(link).toHaveCount(1);
+      await expect(link).not.toBeVisible();
+    }
+
+    await page
+      .getByRole('navigation', { name: '도구 묶음 이동' })
+      .getByRole('button', { name: /생활 도구/ })
+      .click();
+
+    await expect(toggleButton).toHaveAttribute('aria-expanded', 'true');
+    for (const tool of LIVING_TOOLS) {
+      await expect(
+        livingSection.locator(`a[href="${tool.href}"]`)
+      ).toBeVisible();
+    }
   });
 
-  test('empty search state remains available after filtering', async ({
+  test('검색은 결과를 좁히고 생활 도구가 매칭되면 자동으로 펼친다', async ({
     page,
   }) => {
     await page.goto('/tools', { waitUntil: 'networkidle' });
 
-    await page.getByPlaceholder(/도구 검색/).fill('존재하지않는도구');
+    const searchInput = page.getByPlaceholder(/도구 검색/);
+    await searchInput.fill('DSR');
 
+    await expect(page.locator('a[href="/tools/dsr-calculator"]')).toBeVisible();
+    await expect(page.locator('a[href="/tools/lotto"]')).toHaveCount(0);
+
+    await searchInput.fill('로또');
+
+    const livingSection = page.locator('#section-living');
+    await expect(
+      livingSection.getByRole('button', { name: /접기|펼쳐보기/ })
+    ).toHaveAttribute('aria-expanded', 'true');
+    await expect(livingSection.locator('a[href="/tools/lotto"]')).toBeVisible();
+    await expect(page.locator('a[href="/tools/dsr-calculator"]')).toHaveCount(
+      0
+    );
+
+    await searchInput.fill('존재하지않는도구');
     await expect(page.getByText('검색 결과가 없습니다')).toBeVisible();
+    await expect(page.getByText('다른 검색어를 시도해 보세요.')).toBeVisible();
+
+    await page.getByRole('button', { name: '전체 도구 보기' }).click();
+    await expect(searchInput).toHaveValue('');
+    await expect(page.locator('a[href="/tools/dsr-calculator"]')).toBeVisible();
+  });
+
+  test('레거시 ?category 쿼리로 접근하면 해당 묶음 상태를 맞춘다', async ({
+    page,
+  }) => {
+    await page.goto('/tools?category=generator', { waitUntil: 'networkidle' });
+
+    const livingSection = page.locator('#section-living');
     await expect(
-      page.getByText('다른 검색어나 카테고리를 시도해 보세요.')
-    ).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: '전체 도구 보기' })
-    ).toBeVisible();
+      livingSection.getByRole('button', { name: /접기|펼쳐보기/ })
+    ).toHaveAttribute('aria-expanded', 'true');
+    await expect(livingSection.locator('a[href="/tools/lotto"]')).toBeVisible();
+  });
+
+  test('JSON-LD ItemList가 그룹 순서대로 도구를 포함한다', async ({ page }) => {
+    await page.goto('/tools', { waitUntil: 'domcontentloaded' });
+
+    const itemListUrls = await page
+      .locator('script[type="application/ld+json"]')
+      .evaluateAll(scripts => {
+        for (const script of scripts) {
+          const parsed = JSON.parse(script.textContent ?? 'null');
+          if (parsed && parsed['@type'] === 'ItemList') {
+            return parsed.itemListElement.map(
+              (entry: { url: string }) => new URL(entry.url).pathname
+            );
+          }
+        }
+        return null;
+      });
+
+    expect(itemListUrls).toEqual(
+      GROUPS.flatMap(group => group.tools.map(tool => tool.href))
+    );
+  });
+});
+
+test.describe('허브 화면 그룹 도구 카드', () => {
+  test('/home-buying, /mortgage-rates, /moving에 각 그룹 도구가 노출된다', async ({
+    page,
+  }) => {
+    const hubChecks = [
+      { path: '/home-buying', groupId: 'purchase-costs' as const },
+      { path: '/mortgage-rates', groupId: 'loans-rates' as const },
+      { path: '/moving', groupId: 'closing-moving' as const },
+    ];
+
+    for (const { path, groupId } of hubChecks) {
+      const group = getToolGroupWithTools(groupId);
+      expect(group).not.toBeNull();
+
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
+
+      const section = page.getByRole('region', {
+        name: `${group!.name} 계산기`,
+      });
+      await expect(section).toBeVisible();
+
+      for (const tool of group!.tools) {
+        await expect(section.locator(`a[href="${tool.href}"]`)).toBeVisible();
+      }
+    }
   });
 });

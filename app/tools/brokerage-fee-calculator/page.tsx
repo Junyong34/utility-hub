@@ -1,0 +1,86 @@
+import type { Metadata } from 'next';
+import { Suspense } from 'react';
+import { JsonLdMultiple } from '@/components/seo';
+import { BrokerageFeeForm } from '@/modules/tools/brokerage-fee-calculator/client';
+import {
+  BrokerageFeeFAQ,
+  BrokerageRateGuide,
+} from '@/modules/tools/brokerage-fee-calculator/ui';
+import {
+  CalculatorCategoryLinks,
+  ToolCatalogProvider,
+  ToolPageHeader,
+} from '@/modules/tools/catalog/client';
+import {
+  getToolBreadcrumbItems,
+  isValidToolId,
+  listToolNavigationItems,
+} from '@/modules/tools/catalog/public';
+import {
+  assertToolStructuredData,
+  generateToolMetadata,
+  getToolStructuredDataArray,
+} from '@/modules/tools/catalog/server';
+
+assertToolStructuredData('brokerage-fee-calculator');
+const TOOL_NAVIGATION_ITEMS = listToolNavigationItems();
+
+const HOME_BUYING_FUNDS_TOOL_ID = 'home-buying-funds-calculator';
+const RENT_CONVERSION_TOOL_ID = 'rent-conversion-calculator';
+
+export const metadata: Metadata = generateToolMetadata(
+  'brokerage-fee-calculator'
+);
+
+export default function BrokerageFeeCalculatorPage() {
+  const structuredData = getToolStructuredDataArray('brokerage-fee-calculator');
+
+  return (
+    <>
+      <JsonLdMultiple data={structuredData} />
+      <ToolCatalogProvider items={TOOL_NAVIGATION_ITEMS}>
+        <div className="min-h-screen bg-background pt-6 md:pt-24 xl:pt-28">
+          <main className="mx-auto max-w-3xl space-y-8 px-4 pt-2 pb-16 sm:px-6 lg:px-8">
+            <ToolPageHeader
+              currentToolId="brokerage-fee-calculator"
+              breadcrumbItems={getToolBreadcrumbItems(
+                'brokerage-fee-calculator'
+              )}
+            />
+
+            <section>
+              <h1 className="text-3xl font-bold text-foreground">
+                중개보수 계산기
+              </h1>
+              <p className="mt-1 text-muted-foreground">
+                매매·전세·월세 주택 거래 시 법정 중개보수 상한요율과 한도액,
+                과세 유형별 부가세 포함 총액을 확인하세요.
+              </p>
+            </section>
+
+            <Suspense
+              fallback={<div className="text-muted-foreground">로딩 중...</div>}
+            >
+              <BrokerageFeeForm
+                homeBuyingFundsHref={
+                  isValidToolId(HOME_BUYING_FUNDS_TOOL_ID)
+                    ? `/tools/${HOME_BUYING_FUNDS_TOOL_ID}`
+                    : null
+                }
+                rentConversionHref={
+                  isValidToolId(RENT_CONVERSION_TOOL_ID)
+                    ? `/tools/${RENT_CONVERSION_TOOL_ID}`
+                    : null
+                }
+              />
+            </Suspense>
+
+            <BrokerageRateGuide />
+            <CalculatorCategoryLinks currentToolId="brokerage-fee-calculator" />
+            <BrokerageFeeFAQ />
+          </main>
+        </div>
+      </ToolCatalogProvider>
+    </>
+  );
+}

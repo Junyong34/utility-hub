@@ -35,13 +35,16 @@ const EXPECTED_TOOL_IDS = [
   'home-buying-funds-calculator',
   'pyeong-calculator',
   'rent-conversion-calculator',
+  'mortgage-limit-calculator',
+  'acquisition-tax-calculator',
+  'brokerage-fee-calculator',
 ];
 
 const EXPECTED_MANIFEST_DIGESTS = {
   'loan-calculator':
     'b68f5aff1cd27bfcf38f2aaea954ab5d04b3db1fcacbeba2260eb0f1a5336a46',
   'dsr-calculator':
-    '52fae31aa37dcb5aac1ab23c08fe837611205e6be1759f168535e2152f70b3eb',
+    '7e45d11fe9050a5013db3e309d73a7debcd2e5dae7aa1ff3012c341de6c2d880',
   'savings-calculator':
     '192c0e8b2d9c11c95b0bff27e8acb1a9ff81cd519110ccb5d58debd26941a587',
   lotto: '0c7ce7d963a68ba161c1060af4648747e0a095c75ff882cc79068dc5d98e14c5',
@@ -49,11 +52,17 @@ const EXPECTED_MANIFEST_DIGESTS = {
     '9d2d945dd153070174189494110bc13f775de3b748b88d32ecedc814a952f42f',
   pomodoro: '13b2526d85708311b7d1392ed9f3866e4b32c388d10dab5ebc85b688dd60cd3d',
   'home-buying-funds-calculator':
-    'f2a879dc57da770f1ab58e40c733b81ac897676cce32f51545fffbf84f6f6791',
+    '997e0c82ddfa7e88404a49571906c650c419bc8c4bd26be1875c16aaff561084',
   'pyeong-calculator':
     '6e82cea2e4917244b2ee4721683e513373be75de101a00f7dfec9bb0268d9abf',
   'rent-conversion-calculator':
     '14ebed5359f944e4c084033d061238c3faf3d7ceb4c88426a1283b215577f004',
+  'mortgage-limit-calculator':
+    '973b27b48fb89ae73bcf86a829cb69b93c7b91d7e555dbc0bc02aba3da2e17ae',
+  'acquisition-tax-calculator':
+    '892f3a50e04d87ff83786717870c3b7a5836d6b0e24ae457dab2760316e89eb6',
+  'brokerage-fee-calculator':
+    '367574b5735ecbc2dd2c462df93f186bda7c578708970d8eab4ef0ee9c004f75',
 };
 
 const EXPECTED_LEGACY_RUNTIME_EXPORTS = [
@@ -266,6 +275,27 @@ test('client navigation DTO는 전체 FAQ와 HowTo를 노출하지 않는다', (
       shortName: '전월세 전환 계산기',
       category: 'calculator',
       href: '/tools/rent-conversion-calculator',
+    },
+    {
+      id: 'mortgage-limit-calculator',
+      name: '주담대 한도 계산기',
+      shortName: '주담대 한도',
+      category: 'calculator',
+      href: '/tools/mortgage-limit-calculator',
+    },
+    {
+      id: 'acquisition-tax-calculator',
+      name: '취득세 계산기',
+      shortName: '취득세 계산기',
+      category: 'calculator',
+      href: '/tools/acquisition-tax-calculator',
+    },
+    {
+      id: 'brokerage-fee-calculator',
+      name: '중개보수 계산기',
+      shortName: '중개보수 계산기',
+      category: 'calculator',
+      href: '/tools/brokerage-fee-calculator',
     },
   ]);
 });

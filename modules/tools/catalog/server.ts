@@ -79,7 +79,7 @@ export function getToolStructuredDataArray(
     createToolStructuredData(toolId);
 
   return [webPage, breadcrumb, application, faq, howTo].filter(
-    (item): item is ToolStructuredDataItem => item !== null
+    (item): item is Exclude<typeof item, null> => item !== null
   );
 }
 
@@ -94,13 +94,13 @@ export function getToolSubPageStructuredDataArray(options: {
     createToolSubPageStructuredData(options);
 
   return [webPage, breadcrumb, application, faq, howTo].filter(
-    (item): item is ToolStructuredDataItem => item !== null
+    (item): item is Exclude<typeof item, null> => item !== null
   );
 }
 
 export function getToolsMainStructuredDataArray(): ToolStructuredDataItem[] {
-  const { webPage, breadcrumb } = createToolsMainStructuredData();
-  return [webPage, breadcrumb];
+  const { webPage, breadcrumb, itemList } = createToolsMainStructuredData();
+  return [webPage, breadcrumb, itemList];
 }
 
 function getStructuredDataTypes(toolId: string): string[] {

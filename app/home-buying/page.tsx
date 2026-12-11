@@ -16,6 +16,8 @@ import {
   generateMetadata as createMetadata,
 } from '@/lib/seo';
 import { createHomeBuyingMetadataInput } from '@/lib/seo/site-section-seo';
+import { getToolGroupWithTools } from '@/modules/tools/catalog/public';
+import { ToolGroupCards } from '@/modules/tools/catalog/ui';
 import { PyeongQuickCalc } from '@/modules/tools/pyeong-calculator/client';
 import { PYEONG_CALCULATOR_PATH } from '@/modules/tools/pyeong-calculator/public';
 import { Button } from '@/shared/ui/button';
@@ -45,6 +47,7 @@ const STEP_ANCHORS = [
 ];
 
 const PURCHASE_COST_ITEMS = ['취득세', '중개보수', '등기 비용'];
+const PURCHASE_COSTS_GROUP = getToolGroupWithTools('purchase-costs');
 
 export default function HomeBuyingPage() {
   const { webPage, breadcrumb } = createPageStructuredData({
@@ -178,6 +181,11 @@ export default function HomeBuyingPage() {
               </Link>
             </CardContent>
           </Card>
+
+          <ToolGroupCards
+            group={PURCHASE_COSTS_GROUP}
+            headingId="purchase-costs-tools-title"
+          />
 
           <section
             aria-labelledby="after-contract-title"

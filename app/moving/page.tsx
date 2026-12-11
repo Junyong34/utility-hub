@@ -10,6 +10,11 @@ import {
 } from '@/lib/seo';
 import { createMovingMetadataInput } from '@/lib/seo/site-section-seo';
 import {
+  getToolGroupWithTools,
+  isValidToolId,
+} from '@/modules/tools/catalog/public';
+import { ToolGroupCards } from '@/modules/tools/catalog/ui';
+import {
   MOVING_CHECKLIST_STAGES,
   type ChecklistStageId,
   type ChecklistTemplateStage,
@@ -24,6 +29,8 @@ const PAGE_DESCRIPTION =
 const PLANNER_PATH = '/tools/move-in-planner';
 /** 아래 공식 안내 링크를 마지막으로 확인한 날 */
 const OFFICIAL_LINKS_CHECKED_ON = '2026.12.10';
+const CLOSING_MOVING_GROUP = getToolGroupWithTools('closing-moving');
+const HAS_BROKERAGE_CALCULATOR = isValidToolId('brokerage-fee-calculator');
 
 interface OfficialLink {
   href: string;
@@ -279,6 +286,19 @@ export default function MovingGuidePage() {
               );
             })}
           </div>
+
+          <ToolGroupCards
+            group={CLOSING_MOVING_GROUP}
+            headingId="closing-moving-tools-title"
+            extraChip={
+              HAS_BROKERAGE_CALCULATOR
+                ? {
+                    href: '/tools/brokerage-fee-calculator',
+                    label: '전세·월세 중개보수',
+                  }
+                : null
+            }
+          />
 
           <p className="rounded-md bg-surface px-4 py-3 text-xs text-muted-foreground">
             공식 안내 링크는 {OFFICIAL_LINKS_CHECKED_ON} 기준으로 확인했습니다.

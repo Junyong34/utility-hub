@@ -12,6 +12,8 @@ import {
   resolveFixtureScenario,
 } from '@/modules/mortgage-rates/server';
 import { MortgageRatesView } from '@/modules/mortgage-rates/ui';
+import { getToolGroupWithTools } from '@/modules/tools/catalog/public';
+import { ToolGroupCards } from '@/modules/tools/catalog/ui';
 import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
 // 신선도는 요청한 날(한국 시간) 기준으로 계산하므로 매 요청마다 렌더링한다.
@@ -21,6 +23,8 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = createMetadata(
   createMortgageRatesMetadataInput(SITE_CONFIG.url)
 );
+
+const LOANS_RATES_GROUP = getToolGroupWithTools('loans-rates');
 
 interface MortgageRatesPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -57,6 +61,12 @@ export default async function MortgageRatesPage({
           />
         )}
       />
+      <div className="mx-auto -mt-8 max-w-2xl px-5 pb-16">
+        <ToolGroupCards
+          group={LOANS_RATES_GROUP}
+          headingId="loans-rates-tools-title"
+        />
+      </div>
     </PaperPageShell>
   );
 }

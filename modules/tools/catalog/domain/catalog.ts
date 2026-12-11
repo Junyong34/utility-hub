@@ -1,8 +1,11 @@
+import { ACQUISITION_TAX_CALCULATOR_MANIFEST } from '../../acquisition-tax-calculator/public.ts';
+import { BROKERAGE_FEE_CALCULATOR_MANIFEST } from '../../brokerage-fee-calculator/public.ts';
 import { DSR_CALCULATOR_MANIFEST } from '../../dsr-calculator/public.ts';
 import { HOME_BUYING_FUNDS_CALCULATOR_MANIFEST } from '../../home-buying-funds-calculator/public.ts';
 import { LAST_DIGIT_GAME_MANIFEST } from '../../last-digit-game/public.ts';
 import { LOAN_CALCULATOR_MANIFEST } from '../../loan-calculator/public.ts';
 import { LOTTO_MANIFEST } from '../../lotto/public.ts';
+import { MORTGAGE_LIMIT_CALCULATOR_MANIFEST } from '../../mortgage-limit-calculator/public.ts';
 import { POMODORO_MANIFEST } from '../../pomodoro/public.ts';
 import { PYEONG_CALCULATOR_MANIFEST } from '../../pyeong-calculator/public.ts';
 import { RENT_CONVERSION_CALCULATOR_MANIFEST } from '../../rent-conversion-calculator/public.ts';
@@ -28,6 +31,9 @@ export const TOOL_MANIFESTS = [
   HOME_BUYING_FUNDS_CALCULATOR_MANIFEST,
   PYEONG_CALCULATOR_MANIFEST,
   RENT_CONVERSION_CALCULATOR_MANIFEST,
+  MORTGAGE_LIMIT_CALCULATOR_MANIFEST,
+  ACQUISITION_TAX_CALCULATOR_MANIFEST,
+  BROKERAGE_FEE_CALCULATOR_MANIFEST,
 ] as const satisfies readonly ToolManifest[];
 
 export type ToolId = (typeof TOOL_MANIFESTS)[number]['id'];
@@ -43,6 +49,9 @@ export const TOOL_CONFIGS: Record<string, ToolManifest> = {
     HOME_BUYING_FUNDS_CALCULATOR_MANIFEST,
   [PYEONG_CALCULATOR_MANIFEST.id]: PYEONG_CALCULATOR_MANIFEST,
   [RENT_CONVERSION_CALCULATOR_MANIFEST.id]: RENT_CONVERSION_CALCULATOR_MANIFEST,
+  [MORTGAGE_LIMIT_CALCULATOR_MANIFEST.id]: MORTGAGE_LIMIT_CALCULATOR_MANIFEST,
+  [ACQUISITION_TAX_CALCULATOR_MANIFEST.id]: ACQUISITION_TAX_CALCULATOR_MANIFEST,
+  [BROKERAGE_FEE_CALCULATOR_MANIFEST.id]: BROKERAGE_FEE_CALCULATOR_MANIFEST,
 };
 
 export type ToolSectionId = 'real-estate' | 'living';
@@ -85,6 +94,8 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
     toolIds: [
       'pyeong-calculator',
       'home-buying-funds-calculator',
+      'acquisition-tax-calculator',
+      'brokerage-fee-calculator',
     ],
   },
   {
@@ -93,6 +104,7 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
     name: '대출·금리',
     description: '대출 한도와 매달 갚을 금액을 계산해요.',
     toolIds: [
+      'mortgage-limit-calculator',
       'dsr-calculator',
       'loan-calculator',
     ],
