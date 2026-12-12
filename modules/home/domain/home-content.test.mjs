@@ -132,10 +132,10 @@ test('stage_representative_tool_groups_pick_real_estate_groups_only_with_max_two
       tools: [tool('d'), tool('e'), tool('f')],
     },
     {
-      id: 'closing-moving',
+      id: 'renting',
       section: 'real-estate',
-      name: '잔금·이사',
-      description: '잔금 이사 설명',
+      name: '전세·월세',
+      description: '전세 월세 설명',
       tools: [tool('g')],
     },
     {
@@ -156,7 +156,7 @@ test('stage_representative_tool_groups_pick_real_estate_groups_only_with_max_two
     [
       { id: 'purchase-costs', hubHref: '/home-buying', toolIds: ['a', 'b'] },
       { id: 'loans-rates', hubHref: '/mortgage-rates', toolIds: ['d', 'e'] },
-      { id: 'closing-moving', hubHref: '/moving', toolIds: ['g'] },
+      { id: 'renting', hubHref: '/moving', toolIds: ['g'] },
     ]
   );
 });

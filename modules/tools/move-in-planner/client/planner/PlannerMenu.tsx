@@ -1,12 +1,10 @@
 'use client';
 
-import Link from 'next/link';
 import { useRef, useState } from 'react';
 import {
   ChevronDownIcon,
   DownloadIcon,
   MoreVerticalIcon,
-  PrinterIcon,
   RotateCcwIcon,
   SaveIcon,
   UploadIcon,
@@ -23,7 +21,6 @@ import {
   AlertDialogTitle,
 } from '@/shared/ui/alert-dialog';
 import { Button } from '@/shared/ui/button';
-import { cn } from '@/shared/ui/class-names';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,7 +34,6 @@ import {
   isPlannerStateEmpty,
   type PlannerState,
 } from '../../public';
-import { PLANNER_PRINT_ITEM } from '../../ui/planner/navigation';
 import {
   describeParseFailure,
   downloadPlannerBackup,
@@ -47,7 +43,7 @@ import { usePlanner } from './PlannerProvider';
 
 const ITEM_CLASS = 'min-h-11 gap-2.5 px-3';
 
-/** 헤더 데이터 관리 메뉴: 모바일은 ⋯(인쇄 포함), PC는 자동 저장 시각 + 데이터 관리 버튼 */
+/** 헤더 데이터 관리 메뉴: 모바일은 ⋮, PC는 자동 저장 시각 + 데이터 관리 버튼 */
 export function PlannerMenu() {
   const { state, replace, setNotice, lastSavedAt, saveNow } = usePlanner();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -111,13 +107,6 @@ export function PlannerMenu() {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
-          <DropdownMenuItem asChild className={cn(ITEM_CLASS, 'md:hidden')}>
-            <Link href={PLANNER_PRINT_ITEM.href}>
-              <PrinterIcon aria-hidden="true" />
-              인쇄
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuSeparator className="md:hidden" />
           <DropdownMenuItem
             className={ITEM_CLASS}
             onSelect={() => downloadPlannerBackup(state)}

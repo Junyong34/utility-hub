@@ -123,7 +123,7 @@ test.describe('주거·생활비 홈', () => {
     ).toBeVisible();
   });
 
-  test('단계별 대표 도구가 매매 비용·대출·금리·잔금·이사 그룹별로 노출된다', async ({
+  test('단계별 대표 도구에서 매매 비용·대출·전세·월세 계산과 이사 허브로 이동할 수 있다', async ({
     page,
   }) => {
     await page.goto('/');
@@ -138,8 +138,12 @@ test.describe('주거·생활비 홈', () => {
     await expect(
       stageToolsSection.getByTestId('stage-tool-group-loans-rates')
     ).toBeVisible();
+    const renting = stageToolsSection.getByTestId('stage-tool-group-renting');
     await expect(
-      stageToolsSection.getByTestId('stage-tool-group-closing-moving')
+      renting.getByRole('link', { name: '이사 준비 보기' })
+    ).toHaveAttribute('href', '/moving');
+    await expect(
+      renting.locator('a[href="/tools/rent-conversion-calculator"]')
     ).toBeVisible();
   });
 

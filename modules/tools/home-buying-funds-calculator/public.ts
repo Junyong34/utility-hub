@@ -65,6 +65,7 @@ export {
 export {
   calculateHomeBuyingFunds,
   generateFlowChartNodes,
+  sumHomeAcquisitionCosts,
 } from './domain/calculation.ts';
 export {
   summarizePaidAmounts,

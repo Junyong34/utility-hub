@@ -22,6 +22,29 @@ test('그룹 id는 중복되지 않는다', () => {
   assert.deepEqual(groupIds, [...new Set(groupIds)]);
 });
 
+test('전월세 전환 계산기는 전세·월세 그룹에서 찾을 수 있다', () => {
+  const renting = listToolsByGroup().find(group => group.id === 'renting');
+
+  assert.equal(renting?.name, '전세·월세');
+  assert.ok(
+    renting.tools.some(tool => tool.id === 'rent-conversion-calculator')
+  );
+});
+
+test('주택구입 정책대출 조건 확인은 대출·금리 그룹에 노출된다', () => {
+  const loans = listToolsByGroup().find(group => group.id === 'loans-rates');
+  assert.ok(
+    loans?.tools.some(tool => tool.id === 'purchase-policy-loan-eligibility')
+  );
+});
+
+test('전세자금대출 조건 확인은 전세·월세 그룹에 노출된다', () => {
+  const renting = listToolsByGroup().find(group => group.id === 'renting');
+  assert.ok(
+    renting?.tools.some(tool => tool.id === 'jeonse-policy-loan-eligibility')
+  );
+});
+
 test('같은 묶음의 그룹은 이어서 놓이고 모든 묶음에 표시 이름이 있다', () => {
   const sectionRuns = TOOL_GROUPS.map(group => group.section).filter(
     (section, index, sections) => section !== sections[index - 1]
@@ -45,5 +68,21 @@ test('그룹별 목록은 빈 그룹을 빼고 그룹과 도구 순서대로 기
       description: group.description,
       tools: group.toolIds.map(toolId => itemsById.get(toolId)),
     }))
+  );
+});
+
+test('청약 그룹에서 가점 계산과 1순위 확인을 순서대로 찾을 수 있다', () => {
+  const group = listToolsByGroup().find(group => group.id === 'subscription');
+  assert.deepEqual(
+    group?.tools.map(item => item.id),
+    ['subscription-score-calculator', 'subscription-priority-checker']
+  );
+});
+
+test('세금 그룹에서 증여세와 상속세 계산기를 순서대로 찾을 수 있다', () => {
+  const group = listToolsByGroup().find(group => group.id === 'taxes');
+  assert.deepEqual(
+    group?.tools.map(item => item.id),
+    ['gift-tax-calculator', 'inheritance-tax-calculator']
   );
 });

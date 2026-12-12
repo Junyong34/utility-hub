@@ -317,7 +317,7 @@ export interface HomeStageToolGroup {
 const GROUP_HUB_LINKS: Record<string, { href: string; label: string }> = {
   'purchase-costs': { href: '/home-buying', label: '매매 준비 보기' },
   'loans-rates': { href: '/mortgage-rates', label: '금리 비교 보기' },
-  'closing-moving': { href: '/moving', label: '이사 준비 보기' },
+  renting: { href: '/moving', label: '이사 준비 보기' },
 };
 
 /** 부동산 계산기 그룹(1~3)마다 대표 도구를 최대 2개씩 고른다. */

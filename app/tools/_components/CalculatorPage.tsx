@@ -1,0 +1,89 @@
+import Link from 'next/link';
+import type { ComponentType, ReactNode } from 'react';
+import { JsonLdMultiple } from '@/components/seo';
+import {
+  ToolCatalogProvider,
+  ToolPageHeader,
+} from '@/modules/tools/catalog/client';
+import {
+  getToolBreadcrumbItems,
+  listToolNavigationItems,
+  type ToolId,
+  type ToolManifest,
+} from '@/modules/tools/catalog/public';
+import { getToolStructuredDataArray } from '@/modules/tools/catalog/server';
+
+interface CalculatorPageProps {
+  tool: ToolManifest & { id: ToolId };
+  dateLabel?: string;
+  policy: { from: string; through: string; checkedAt: string };
+  Form: ComponentType<{ children: ReactNode }>;
+  children: ReactNode;
+}
+
+export function CalculatorPage({
+  tool,
+  policy,
+  dateLabel = '공고일',
+  Form,
+  children,
+}: CalculatorPageProps) {
+  const items = listToolNavigationItems();
+  return (
+    <>
+      <JsonLdMultiple data={getToolStructuredDataArray(tool.id)} />
+      <ToolCatalogProvider items={items}>
+        <div className="min-h-screen bg-background pt-6 md:pt-24 xl:pt-28">
+          <div className="mx-auto flex min-w-0 max-w-3xl flex-col gap-8 break-keep px-4 pt-2 pb-24 sm:px-6 lg:px-8">
+            <ToolPageHeader
+              currentToolId={tool.id}
+              breadcrumbItems={getToolBreadcrumbItems(tool.id)}
+            />
+            <header className="space-y-2">
+              <h1 className="text-3xl font-bold">{tool.name}</h1>
+              <p className="text-muted-foreground">{tool.description}</p>
+              <p className="text-sm text-muted-foreground">
+                지원 {dateLabel} {policy.from} ~ {policy.through} · 원문 확인{' '}
+                {policy.checkedAt}
+              </p>
+            </header>
+            <Form>
+              <nav
+                aria-label="이어서 확인하기"
+                className="flex flex-wrap gap-4 font-medium underline underline-offset-4"
+              >
+                {tool.relatedTools?.map(id => {
+                  const item = items.find(t => t.id === id);
+                  return (
+                    item && (
+                      <Link key={id} href={item.href}>
+                        {item.name}
+                      </Link>
+                    )
+                  );
+                })}
+              </nav>
+            </Form>
+            <section className="space-y-3">
+              <h2 className="text-xl font-semibold">자주 묻는 질문</h2>
+              {tool.faq?.map(({ question, answer }) => (
+                <details
+                  key={question}
+                  className="rounded-lg border border-hairline-soft bg-card p-4"
+                >
+                  <summary className="cursor-pointer font-medium">
+                    {question}
+                  </summary>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {answer}
+                  </p>
+                </details>
+              ))}
+            </section>
+            {children}
+          </div>
+        </div>
+      </ToolCatalogProvider>
+    </>
+  );
+}

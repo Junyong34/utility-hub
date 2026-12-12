@@ -34,6 +34,27 @@ import { resolveManagementDepositAmount } from './management-deposit.ts';
 import { summarizePaidAmounts } from './paid-amounts.ts';
 import { resolvePurchasePrice } from './purchase-price.ts';
 
+const HOME_ACQUISITION_COSTS = new Set([
+  'contract-stamp-tax',
+  'acquisition-tax',
+  'local-education-tax',
+  'rural-special-tax',
+  'registration-tax',
+  'national-housing-bond',
+  'brokerage-fee',
+  'lawyer-fee',
+]);
+
+export function sumHomeAcquisitionCosts(
+  breakdown: readonly Pick<CostBreakdownItem, 'id' | 'amount'>[]
+): number {
+  return breakdown.reduce(
+    (total, item) =>
+      HOME_ACQUISITION_COSTS.has(item.id) ? total + item.amount : total,
+    0
+  );
+}
+
 /**
  * 전체 필요자금 계산
  */

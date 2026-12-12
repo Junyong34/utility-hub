@@ -7,6 +7,7 @@ import {
   calculateHomeBuyingFunds,
   calculateInteriorFee,
   calculateNationalHousingBond,
+  sumHomeAcquisitionCosts,
 } from '../public.ts';
 
 function createInput(overrides = {}) {
@@ -33,6 +34,29 @@ function createInput(overrides = {}) {
     ...overrides,
   };
 }
+
+test('임대수익률에는 취득 관련 항목만 합산하고 매매 원금·대출 인지세·입주비·예비비는 제외한다', () => {
+  const result = calculateHomeBuyingFunds(
+    createInput({
+      salePrice: 300_000_000,
+      loanAmount: 100_000_000,
+      manualAcquisitionTax: 4_000_000,
+      manualLocalEducationTax: 400_000,
+      manualRuralSpecialTax: 700_000,
+      manualRegistrationTax: 300_000,
+      manualNationalHousingBond: 250_000,
+      brokerageFeePreset: 'manual',
+      manualBrokerageFee: 750_000,
+      lawyerFeePreset: 'manual',
+      manualLawyerFee: 200_000,
+      manualManagementDeposit: 300_000,
+      cleaningFeePreset: 'basic',
+      interiorFeePreset: 'basic',
+    })
+  );
+
+  assert.equal(sumHomeAcquisitionCosts(result.breakdown), 6_675_000);
+});
 
 test('공개 기본 입력은 현재 157만5천원의 필요자금을 계산한다', () => {
   const result = calculateHomeBuyingFunds(createInput());

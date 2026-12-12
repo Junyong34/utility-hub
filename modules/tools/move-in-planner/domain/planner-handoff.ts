@@ -18,6 +18,7 @@ export interface PlannerHandoffInput {
   acquisitionDate?: string;
   registrationDate?: string;
   acquisitionTaxSchedule?: PlannerHandoffScheduleInput;
+  schedule?: PlannerHandoffScheduleInput;
   costs: PlannerHandoffCostInput[];
 }
 
@@ -34,6 +35,17 @@ const DEFAULT_SCHEDULE_MEMO = '등기를 미루면 잔금일로부터 60일까�
 function resolveScheduleItem(
   handoff: PlannerHandoffInput
 ): { title: string; dueDate: string; memo: string } | null {
+  if (handoff.schedule) {
+    const { title, dueDate, memo } = handoff.schedule;
+    return title.trim() && isDateKey(dueDate)
+      ? {
+          title: title.trim().slice(0, 200),
+          dueDate,
+          memo: memo.trim().slice(0, 200),
+        }
+      : null;
+  }
+
   const candidateDate = handoff.acquisitionTaxSchedule?.dueDate
     ? handoff.acquisitionTaxSchedule.dueDate
     : handoff.registrationDate || handoff.acquisitionDate || '';
@@ -54,8 +66,8 @@ function resolveScheduleItem(
 }
 
 /**
- * 주택 구입 비용 계산기에서 넘어온 취득세 신고·납부 기한 일정과 부대비용을 플래너 상태에 병합한다.
- * 동일한 취득세 일정이 이미 있거나 같은 이름의 부대비용이 있으면 중복 추가하지 않는다.
+ * 계산기에서 넘어온 일정과 부대비용을 플래너 상태에 병합한다.
+ * 동일한 일정이나 같은 이름의 부대비용을 중복 추가하지 않는다.
  */
 export function applyPlannerHandoff(
   state: PlannerState,

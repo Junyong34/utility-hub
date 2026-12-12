@@ -27,6 +27,12 @@ test.describe('/tools/home-buying-funds-calculator', () => {
     // + 지방교육세 50만 + 중개보수 200만 + 법무사 100만 + 이사 100만 + 예비비 47.875만 + 잔금 4.5억
     await expect(totalCost).toContainText('510,053,750원');
 
+    await expect(
+      page
+        .getByRole('group', { name: '주택 구입 비용 입력' })
+        .getByRole('link', { name: '증여세 계산하기' })
+    ).toHaveAttribute('href', '/tools/gift-tax-calculator');
+
     const currentUrl = new URL(page.url());
     expect(currentUrl.searchParams.has('salePrice')).toBe(false);
 

@@ -29,7 +29,7 @@ const PAGE_DESCRIPTION =
 const PLANNER_PATH = '/tools/move-in-planner';
 /** 아래 공식 안내 링크를 마지막으로 확인한 날 */
 const OFFICIAL_LINKS_CHECKED_ON = '2026.12.10';
-const CLOSING_MOVING_GROUP = getToolGroupWithTools('closing-moving');
+const RENTING_GROUP = getToolGroupWithTools('renting');
 const HAS_BROKERAGE_CALCULATOR = isValidToolId('brokerage-fee-calculator');
 
 interface OfficialLink {
@@ -288,8 +288,8 @@ export default function MovingGuidePage() {
           </div>
 
           <ToolGroupCards
-            group={CLOSING_MOVING_GROUP}
-            headingId="closing-moving-tools-title"
+            group={RENTING_GROUP}
+            headingId="renting-tools-title"
             extraChip={
               HAS_BROKERAGE_CALCULATOR
                 ? {

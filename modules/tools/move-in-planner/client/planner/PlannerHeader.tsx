@@ -1,13 +1,16 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeftIcon, XIcon } from 'lucide-react';
+import { ArrowLeftIcon, HouseIcon, PrinterIcon, XIcon } from 'lucide-react';
 
 import { Breadcrumb } from '@/shared/ui/breadcrumb';
 import { Button } from '@/shared/ui/button';
+import { cn } from '@/shared/ui/class-names';
 import { StatusBadge } from '@/shared/ui/status-badge';
 import {
   PLANNER_BASE_PATH,
+  PLANNER_PRINT_ITEM,
   PLANNER_SCREEN_TITLES,
   type PlannerNavItem,
 } from '../../ui/planner/navigation';
@@ -18,7 +21,7 @@ const FALLBACK_BACK_PATH = '/moving';
 
 /**
  * 플래너 화면 헤더.
- * 모바일에서는 사이트 로고 헤더를 대신해 뒤로가기·제목·⋯ 메뉴가 상단에 고정되고,
+ * 모바일에서는 사이트 로고 헤더를 대신해 홈·뒤로가기·제목·인쇄·⋮ 메뉴가 상단에 고정되고,
  * PC에서는 브레드크럼·좌측 정렬 제목·데이터 관리 컨트롤로 표시한다.
  */
 export function PlannerHeader({
@@ -28,6 +31,7 @@ export function PlannerHeader({
 }) {
   const router = useRouter();
   const { status, notice, setNotice } = usePlanner();
+  const isPrintActive = activeId === 'print';
 
   const goBack = () => {
     if (window.history.length > 1) router.back();
@@ -52,20 +56,45 @@ export function PlannerHeader({
         <Breadcrumb items={breadcrumbItems} />
       </div>
       <div className="flex h-14 items-center gap-1 md:h-auto md:flex-wrap md:justify-between md:gap-x-4 md:gap-y-2">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-lg"
-          onClick={goBack}
-          aria-label="뒤로 가기"
-          className="md:hidden"
-        >
-          <ArrowLeftIcon aria-hidden="true" className="size-5" />
-        </Button>
-        <h1 className="min-w-0 flex-1 truncate text-lg font-bold tracking-tight md:overflow-visible md:text-clip md:whitespace-normal md:text-3xl">
+        <div className="flex shrink-0 items-center md:hidden">
+          <Button asChild variant="ghost" size="icon-lg">
+            <Link href="/" aria-label="홈으로 이동">
+              <HouseIcon aria-hidden="true" className="size-5" />
+            </Link>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-lg"
+            onClick={goBack}
+            aria-label="뒤로 가기"
+          >
+            <ArrowLeftIcon aria-hidden="true" className="size-5" />
+          </Button>
+        </div>
+        <h1 className="min-w-0 flex-1 truncate pl-1 text-lg font-bold tracking-tight md:overflow-visible md:pl-0 md:text-clip md:whitespace-normal md:text-3xl">
           {PLANNER_SCREEN_TITLES[activeId]}
         </h1>
-        {status === 'ready' ? <PlannerMenu /> : null}
+        <div className="flex shrink-0 items-center">
+          <Button
+            asChild
+            variant="ghost"
+            size="icon-lg"
+            className={cn(
+              'md:hidden',
+              isPrintActive && 'bg-cream-soft text-primary'
+            )}
+          >
+            <Link
+              href={PLANNER_PRINT_ITEM.href}
+              aria-label="인쇄"
+              aria-current={isPrintActive ? 'page' : undefined}
+            >
+              <PrinterIcon aria-hidden="true" className="size-5" />
+            </Link>
+          </Button>
+          {status === 'ready' ? <PlannerMenu /> : null}
+        </div>
       </div>
       {notice ? (
         <div

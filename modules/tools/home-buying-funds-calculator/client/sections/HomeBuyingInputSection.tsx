@@ -18,6 +18,7 @@ interface HomeBuyingInputSectionProps {
   onChange: (updates: Partial<HomeBuyingInput>) => void;
   onReset: () => void;
   hasMortgageLimitCalculator?: boolean;
+  giftTaxHref?: string;
 }
 
 export function HomeBuyingInputSection({
@@ -25,6 +26,7 @@ export function HomeBuyingInputSection({
   onChange,
   onReset,
   hasMortgageLimitCalculator = false,
+  giftTaxHref,
 }: HomeBuyingInputSectionProps) {
   const [isPracticalOpen, setIsPracticalOpen] = useState(false);
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
@@ -44,6 +46,7 @@ export function HomeBuyingInputSection({
         input={input}
         onChange={onChange}
         hasMortgageLimitCalculator={hasMortgageLimitCalculator}
+        giftTaxHref={giftTaxHref}
       />
 
       {/* 모바일 빠른 결과 이동 */}

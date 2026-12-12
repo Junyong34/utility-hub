@@ -47,7 +47,7 @@ const GROUP_HUB_LINKS: Partial<
     href: '/mortgage-rates',
     label: '은행별 금리 비교 보기',
   },
-  'closing-moving': {
+  renting: {
     href: '/moving',
     label: '입주·이사 준비 보기',
   },
@@ -243,7 +243,7 @@ export function ToolsPageClient({
   const livingToolCount = livingTools.length;
   const totalToolCount = realEstateToolCount + livingToolCount;
 
-  const showBrokerageChipInClosing = useMemo(() => {
+  const showRentalBrokerageChip = useMemo(() => {
     if (!hasBrokerageCalculator) {
       return false;
     }
@@ -269,8 +269,7 @@ export function ToolsPageClient({
             )
           : group.tools;
 
-        const includeChip =
-          group.id === 'closing-moving' && showBrokerageChipInClosing;
+        const includeChip = group.id === 'renting' && showRentalBrokerageChip;
 
         return {
           ...group,
@@ -283,7 +282,7 @@ export function ToolsPageClient({
     realEstateGroups,
     isSearching,
     trimmedSearchQuery,
-    showBrokerageChipInClosing,
+    showRentalBrokerageChip,
   ]);
 
   const filteredLivingTools = useMemo(() => {

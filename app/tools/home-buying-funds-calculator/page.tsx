@@ -30,6 +30,12 @@ export default function HomeBuyingFundsCalculatorPage() {
     'home-buying-funds-calculator'
   );
   const hasMortgageLimitCalculator = isValidToolId('mortgage-limit-calculator');
+  const giftTaxHref = TOOL_NAVIGATION_ITEMS.find(
+    item => item.id === 'gift-tax-calculator'
+  )?.href;
+  const rentalYieldHref = isValidToolId('rental-yield-calculator')
+    ? '/tools/rental-yield-calculator'
+    : null;
 
   return (
     <>
@@ -59,6 +65,8 @@ export default function HomeBuyingFundsCalculatorPage() {
             >
               <HomeBuyingFundsCalculatorForm
                 hasMortgageLimitCalculator={hasMortgageLimitCalculator}
+                giftTaxHref={giftTaxHref}
+                rentalYieldHref={rentalYieldHref}
               />
             </Suspense>
 

@@ -16,7 +16,7 @@ const LIVING_TOOLS = GROUPS.filter(group => group.section === 'living').flatMap(
 const HUB_HREF_BY_GROUP: Record<string, string> = {
   'purchase-costs': '/home-buying',
   'loans-rates': '/mortgage-rates',
-  'closing-moving': '/moving',
+  renting: '/moving',
 };
 
 test.describe('/tools 허브', () => {
@@ -72,6 +72,12 @@ test.describe('/tools 허브', () => {
         ).toBeVisible();
       }
     }
+
+    await expect(
+      realEstateSection
+        .locator('#group-renting')
+        .getByRole('link', { name: '전세·월세 중개보수' })
+    ).toHaveAttribute('href', '/tools/brokerage-fee-calculator');
   });
 
   test('생활 도구는 기본 접힘이지만 HTML DOM에 링크가 남고, 칩·토글로 펼칠 수 있다', async ({
@@ -181,7 +187,7 @@ test.describe('허브 화면 그룹 도구 카드', () => {
     const hubChecks = [
       { path: '/home-buying', groupId: 'purchase-costs' as const },
       { path: '/mortgage-rates', groupId: 'loans-rates' as const },
-      { path: '/moving', groupId: 'closing-moving' as const },
+      { path: '/moving', groupId: 'renting' as const },
     ];
 
     for (const { path, groupId } of hubChecks) {

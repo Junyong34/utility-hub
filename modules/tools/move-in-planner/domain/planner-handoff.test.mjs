@@ -11,6 +11,27 @@ function seqId() {
   };
 }
 
+test('전세보증 신청 기한만 넘어오면 잔금일을 채우지 않고 일정 한 건을 추가한다', () => {
+  const handoff = {
+    schedule: {
+      title: 'HUG 전세보증 신청 기한',
+      dueDate: '2027-01-31',
+      memo: 'HUG 확인',
+    },
+    costs: [],
+  };
+  const base = createEmptyPlannerState();
+  const result = applyPlannerHandoff(base, handoff, seqId());
+  assert.equal(result.addedSchedule, true);
+  assert.equal(result.state.basics.balanceDate, base.basics.balanceDate);
+  assert.equal(result.state.events[0].title, 'HUG 전세보증 신청 기한');
+  assert.equal(result.state.events[0].startDate, '2027-01-31');
+  assert.equal(
+    applyPlannerHandoff(result.state, handoff, seqId()).addedSchedule,
+    false
+  );
+});
+
 test('비용계산기 handoff는 취득세 기한 일정과 부대비용을 추가하고 잔금일이 비어 있으면 채운다', () => {
   const base = createEmptyPlannerState();
   const result = applyPlannerHandoff(

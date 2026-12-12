@@ -50,6 +50,7 @@ export interface PlannerHandoffPayload {
   acquisitionDate?: string;
   registrationDate?: string;
   acquisitionTaxSchedule?: PlannerHandoffScheduleItem;
+  schedule?: PlannerHandoffScheduleItem;
   costs: PlannerHandoffCostItem[];
 }
 
@@ -63,10 +64,16 @@ export interface FundsHandoffPayload {
   isFirstTime?: boolean;
 }
 
+export interface RentalYieldHandoffPayload {
+  purchasePrice: number;
+  acquisitionCosts: number;
+}
+
 export interface HandoffValues {
   'zento:loan-handoff:v1': LoanHandoff;
   'zento:planner-handoff:v1': PlannerHandoffPayload;
   'zento:funds-handoff:v1': FundsHandoffPayload;
+  'zento:rental-yield-handoff:v1': RentalYieldHandoffPayload;
 }
 
 export type HandoffKey = keyof HandoffValues;
@@ -82,6 +89,10 @@ const SCHEMAS: HandoffSchemas = {
   'zento:loan-handoff:v1': { version: 1, parse: parseLoanHandoff },
   'zento:planner-handoff:v1': { version: 1, parse: parsePlannerHandoff },
   'zento:funds-handoff:v1': { version: 1, parse: parseFundsHandoff },
+  'zento:rental-yield-handoff:v1': {
+    version: 1,
+    parse: parseRentalYieldHandoff,
+  },
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -255,8 +266,13 @@ function parsePlannerScheduleItem(
 function parsePlannerHandoff(value: unknown): PlannerHandoffPayload | null {
   if (!isRecord(value)) return null;
 
-  const { acquisitionDate, registrationDate, acquisitionTaxSchedule, costs } =
-    value;
+  const {
+    acquisitionDate,
+    registrationDate,
+    acquisitionTaxSchedule,
+    schedule,
+    costs,
+  } = value;
 
   if (
     !isOptionalIsoDate(acquisitionDate) ||
@@ -266,12 +282,13 @@ function parsePlannerHandoff(value: unknown): PlannerHandoffPayload | null {
     return null;
   }
 
-  let parsedSchedule: PlannerHandoffScheduleItem | undefined;
-  if (acquisitionTaxSchedule !== undefined) {
-    const schedule = parsePlannerScheduleItem(acquisitionTaxSchedule);
-    if (!schedule) return null;
-    parsedSchedule = schedule;
-  }
+  const parsedTaxSchedule =
+    acquisitionTaxSchedule === undefined
+      ? undefined
+      : parsePlannerScheduleItem(acquisitionTaxSchedule);
+  const parsedSchedule =
+    schedule === undefined ? undefined : parsePlannerScheduleItem(schedule);
+  if (parsedTaxSchedule === null || parsedSchedule === null) return null;
 
   const parsedCosts: PlannerHandoffCostItem[] = [];
   for (const item of costs) {
@@ -283,9 +300,10 @@ function parsePlannerHandoff(value: unknown): PlannerHandoffPayload | null {
   return {
     ...(acquisitionDate !== undefined && { acquisitionDate }),
     ...(registrationDate !== undefined && { registrationDate }),
-    ...(parsedSchedule !== undefined && {
-      acquisitionTaxSchedule: parsedSchedule,
+    ...(parsedTaxSchedule !== undefined && {
+      acquisitionTaxSchedule: parsedTaxSchedule,
     }),
+    ...(parsedSchedule !== undefined && { schedule: parsedSchedule }),
     costs: parsedCosts,
   };
 }
@@ -326,6 +344,22 @@ function parseFundsHandoff(value: unknown): FundsHandoffPayload | null {
     }),
     ...(isFirstTime !== undefined && { isFirstTime }),
   };
+}
+
+function parseRentalYieldHandoff(
+  value: unknown
+): RentalYieldHandoffPayload | null {
+  if (!isRecord(value)) return null;
+  const { purchasePrice, acquisitionCosts } = value;
+  if (
+    !isAmount(purchasePrice) ||
+    purchasePrice === 0 ||
+    !Number.isSafeInteger(purchasePrice) ||
+    !isAmount(acquisitionCosts) ||
+    !Number.isSafeInteger(acquisitionCosts)
+  )
+    return null;
+  return { purchasePrice, acquisitionCosts };
 }
 
 function getSessionStorage(): Storage | null {

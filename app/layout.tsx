@@ -184,10 +184,7 @@ export default function RootLayout({
             <main className="pb-24 md:pb-0">{children}</main>
             <SiteFooter />
             <BottomNav />
-            {/* PC width에서만 공유하기 버튼 표시 (모바일은 BottomNav에 포함) */}
-            <div className="hidden md:block">
-              <FloatingShareButton />
-            </div>
+            <FloatingShareButton />
             {/*
               크롤러용 상시 노출 네비게이션 앵커
               시각적 내비게이션이 뷰포트별로 일부 링크를 숨기더라도

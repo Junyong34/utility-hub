@@ -52,12 +52,14 @@ interface BasicInfoCardProps {
   input: HomeBuyingInput;
   onChange: (updates: Partial<HomeBuyingInput>) => void;
   hasMortgageLimitCalculator?: boolean;
+  giftTaxHref?: string;
 }
 
 export function BasicInfoCard({
   input,
   onChange,
   hasMortgageLimitCalculator = false,
+  giftTaxHref,
 }: BasicInfoCardProps) {
   const handleAmountChange = (field: keyof HomeBuyingInput, value: string) => {
     const numericValue = value.replace(/[^\d]/g, '');
@@ -751,6 +753,19 @@ export function BasicInfoCard({
                 onChange({ currentCash: input.currentCash + action.amount }),
             }))}
           />
+          {giftTaxHref && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-hairline-soft bg-surface/65 px-3 py-2 text-xs">
+              <span className="text-muted-foreground">
+                가족에게 집 살 돈을 받았다면
+              </span>
+              <Link
+                href={giftTaxHref}
+                className="font-semibold text-primary-deep underline underline-offset-4 hover:text-primary"
+              >
+                증여세 계산하기
+              </Link>
+            </div>
+          )}
           {paidSummary.hasAnyPaidAmount ? (
             <p className="text-xs leading-relaxed text-muted-foreground">
               이미 납부한 금액을 제외하고 현재 통장에 남아 있는 현금을

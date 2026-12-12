@@ -9,3 +9,8 @@ export type {
   HousingRegion,
   SidoOption,
 } from './domain/contract.ts';
+export {
+  depositRegion,
+  subscriptionRegion,
+  type SubscriptionDesignation,
+} from './domain/subscription.ts';

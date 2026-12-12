@@ -5,6 +5,7 @@ import {
   formatCurrencyToKoreanUnits,
   formatNumberWithCommas,
   parseFormattedNumber,
+  parseWonAmount,
 } from './money-formatting.ts';
 
 test('한글 금액 표기는 0·음수·억·만·나머지 단위를 유지한다', () => {
@@ -42,5 +43,12 @@ test('금액 입력 표시는 구분 기호를 적용하고 유효하지 않은 
       parsed: 1_234_567,
       invalid: 0,
     }
+  );
+});
+
+test('원 단위 금액 입력은 콤마를 읽고, 0원과 빈값을 구분한다', () => {
+  assert.deepEqual(
+    ['1,234,567', '0', '', '-1', '1.5', '9007199254740992'].map(parseWonAmount),
+    [1_234_567, 0, null, null, null, null]
   );
 });

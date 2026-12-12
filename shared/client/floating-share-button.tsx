@@ -156,7 +156,7 @@ export function FloatingShareButton({ className }: FloatingShareButtonProps) {
     <div
       ref={containerRef}
       className={cn(
-        'fixed bottom-24 md:bottom-8 right-4 md:right-8 z-40',
+        'fixed right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 md:right-8 md:bottom-8 print:hidden',
         className
       )}
     >
@@ -210,7 +210,7 @@ export function FloatingShareButton({ className }: FloatingShareButtonProps) {
         </div>
       )}
 
-      {/* Main Share Button - bottom-nav 스타일 적용 */}
+      {/* Main Share Button */}
       <Button
         type="button"
         variant="ghost"
@@ -219,7 +219,7 @@ export function FloatingShareButton({ className }: FloatingShareButtonProps) {
         aria-expanded={isOpen}
         aria-label={isOpen ? '공유 메뉴 닫기' : '공유 메뉴 열기'}
         onClick={() => setIsOpen(prev => !prev)}
-        className="h-14 w-14 shrink-0 rounded-md border border-hairline-soft bg-canvas/92 shadow-card backdrop-blur-xl hover:bg-cream-soft dark:bg-card/92"
+        className="h-12 w-12 shrink-0 rounded-full border border-hairline bg-canvas/95 shadow-card backdrop-blur hover:bg-cream-soft md:h-14 md:w-14 dark:bg-card/95"
       >
         <Share2 className="h-5 w-5 text-foreground" aria-hidden="true" />
         <span className="sr-only">공유</span>
