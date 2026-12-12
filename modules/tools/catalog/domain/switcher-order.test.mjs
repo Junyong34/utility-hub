@@ -8,6 +8,13 @@ import {
 } from '../public.ts';
 import { groupToolNavigationItems as directGroupToolNavigationItems } from './switcher-order.ts';
 
+const loanTools = [
+  'mortgage-limit-calculator',
+  'dsr-calculator',
+  'loan-calculator',
+  'purchase-policy-loan-eligibility',
+];
+
 test('현재 도구가 속한 그룹을 currentGroup으로 우선 분리하고 나머지 그룹은 TOOL_GROUPS 순서로 뒤에 둔다', () => {
   const items = listToolNavigationItems();
   const result = groupToolNavigationItems(items, 'dsr-calculator');
@@ -16,7 +23,7 @@ test('현재 도구가 속한 그룹을 currentGroup으로 우선 분리하고 �
   assert.equal(result.currentGroup?.groupName, '대출·금리');
   assert.deepEqual(
     result.currentGroup?.items.map(item => item.id),
-    ['mortgage-limit-calculator', 'dsr-calculator', 'loan-calculator']
+    loanTools
   );
 
   assert.deepEqual(
@@ -35,7 +42,7 @@ test('그룹 내부 도구 순서는 입력 items 순서가 아니라 그룹 too
 
   assert.deepEqual(
     result.currentGroup?.items.map(item => item.id),
-    ['mortgage-limit-calculator', 'dsr-calculator', 'loan-calculator']
+    loanTools
   );
 
   const purchaseGroup = result.otherGroups.find(
@@ -49,6 +56,16 @@ test('그룹 내부 도구 순서는 입력 items 순서가 아니라 그룹 too
       'acquisition-tax-calculator',
       'brokerage-fee-calculator',
       'rental-yield-calculator',
+    ]
+  );
+  const renting = result.otherGroups.find(group => group.groupId === 'renting');
+  assert.deepEqual(
+    renting?.items.map(item => item.id),
+    [
+      'rent-conversion-calculator',
+      'rent-tax-credit-calculator',
+      'jeonse-guarantee-calculator',
+      'jeonse-policy-loan-eligibility',
     ]
   );
 });

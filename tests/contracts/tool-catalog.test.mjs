@@ -42,6 +42,7 @@ const EXPECTED_TOOL_IDS = [
   'jeonse-guarantee-calculator',
   'rental-yield-calculator',
   'purchase-policy-loan-eligibility',
+  'jeonse-policy-loan-eligibility',
 ];
 
 const EXPECTED_MANIFEST_DIGESTS = {
@@ -75,6 +76,8 @@ const EXPECTED_MANIFEST_DIGESTS = {
     '6c59d4d3bff48290cfad0dc67e32753e850765d9336166ab742362ea2920974f',
   'purchase-policy-loan-eligibility':
     'd9304b8e43222353b771dbd5f148a31409b03a1283bcc8406c78fce14e778888',
+  'jeonse-policy-loan-eligibility':
+    '1bb2cb6facbd9158e6c726dda35c631e8f12ffac5ee4456d046b2909701cd083',
 };
 
 const EXPECTED_LEGACY_RUNTIME_EXPORTS = [
@@ -336,6 +339,13 @@ test('client navigation DTO는 전체 FAQ와 HowTo를 노출하지 않는다', (
       shortName: '주택구입 정책대출',
       category: 'calculator',
       href: '/tools/purchase-policy-loan-eligibility',
+    },
+    {
+      id: 'jeonse-policy-loan-eligibility',
+      name: '전세자금대출 조건 확인',
+      shortName: '전세자금대출 조건',
+      category: 'calculator',
+      href: '/tools/jeonse-policy-loan-eligibility',
     },
   ]);
 });

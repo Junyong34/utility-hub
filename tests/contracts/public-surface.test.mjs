@@ -102,6 +102,7 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/tools/rent-conversion-calculator',
   '/tools/rent-tax-credit-calculator',
   '/tools/jeonse-guarantee-calculator',
+  '/tools/jeonse-policy-loan-eligibility',
   '/tools/rental-yield-calculator',
   '/tools/savings-calculator',
 ].sort();
@@ -137,6 +138,8 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
     '6c59d4d3bff48290cfad0dc67e32753e850765d9336166ab742362ea2920974f',
   'purchase-policy-loan-eligibility':
     'd9304b8e43222353b771dbd5f148a31409b03a1283bcc8406c78fce14e778888',
+  'jeonse-policy-loan-eligibility':
+    '1bb2cb6facbd9158e6c726dda35c631e8f12ffac5ee4456d046b2909701cd083',
 };
 
 function listFiles(directory) {
@@ -581,6 +584,23 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       relatedTools: [
         'mortgage-limit-calculator',
         'home-buying-funds-calculator',
+      ],
+    },
+    {
+      id: 'jeonse-policy-loan-eligibility',
+      href: '/tools/jeonse-policy-loan-eligibility',
+      name: '전세자금대출 조건 확인',
+      publishedAt: '2026-12-12',
+      category: 'calculator',
+      ogImage: null,
+      badge: null,
+      faqCount: 2,
+      howToCount: 3,
+      applicationCategory: 'FinanceApplication',
+      estimatedTime: null,
+      relatedTools: [
+        'jeonse-guarantee-calculator',
+        'rent-conversion-calculator',
       ],
     },
   ]);

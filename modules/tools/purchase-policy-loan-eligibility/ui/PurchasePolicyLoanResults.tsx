@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { formatCurrencyToKoreanUnits } from '@/shared/domain/money-formatting';
 import type { PurchaseEligibilityReport } from '../domain/calculation';
-import { EligibilityConditionsTable } from './EligibilityConditionsTable';
+import { EligibilityConditionsTable } from '@/shared/ui/eligibility-conditions-table';
 
 export interface PurchaseRelatedTool {
   href: string;

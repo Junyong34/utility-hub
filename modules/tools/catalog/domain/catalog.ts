@@ -3,6 +3,7 @@ import { BROKERAGE_FEE_CALCULATOR_MANIFEST } from '../../brokerage-fee-calculato
 import { DSR_CALCULATOR_MANIFEST } from '../../dsr-calculator/public.ts';
 import { HOME_BUYING_FUNDS_CALCULATOR_MANIFEST } from '../../home-buying-funds-calculator/public.ts';
 import { JEONSE_GUARANTEE_CALCULATOR_MANIFEST } from '../../jeonse-guarantee-calculator/public.ts';
+import { JEONSE_POLICY_LOAN_ELIGIBILITY_MANIFEST } from '../../jeonse-policy-loan-eligibility/public.ts';
 import { LAST_DIGIT_GAME_MANIFEST } from '../../last-digit-game/public.ts';
 import { LOAN_CALCULATOR_MANIFEST } from '../../loan-calculator/public.ts';
 import { LOTTO_MANIFEST } from '../../lotto/public.ts';
@@ -42,6 +43,7 @@ export const TOOL_MANIFESTS = [
   JEONSE_GUARANTEE_CALCULATOR_MANIFEST,
   RENTAL_YIELD_CALCULATOR_MANIFEST,
   PURCHASE_POLICY_LOAN_ELIGIBILITY_MANIFEST,
+  JEONSE_POLICY_LOAN_ELIGIBILITY_MANIFEST,
 ] as const satisfies readonly ToolManifest[];
 
 export type ToolId = (typeof TOOL_MANIFESTS)[number]['id'];
@@ -66,6 +68,8 @@ export const TOOL_CONFIGS: Record<string, ToolManifest> = {
   [RENTAL_YIELD_CALCULATOR_MANIFEST.id]: RENTAL_YIELD_CALCULATOR_MANIFEST,
   [PURCHASE_POLICY_LOAN_ELIGIBILITY_MANIFEST.id]:
     PURCHASE_POLICY_LOAN_ELIGIBILITY_MANIFEST,
+  [JEONSE_POLICY_LOAN_ELIGIBILITY_MANIFEST.id]:
+    JEONSE_POLICY_LOAN_ELIGIBILITY_MANIFEST,
 };
 
 export type ToolSectionId = 'real-estate' | 'living';
@@ -144,6 +148,7 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
       'rent-conversion-calculator',
       'rent-tax-credit-calculator',
       'jeonse-guarantee-calculator',
+      'jeonse-policy-loan-eligibility',
     ],
   },
   {
