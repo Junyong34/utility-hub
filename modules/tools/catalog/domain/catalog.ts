@@ -15,6 +15,8 @@ import { RENT_CONVERSION_CALCULATOR_MANIFEST } from '../../rent-conversion-calcu
 import { RENTAL_YIELD_CALCULATOR_MANIFEST } from '../../rental-yield-calculator/public.ts';
 import { RENT_TAX_CREDIT_CALCULATOR_MANIFEST } from '../../rent-tax-credit-calculator/public.ts';
 import { SAVINGS_CALCULATOR_MANIFEST } from '../../savings-calculator/public.ts';
+import { SUBSCRIPTION_SCORE_CALCULATOR_MANIFEST } from '../../subscription-score-calculator/public.ts';
+import { SUBSCRIPTION_PRIORITY_CHECKER_MANIFEST } from '../../subscription-priority-checker/public.ts';
 import type {
   ToolCategory,
   ToolListItem,
@@ -44,6 +46,8 @@ export const TOOL_MANIFESTS = [
   RENTAL_YIELD_CALCULATOR_MANIFEST,
   PURCHASE_POLICY_LOAN_ELIGIBILITY_MANIFEST,
   JEONSE_POLICY_LOAN_ELIGIBILITY_MANIFEST,
+  SUBSCRIPTION_SCORE_CALCULATOR_MANIFEST,
+  SUBSCRIPTION_PRIORITY_CHECKER_MANIFEST,
 ] as const satisfies readonly ToolManifest[];
 
 export type ToolId = (typeof TOOL_MANIFESTS)[number]['id'];
@@ -70,6 +74,10 @@ export const TOOL_CONFIGS: Record<string, ToolManifest> = {
     PURCHASE_POLICY_LOAN_ELIGIBILITY_MANIFEST,
   [JEONSE_POLICY_LOAN_ELIGIBILITY_MANIFEST.id]:
     JEONSE_POLICY_LOAN_ELIGIBILITY_MANIFEST,
+  [SUBSCRIPTION_SCORE_CALCULATOR_MANIFEST.id]:
+    SUBSCRIPTION_SCORE_CALCULATOR_MANIFEST,
+  [SUBSCRIPTION_PRIORITY_CHECKER_MANIFEST.id]:
+    SUBSCRIPTION_PRIORITY_CHECKER_MANIFEST,
 };
 
 export type ToolSectionId = 'real-estate' | 'living';
@@ -156,7 +164,10 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
     section: 'real-estate',
     name: '청약',
     description: '청약 가점과 신청 자격을 확인해요.',
-    toolIds: [],
+    toolIds: [
+      'subscription-score-calculator',
+      'subscription-priority-checker',
+    ],
   },
   {
     id: 'taxes',

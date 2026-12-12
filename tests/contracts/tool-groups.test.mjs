@@ -70,3 +70,11 @@ test('그룹별 목록은 빈 그룹을 빼고 그룹과 도구 순서대로 기
     }))
   );
 });
+
+test('청약 그룹에서 가점 계산과 1순위 확인을 순서대로 찾을 수 있다', () => {
+  const group = listToolsByGroup().find(group => group.id === 'subscription');
+  assert.deepEqual(
+    group?.tools.map(item => item.id),
+    ['subscription-score-calculator', 'subscription-priority-checker']
+  );
+});

@@ -43,6 +43,8 @@ const EXPECTED_TOOL_IDS = [
   'rental-yield-calculator',
   'purchase-policy-loan-eligibility',
   'jeonse-policy-loan-eligibility',
+  'subscription-score-calculator',
+  'subscription-priority-checker',
 ];
 
 const EXPECTED_MANIFEST_DIGESTS = {
@@ -78,6 +80,10 @@ const EXPECTED_MANIFEST_DIGESTS = {
     'd9304b8e43222353b771dbd5f148a31409b03a1283bcc8406c78fce14e778888',
   'jeonse-policy-loan-eligibility':
     '1bb2cb6facbd9158e6c726dda35c631e8f12ffac5ee4456d046b2909701cd083',
+  'subscription-score-calculator':
+    'bd1527338a76787d5da2ec8cb5c0bc079416b74072ad1beef63e0928b0bc8bf3',
+  'subscription-priority-checker':
+    '1741f2646c5e64756f25b24ad05be91412533544d947a52dea75057ea567964c',
 };
 
 const EXPECTED_LEGACY_RUNTIME_EXPORTS = [
@@ -346,6 +352,20 @@ test('client navigation DTO는 전체 FAQ와 HowTo를 노출하지 않는다', (
       shortName: '전세자금대출 조건',
       category: 'calculator',
       href: '/tools/jeonse-policy-loan-eligibility',
+    },
+    {
+      id: 'subscription-score-calculator',
+      name: '청약가점 계산기',
+      shortName: '청약가점',
+      category: 'calculator',
+      href: '/tools/subscription-score-calculator',
+    },
+    {
+      id: 'subscription-priority-checker',
+      name: '청약 1순위 확인',
+      shortName: '청약 1순위',
+      category: 'calculator',
+      href: '/tools/subscription-priority-checker',
     },
   ]);
 });

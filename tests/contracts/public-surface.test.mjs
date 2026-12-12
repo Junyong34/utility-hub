@@ -103,6 +103,8 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/tools/rent-tax-credit-calculator',
   '/tools/jeonse-guarantee-calculator',
   '/tools/jeonse-policy-loan-eligibility',
+  '/tools/subscription-score-calculator',
+  '/tools/subscription-priority-checker',
   '/tools/rental-yield-calculator',
   '/tools/savings-calculator',
 ].sort();
@@ -140,6 +142,10 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
     'd9304b8e43222353b771dbd5f148a31409b03a1283bcc8406c78fce14e778888',
   'jeonse-policy-loan-eligibility':
     '1bb2cb6facbd9158e6c726dda35c631e8f12ffac5ee4456d046b2909701cd083',
+  'subscription-score-calculator':
+    'bd1527338a76787d5da2ec8cb5c0bc079416b74072ad1beef63e0928b0bc8bf3',
+  'subscription-priority-checker':
+    '1741f2646c5e64756f25b24ad05be91412533544d947a52dea75057ea567964c',
 };
 
 function listFiles(directory) {
@@ -602,6 +608,37 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
         'jeonse-guarantee-calculator',
         'rent-conversion-calculator',
       ],
+    },
+    {
+      id: 'subscription-score-calculator',
+      href: '/tools/subscription-score-calculator',
+      name: '청약가점 계산기',
+      publishedAt: '2026-12-12',
+      category: 'calculator',
+      ogImage: null,
+      badge: null,
+      faqCount: 2,
+      howToCount: 3,
+      applicationCategory: 'FinanceApplication',
+      estimatedTime: null,
+      relatedTools: [
+        'subscription-priority-checker',
+        'home-buying-funds-calculator',
+      ],
+    },
+    {
+      id: 'subscription-priority-checker',
+      href: '/tools/subscription-priority-checker',
+      name: '청약 1순위 확인',
+      publishedAt: '2026-12-12',
+      category: 'calculator',
+      ogImage: null,
+      badge: null,
+      faqCount: 2,
+      howToCount: 3,
+      applicationCategory: 'FinanceApplication',
+      estimatedTime: null,
+      relatedTools: ['subscription-score-calculator'],
     },
   ]);
 
