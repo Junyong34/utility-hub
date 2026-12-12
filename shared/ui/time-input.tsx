@@ -25,12 +25,15 @@ export function TimeInput({
     date ? String(date.getMinutes()).padStart(2, "0") : "00"
   )
 
-  React.useEffect(() => {
+  const [syncedDate, setSyncedDate] = React.useState(date)
+
+  if (date !== syncedDate) {
+    setSyncedDate(date)
     if (date) {
       setHours(String(date.getHours()).padStart(2, "0"))
       setMinutes(String(date.getMinutes()).padStart(2, "0"))
     }
-  }, [date])
+  }
 
   const handleHoursChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.replace(/\D/g, "")

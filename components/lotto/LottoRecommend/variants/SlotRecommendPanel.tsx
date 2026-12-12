@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { SlotMachine } from '@/components/lotto/SlotMachine';
 import { useLottoRecommend } from '../LottoRecommendProvider';
 
@@ -12,18 +12,31 @@ function createSlotFrames(count: number): number[][] {
   return Array.from({ length: count }, () => createSlotFrame());
 }
 
+function subscribeToNothing() {
+  return () => {};
+}
+
 export function SlotRecommendPanel() {
   // 슬롯 모드에서 사용되는 프레임(릴 회전 화면)과 결과 화면을 분리해 관리합니다.
   const {
     state: { mode, isGenerating, count, currentGames },
   } = useLottoRecommend();
   const [slotFrames, setSlotFrames] = useState<number[][]>([]);
-  const [idleFrames, setIdleFrames] = useState<number[][]>([]);
+  const [idle, setIdle] = useState<{
+    count: number;
+    frames: number[][];
+  } | null>(null);
+  const isClient = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false
+  );
 
-  // 클라이언트 사이드에서만 초기 idle frames 생성
-  useEffect(() => {
-    setIdleFrames(createSlotFrames(count));
-  }, [count]);
+  // 하이드레이션 불일치를 피하려고 idle frames는 클라이언트 렌더에서만 생성합니다.
+  if (isClient && idle?.count !== count) {
+    setIdle({ count, frames: createSlotFrames(count) });
+  }
+  const idleFrames = idle?.frames;
 
   useEffect(() => {
     if (!(mode === 'slot' && isGenerating)) return;
@@ -46,7 +59,7 @@ export function SlotRecommendPanel() {
     if (mode !== 'slot') return [];
     if (isGenerating) return slotFrames;
     if (currentGames.length > 0) return currentGames;
-    return idleFrames;
+    return idleFrames ?? [];
   }, [currentGames, idleFrames, isGenerating, mode, slotFrames]);
 
   return (

@@ -613,7 +613,6 @@ export function LastDigitGameTool() {
     previousRanksRef.current = new Map(
       rankedUsers.map((user, index) => [user.id, index + 1])
     );
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- movement badges depend on previous layout measurements.
     setRankMovementMap(nextRankMovementMap);
   }, [rankedUsers]);
 

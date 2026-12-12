@@ -149,9 +149,12 @@ function FinanceInputDraftEditor({
     upsertLocalDraftSnapshot(draft);
   }, [draft]);
 
-  useEffect(() => {
+  const [syncedSnapshot, setSyncedSnapshot] = useState(initialSnapshot);
+
+  if (initialSnapshot !== syncedSnapshot) {
+    setSyncedSnapshot(initialSnapshot);
     setDraft(cloneFinanceLocalDraft(initialSnapshot));
-  }, [initialSnapshot]);
+  }
 
   const handleDownload = () => {
     downloadSnapshotJson(draft);

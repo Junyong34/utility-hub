@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   BabyIcon,
   CloudRainIcon,
@@ -154,9 +154,12 @@ export function PlacesFilterBar({
   const [searchDraft, setSearchDraft] = useState(appliedSearch);
   const activeItems = useActiveFilterItems(filters);
 
-  useEffect(() => {
+  const [syncedSearch, setSyncedSearch] = useState(appliedSearch);
+
+  if (appliedSearch !== syncedSearch) {
+    setSyncedSearch(appliedSearch);
     setSearchDraft(appliedSearch);
-  }, [appliedSearch]);
+  }
 
   const isActive = activeItems.length > 0;
 

@@ -13,10 +13,26 @@ interface FloatingShareButtonProps {
   className?: string;
 }
 
+function subscribeToNothing() {
+  return () => {};
+}
+
+function getCanNativeShare() {
+  return typeof navigator.share === 'function';
+}
+
+function getServerCanNativeShare() {
+  return false;
+}
+
 export function FloatingShareButton({ className }: FloatingShareButtonProps) {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = React.useState(false);
-  const [canNativeShare, setCanNativeShare] = React.useState(false);
+  const canNativeShare = React.useSyncExternalStore(
+    subscribeToNothing,
+    getCanNativeShare,
+    getServerCanNativeShare
+  );
   const [feedback, setFeedback] = React.useState('');
   const containerRef = React.useRef<HTMLDivElement>(null);
 
@@ -48,11 +64,6 @@ export function FloatingShareButton({ className }: FloatingShareButtonProps) {
 
     return { title, description, url };
   }, [pathname]);
-
-  React.useEffect(() => {
-    if (typeof navigator === 'undefined') return;
-    setCanNativeShare(typeof navigator.share === 'function');
-  }, []);
 
   React.useEffect(() => {
     if (!isOpen || typeof window === 'undefined') return;

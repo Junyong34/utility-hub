@@ -1,6 +1,12 @@
 'use client';
 
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   CheckCircle2,
@@ -203,6 +209,10 @@ function playCompletionTone(
   oscillator.stop(context.currentTime + 0.36);
 }
 
+function subscribeToNothing() {
+  return () => {};
+}
+
 export function PomodoroTool() {
   const [store, setStore] = useState<PomodoroStore>(
     createDefaultPomodoroStore()
@@ -227,9 +237,34 @@ export function PomodoroTool() {
     warning: boolean;
   } | null>(null);
   const storageRef = useRef<Storage | null>(null);
+  const completedSessionIdRef = useRef<string | null>(null);
   const timerFrameRef = useRef<number | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const fullscreenRef = useRef<HTMLDivElement | null>(null);
+  const isClient = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false
+  );
+
+  // 하이드레이션이 끝난 첫 클라이언트 렌더에서 로컬스토리지 상태를 한 번 불러옵니다.
+  if (isClient && !hydrated) {
+    const loaded = loadPomodoroStore(window.localStorage);
+
+    setStore(loaded.store);
+    setMode(loaded.store.settings.preferredMode);
+    setSimpleDurationInput(
+      String(
+        Math.max(1, Math.round(loaded.store.settings.defaultFocusTime / 60))
+      )
+    );
+    setSelectedTaskId(loaded.store.tasks[0]?.id ?? null);
+    setHydrated(true);
+
+    if (loaded.warning) {
+      setMessage(loaded.warning);
+    }
+  }
 
   const activeSession = store.activeSession;
   const selectedTask =
@@ -266,26 +301,13 @@ export function PomodoroTool() {
   const statusCopy = getStatusCopy(activeSession, completionState);
   const recentRecords = [...store.records].slice(-20).reverse();
 
-  const applyLoadedStore = useEffectEvent(
-    (loaded: ReturnType<typeof loadPomodoroStore>) => {
-      setStore(loaded.store);
-      setMode(loaded.store.settings.preferredMode);
-      setSimpleDurationInput(
-        String(
-          Math.max(1, Math.round(loaded.store.settings.defaultFocusTime / 60))
-        )
-      );
-      setSelectedTaskId(loaded.store.tasks[0]?.id ?? null);
-      setHydrated(true);
-
-      if (loaded.warning) {
-        setMessage(loaded.warning);
-      }
-    }
-  );
-
   const handleCompletion = useEffectEvent(
     (session: PomodoroActiveSession, completedAtMs: number) => {
+      if (completedSessionIdRef.current === session.id) {
+        return;
+      }
+
+      completedSessionIdRef.current = session.id;
       const completion = completeSession(session, completedAtMs);
 
       setStore(currentStore => {
@@ -331,22 +353,23 @@ export function PomodoroTool() {
     }
   );
 
+  const syncNow = useEffectEvent((now: number) => {
+    setNowMs(now);
+
+    if (!activeSession || !shouldCompleteSession(activeSession, now)) {
+      return false;
+    }
+
+    handleCompletion(activeSession, now);
+    return true;
+  });
+
   useEffect(() => {
-    if (typeof window === 'undefined') {
+    if (!hydrated) {
       return;
     }
 
-    storageRef.current = window.localStorage;
-
-    const loaded = loadPomodoroStore(window.localStorage);
-    applyLoadedStore(loaded);
-  }, []);
-
-  useEffect(() => {
-    if (!hydrated || !storageRef.current) {
-      return;
-    }
-
+    storageRef.current ??= window.localStorage;
     const result = savePomodoroStore(storageRef.current, store);
 
     if (!result.ok && result.warning) {
@@ -364,7 +387,11 @@ export function PomodoroTool() {
     }
 
     const tick = () => {
-      setNowMs(Date.now());
+      if (syncNow(Date.now())) {
+        timerFrameRef.current = null;
+        return;
+      }
+
       timerFrameRef.current = requestAnimationFrame(tick);
     };
 
@@ -380,7 +407,7 @@ export function PomodoroTool() {
 
   useEffect(() => {
     const onVisibilityChange = () => {
-      setNowMs(Date.now());
+      syncNow(Date.now());
     };
 
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -389,14 +416,6 @@ export function PomodoroTool() {
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
-
-  useEffect(() => {
-    if (!activeSession || !shouldCompleteSession(activeSession, nowMs)) {
-      return;
-    }
-
-    handleCompletion(activeSession, nowMs);
-  }, [activeSession, nowMs, store.settings.soundEnabled]);
 
   const updateStore = (updater: (current: PomodoroStore) => PomodoroStore) => {
     setStore(current => updater(current));
