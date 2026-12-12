@@ -1,7 +1,9 @@
 import { ACQUISITION_TAX_CALCULATOR_MANIFEST } from '../../acquisition-tax-calculator/public.ts';
 import { BROKERAGE_FEE_CALCULATOR_MANIFEST } from '../../brokerage-fee-calculator/public.ts';
 import { DSR_CALCULATOR_MANIFEST } from '../../dsr-calculator/public.ts';
+import { GIFT_TAX_CALCULATOR_MANIFEST } from '../../gift-tax-calculator/public.ts';
 import { HOME_BUYING_FUNDS_CALCULATOR_MANIFEST } from '../../home-buying-funds-calculator/public.ts';
+import { INHERITANCE_TAX_CALCULATOR_MANIFEST } from '../../inheritance-tax-calculator/public.ts';
 import { JEONSE_GUARANTEE_CALCULATOR_MANIFEST } from '../../jeonse-guarantee-calculator/public.ts';
 import { JEONSE_POLICY_LOAN_ELIGIBILITY_MANIFEST } from '../../jeonse-policy-loan-eligibility/public.ts';
 import { LAST_DIGIT_GAME_MANIFEST } from '../../last-digit-game/public.ts';
@@ -48,6 +50,8 @@ export const TOOL_MANIFESTS = [
   JEONSE_POLICY_LOAN_ELIGIBILITY_MANIFEST,
   SUBSCRIPTION_SCORE_CALCULATOR_MANIFEST,
   SUBSCRIPTION_PRIORITY_CHECKER_MANIFEST,
+  GIFT_TAX_CALCULATOR_MANIFEST,
+  INHERITANCE_TAX_CALCULATOR_MANIFEST,
 ] as const satisfies readonly ToolManifest[];
 
 export type ToolId = (typeof TOOL_MANIFESTS)[number]['id'];
@@ -78,6 +82,8 @@ export const TOOL_CONFIGS: Record<string, ToolManifest> = {
     SUBSCRIPTION_SCORE_CALCULATOR_MANIFEST,
   [SUBSCRIPTION_PRIORITY_CHECKER_MANIFEST.id]:
     SUBSCRIPTION_PRIORITY_CHECKER_MANIFEST,
+  [GIFT_TAX_CALCULATOR_MANIFEST.id]: GIFT_TAX_CALCULATOR_MANIFEST,
+  [INHERITANCE_TAX_CALCULATOR_MANIFEST.id]: INHERITANCE_TAX_CALCULATOR_MANIFEST,
 };
 
 export type ToolSectionId = 'real-estate' | 'living';
@@ -173,8 +179,11 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
     id: 'taxes',
     section: 'real-estate',
     name: '세금',
-    description: '부동산을 보유하거나 이전할 때 드는 세금을 계산해요.',
-    toolIds: [],
+    description: '재산을 증여받거나 상속받을 때 낼 세금과 신고 기한을 확인해요.',
+    toolIds: [
+      'gift-tax-calculator',
+      'inheritance-tax-calculator',
+    ],
   },
   {
     id: 'living',

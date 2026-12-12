@@ -105,6 +105,8 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/tools/jeonse-policy-loan-eligibility',
   '/tools/subscription-score-calculator',
   '/tools/subscription-priority-checker',
+  '/tools/gift-tax-calculator',
+  '/tools/inheritance-tax-calculator',
   '/tools/rental-yield-calculator',
   '/tools/savings-calculator',
 ].sort();
@@ -146,6 +148,10 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
     'bd1527338a76787d5da2ec8cb5c0bc079416b74072ad1beef63e0928b0bc8bf3',
   'subscription-priority-checker':
     '1741f2646c5e64756f25b24ad05be91412533544d947a52dea75057ea567964c',
+  'gift-tax-calculator':
+    '22dfa87f12c43b8f8cef9740b86a96c983cc5d749dc5b32898d817e338347819',
+  'inheritance-tax-calculator':
+    'fbd1d9bf7917a324e533b3d626fc74268017c46037214d350536b81a7b5f2501',
 };
 
 function listFiles(directory) {
@@ -639,6 +645,37 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       applicationCategory: 'FinanceApplication',
       estimatedTime: null,
       relatedTools: ['subscription-score-calculator'],
+    },
+    {
+      id: 'gift-tax-calculator',
+      href: '/tools/gift-tax-calculator',
+      name: '증여세 계산기',
+      publishedAt: '2026-12-13',
+      category: 'calculator',
+      ogImage: null,
+      badge: null,
+      faqCount: 2,
+      howToCount: 3,
+      applicationCategory: 'FinanceApplication',
+      estimatedTime: null,
+      relatedTools: [
+        'home-buying-funds-calculator',
+        'inheritance-tax-calculator',
+      ],
+    },
+    {
+      id: 'inheritance-tax-calculator',
+      href: '/tools/inheritance-tax-calculator',
+      name: '상속세 계산기',
+      publishedAt: '2026-12-13',
+      category: 'calculator',
+      ogImage: null,
+      badge: null,
+      faqCount: 2,
+      howToCount: 3,
+      applicationCategory: 'FinanceApplication',
+      estimatedTime: null,
+      relatedTools: ['gift-tax-calculator'],
     },
   ]);
 

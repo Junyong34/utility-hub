@@ -8,11 +8,13 @@ import { HomeBuyingResultSection } from './sections/HomeBuyingResultSection';
 
 export interface HomeBuyingFundsCalculatorFormProps {
   hasMortgageLimitCalculator?: boolean;
+  giftTaxHref?: string;
   rentalYieldHref?: string | null;
 }
 
 export function HomeBuyingFundsCalculatorForm({
   hasMortgageLimitCalculator = false,
+  giftTaxHref,
   rentalYieldHref = null,
 }: HomeBuyingFundsCalculatorFormProps) {
   const hydrated = useHydrated();
@@ -35,6 +37,7 @@ export function HomeBuyingFundsCalculatorForm({
               onChange={updateInput}
               onReset={reset}
               hasMortgageLimitCalculator={hasMortgageLimitCalculator}
+              giftTaxHref={giftTaxHref}
             />
           </fieldset>
 

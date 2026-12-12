@@ -78,3 +78,11 @@ test('청약 그룹에서 가점 계산과 1순위 확인을 순서대로 찾을
     ['subscription-score-calculator', 'subscription-priority-checker']
   );
 });
+
+test('세금 그룹에서 증여세와 상속세 계산기를 순서대로 찾을 수 있다', () => {
+  const group = listToolsByGroup().find(group => group.id === 'taxes');
+  assert.deepEqual(
+    group?.tools.map(item => item.id),
+    ['gift-tax-calculator', 'inheritance-tax-calculator']
+  );
+});

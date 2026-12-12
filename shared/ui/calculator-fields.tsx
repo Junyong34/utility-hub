@@ -7,6 +7,7 @@ import {
   FieldSet,
 } from './field';
 import { Input } from './input';
+import { WonInput } from './won-input';
 
 export function FieldSection({
   title,
@@ -91,6 +92,29 @@ export function Choice({
           </option>
         ))}
       </select>
+    </CalculatorField>
+  );
+}
+
+export function WonField({
+  name,
+  label,
+  hint,
+  required = true,
+  min = 0,
+  max,
+}: FieldProps & { min?: number; max?: number }) {
+  return (
+    <CalculatorField name={name} label={label} hint={hint}>
+      <WonInput
+        id={name}
+        name={name}
+        required={required}
+        min={min}
+        max={max}
+        placeholder={required ? undefined : '0'}
+        aria-describedby={hint ? name + '-hint' : undefined}
+      />
     </CalculatorField>
   );
 }

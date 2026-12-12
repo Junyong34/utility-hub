@@ -15,6 +15,7 @@ import { getToolStructuredDataArray } from '@/modules/tools/catalog/server';
 
 interface CalculatorPageProps {
   tool: ToolManifest & { id: ToolId };
+  dateLabel?: string;
   policy: { from: string; through: string; checkedAt: string };
   Form: ComponentType<{ children: ReactNode }>;
   children: ReactNode;
@@ -23,6 +24,7 @@ interface CalculatorPageProps {
 export function CalculatorPage({
   tool,
   policy,
+  dateLabel = '공고일',
   Form,
   children,
 }: CalculatorPageProps) {
@@ -41,7 +43,7 @@ export function CalculatorPage({
               <h1 className="text-3xl font-bold">{tool.name}</h1>
               <p className="text-muted-foreground">{tool.description}</p>
               <p className="text-sm text-muted-foreground">
-                지원 공고일 {policy.from} ~ {policy.through} · 원문 확인{' '}
+                지원 {dateLabel} {policy.from} ~ {policy.through} · 원문 확인{' '}
                 {policy.checkedAt}
               </p>
             </header>
