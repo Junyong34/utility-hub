@@ -25,8 +25,7 @@ export function StageToolsSection({ groups }: StageToolsSectionProps) {
             단계별 대표 도구
           </h2>
           <p className="text-sm text-muted-foreground">
-            매매 비용·대출·잔금 단계마다 가장 자주 쓰는 계산기만 2개씩
-            모았습니다.
+            매매 비용, 대출·금리, 전세·월세에서 자주 쓰는 계산기를 모았습니다.
           </p>
         </div>
 
