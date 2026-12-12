@@ -31,6 +31,13 @@ test('전월세 전환 계산기는 전세·월세 그룹에서 찾을 수 있�
   );
 });
 
+test('주택구입 정책대출 조건 확인은 대출·금리 그룹에 노출된다', () => {
+  const loans = listToolsByGroup().find(group => group.id === 'loans-rates');
+  assert.ok(
+    loans?.tools.some(tool => tool.id === 'purchase-policy-loan-eligibility')
+  );
+});
+
 test('같은 묶음의 그룹은 이어서 놓이고 모든 묶음에 표시 이름이 있다', () => {
   const sectionRuns = TOOL_GROUPS.map(group => group.section).filter(
     (section, index, sections) => section !== sections[index - 1]

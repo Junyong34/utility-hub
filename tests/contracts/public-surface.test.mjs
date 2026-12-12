@@ -97,6 +97,7 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/tools/move-in-planner/todo',
   '/tools/og-image-studio',
   '/tools/pomodoro',
+  '/tools/purchase-policy-loan-eligibility',
   '/tools/pyeong-calculator',
   '/tools/rent-conversion-calculator',
   '/tools/rent-tax-credit-calculator',
@@ -134,6 +135,8 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
     'bed953aea86e70ad3af8ccff63e6ca34f6f05522af867712e344b1583b1cc912',
   'rental-yield-calculator':
     '6c59d4d3bff48290cfad0dc67e32753e850765d9336166ab742362ea2920974f',
+  'purchase-policy-loan-eligibility':
+    'd9304b8e43222353b771dbd5f148a31409b03a1283bcc8406c78fce14e778888',
 };
 
 function listFiles(directory) {
@@ -561,6 +564,23 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       relatedTools: [
         'home-buying-funds-calculator',
         'acquisition-tax-calculator',
+      ],
+    },
+    {
+      id: 'purchase-policy-loan-eligibility',
+      href: '/tools/purchase-policy-loan-eligibility',
+      name: '주택구입 정책대출 조건 확인',
+      publishedAt: '2026-12-12',
+      category: 'calculator',
+      ogImage: null,
+      badge: null,
+      faqCount: 2,
+      howToCount: 3,
+      applicationCategory: 'FinanceApplication',
+      estimatedTime: null,
+      relatedTools: [
+        'mortgage-limit-calculator',
+        'home-buying-funds-calculator',
       ],
     },
   ]);

@@ -41,6 +41,7 @@ const EXPECTED_TOOL_IDS = [
   'rent-tax-credit-calculator',
   'jeonse-guarantee-calculator',
   'rental-yield-calculator',
+  'purchase-policy-loan-eligibility',
 ];
 
 const EXPECTED_MANIFEST_DIGESTS = {
@@ -72,6 +73,8 @@ const EXPECTED_MANIFEST_DIGESTS = {
     'bed953aea86e70ad3af8ccff63e6ca34f6f05522af867712e344b1583b1cc912',
   'rental-yield-calculator':
     '6c59d4d3bff48290cfad0dc67e32753e850765d9336166ab742362ea2920974f',
+  'purchase-policy-loan-eligibility':
+    'd9304b8e43222353b771dbd5f148a31409b03a1283bcc8406c78fce14e778888',
 };
 
 const EXPECTED_LEGACY_RUNTIME_EXPORTS = [
@@ -326,6 +329,13 @@ test('client navigation DTO는 전체 FAQ와 HowTo를 노출하지 않는다', (
       shortName: '임대수익률 계산기',
       category: 'calculator',
       href: '/tools/rental-yield-calculator',
+    },
+    {
+      id: 'purchase-policy-loan-eligibility',
+      name: '주택구입 정책대출 조건 확인',
+      shortName: '주택구입 정책대출',
+      category: 'calculator',
+      href: '/tools/purchase-policy-loan-eligibility',
     },
   ]);
 });
