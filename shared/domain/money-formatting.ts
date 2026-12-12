@@ -43,3 +43,14 @@ export function parseFormattedNumber(value: string): number {
   const num = parseFloat(cleaned);
   return isNaN(num) ? 0 : num;
 }
+
+/** 입력란의 원 단위 금액을 읽는다. 빈 입력과 정확히 표현할 수 없는 값은 null이다. */
+export function parseWonAmount(value: unknown): number | null {
+  if (typeof value !== 'string') return null;
+
+  const digits = value.trim().replaceAll(',', '');
+  if (!/^\d+$/.test(digits)) return null;
+
+  const amount = Number(digits);
+  return Number.isSafeInteger(amount) ? amount : null;
+}

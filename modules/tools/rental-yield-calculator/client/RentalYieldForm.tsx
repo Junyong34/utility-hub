@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent, type Ref } from 'react';
 import { consumeHandoff } from '@/shared/client/session-handoff';
 import { useHydrated } from '@/shared/client/use-hydrated';
+import { parseWonAmount } from '@/shared/domain/money-formatting';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
 import {
@@ -15,8 +16,11 @@ import {
   FieldSet,
 } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
+import { formatAndValidateWonInput, WonInput } from '@/shared/ui/won-input';
 import { calculateRentalYield, type RentalYieldResult } from '../public.ts';
 import { RentalYieldResultView } from '../ui.ts';
+
+const MAX_AMOUNT = 999_999_999_999;
 
 interface NumericFieldProps {
   name: string;
@@ -37,21 +41,28 @@ function NumericField({
   description,
   inputRef,
 }: NumericFieldProps) {
+  const inputProps = {
+    id: name,
+    name,
+    ref: inputRef,
+    required,
+    min: minimum,
+    'aria-describedby': description ? `${name}-description` : undefined,
+  };
   return (
     <Field className="min-w-0">
       <FieldLabel htmlFor={name}>{label}</FieldLabel>
-      <Input
-        id={name}
-        name={name}
-        ref={inputRef}
-        type="number"
-        required={required}
-        min={minimum}
-        max={percent ? 100 : 999_999_999_999}
-        step={percent ? 'any' : 1}
-        inputMode={percent ? 'decimal' : 'numeric'}
-        aria-describedby={description ? `${name}-description` : undefined}
-      />
+      {percent ? (
+        <Input
+          {...inputProps}
+          type="number"
+          max={100}
+          step="any"
+          inputMode="decimal"
+        />
+      ) : (
+        <WonInput {...inputProps} max={MAX_AMOUNT} />
+      )}
       {description ? (
         <FieldDescription id={`${name}-description`}>
           {description}
@@ -77,12 +88,17 @@ export function RentalYieldForm({
       return;
     purchasePrice.current.value = String(fromPurchase.purchasePrice);
     acquisitionCosts.current.value = String(fromPurchase.acquisitionCosts);
+    formatAndValidateWonInput(purchasePrice.current, {
+      min: 1,
+      max: MAX_AMOUNT,
+    });
+    formatAndValidateWonInput(acquisitionCosts.current, { max: MAX_AMOUNT });
   }, []);
 
   function calculate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const loanAmount = Number(data.get('loan-amount'));
+    const loanAmount = parseWonAmount(data.get('loan-amount')) ?? 0;
     if (loanAmount > 0 && data.get('loan-rate') === '') {
       setResult({
         kind: 'invalid',
@@ -92,11 +108,12 @@ export function RentalYieldForm({
     }
     setResult(
       calculateRentalYield({
-        purchasePrice: Number(data.get('purchase-price')),
-        acquisitionCosts: Number(data.get('acquisition-costs')),
-        deposit: Number(data.get('deposit')),
-        monthlyRent: Number(data.get('monthly-rent')),
-        monthlyOperatingCost: Number(data.get('monthly-operating-cost')),
+        purchasePrice: parseWonAmount(data.get('purchase-price')) ?? 0,
+        acquisitionCosts: parseWonAmount(data.get('acquisition-costs')) ?? 0,
+        deposit: parseWonAmount(data.get('deposit')) ?? 0,
+        monthlyRent: parseWonAmount(data.get('monthly-rent')) ?? 0,
+        monthlyOperatingCost:
+          parseWonAmount(data.get('monthly-operating-cost')) ?? 0,
         vacancyPercent: Number(data.get('vacancy')),
         loanAmount,
         loanRatePercent: Number(data.get('loan-rate')),

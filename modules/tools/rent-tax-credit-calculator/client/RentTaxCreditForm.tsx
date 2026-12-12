@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { useHydrated } from '@/shared/client/use-hydrated';
+import { parseWonAmount } from '@/shared/domain/money-formatting';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
 import {
@@ -13,6 +14,7 @@ import {
   FieldSet,
 } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
+import { WonInput } from '@/shared/ui/won-input';
 import {
   calculateRentTaxCredit,
   RENT_TAX_CREDIT_POLICY,
@@ -29,6 +31,7 @@ interface NumericFieldProps {
   max?: number;
   step?: number;
   description?: string;
+  won?: boolean;
 }
 
 function NumericField({
@@ -38,20 +41,28 @@ function NumericField({
   max,
   step = 1,
   description,
+  won,
 }: NumericFieldProps) {
+  const inputProps = {
+    id: name,
+    name,
+    min,
+    max,
+    'aria-describedby': description ? `${name}-description` : undefined,
+  };
   return (
     <Field className="min-w-0">
       <FieldLabel htmlFor={name}>{label}</FieldLabel>
-      <Input
-        id={name}
-        name={name}
-        type="number"
-        inputMode={step === 1 ? 'numeric' : 'decimal'}
-        min={min}
-        max={max}
-        step={step}
-        aria-describedby={description ? `${name}-description` : undefined}
-      />
+      {won ? (
+        <WonInput {...inputProps} />
+      ) : (
+        <Input
+          {...inputProps}
+          type="number"
+          inputMode={step === 1 ? 'numeric' : 'decimal'}
+          step={step}
+        />
+      )}
       {description ? (
         <FieldDescription id={`${name}-description`}>
           {description}
@@ -142,12 +153,15 @@ export function RentTaxCreditForm({ relatedTools }: RentTaxCreditFormProps) {
     if (incomeType === 'combined')
       income = {
         kind: 'combined',
-        amount: readNumber(data, 'combined-income'),
+        amount: parseWonAmount(data.get('combined-income')),
       };
     let household: RentTaxHousehold | null = null;
     if (householdType === 'standard') household = { kind: 'standard' };
     if (householdType === 'spouse')
-      household = { kind: 'spouse', headRent: readNumber(data, 'head-rent') };
+      household = {
+        kind: 'spouse',
+        headRent: parseWonAmount(data.get('head-rent')),
+      };
     if (householdType === 'unmet') household = { kind: 'unmet' };
 
     setResult(
@@ -155,12 +169,12 @@ export function RentTaxCreditForm({ relatedTools }: RentTaxCreditFormProps) {
         year: Number(year),
         income,
         household,
-        grossSalary: readNumber(data, 'gross-salary'),
-        monthlyRent: readNumber(data, 'monthly-rent'),
+        grossSalary: parseWonAmount(data.get('gross-salary')),
+        monthlyRent: parseWonAmount(data.get('monthly-rent')),
         paidMonths: readNumber(data, 'paid-months'),
-        remainingIncomeTax: readNumber(data, 'income-tax'),
+        remainingIncomeTax: parseWonAmount(data.get('income-tax')),
         area: readNumber(data, 'area'),
-        assessedValue: readNumber(data, 'assessed-value'),
+        assessedValue: parseWonAmount(data.get('assessed-value')),
         expandedAreaLimit: readConfirmation(data, 'expanded-area'),
         addressMatches: readConfirmation(data, 'address-match'),
         eligibleLeaseName: readConfirmation(data, 'eligible-name'),
@@ -216,6 +230,7 @@ export function RentTaxCreditForm({ relatedTools }: RentTaxCreditFormProps) {
                     <NumericField
                       name="gross-salary"
                       label="총급여 (원)"
+                      won
                       description="비과세 급여를 제외한 연간 총급여를 입력하세요."
                     />
                     <ChoiceField
@@ -232,11 +247,13 @@ export function RentTaxCreditForm({ relatedTools }: RentTaxCreditFormProps) {
                       <NumericField
                         name="combined-income"
                         label="합산 종합소득금액 (원)"
+                        won
                       />
                     ) : null}
                     <NumericField
                       name="monthly-rent"
                       label="월세 (원)"
+                      won
                       min={1}
                     />
                     <NumericField
@@ -248,6 +265,7 @@ export function RentTaxCreditForm({ relatedTools }: RentTaxCreditFormProps) {
                     <NumericField
                       name="income-tax"
                       label="공제 전 소득세액 (원, 선택)"
+                      won
                       description="다른 공제 적용 후, 월세 공제 전 남은 결정세액을 넣으면 얼마나 줄어드는지 볼 수 있어요."
                     />
                   </FieldGroup>
@@ -273,6 +291,7 @@ export function RentTaxCreditForm({ relatedTools }: RentTaxCreditFormProps) {
                       <NumericField
                         name="head-rent"
                         label="세대주가 공제에 적용한 월세액 (원)"
+                        won
                         min={1}
                         description="세대주의 세액공제액이 아닌, 공제 대상으로 신고한 1년 치 월세입니다."
                       />
@@ -287,6 +306,7 @@ export function RentTaxCreditForm({ relatedTools }: RentTaxCreditFormProps) {
                       <NumericField
                         name="assessed-value"
                         label="기준시가 (원)"
+                        won
                         min={1}
                       />
                     </div>

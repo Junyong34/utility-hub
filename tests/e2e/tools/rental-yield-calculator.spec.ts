@@ -17,11 +17,12 @@ test('주택 구입 비용을 가져와 직접 수정하고 임대수익률을 �
 
   await expect(page).toHaveURL(/\/tools\/rental-yield-calculator$/);
   await expect(page.getByLabel('매매가 (원)', { exact: true })).toHaveValue(
-    '500000000'
+    '500,000,000'
   );
   const acquisitionCosts = page.getByLabel('취득 비용 (원)', { exact: true });
-  await expect(acquisitionCosts).toHaveValue('8575000');
+  await expect(acquisitionCosts).toHaveValue('8,575,000');
   await acquisitionCosts.fill('10000000');
+  await expect(acquisitionCosts).toHaveValue('10,000,000');
   await page.getByLabel('월세 (원)', { exact: true }).fill('2500000');
   await page.getByLabel('연 대출 금리 (%)').press('Tab');
   const calculate = page.getByRole('button', { name: '임대수익률 계산' });

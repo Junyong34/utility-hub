@@ -8,6 +8,7 @@ import {
 } from '@/modules/housing-region/public';
 import { writeHandoff } from '@/shared/client/session-handoff';
 import { useHydrated } from '@/shared/client/use-hydrated';
+import { parseWonAmount } from '@/shared/domain/money-formatting';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
 import {
@@ -19,6 +20,7 @@ import {
   FieldSet,
 } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
+import { WonInput } from '@/shared/ui/won-input';
 import {
   evaluateHugGuarantee,
   HUG_SOCIAL_DISCOUNTS,
@@ -85,7 +87,7 @@ function SelectField({
 interface InputFieldProps {
   name: string;
   label: string;
-  type?: 'number' | 'date';
+  type?: 'won' | 'date';
   min?: number;
   description?: string;
   required?: boolean;
@@ -94,24 +96,25 @@ interface InputFieldProps {
 function InputField({
   name,
   label,
-  type = 'number',
+  type = 'won',
   min = 0,
   description,
   required,
 }: InputFieldProps) {
+  const inputProps = {
+    id: name,
+    name,
+    required,
+    'aria-describedby': description ? `${name}-description` : undefined,
+  };
   return (
     <Field className="min-w-0">
       <FieldLabel htmlFor={name}>{label}</FieldLabel>
-      <Input
-        name={name}
-        id={name}
-        type={type}
-        required={required}
-        min={type === 'number' ? min : undefined}
-        max={type === 'number' ? 999_999_999_999 : undefined}
-        inputMode={type === 'number' ? 'numeric' : undefined}
-        aria-describedby={description ? `${name}-description` : undefined}
-      />
+      {type === 'won' ? (
+        <WonInput {...inputProps} min={min} max={999_999_999_999} />
+      ) : (
+        <Input {...inputProps} type="date" />
+      )}
       {description ? (
         <FieldDescription id={`${name}-description`}>
           {description}
@@ -124,11 +127,6 @@ function InputField({
 function fieldText(data: FormData, name: string): string {
   const value = data.get(name);
   return typeof value === 'string' ? value : '';
-}
-
-function optionalNumber(data: FormData, name: string): number | null {
-  const value = fieldText(data, name);
-  return value === '' ? null : Number(value);
 }
 
 export function HugGuaranteeForm() {
@@ -180,13 +178,15 @@ export function HugGuaranteeForm() {
         valuation: {
           kind:
             data.get('valuation-type') === 'assessed' ? 'assessed' : 'market',
-          amount: Number(data.get('valuation')),
+          amount: parseWonAmount(data.get('valuation')) ?? 0,
         },
-        deposit: Number(data.get('deposit')),
-        monthlyRent: Number(data.get('monthly-rent')),
-        seniorLien: Number(data.get('senior-lien')),
-        priorityTenantDeposits: optionalNumber(data, 'priority-tenants'),
-        additionalTenantDeposits: optionalNumber(data, 'additional-tenants'),
+        deposit: parseWonAmount(data.get('deposit')) ?? 0,
+        monthlyRent: parseWonAmount(data.get('monthly-rent')) ?? 0,
+        seniorLien: parseWonAmount(data.get('senior-lien')) ?? 0,
+        priorityTenantDeposits: parseWonAmount(data.get('priority-tenants')),
+        additionalTenantDeposits: parseWonAmount(
+          data.get('additional-tenants')
+        ),
         otherContractsVerified: data.get('verified-contracts') === 'on',
         startDate: fieldText(data, 'start-date'),
         endDate: fieldText(data, 'end-date'),
