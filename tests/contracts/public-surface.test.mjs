@@ -108,6 +108,7 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/tools/gift-tax-calculator',
   '/tools/inheritance-tax-calculator',
   '/tools/capital-gains-tax-calculator',
+  '/tools/holding-tax-calculator', // 개발 미리보기. 운영은 404.
   '/tools/rental-yield-calculator',
   '/tools/savings-calculator',
 ].sort();
