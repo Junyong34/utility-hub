@@ -39,5 +39,7 @@ export async function GET(
     layoutVariant: 'tool-card',
     themePreset: resolveToolPresetName(tool.category),
     mascotEnabled: false,
+    category: tool.category,
+    tags: tool.keywords.slice(0, 10),
   });
 }

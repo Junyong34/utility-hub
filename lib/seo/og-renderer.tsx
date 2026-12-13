@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { SITE_CONFIG } from './metadata';
-import { PlayCardLayout, ToolCardLayout } from './og-layouts';
+import { PlayCardLayout, ToolCardLayout, smartClampText } from './og-layouts';
 import type { OgLayoutProps } from './og-layouts';
 import { resolveThemePreset } from './og-theme';
 import type { OgLayoutVariant } from './og-theme';
@@ -37,6 +37,8 @@ export interface OgImageModel {
   themePreset?: string;
   layoutVariant?: OgLayoutVariant;
   mascotEnabled?: boolean;
+  category?: string;
+  tags?: string[];
 }
 
 interface OgResponseOptions {
@@ -250,6 +252,8 @@ async function createBrandedOgResponse(
     footerText,
     theme,
     imageUrl,
+    category: model.category,
+    tags: model.tags,
   };
 
   const element =
@@ -316,11 +320,9 @@ async function createLegacyOgResponse(
     isDark || isDarkHexColor(labelBg) ? '#FFFAF0' : '#211712';
   const borderColor = isDark ? 'rgba(255,250,240,0.14)' : '#EEE3CF';
 
-  const clampText = (v: string, max: number) =>
-    v.length > max ? `${v.slice(0, max - 1)}…` : v;
-  const title = clampText(model.title.trim(), imageUrl ? 68 : 96);
+  const title = smartClampText(model.title, imageUrl ? 56 : 72);
   const description = model.description?.trim()
-    ? clampText(model.description.trim(), imageUrl ? 120 : 180)
+    ? smartClampText(model.description, imageUrl ? 84 : 112)
     : undefined;
   const footerText =
     model.footerText ?? SITE_CONFIG.url.replace(/^https?:\/\//, '');
