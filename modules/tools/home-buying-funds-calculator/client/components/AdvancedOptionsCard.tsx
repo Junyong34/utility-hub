@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Label } from '@/shared/ui/label';
-import { Input } from '@/shared/ui/input';
+import { EditableNumberInput } from '@/shared/ui/editable-number-input';
 import type { HomeBuyingInput } from '../../public';
 import { ARIA_LABELS, FIELD_LABELS, FIELD_TOOLTIPS } from '../../ui';
 import { FieldHelpPopover } from './FieldHelpPopover';
@@ -16,11 +16,6 @@ export function AdvancedOptionsCard({
   input,
   onChange,
 }: AdvancedOptionsCardProps) {
-  const handlePercentChange = (field: keyof HomeBuyingInput, value: string) => {
-    const numericValue = value.replace(/[^\d.]/g, '');
-    onChange({ [field]: numericValue === '' ? 0 : parseFloat(numericValue) });
-  };
-
   return (
     <Card aria-label={ARIA_LABELS.advancedOptionsCard}>
       <CardHeader>
@@ -39,13 +34,17 @@ export function AdvancedOptionsCard({
             />
           </div>
           <div className="flex items-center gap-2">
-            <Input
+            <EditableNumberInput
               id="contingencyRatio"
-              type="text"
+              type="number"
+              min={0}
+              step="any"
               inputMode="decimal"
-              value={input.contingencyRatio.toString()}
+              value={input.contingencyRatio}
               onChange={e =>
-                handlePercentChange('contingencyRatio', e.target.value)
+                onChange({
+                  contingencyRatio: Math.max(0, e.currentTarget.valueAsNumber),
+                })
               }
               placeholder="5"
               className="max-w-[200px]"

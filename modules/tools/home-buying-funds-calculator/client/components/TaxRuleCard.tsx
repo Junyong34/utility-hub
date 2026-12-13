@@ -5,6 +5,7 @@ import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Label } from '@/shared/ui/label';
+import { EditableNumberInput } from '@/shared/ui/editable-number-input';
 import { Input } from '@/shared/ui/input';
 import {
   Select,
@@ -284,7 +285,7 @@ export function TaxRuleCard({ input, onChange }: TaxRuleCardProps) {
                 ) : null}
               </div>
               <div className="flex items-center gap-2">
-                <Input
+                <EditableNumberInput
                   id="manualAcquisitionTaxRelief"
                   type="text"
                   inputMode="numeric"
@@ -403,7 +404,7 @@ export function TaxRuleCard({ input, onChange }: TaxRuleCardProps) {
               <StandardPriceInfoDialog />
             </div>
             <div className="flex items-center gap-2">
-              <Input
+              <EditableNumberInput
                 id="standardPrice"
                 type="text"
                 inputMode="numeric"
@@ -453,7 +454,7 @@ export function TaxRuleCard({ input, onChange }: TaxRuleCardProps) {
                 ) : null}
               </div>
               <div className="flex items-center gap-2">
-                <Input
+                <EditableNumberInput
                   id="manualNationalHousingBond"
                   type="text"
                   inputMode="numeric"

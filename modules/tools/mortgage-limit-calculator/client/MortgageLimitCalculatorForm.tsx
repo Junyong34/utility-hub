@@ -46,7 +46,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/shared/ui/collapsible';
-import { Input } from '@/shared/ui/input';
+import { EditableNumberInput } from '@/shared/ui/editable-number-input';
 import { Label } from '@/shared/ui/label';
 import { SegmentedControl } from '@/shared/ui/segmented-control';
 import {
@@ -559,6 +559,7 @@ export function MortgageLimitCalculatorForm({
                     type="button"
                     variant="outline"
                     size="xs"
+                    className="h-auto min-h-8 py-1.5"
                     onClick={() => {
                       isCollateralManualRef.current = false;
                       setIsCollateralManual(false);
@@ -745,6 +746,7 @@ export function MortgageLimitCalculatorForm({
                   type="button"
                   variant={customLtvPercent === null ? 'default' : 'outline'}
                   size="xs"
+                  className="h-auto min-h-8 py-1.5"
                   onClick={() => setCustomLtvPercent(null)}
                 >
                   자동 ({Math.round(autoLtv.ratio * 100)}%)
@@ -757,6 +759,7 @@ export function MortgageLimitCalculatorForm({
                       customLtvPercent === preset ? 'default' : 'outline'
                     }
                     size="xs"
+                    className="h-auto min-h-8 py-1.5"
                     onClick={() => setCustomLtvPercent(preset)}
                   >
                     LTV {preset}%
@@ -764,7 +767,7 @@ export function MortgageLimitCalculatorForm({
                 ))}
               </div>
               <div className="flex max-w-xs items-center gap-2">
-                <Input
+                <EditableNumberInput
                   id="mortgage-custom-ltv"
                   type="number"
                   inputMode="numeric"
@@ -777,12 +780,7 @@ export function MortgageLimitCalculatorForm({
                       : Math.round(autoLtv.ratio * 100)
                   }
                   onChange={event => {
-                    const raw = event.target.value;
-                    if (raw === '') {
-                      setCustomLtvPercent(0);
-                      return;
-                    }
-                    const parsed = Number(raw);
+                    const parsed = event.currentTarget.valueAsNumber;
                     if (Number.isFinite(parsed)) {
                       setCustomLtvPercent(
                         Math.min(100, Math.max(0, Math.round(parsed)))
@@ -977,6 +975,7 @@ export function MortgageLimitCalculatorForm({
                             dtiLimitPercent === preset ? 'default' : 'outline'
                           }
                           size="xs"
+                          className="h-auto min-h-8 py-1.5"
                           onClick={() => setDtiLimitPercent(preset)}
                         >
                           DTI {preset}%
@@ -985,7 +984,7 @@ export function MortgageLimitCalculatorForm({
                     </div>
                   </div>
                   <div className="flex max-w-xs items-center gap-2">
-                    <Input
+                    <EditableNumberInput
                       id="mortgage-dti-percent"
                       type="number"
                       inputMode="numeric"
@@ -1035,7 +1034,7 @@ export function MortgageLimitCalculatorForm({
                     : `기본값 ${defaultRate}% (공시 자료 미수신 시 참고값)`}
                 </p>
                 <div className="flex items-center gap-2">
-                  <Input
+                  <EditableNumberInput
                     id="mortgage-new-rate"
                     type="number"
                     inputMode="decimal"
@@ -1044,7 +1043,7 @@ export function MortgageLimitCalculatorForm({
                     step="0.01"
                     value={newLoanRate}
                     onChange={event =>
-                      setNewLoanRate(Number(event.target.value) || 0)
+                      setNewLoanRate(event.currentTarget.valueAsNumber)
                     }
                     className="h-10"
                   />
@@ -1100,7 +1099,7 @@ export function MortgageLimitCalculatorForm({
                   금리 반영 비율이 낮아집니다.
                 </p>
                 <div className="flex max-w-xs items-center gap-2">
-                  <Input
+                  <EditableNumberInput
                     id="mortgage-introductory-period"
                     type="number"
                     inputMode="numeric"
@@ -1109,7 +1108,7 @@ export function MortgageLimitCalculatorForm({
                     value={introductoryPeriodMonths}
                     onChange={event =>
                       setIntroductoryPeriodMonths(
-                        Math.max(1, Number(event.target.value) || 60)
+                        Math.max(1, event.currentTarget.valueAsNumber)
                       )
                     }
                     className="h-10"
@@ -1132,7 +1131,7 @@ export function MortgageLimitCalculatorForm({
                 </p>
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
-                    <Input
+                    <EditableNumberInput
                       id="mortgage-term-months"
                       type="number"
                       inputMode="numeric"
@@ -1141,7 +1140,7 @@ export function MortgageLimitCalculatorForm({
                       value={termMonths}
                       onChange={event =>
                         setTermMonths(
-                          Math.max(12, Number(event.target.value) || 360)
+                          Math.max(12, event.currentTarget.valueAsNumber)
                         )
                       }
                       className="h-10"
@@ -1161,6 +1160,7 @@ export function MortgageLimitCalculatorForm({
                           termMonths === preset.months ? 'default' : 'outline'
                         }
                         size="xs"
+                        className="h-auto min-h-8 py-1.5"
                         onClick={() => setTermMonths(preset.months)}
                       >
                         {preset.label}

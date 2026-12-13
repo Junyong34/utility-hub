@@ -3,7 +3,7 @@
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Label } from '@/shared/ui/label';
-import { Input } from '@/shared/ui/input';
+import { EditableNumberInput } from '@/shared/ui/editable-number-input';
 import {
   Select,
   SelectContent,
@@ -49,7 +49,7 @@ function ManualCostInput({
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
-        <Input
+        <EditableNumberInput
           id={id}
           type="text"
           inputMode="numeric"

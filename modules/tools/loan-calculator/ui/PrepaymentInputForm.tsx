@@ -5,7 +5,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/shared/ui/card';
-import { Input } from '@/shared/ui/input';
+import { EditableNumberInput } from '@/shared/ui/editable-number-input';
 import { AmountInputField } from '@/shared/ui/AmountInputField';
 import { Button } from '@/shared/ui/button';
 import { DatePicker } from '@/shared/ui/date-picker';
@@ -142,7 +142,7 @@ export function PrepaymentInputForm({
             >
               <div className="space-y-3">
                 <div className="flex gap-2 items-center">
-                  <Input
+                  <EditableNumberInput
                     id="fee-rate"
                     type="number"
                     inputMode="decimal"
@@ -185,7 +185,7 @@ export function PrepaymentInputForm({
             >
               <div className="space-y-3">
                 <div className="flex gap-2 items-center">
-                  <Input
+                  <EditableNumberInput
                     id="exemption-years"
                     type="number"
                     inputMode="numeric"

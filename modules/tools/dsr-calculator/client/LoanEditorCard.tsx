@@ -24,7 +24,7 @@ import {
   CollapsibleTrigger,
 } from '@/shared/ui/collapsible';
 import { FormFieldGroup, FormSectionGroup } from '@/shared/ui/FormSectionGroup';
-import { Input } from '@/shared/ui/input';
+import { EditableNumberInput } from '@/shared/ui/editable-number-input';
 import { Label } from '@/shared/ui/label';
 import {
   Select,
@@ -219,17 +219,18 @@ export function LoanEditorCard({
           icon={<Percent className="h-4 w-4" />}
         >
           <div className="flex items-center gap-2">
-            <Input
+            <EditableNumberInput
               type="number"
               inputMode="decimal"
               min={0}
               max={100}
               step="0.01"
+              aria-label="실제 금리"
               value={loan.annualRate}
               onChange={event =>
                 onChange({
                   ...loan,
-                  annualRate: Number(event.target.value) || 0,
+                  annualRate: event.currentTarget.valueAsNumber,
                 })
               }
               className="h-10"
@@ -244,16 +245,17 @@ export function LoanEditorCard({
           description="개월 기준으로 입력합니다."
         >
           <div className="flex items-center gap-2">
-            <Input
+            <EditableNumberInput
               type="number"
               inputMode="numeric"
               min={1}
               max={600}
+              aria-label="남은 만기"
               value={loan.termMonths}
               onChange={event =>
                 onChange({
                   ...loan,
-                  termMonths: Number(event.target.value) || 0,
+                  termMonths: event.currentTarget.valueAsNumber,
                 })
               }
               className="h-10 min-w-0"
@@ -332,7 +334,7 @@ export function LoanEditorCard({
             {loan.rateType === 'mixed' ? '고정금리 적용기간' : '금리 변동주기'}
           </Label>
           <div className="flex items-center gap-2">
-            <Input
+            <EditableNumberInput
               id={`${loan.id}-introductory-period`}
               type="number"
               inputMode="numeric"
@@ -342,7 +344,7 @@ export function LoanEditorCard({
               onChange={event =>
                 onChange({
                   ...loan,
-                  introductoryPeriodMonths: Number(event.target.value) || 0,
+                  introductoryPeriodMonths: event.currentTarget.valueAsNumber,
                 })
               }
               className="h-10 min-w-0"

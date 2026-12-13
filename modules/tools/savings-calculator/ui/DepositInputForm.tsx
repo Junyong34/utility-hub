@@ -5,7 +5,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/shared/ui/card';
-import { Input } from '@/shared/ui/input';
+import { EditableNumberInput } from '@/shared/ui/editable-number-input';
 import { AmountInputField } from '@/shared/ui/AmountInputField';
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group';
 import { Button } from '@/shared/ui/button';
@@ -133,7 +133,7 @@ export function DepositInputForm({
               description="0% ~ 100% 범위"
             >
               <div className="flex gap-2 items-center">
-                <Input
+                <EditableNumberInput
                   id="deposit-rate"
                   type="number"
                   inputMode="decimal"
@@ -196,7 +196,7 @@ export function DepositInputForm({
                 </ToggleGroup>
                 <div className="flex gap-2 items-center">
                   <div className="flex-1">
-                    <Input
+                    <EditableNumberInput
                       type="number"
                       inputMode="numeric"
                       min={1}
@@ -336,7 +336,7 @@ export function DepositInputForm({
                   세금우대 세율
                 </label>
                 <div className="flex gap-2 items-center">
-                  <Input
+                  <EditableNumberInput
                     id="custom-tax-rate"
                     type="number"
                     inputMode="decimal"

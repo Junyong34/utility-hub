@@ -12,7 +12,7 @@ import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { AmountInputField } from '@/shared/ui/AmountInputField';
 import { Label } from '@/shared/ui/label';
-import { Input } from '@/shared/ui/input';
+import { EditableNumberInput } from '@/shared/ui/editable-number-input';
 import { Checkbox } from '@/shared/ui/checkbox';
 import {
   Select,
@@ -524,7 +524,7 @@ export function BasicInfoCard({
                 ) : null}
               </div>
               <div className="flex items-center gap-2">
-                <Input
+                <EditableNumberInput
                   id="paidDownPayment"
                   type="text"
                   inputMode="numeric"
@@ -553,7 +553,7 @@ export function BasicInfoCard({
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <Input
+                <EditableNumberInput
                   id="paidOptionAmount"
                   type="text"
                   inputMode="numeric"
@@ -607,7 +607,7 @@ export function BasicInfoCard({
                       >
                         {index + 1}차
                       </Label>
-                      <Input
+                      <EditableNumberInput
                         id={`paidInterimPayment-${index + 1}`}
                         type="text"
                         inputMode="numeric"

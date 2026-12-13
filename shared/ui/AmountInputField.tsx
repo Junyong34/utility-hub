@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 import { Button } from '@/shared/ui/button';
-import { Input } from '@/shared/ui/input';
+import { EditableNumberInput } from '@/shared/ui/editable-number-input';
 import { Label } from '@/shared/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover';
 import { cn } from '@/shared/ui/class-names';
@@ -70,7 +70,7 @@ function AmountInputField({
 
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <div className="flex min-w-0 flex-[1_1_13rem] items-center gap-2">
-          <Input
+          <EditableNumberInput
             id={id}
             type="text"
             inputMode={inputMode}
