@@ -51,15 +51,15 @@ const EXPECTED_TOOL_IDS = [
 
 const EXPECTED_MANIFEST_DIGESTS = {
   'loan-calculator':
-    'de356fab481c842a3a79caa2f8f765c0caeebbcd5723229c6b43cba275da1d2d',
+    '68ad458ffa9b7aa85d7631fa5bc4610e468505a1416198fc9e1fa3716514799d',
   'dsr-calculator':
-    '7e45d11fe9050a5013db3e309d73a7debcd2e5dae7aa1ff3012c341de6c2d880',
+    '5fb70975e333a2c94ab8fa1d752f73c9d37832c57e13f94ea76d12f6a1ac4ce0',
   'savings-calculator':
-    '2c83c64b1774a5cf81453b7bc6b1b3630a2448fcf34890abe3ffac76672624ad',
-  lotto: '99ffa0462ddddda6b7b2e33004b62b872909acbef32600543a4ca1916e3522a7',
+    'cba4232605ef92f548c156839d906f7a30a8a0cbb41e3b245ffa65482e7b7176',
+  lotto: '13ac83260aaa5e7e88fe27d92b12079b29d87014f989ac39e4e1f5b5a72d354e',
   'last-digit-game':
-    '5708117000a4bc8285ce6f516ddbee0272569cd83212ed6a6ffd1337b63e44e7',
-  pomodoro: 'a14ca76568fcb055fee718d75f52062d56d6ebfc13cc97e80b7c9e5c29e1a9bb',
+    '09d2627791e35ec5cd361096eddcfcb49db20303de100c136068f589f15af86d',
+  pomodoro: '9e27c507b9a97df9bf69298e5aa19ead3cc02476533a7353512d6189516da6b5',
   'home-buying-funds-calculator':
     'cf70cb235a285d2edc8428b92a2de9d0b426a4de4a1bcbf139a9091665786851',
   'pyeong-calculator':
@@ -73,23 +73,23 @@ const EXPECTED_MANIFEST_DIGESTS = {
   'brokerage-fee-calculator':
     '367574b5735ecbc2dd2c462df93f186bda7c578708970d8eab4ef0ee9c004f75',
   'rent-tax-credit-calculator':
-    'c71202b2a0352ed56d4cc851b85963f3fa68b82866ec9e79cb62a3b076fc334b',
+    'd776d83f4245bbc945e947c30383ad239a6233c12576f7c3b24a5d11fb24cc1f',
   'jeonse-guarantee-calculator':
-    'bed953aea86e70ad3af8ccff63e6ca34f6f05522af867712e344b1583b1cc912',
+    'd087ed2cdf3d30f0f1db22906151ff405c0508d6fe192621f905f15457a1f203',
   'rental-yield-calculator':
-    '6c59d4d3bff48290cfad0dc67e32753e850765d9336166ab742362ea2920974f',
+    '9fb9da607202318bb73572934568b646dfc2d0119e90951f229982c9788b4164',
   'purchase-policy-loan-eligibility':
-    'd9304b8e43222353b771dbd5f148a31409b03a1283bcc8406c78fce14e778888',
+    '2732e01ca528516e3f4eb5e72bb166ad6ab95ea3a7d0126d905c593aa1af7adb',
   'jeonse-policy-loan-eligibility':
-    '1bb2cb6facbd9158e6c726dda35c631e8f12ffac5ee4456d046b2909701cd083',
+    '88fb3c2cf4c0f6dea56e422561b5156ef1ebbea986cc1ba34b715ae83d4de171',
   'subscription-score-calculator':
-    'bd1527338a76787d5da2ec8cb5c0bc079416b74072ad1beef63e0928b0bc8bf3',
+    'e822eef9a9667b53f8fc28af2938b27762115e08031f739a05a2fc235c161672',
   'subscription-priority-checker':
-    '1741f2646c5e64756f25b24ad05be91412533544d947a52dea75057ea567964c',
+    'ef9c0b56d4a1b7108c17abdcfc8f51d60ffa552998062002df1372ca27362a76',
   'gift-tax-calculator':
-    '22dfa87f12c43b8f8cef9740b86a96c983cc5d749dc5b32898d817e338347819',
+    '23e2d52b73d519963a926598d0844d42733eaa865b46f9fd198373145db00c4f',
   'inheritance-tax-calculator':
-    'fbd1d9bf7917a324e533b3d626fc74268017c46037214d350536b81a7b5f2501',
+    'c048e6f761c60ec9e05c6d8d5c7e1b59241f53e9d6bb105ba8e8e1fbc299b212',
 };
 
 const EXPECTED_LEGACY_RUNTIME_EXPORTS = [
@@ -404,7 +404,8 @@ test('tool metadata는 canonical과 정적 또는 동적 OG 정책을 유지한�
     },
     {
       title: {
-        default: '대출, 중도상환수수료 계산기',
+        default:
+          '대출 이자·중도상환수수료 계산기 – 원리금균등·원금균등 월 상환액 계산',
         template: '%s | Zento',
       },
       canonical: 'https://www.zento.kr/tools/loan-calculator',
@@ -413,7 +414,7 @@ test('tool metadata는 canonical과 정적 또는 동적 OG 정책을 유지한�
           url: 'https://www.zento.kr/api/og/tools/loan-calculator',
           width: 1200,
           height: 630,
-          alt: '대출, 중도상환수수료 계산기',
+          alt: '대출 이자·중도상환수수료 계산기 – 원리금균등·원금균등 월 상환액 계산',
         },
       ],
       twitterImage: ['https://www.zento.kr/api/og/tools/loan-calculator'],
@@ -436,7 +437,7 @@ test('tool metadata는 canonical과 정적 또는 동적 OG 정책을 유지한�
       url: 'https://www.zento.kr/api/og/tools/dsr-calculator',
       width: 1200,
       height: 630,
-      alt: 'DSR 계산기',
+      alt: 'DSR 계산기 – 2026 스트레스 DSR 및 연소득별 주담대·신용대출 한도 계산',
     },
   ]);
   assert.throws(

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useMemo } from 'react';
+import Link from 'next/link';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { PostList } from './PostList';
 import { CategoryFilter } from './CategoryFilter';
@@ -227,11 +228,30 @@ export function BlogContent({
       <main className="pb-12">
         {/* 카테고리 필터 */}
         {!isFixedCategoryMode && categories.length > 0 ? (
-          <CategoryFilter
-            categories={categories}
-            selectedCategory={selectedCategory}
-            onCategorySelect={handleCategorySelect}
-          />
+          <div className="mb-8 space-y-3">
+            <CategoryFilter
+              categories={categories}
+              selectedCategory={selectedCategory}
+              onCategorySelect={handleCategorySelect}
+            />
+            <nav
+              aria-label="블로그 카테고리 페이지"
+              className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground"
+            >
+              <span className="font-medium text-foreground/80">
+                카테고리별 페이지:
+              </span>
+              {categories.map(category => (
+                <Link
+                  key={category.slug}
+                  href={`/blog/${category.slug}`}
+                  className="underline-offset-4 hover:text-primary hover:underline"
+                >
+                  {category.name}
+                </Link>
+              ))}
+            </nav>
+          </div>
         ) : null}
 
         {/* 포스트 개수 */}

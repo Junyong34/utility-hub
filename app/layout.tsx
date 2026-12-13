@@ -121,12 +121,18 @@ export default function RootLayout({
         />
         <link rel="apple-touch-icon" href="/asset/apple-icon.png" />
 
-        {/* Android Icon */}
+        {/* Android / PWA Icon */}
+        <link
+          rel="icon"
+          type="image/png"
+          sizes="48x48"
+          href="/asset/android-icon-48x48.png"
+        />
         <link
           rel="icon"
           type="image/png"
           sizes="192x192"
-          href="/asset/android-icon-48x48.png"
+          href="/asset/apple-icon.png"
         />
 
         {/* Web App Manifest */}
@@ -140,7 +146,13 @@ export default function RootLayout({
         />
         <meta name="msapplication-config" content="/asset/browserconfig.xml" />
 
-        {/* Naver Site Verification */}
+        {/* Search Console & Naver Site Verification */}
+        {SITE_VERIFICATION_CONFIG.google ? (
+          <meta
+            name="google-site-verification"
+            content={SITE_VERIFICATION_CONFIG.google}
+          />
+        ) : null}
         <meta
           name="naver-site-verification"
           content={SITE_VERIFICATION_CONFIG.naver}

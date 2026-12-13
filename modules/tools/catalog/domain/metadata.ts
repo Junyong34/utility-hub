@@ -143,17 +143,23 @@ export function buildToolsMainMetadata(
   const baseUrl = normalizeBaseUrl(site.url);
 
   return buildMetadata(site, {
-    title: '도구 모음',
+    title:
+      '부동산·주거비 계산기 및 생활 도구 모음 – 취득세·대출·전월세·청약·세금',
     description:
-      '평수 환산, 주택 구입에 필요한 현금, 대출 월 상환액과 DSR처럼 집을 사고 옮길 때 쓰는 계산 도구와 생활 도구를 모았습니다.',
+      '평수 환산, 주택 구입 비용, 취득세, 중개보수(복비), 주담대·DSR 한도, 전월세 전환, 월세 세액공제, 전세보증보험, 청약가점, 증여·상속세까지 무료 계산 도구를 모았습니다.',
     canonical: `${baseUrl}/tools`,
     keywords: [
-      '도구 모음',
-      '평수 계산기',
+      '부동산 계산기 모음',
       '주택 구입 비용 계산기',
-      '생활비 계산기',
-      '대출 계산기',
+      '취득세 계산기',
+      '중개보수 계산기',
+      '주담대 한도 계산기',
       'DSR 계산기',
+      '대출 이자 계산기',
+      '전월세 전환 계산기',
+      '청약가점 계산기',
+      '증여세 계산기',
+      '평수 계산기',
     ],
     ogImage: '/og-images/tools-og-image.webp',
   });

@@ -14,6 +14,7 @@ export const SITE_CONFIG = {
 
 export const SITE_VERIFICATION_CONFIG = {
   naver: '02fee2c3f11fc3e1adf2520de92918a360a75556',
+  google: PUBLIC_ENV.googleSiteVerification,
 } as const;
 
 export const WEB_ANALYTICS_CONFIG = {

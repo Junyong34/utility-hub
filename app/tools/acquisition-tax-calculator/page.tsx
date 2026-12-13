@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { JsonLdMultiple } from '@/components/seo';
 import { AcquisitionTaxForm } from '@/modules/tools/acquisition-tax-calculator/client';
@@ -73,6 +74,40 @@ export default function AcquisitionTaxCalculatorPage() {
             </Suspense>
 
             <AcquisitionTaxGuideSection />
+            <section
+              aria-label="관련 블로그 가이드"
+              className="rounded-lg border border-hairline-soft bg-card p-5"
+            >
+              <h2 className="text-base font-bold text-foreground">
+                함께 읽으면 좋은 실전 가이드
+              </h2>
+              <ul className="mt-3 space-y-2 text-sm">
+                <li>
+                  <Link
+                    href="/blog/investment/first-time-buyer-acquisition-tax-guide"
+                    className="text-primary underline-offset-4 hover:underline"
+                  >
+                    생애최초 취득세 감면, 조건·한도·추징 주의사항 총정리
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/blog/investment/apartment-purchase-extra-costs-checklist"
+                    className="text-primary underline-offset-4 hover:underline"
+                  >
+                    아파트 매매 부대비용 총정리: 취득세·중개보수·등기비용 계산
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/blog/investment/national-housing-bond-cost-guide"
+                    className="text-primary underline-offset-4 hover:underline"
+                  >
+                    국민주택채권 실부담액, 매입액보다 적은 이유와 계산법
+                  </Link>
+                </li>
+              </ul>
+            </section>
             <CalculatorCategoryLinks currentToolId="acquisition-tax-calculator" />
             <AcquisitionTaxFAQ />
           </main>

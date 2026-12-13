@@ -342,3 +342,66 @@ test('public routes and move-in-planner emit non-legacy OG and Twitter image met
     }
   }
 });
+
+test('lotto round pages emit noindex/follow without duplicate FAQ/HowTo schemas or sample labels', async ({
+  request,
+}) => {
+  const response = await request.get('/tools/lotto/round/1252');
+  expect(response.ok()).toBe(true);
+  const html = await response.text();
+
+  expect(robotsDirectives(html)).toEqual(['follow', 'noindex']);
+  expect(html).not.toContain('데이터: 샘플');
+  expect(html).toContain('동행복권');
+
+  const schemaTypes = [
+    ...html.matchAll(
+      /<script\b[^>]*\stype=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi
+    ),
+  ].map(([, json]) => JSON.parse(json)['@type']);
+
+  expect(schemaTypes).toContain('WebPage');
+  expect(schemaTypes).toContain('WebApplication');
+  expect(schemaTypes).not.toContain('FAQPage');
+  expect(schemaTypes).not.toContain('HowTo');
+});
+
+test('manifest.json declares valid Zento metadata and every icon returns 200 PNG', async ({
+  request,
+}) => {
+  const response = await request.get('/asset/manifest.json');
+  expect(response.ok()).toBe(true);
+  const manifest = (await response.json()) as {
+    name: string;
+    icons: Array<{ src: string; type: string }>;
+  };
+
+  expect(manifest.name).toContain('Zento');
+  expect(manifest.icons.length).toBeGreaterThanOrEqual(4);
+
+  for (const icon of manifest.icons) {
+    const iconRes = await request.get(icon.src);
+    expect(iconRes.status(), icon.src).toBe(200);
+    expect(iconRes.headers()['content-type'], icon.src).toContain('image/png');
+  }
+});
+
+test('/moving emits HowTo JSON-LD and /blog/parking emits ItemList JSON-LD', async ({
+  request,
+}) => {
+  const movingHtml = await (await request.get('/moving')).text();
+  const movingSchemas = [
+    ...movingHtml.matchAll(
+      /<script\b[^>]*\stype=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi
+    ),
+  ].map(([, json]) => JSON.parse(json)['@type']);
+  expect(movingSchemas).toContain('HowTo');
+
+  const parkingHtml = await (await request.get('/blog/parking')).text();
+  const parkingSchemas = [
+    ...parkingHtml.matchAll(
+      /<script\b[^>]*\stype=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi
+    ),
+  ].map(([, json]) => JSON.parse(json)['@type']);
+  expect(parkingSchemas).toContain('ItemList');
+});

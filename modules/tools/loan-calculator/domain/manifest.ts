@@ -3,11 +3,13 @@ import type { ToolManifest } from '../../../../shared/contracts/tool-manifest.ts
 export const LOAN_CALCULATOR_MANIFEST = {
   id: 'loan-calculator',
   name: '대출, 중도상환수수료 계산기',
+  seoTitle:
+    '대출 이자·중도상환수수료 계산기 – 원리금균등·원금균등 월 상환액 계산',
   shortName: '대출, 중도상환수수료 계산기',
   breadcrumbLabel: '대출 계산기',
   publishedAt: '2026-03-06',
   description:
-    '대출 금액, 연 이자율, 상환 기간을 입력하면 월 상환액과 총 상환금액, 총 이자액을 계산해주는 원리금균등상환 계산기입니다.',
+    '대출 원금, 연 이자율, 상환 기간과 상환 방식(원리금균등·원금균등·만기일시)별 월 상환액·총이자와 조기 상환 시 중도상환수수료를 한 번에 계산하세요.',
   keywords: [
     '대출 계산기',
     '원리금 계산기',
@@ -118,8 +120,12 @@ export const LOAN_CALCULATOR_MANIFEST = {
       text: '"중도상환 수수료" 탭을 선택하여 조기 상환 시 발생하는 수수료를 계산할 수 있습니다.',
     },
   ],
-  applicationCategory: 'UtilityApplication',
+  applicationCategory: 'FinanceApplication',
   estimatedTime: 'PT1M',
   tools: ['웹 브라우저'],
-  relatedTools: [],
+  relatedTools: [
+    'mortgage-limit-calculator',
+    'dsr-calculator',
+    'home-buying-funds-calculator',
+  ],
 } satisfies ToolManifest;

@@ -3,11 +3,12 @@ import type { ToolManifest } from '../../../../shared/contracts/tool-manifest.ts
 export const SAVINGS_CALCULATOR_MANIFEST = {
   id: 'savings-calculator',
   name: '예금, 적금 계산기',
+  seoTitle: '예금·적금 이자 계산기 – 단리·복리·비과세 세후 만기 실수령액 계산',
   shortName: '예금·적금 계산기',
   breadcrumbLabel: '예금·적금 계산기',
   publishedAt: '2026-03-10',
   description:
-    '예금과 적금의 세후 실수령액을 계산해주는 금융 계산기입니다. 단리/복리, 일반과세/세금우대/비과세를 선택하여 정확한 이자와 수령액을 확인할 수 있습니다.',
+    '정기예금과 정기적금의 세전 이자, 이자소득세(일반과세 15.4%·세금우대 9.5%·비과세), 단리·복리 기준 세후 만기 실수령액을 바로 계산하세요.',
   keywords: [
     '예금 계산기',
     '적금 계산기',
@@ -132,8 +133,8 @@ export const SAVINGS_CALCULATOR_MANIFEST = {
       text: '월별 이자 적립 내역을 펼쳐서 자세한 정보를 확인할 수 있습니다.',
     },
   ],
-  applicationCategory: 'UtilityApplication',
+  applicationCategory: 'FinanceApplication',
   estimatedTime: 'PT1M',
   tools: ['웹 브라우저'],
-  relatedTools: ['loan-calculator'],
+  relatedTools: ['loan-calculator', 'gift-tax-calculator'],
 } satisfies ToolManifest;

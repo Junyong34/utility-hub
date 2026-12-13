@@ -3,6 +3,7 @@ import type { ToolManifest } from '../../../../shared/contracts/tool-manifest.ts
 export const POMODORO_MANIFEST = {
   id: 'pomodoro',
   name: '뽀모도로 타이머',
+  seoTitle: '무료 웹 뽀모도로 타이머 – 집중 공부·업무 시간 관리 온라인 타이머',
   shortName: '뽀모도로 타이머',
   breadcrumbLabel: '뽀모도로 타이머',
   publishedAt: '2026-04-01',
@@ -85,5 +86,5 @@ export const POMODORO_MANIFEST = {
   applicationCategory: 'ProductivityApplication',
   estimatedTime: 'PT1M',
   tools: ['웹 브라우저'],
-  relatedTools: ['last-digit-game'],
+  relatedTools: ['savings-calculator', 'last-digit-game'],
 } satisfies ToolManifest;

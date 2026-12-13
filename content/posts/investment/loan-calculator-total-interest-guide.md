@@ -97,6 +97,8 @@ categorySlug: 'investment'
 
 - [대출 계산기](/tools/loan-calculator)
 - [DSR 계산기](/tools/dsr-calculator)
+- [주담대 한도 계산기](/tools/mortgage-limit-calculator)
+- [주택구입 정책대출 조건 확인](/tools/purchase-policy-loan-eligibility)
 - [예금·적금 계산기](/tools/savings-calculator)
 
 ## FAQ

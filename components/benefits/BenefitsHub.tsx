@@ -24,6 +24,51 @@ const CATEGORY_ICONS: Record<string, ElementType> = {
   'piggy-bank': PiggyBankIcon,
 };
 
+const HOUSING_BENEFIT_TOOLS = [
+  {
+    href: '/tools/purchase-policy-loan-eligibility',
+    badge: '정책대출',
+    title: '주택구입 정책대출 조건 확인',
+    description:
+      '디딤돌대출·신생아 특례 디딤돌·보금자리론의 소득·자산·주택가격 요건을 항목별로 진단합니다.',
+  },
+  {
+    href: '/tools/jeonse-policy-loan-eligibility',
+    badge: '전세대출',
+    title: '전세자금대출 조건 확인',
+    description:
+      '버팀목·청년전용·신혼부부전용·신생아 특례 전세자금대출 신청 자격과 기한을 확인합니다.',
+  },
+  {
+    href: '/tools/acquisition-tax-calculator',
+    badge: '취득세 감면',
+    title: '생애최초 취득세 감면 계산기',
+    description:
+      '무주택 생애최초 최대 200만 원 감면과 주택 수·전용면적별 취득세·농특세를 계산합니다.',
+  },
+  {
+    href: '/tools/rent-tax-credit-calculator',
+    badge: '연말정산',
+    title: '월세 세액공제 계산기',
+    description:
+      '총급여 8,000만 원 이하 근로자의 월세 15%·17% 세액공제 예상 환급액을 계산합니다.',
+  },
+  {
+    href: '/tools/gift-tax-calculator',
+    badge: '혼인·출산 공제',
+    title: '증여세 계산기 (혼인·출산 공제)',
+    description:
+      '기본 5,000만 원 공제 외 혼인·출산 1억 원 추가 증여재산공제 적용 세액을 확인합니다.',
+  },
+  {
+    href: '/blog/investment/first-time-buyer-acquisition-tax-guide',
+    badge: '실전 가이드',
+    title: '생애최초 취득세 감면 조건 총정리',
+    description:
+      '감면 대상 요건, 200만 원·300만 원 한도, 3년 내 추징 주의사항을 법령 기준으로 정리했습니다.',
+  },
+] as const;
+
 const GOVERNMENT_BENEFITS_POST_PATH =
   '/blog/benefits/2026-parenting-benefits-guide';
 const BENEFITS_CATEGORY_PATH = '/blog/benefits';
@@ -106,14 +151,14 @@ export function BenefitsHub() {
                     '"Iowan Old Style", "Apple SD Gothic Neo", "Noto Serif KR", serif',
                 }}
               >
-                육아 혜택,
+                생활·육아·주거 혜택,
                 <br />
                 출처와 기준일을 함께 보세요
               </h1>
               <p className="max-w-2xl text-sm leading-7 text-[#645849] sm:text-[15px]">
-                장소를 고른 뒤 실제 비용과 지원을 같이 판단할 수 있도록 정부
-                지원, 지역 혜택, 절약 가이드를 한 화면에 모았습니다. 자극적인
-                카피 대신 출처와 업데이트 기준이 먼저 보이게 설계합니다.
+                주거 마련부터 육아·생활비 절약까지 실제 지원 조건과 세제 혜택을
+                한 화면에 모았습니다. 자극적인 카피 대신 공식 출처와 업데이트
+                기준일이 먼저 보이게 정리합니다.
               </p>
             </div>
 
@@ -125,13 +170,13 @@ export function BenefitsHub() {
                 지역 혜택
               </span>
               <span className="rounded-full border border-[#e1d4c0] bg-white/75 px-3.5 py-1.5 text-xs font-medium text-[#665848]">
-                절약 가이드
+                주거·세제 혜택
               </span>
               <span className="rounded-full border border-[#e1d4c0] bg-white/75 px-3.5 py-1.5 text-xs font-medium text-[#665848]">
                 정부24
               </span>
               <span className="rounded-full border border-[#e1d4c0] bg-white/75 px-3.5 py-1.5 text-xs font-medium text-[#665848]">
-                복지로
+                주택도시기금
               </span>
             </div>
           </div>
@@ -145,20 +190,20 @@ export function BenefitsHub() {
                 지원 내용보다 출처가 먼저
               </p>
               <p className="mt-1 text-sm leading-6 text-[#6a5c49]">
-                제도는 자주 바뀌니 내용만 보고 끝내지 않고 기준일과 공식 링크를
-                같이 봅니다.
+                제도와 세법은 자주 바뀌니 내용만 보고 끝내지 않고 기준일과 공식
+                링크를 같이 봅니다.
               </p>
             </div>
             <div className="rounded-[24px] bg-[#eef4e8] px-5 py-4">
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#5d6c54]">
-                지역성
+                생활권·전국 기준
               </p>
               <p className="mt-2 text-lg font-semibold tracking-tight text-[#2d271f]">
-                서울·경기 생활권 기준
+                주거·가족 지원금 한눈에 비교
               </p>
               <p className="mt-1 text-sm leading-6 text-[#6a5c49]">
-                홈과 places 흐름을 이어받아 수도권 부모가 실제로 자주 찾는
-                혜택부터 정리합니다.
+                서울·경기·인천 지역 돌봄 혜택부터 전국 정책대출·세액공제
+                조건까지 한곳에서 확인합니다.
               </p>
             </div>
             <div className="rounded-[24px] bg-[#f4e7df] px-5 py-4">
@@ -166,11 +211,11 @@ export function BenefitsHub() {
                 연결 축
               </p>
               <p className="mt-2 text-lg font-semibold tracking-tight text-[#2d271f]">
-                장소와 도구 다음 단계
+                계산기와 공식 출처 연결
               </p>
               <p className="mt-1 text-sm leading-6 text-[#6a5c49]">
-                장소 탐색을 방해하지 않으면서, 필요할 때 바로 이어서 판단할 수
-                있게 배치합니다.
+                지원 조건을 읽은 뒤 바로 자격 진단·세액 감면 계산기로 이어서
+                예상 금액을 맞춰 볼 수 있습니다.
               </p>
             </div>
           </div>
@@ -290,6 +335,53 @@ export function BenefitsHub() {
         </div>
       </section>
 
+      <section className="space-y-5">
+        <div className="max-w-2xl space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-foreground/45">
+            주거·세제 혜택 진단
+          </p>
+          <h2
+            className="text-2xl font-semibold tracking-tight text-foreground sm:text-[2rem]"
+            style={{
+              fontFamily:
+                '"Iowan Old Style", "Apple SD Gothic Neo", "Noto Serif KR", serif',
+            }}
+          >
+            정책대출·감면 혜택, 내 조건으로 바로 계산하기
+          </h2>
+          <p className="text-sm leading-6 text-muted-foreground">
+            신생아 특례·디딤돌·버팀목 정책대출과 생애최초 취득세 감면, 월세
+            세액공제, 혼인·출산 증여공제 조건을 직접 확인해 보세요.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {HOUSING_BENEFIT_TOOLS.map(item => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="group flex flex-col justify-between rounded-[24px] border border-[#e3d7c6] bg-card p-5 shadow-[0_12px_32px_rgba(56,46,33,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/45"
+            >
+              <div className="space-y-2">
+                <span className="inline-flex rounded-full bg-cream-soft px-3 py-1 text-[11px] font-semibold text-primary-deep dark:text-primary">
+                  {item.badge}
+                </span>
+                <h3 className="text-base font-semibold text-foreground group-hover:text-primary">
+                  {item.title}
+                </h3>
+                <p className="text-sm leading-6 text-muted-foreground">
+                  {item.description}
+                </p>
+              </div>
+              <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary-deep dark:text-primary">
+                <span>바로 확인하기</span>
+                <ArrowRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       <section className="rounded-[32px] border border-[#e8ddcf] bg-[linear-gradient(180deg,rgba(252,249,244,0.98),rgba(248,242,232,0.96))] p-6 shadow-[0_18px_45px_rgba(59,46,31,0.05)]">
         <div className="mb-4">
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#745e3e]">
@@ -342,9 +434,8 @@ export function BenefitsHub() {
             아직 정리 중인 혜택도 많습니다
           </h2>
           <p className="text-sm leading-6 text-[#6a5d4d]">
-            카테고리별 는 먼저 열어두고, 세부 글과 검증 기준은 순차적으로
-            보강하는 단계입니다. 준비 중인 내용은 블로그에서 먼저 확인할 수
-            있습니다.
+            카테고리별 안내는 먼저 열어두고, 세부 글과 검증 기준은 순차적으로
+            보강하고 있습니다. 최신 가이드는 블로그에서 바로 확인할 수 있습니다.
           </p>
           <Link
             href="/blog"

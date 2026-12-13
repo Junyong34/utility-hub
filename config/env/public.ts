@@ -2,10 +2,12 @@ export const DEFAULT_SITE_URL = 'https://www.zento.kr';
 
 interface PublicEnvironment {
   NEXT_PUBLIC_SITE_URL?: string;
+  NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?: string;
 }
 
 export interface PublicEnv {
   siteUrl: string;
+  googleSiteVerification?: string;
 }
 
 function normalizeSiteUrl(value: string | undefined): string {
@@ -31,10 +33,16 @@ function normalizeSiteUrl(value: string | undefined): string {
 export function readPublicEnv(
   environment: PublicEnvironment = {
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+    NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION:
+      process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
   }
 ): PublicEnv {
+  const googleSiteVerification =
+    environment.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
+
   return {
     siteUrl: normalizeSiteUrl(environment.NEXT_PUBLIC_SITE_URL),
+    ...(googleSiteVerification ? { googleSiteVerification } : {}),
   };
 }
 

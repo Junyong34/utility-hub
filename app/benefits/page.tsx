@@ -15,14 +15,11 @@ export const metadata: Metadata = createMetadata(
 
 export default function BenefitsPage() {
   const { webPage, breadcrumb } = createPageStructuredData({
-    name: '육아 혜택·지원금',
+    name: '생활·육아·주거 혜택·지원금',
     path: '/benefits',
     description:
-      '정부 지원, 지역 혜택, 절약 가이드를 공식 출처 기준으로 정리한 육아 혜택 입니다.',
-    breadcrumbs: [
-      { name: '홈', url: '/' },
-      { name: '육아 혜택·지원금' },
-    ],
+      '부모급여·아동수당·지역 돌봄 지원금부터 신생아 특례·디딤돌·버팀목 정책대출, 월세 세액공제·생애최초 취득세 감면까지 공식 출처와 기준일 중심으로 정리한 혜택 안내입니다.',
+    breadcrumbs: [{ name: '홈', url: '/' }, { name: '혜택·지원금' }],
   });
 
   return (

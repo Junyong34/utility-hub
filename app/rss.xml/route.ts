@@ -3,6 +3,29 @@ import { getAllPosts } from '@/lib/blog/posts';
 import { buildBlogPostUrl } from '@/lib/blog/url';
 import { SITE_CONFIG } from '@/lib/seo';
 
+function escapeXml(value: string): string {
+  return value.replace(/[<>&'"]/g, char => {
+    switch (char) {
+      case '<':
+        return '&lt;';
+      case '>':
+        return '&gt;';
+      case '&':
+        return '&amp;';
+      case "'":
+        return '&apos;';
+      case '"':
+        return '&quot;';
+      default:
+        return char;
+    }
+  });
+}
+
+function escapeCdata(value: string): string {
+  return value.replaceAll(']]>', ']]]]><![CDATA[>');
+}
+
 /**
  * RSS 피드 생성
  * /rss.xml 경로로 접근 가능
@@ -11,7 +34,7 @@ export async function GET() {
   const posts = getAllPosts();
 
   const rssItems = posts
-    .map((post) => {
+    .map(post => {
       const postUrl = buildBlogPostUrl(SITE_CONFIG.url, {
         categorySlug: post.categorySlug,
         slug: post.slug,
@@ -20,13 +43,13 @@ export async function GET() {
 
       return `
     <item>
-      <title><![CDATA[${post.title}]]></title>
-      <description><![CDATA[${post.excerpt}]]></description>
-      <link>${postUrl}</link>
-      <guid isPermaLink="true">${postUrl}</guid>
+      <title><![CDATA[${escapeCdata(post.title)}]]></title>
+      <description><![CDATA[${escapeCdata(post.excerpt)}]]></description>
+      <link>${escapeXml(postUrl)}</link>
+      <guid isPermaLink="true">${escapeXml(postUrl)}</guid>
       <pubDate>${pubDate}</pubDate>
-      <author>${post.author}</author>
-      ${post.tags.map((tag) => `<category>${tag}</category>`).join('\n      ')}
+      <author>wnsdyd21@gmail.com (${escapeXml(post.author)})</author>
+      ${post.tags.map(tag => `<category>${escapeXml(tag)}</category>`).join('\n      ')}
     </item>`;
     })
     .join('\n');
@@ -34,12 +57,12 @@ export async function GET() {
   const rssFeed = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>${SITE_CONFIG.name}</title>
-    <description>${SITE_CONFIG.description}</description>
-    <link>${SITE_CONFIG.url}</link>
+    <title>${escapeXml(SITE_CONFIG.name)}</title>
+    <description>${escapeXml(SITE_CONFIG.description)}</description>
+    <link>${escapeXml(SITE_CONFIG.url)}</link>
     <language>ko</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
-    <atom:link href="${SITE_CONFIG.url}/rss.xml" rel="self" type="application/rss+xml" />
+    <atom:link href="${escapeXml(`${SITE_CONFIG.url}/rss.xml`)}" rel="self" type="application/rss+xml" />
     ${rssItems}
   </channel>
 </rss>`;

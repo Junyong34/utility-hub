@@ -50,7 +50,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: '어떤 계산기 도구를 제공하나요?',
     answer:
-      '평수 계산기, 주택 구입 비용 계산기, 대출·중도상환수수료 계산기, DSR 계산기, 예금·적금 계산기를 제공합니다. 모든 계산기는 회원가입 없이 무료로 사용할 수 있고, 입력값을 바꾸면 결과가 바로 다시 계산됩니다.',
+      '평수 계산기, 주택 구입 비용 계산기, 취득세·중개보수(복비)·임대수익률 계산기, 주담대 한도·DSR·대출 상환·정책대출 조건 확인, 전월세 전환·월세 세액공제·전세보증보험 계산기, 청약가점·1순위 확인, 증여세·상속세 계산기 등 부동산·금융 계산기 17종과 예금·적금·뽀모도로·로또·스톱워치 게임 등 생활 도구 4종을 무료로 제공합니다.',
   },
   {
     question: 'AI 로또 번호 추천은 어떻게 작동하나요?',
@@ -165,9 +165,29 @@ const FINANCE_TOOL_FAQ_GROUPS: ToolFAQGroup[] = [
     toolId: 'pyeong-calculator',
   },
   {
-    key: 'loan-calculator',
-    title: '대출 계산기 FAQ',
-    toolId: 'loan-calculator',
+    key: 'home-buying-funds-calculator',
+    title: '주택 구입 비용 계산기 FAQ',
+    toolId: 'home-buying-funds-calculator',
+  },
+  {
+    key: 'acquisition-tax-calculator',
+    title: '취득세 계산기 FAQ',
+    toolId: 'acquisition-tax-calculator',
+  },
+  {
+    key: 'brokerage-fee-calculator',
+    title: '중개보수 계산기 FAQ',
+    toolId: 'brokerage-fee-calculator',
+  },
+  {
+    key: 'rental-yield-calculator',
+    title: '임대수익률 계산기 FAQ',
+    toolId: 'rental-yield-calculator',
+  },
+  {
+    key: 'mortgage-limit-calculator',
+    title: '주담대 한도 계산기 FAQ',
+    toolId: 'mortgage-limit-calculator',
   },
   {
     key: 'dsr-calculator',
@@ -175,18 +195,68 @@ const FINANCE_TOOL_FAQ_GROUPS: ToolFAQGroup[] = [
     toolId: 'dsr-calculator',
   },
   {
+    key: 'loan-calculator',
+    title: '대출 계산기 FAQ',
+    toolId: 'loan-calculator',
+  },
+  {
+    key: 'purchase-policy-loan-eligibility',
+    title: '주택구입 정책대출 조건 확인 FAQ',
+    toolId: 'purchase-policy-loan-eligibility',
+  },
+  {
+    key: 'rent-conversion-calculator',
+    title: '전월세 전환 계산기 FAQ',
+    toolId: 'rent-conversion-calculator',
+  },
+  {
+    key: 'rent-tax-credit-calculator',
+    title: '월세 세액공제 계산기 FAQ',
+    toolId: 'rent-tax-credit-calculator',
+  },
+  {
+    key: 'jeonse-guarantee-calculator',
+    title: '전세보증보험 계산기 FAQ',
+    toolId: 'jeonse-guarantee-calculator',
+  },
+  {
+    key: 'jeonse-policy-loan-eligibility',
+    title: '전세자금대출 조건 확인 FAQ',
+    toolId: 'jeonse-policy-loan-eligibility',
+  },
+  {
+    key: 'subscription-score-calculator',
+    title: '청약가점 계산기 FAQ',
+    toolId: 'subscription-score-calculator',
+  },
+  {
+    key: 'subscription-priority-checker',
+    title: '청약 1순위 확인 FAQ',
+    toolId: 'subscription-priority-checker',
+  },
+  {
+    key: 'gift-tax-calculator',
+    title: '증여세 계산기 FAQ',
+    toolId: 'gift-tax-calculator',
+  },
+  {
+    key: 'inheritance-tax-calculator',
+    title: '상속세 계산기 FAQ',
+    toolId: 'inheritance-tax-calculator',
+  },
+  {
     key: 'savings-calculator',
     title: '예금·적금 계산기 FAQ',
     toolId: 'savings-calculator',
   },
-  {
-    key: 'home-buying-funds-calculator',
-    title: '주택 구입 비용 계산기 FAQ',
-    toolId: 'home-buying-funds-calculator',
-  },
 ];
 
 const RECREATION_TOOL_FAQ_GROUPS: ToolFAQGroup[] = [
+  {
+    key: 'pomodoro',
+    title: '뽀모도로 타이머 FAQ',
+    toolId: 'pomodoro',
+  },
   {
     key: 'lotto',
     title: '로또 번호 추천 FAQ',
@@ -445,29 +515,29 @@ export default function FaqPage() {
           <Card className="p-6">
             <h2 className="text-lg font-semibold">빠른 이동</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              자주 쓰는 페이지로 바로 이동하세요.
+              자주 쓰는 허브와 계산기 페이지로 바로 이동하세요.
             </p>
             <div className="mt-4 flex flex-wrap gap-3 text-sm">
+              <Link
+                href="/home-buying"
+                className="text-primary hover:underline"
+              >
+                매매 준비
+              </Link>
+              <Link href="/moving" className="text-primary hover:underline">
+                입주·이사 준비
+              </Link>
+              <Link href="/benefits" className="text-primary hover:underline">
+                생활·육아·주거 혜택
+              </Link>
               <Link href="/tools" className="text-primary hover:underline">
-                도구 모음
+                전체 도구 모음
               </Link>
               <Link
-                href="/tools/loan-calculator"
+                href="/tools/pyeong-calculator"
                 className="text-primary hover:underline"
               >
-                대출 계산기
-              </Link>
-              <Link
-                href="/tools/dsr-calculator"
-                className="text-primary hover:underline"
-              >
-                DSR 계산기
-              </Link>
-              <Link
-                href="/tools/savings-calculator"
-                className="text-primary hover:underline"
-              >
-                예금·적금 계산기
+                평수 계산기
               </Link>
               <Link
                 href="/tools/home-buying-funds-calculator"
@@ -476,16 +546,52 @@ export default function FaqPage() {
                 주택 구입 비용 계산기
               </Link>
               <Link
-                href="/tools/lotto"
+                href="/tools/acquisition-tax-calculator"
                 className="text-primary hover:underline"
               >
-                로또 번호 추천
+                취득세 계산기
               </Link>
               <Link
-                href="/tools/last-digit-game"
+                href="/tools/brokerage-fee-calculator"
                 className="text-primary hover:underline"
               >
-                랜덤 스톱워치 게임
+                중개보수 계산기
+              </Link>
+              <Link
+                href="/tools/mortgage-limit-calculator"
+                className="text-primary hover:underline"
+              >
+                주담대 한도 계산기
+              </Link>
+              <Link
+                href="/tools/dsr-calculator"
+                className="text-primary hover:underline"
+              >
+                DSR 계산기
+              </Link>
+              <Link
+                href="/tools/loan-calculator"
+                className="text-primary hover:underline"
+              >
+                대출 계산기
+              </Link>
+              <Link
+                href="/tools/rent-conversion-calculator"
+                className="text-primary hover:underline"
+              >
+                전월세 전환 계산기
+              </Link>
+              <Link
+                href="/tools/subscription-score-calculator"
+                className="text-primary hover:underline"
+              >
+                청약가점 계산기
+              </Link>
+              <Link
+                href="/tools/gift-tax-calculator"
+                className="text-primary hover:underline"
+              >
+                증여세 계산기
               </Link>
               <Link href="/blog" className="text-primary hover:underline">
                 블로그 전체 보기

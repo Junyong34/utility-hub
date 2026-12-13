@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { JsonLdMultiple } from '@/components/seo';
 import {
@@ -52,6 +53,32 @@ export default function LoanCalculatorPage() {
             >
               <div className="space-y-8">
                 <LoanCalculatorPageClient />
+                <section
+                  aria-label="관련 블로그 가이드"
+                  className="rounded-lg border border-hairline-soft bg-card p-5"
+                >
+                  <h2 className="text-base font-bold text-foreground">
+                    함께 읽으면 좋은 실전 가이드
+                  </h2>
+                  <ul className="mt-3 space-y-2 text-sm">
+                    <li>
+                      <Link
+                        href="/blog/investment/loan-calculator-total-interest-guide"
+                        className="text-primary underline-offset-4 hover:underline"
+                      >
+                        대출 계산기는 왜 월 상환액보다 총이자를 먼저 봐야 할까?
+                      </Link>
+                    </li>
+                    <li>
+                      <Link
+                        href="/blog/investment/apartment-purchase-extra-costs-checklist"
+                        className="text-primary underline-offset-4 hover:underline"
+                      >
+                        아파트 매매 부대비용 총정리: 취득세부터 법무사 비용까지
+                      </Link>
+                    </li>
+                  </ul>
+                </section>
                 <CalculatorCategoryLinks currentToolId="loan-calculator" />
                 <LoanCalculatorFAQ />
               </div>

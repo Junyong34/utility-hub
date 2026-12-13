@@ -88,7 +88,7 @@ Zento 주택 구입 비용 계산기는 "지금 이 조건으로 사면 얼마�
 
 ## 내 감면액 바로 계산해 보기
 
-직접 숫자를 넣어 감면 전후 취득세 차이를 확인하려면 [주택 구입 비용 계산기](/tools/home-buying-funds-calculator)를 사용하세요.
+직접 숫자를 넣어 감면 전후 취득세 차이를 확인하려면 [주택 구입 비용 계산기](/tools/home-buying-funds-calculator) 또는 [취득세 계산기](/tools/acquisition-tax-calculator)를 사용하세요. 디딤돌·신생아 특례 대출 자격이 궁금하다면 [주택구입 정책대출 조건 확인](/tools/purchase-policy-loan-eligibility)도 함께 점검할 수 있습니다.
 
 1. 주택 수를 0(무주택)으로 설정합니다.
 2. `생애최초` 옵션을 켭니다.

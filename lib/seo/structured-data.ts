@@ -15,6 +15,7 @@ import type {
 import type { BreadcrumbLink } from '@/types/navigation';
 import { buildBlogPostUrl } from '@/lib/blog/url';
 import { SITE_CONFIG } from './metadata';
+import { resolveBlogPostOgImage } from './og-policy';
 
 /**
  * Organization 구조화 데이터 생성
@@ -23,11 +24,14 @@ export function createOrganizationSchema(): OrganizationSchema {
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
+    '@id': `${SITE_CONFIG.url}/#organization`,
     name: SITE_CONFIG.name,
     url: SITE_CONFIG.url,
     logo: `${SITE_CONFIG.url}/asset/logo.png`,
     description: SITE_CONFIG.description,
-    sameAs: Object.values(SITE_CONFIG.social as Record<string, string>).filter(Boolean),
+    sameAs: Object.values(SITE_CONFIG.social as Record<string, string>).filter(
+      Boolean
+    ),
   };
 }
 
@@ -38,6 +42,7 @@ export function createWebSiteSchema(): WebSiteSchema {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
+    '@id': `${SITE_CONFIG.url}/#website`,
     name: SITE_CONFIG.name,
     url: SITE_CONFIG.url,
     description: SITE_CONFIG.description,
@@ -100,7 +105,7 @@ export function createArticleSchema(article: {
   const processImage = (img: string | string[] | undefined) => {
     if (!img) return undefined;
     if (Array.isArray(img)) {
-      return img.map((i) =>
+      return img.map(i =>
         i.startsWith('http') ? i : `${SITE_CONFIG.url}${i}`
       );
     }
@@ -157,7 +162,7 @@ export function createBreadcrumbSchema(
 export function createFAQSchema(
   faqs: Array<{ question: string; answer: string }>
 ): FAQPageSchema {
-  const mainEntity: FAQItem[] = faqs.map((faq) => ({
+  const mainEntity: FAQItem[] = faqs.map(faq => ({
     '@type': 'Question',
     name: faq.question,
     acceptedAnswer: {
@@ -210,7 +215,7 @@ export function createHowToSchema(howTo: {
   tools?: string[];
   supplies?: string[];
 }): HowToSchema {
-  const steps: HowToStep[] = howTo.steps.map((step) => ({
+  const steps: HowToStep[] = howTo.steps.map(step => ({
     '@type': 'HowToStep',
     name: step.name,
     text: step.text,
@@ -289,22 +294,35 @@ export function createCategoryStructuredData(category: {
  * ItemList 구조화 데이터 생성 (블로그 목록용)
  * Google에게 무한스크롤 목록의 구조를 알려줍니다
  */
-export function createItemListSchema(posts: Array<{
-  slug: string;
-  categorySlug: string;
-  title: string;
-  ogImage?: string;
-}>): ItemListSchema {
-  const itemListElement: ItemListElement[] = posts.map((post, index) => ({
-    '@type': 'ListItem',
-    position: index + 1,
-    url: buildBlogPostUrl(SITE_CONFIG.url, {
-      categorySlug: post.categorySlug,
+export function createItemListSchema(
+  posts: Array<{
+    slug: string;
+    categorySlug: string;
+    title: string;
+    ogImage?: string;
+  }>
+): ItemListSchema {
+  const itemListElement: ItemListElement[] = posts.map((post, index) => {
+    const resolvedImage = resolveBlogPostOgImage({
       slug: post.slug,
-    }),
-    name: post.title,
-    image: post.ogImage ? `${SITE_CONFIG.url}${post.ogImage}` : undefined,
-  }));
+      categorySlug: post.categorySlug,
+      ogImage: post.ogImage,
+    });
+    const imageUrl = resolvedImage.startsWith('http')
+      ? resolvedImage
+      : `${SITE_CONFIG.url}${resolvedImage}`;
+
+    return {
+      '@type': 'ListItem',
+      position: index + 1,
+      url: buildBlogPostUrl(SITE_CONFIG.url, {
+        categorySlug: post.categorySlug,
+        slug: post.slug,
+      }),
+      name: post.title,
+      image: imageUrl,
+    };
+  });
 
   return {
     '@context': 'https://schema.org',
@@ -317,8 +335,6 @@ export function createItemListSchema(posts: Array<{
 /**
  * 구조화 데이터를 JSON-LD 스크립트로 변환
  */
-export function toJsonLd<T extends Record<string, unknown>>(
-  data: T
-): string {
+export function toJsonLd<T extends Record<string, unknown>>(data: T): string {
   return JSON.stringify(data, null, 2);
 }

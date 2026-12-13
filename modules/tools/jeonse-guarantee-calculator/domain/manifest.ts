@@ -4,17 +4,26 @@ import { HUG_POLICY } from './policies.ts';
 export const JEONSE_GUARANTEE_CALCULATOR_MANIFEST = {
   id: 'jeonse-guarantee-calculator',
   name: '전세보증보험 계산기',
+  seoTitle: '전세보증보험 계산기 – HUG 전세보증금반환보증 보증료·가입조건 확인',
   description:
-    'HUG 전세보증금반환보증의 보증금 한도, 예상 보증료와 신청 기한을 확인하세요.',
+    'HUG 주택도시보증공사 전세보증금반환보증 가입 가능 보증금 한도(수도권 7억·지방 5억), 주택 유형·부채비율별 예상 보증료와 할인, 신청 기한을 계산하세요.',
   publishedAt: '2026-12-11',
   updatedAt: HUG_POLICY.checkedAt,
   category: 'calculator',
   icon: 'Home',
   keywords: [
     '전세보증보험 계산기',
+    'HUG 전세보증금반환보증',
     'HUG 보증료 계산',
-    '전세보증금반환보증 가입 조건',
+    '전세보증보험 가입 조건',
     '전세보증보험 신청 기한',
+    '전세가율 90% 부채비율',
+    '공시가격 126% 기준',
+    '수도권 전세보증보험 한도',
+    '반전세 전세보증보험',
+    '청년 신혼부부 보증료 할인',
+    '전세금 반환보증 보증료율',
+    '선순위채권 보증 한도',
   ],
   features: [
     'HUG 보증금 한도와 선순위채권 확인',
@@ -22,6 +31,7 @@ export const JEONSE_GUARANTEE_CALCULATOR_MANIFEST = {
     '이사 플래너 일정 추가',
   ],
   applicationCategory: 'FinanceApplication',
+  estimatedTime: 'PT1M',
   faq: [
     {
       question: '주택가격이 1억 원이면 최대 보증금은 얼마인가요?',
@@ -38,6 +48,11 @@ export const JEONSE_GUARANTEE_CALCULATOR_MANIFEST = {
       answer:
         '신규 계약은 잔금지급일과 전입신고일 중 늦은 날, 갱신 계약은 갱신 기간의 시작일부터 계약 기간의 절반이 지나기 전에 신청합니다. 일부 주택은 안심전세앱에서 계약 체결 후 시작일 14일 전까지 사전심사를 신청할 수 있습니다.',
     },
+    {
+      question: '전세보증보험 보증료 할인은 어떤 조건에서 받을 수 있나요?',
+      answer:
+        '저소득 청년, 신혼부부, 다자녀 가구, 한부모·장애인 가구, 전자계약 체결 또는 모범납세자 등에 해당하는 경우 요건 충족 시 일정 비율의 보증료 우대 할인이 적용됩니다.',
+    },
   ],
   howTo: [
     {
@@ -53,5 +68,9 @@ export const JEONSE_GUARANTEE_CALCULATOR_MANIFEST = {
       text: '가입 조건별 결과와 예상 보증료를 보고, 신청 일정을 이사 플래너에 추가합니다.',
     },
   ],
-  relatedTools: ['rent-conversion-calculator', 'rent-tax-credit-calculator'],
+  relatedTools: [
+    'jeonse-policy-loan-eligibility',
+    'rent-conversion-calculator',
+    'brokerage-fee-calculator',
+  ],
 } satisfies ToolManifest;

@@ -15,6 +15,7 @@ export interface JsonLdBase {
  */
 export interface OrganizationSchema extends JsonLdBase {
   '@type': 'Organization';
+  '@id'?: string;
   name: string;
   url: string;
   logo?: string;
@@ -27,6 +28,7 @@ export interface OrganizationSchema extends JsonLdBase {
  */
 export interface WebSiteSchema extends JsonLdBase {
   '@type': 'WebSite';
+  '@id'?: string;
   name: string;
   url: string;
   description?: string;
