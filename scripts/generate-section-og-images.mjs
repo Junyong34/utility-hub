@@ -215,25 +215,6 @@ const pages = [
     titleSize: 56,
     visual: 'faq',
   },
-  {
-    filename: 'post/tool-pomodoro.webp',
-    label: 'POMODORO',
-    title: '뽀모도로 타이머',
-    description:
-      '25분 집중·5분 휴식 사이클과 작업 단위 Task 모드를\n브라우저에서 바로 실행하는 타이머입니다.',
-    footerPath: 'zento.kr/tools/pomodoro',
-    background: TOKENS.creamSoft,
-    cardBg: TOKENS.canvas,
-    panel: TOKENS.cream,
-    badgeBg: TOKENS.primaryDeep,
-    badgeText: TOKENS.onPrimary,
-    accent: TOKENS.primary,
-    accentDeep: TOKENS.primaryDeep,
-    accentSoft: TOKENS.sunshine300,
-    border: TOKENS.beigeDeep,
-    titleSize: 54,
-    visual: 'pomodoro',
-  },
 ];
 
 function createElement(type, props, ...children) {
@@ -1094,91 +1075,13 @@ function Visual({ page }) {
     );
   }
 
-  // pomodoro
-  return box(
-    {
-      width: '100%',
-      height: '100%',
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    box(
-      {
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 16,
-        width: 266,
-        height: 292,
-        padding: 24,
-        borderRadius: 26,
-        backgroundColor: TOKENS.canvas,
-        border: `3px solid ${TOKENS.ink}`,
-      },
-      // 원형 타이머 다이얼
-      box(
-        {
-          width: 178,
-          height: 178,
-          borderRadius: 999,
-          border: `12px solid ${TOKENS.primary}`,
-          backgroundColor: TOKENS.creamSoft,
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexDirection: 'column',
-          gap: 4,
-        },
-        box(
-          {
-            fontSize: 40,
-            fontWeight: 700,
-            color: TOKENS.ink,
-          },
-          '25:00'
-        ),
-        box(
-          {
-            fontSize: 13,
-            fontWeight: 700,
-            color: TOKENS.primaryDeep,
-          },
-          'FOCUS'
-        )
-      ),
-      // 하단 25분 / 5분 필
-      box(
-        {
-          gap: 10,
-        },
-        box(
-          {
-            padding: '6px 14px',
-            borderRadius: 999,
-            backgroundColor: TOKENS.primaryDeep,
-            color: TOKENS.onPrimary,
-            fontSize: 14,
-            fontWeight: 700,
-          },
-          '25분 집중'
-        ),
-        box(
-          {
-            padding: '6px 14px',
-            borderRadius: 999,
-            backgroundColor: TOKENS.cream,
-            border: `1.5px solid ${TOKENS.beigeDeep}`,
-            color: TOKENS.ink,
-            fontSize: 14,
-            fontWeight: 700,
-          },
-          '5분 휴식'
-        )
-      )
-    )
-  );
+  throw new Error(`Unsupported OG visual: ${page.visual}`);
 }
 
 function PageOgImage({ page }) {
+  const badgeDotColor =
+    page.badgeText === TOKENS.onPrimary ? TOKENS.sunshine500 : page.accent;
+
   return createElement(
     'div',
     {
@@ -1191,10 +1094,10 @@ function PageOgImage({ page }) {
         backgroundColor: page.background,
         color: TOKENS.ink,
         fontFamily: 'Noto Sans KR',
-        padding: 36,
+        padding: 28,
       },
     },
-    // 메인 에디토리얼 카드 프레임
+    // 메인 에디토리얼 카드 프레임 (동적 OG와 동일한 24px 반경·다층 웜 그림자)
     createElement(
       'div',
       {
@@ -1202,10 +1105,11 @@ function PageOgImage({ page }) {
           display: 'flex',
           width: '100%',
           height: '100%',
-          borderRadius: 28,
-          border: `2px solid ${page.border}`,
+          borderRadius: 24,
+          border: `1.5px solid ${page.border}`,
           backgroundColor: page.cardBg,
-          boxShadow: '0 16px 36px -8px rgba(33, 23, 18, 0.08)',
+          boxShadow:
+            '0 1px 2px rgba(33, 23, 18, 0.04), 0 14px 34px -8px rgba(33, 23, 18, 0.08)',
           overflow: 'hidden',
           position: 'relative',
         },
@@ -1218,38 +1122,72 @@ function PageOgImage({ page }) {
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
-            width: 716,
-            padding: '48px 36px 52px 52px',
+            width: 724,
+            padding: '42px 42px 34px 48px',
           },
         },
+        // 상단 섹션 라벨 배지 (광학 정렬 패딩)
+        createElement(
+          'div',
+          {
+            style: {
+              display: 'flex',
+              alignItems: 'center',
+              gap: 14,
+            },
+          },
+          createElement(
+            'div',
+            {
+              style: {
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '7px 18px 7px 14px',
+                borderRadius: 999,
+                backgroundColor: page.badgeBg,
+                color: page.badgeText,
+                fontSize: 16,
+                fontWeight: 700,
+                letterSpacing: '0.05em',
+                whiteSpace: 'nowrap',
+              },
+            },
+            createElement('div', {
+              style: {
+                display: 'flex',
+                width: 7,
+                height: 7,
+                borderRadius: 999,
+                backgroundColor: badgeDotColor,
+              },
+            }),
+            page.label
+          ),
+          createElement(
+            'div',
+            {
+              style: {
+                display: 'flex',
+                fontSize: 14,
+                fontWeight: 700,
+                letterSpacing: '0.07em',
+                color: TOKENS.slate,
+              },
+            },
+            page.label === 'ZENTO' ? 'HOME · LIVING GUIDE' : 'ZENTO GUIDE'
+          )
+        ),
+        // 중앙 메인 제목 + 악센트 바 + 보조 설명
         createElement(
           'div',
           {
             style: {
               display: 'flex',
               flexDirection: 'column',
-              gap: 24,
+              gap: 18,
             },
           },
-          // 섹션 라벨 배지
-          createElement(
-            'div',
-            {
-              style: {
-                display: 'flex',
-                alignSelf: 'flex-start',
-                padding: '8px 18px',
-                borderRadius: 999,
-                backgroundColor: page.badgeBg,
-                color: page.badgeText,
-                fontSize: 18,
-                fontWeight: 700,
-                letterSpacing: 0.4,
-              },
-            },
-            page.label
-          ),
-          // 메인 제목
           createElement(
             'div',
             {
@@ -1259,109 +1197,163 @@ function PageOgImage({ page }) {
                 lineHeight: 1.18,
                 fontWeight: 700,
                 color: TOKENS.ink,
-                letterSpacing: -0.5,
+                letterSpacing: '-0.03em',
+                wordBreak: 'keep-all',
                 whiteSpace: 'pre-wrap',
               },
             },
             page.title
           ),
-          // 보조 설명
+          createElement('div', {
+            style: {
+              display: 'flex',
+              width: 44,
+              height: 3.5,
+              borderRadius: 999,
+              backgroundColor: page.accent,
+            },
+          }),
           createElement(
             'div',
             {
               style: {
                 display: 'flex',
-                width: 610,
-                fontSize: 24,
-                lineHeight: 1.48,
+                width: 616,
+                fontSize: 22,
+                lineHeight: 1.52,
                 color: TOKENS.slate,
-                letterSpacing: 0,
+                letterSpacing: '-0.01em',
+                wordBreak: 'keep-all',
                 whiteSpace: 'pre-wrap',
               },
             },
             page.description
           )
         ),
-        // 하단 도메인 푸터
+        // 하단 구조적 도메인 푸터
         createElement(
           'div',
           {
             style: {
               display: 'flex',
               alignItems: 'center',
-              gap: 10,
-              color: TOKENS.slate,
-              fontSize: 20,
-              fontWeight: 700,
+              justifyContent: 'space-between',
+              paddingTop: 20,
+              borderTop: `1px solid ${TOKENS.hairline}`,
             },
           },
-          createElement('div', {
-            style: {
-              display: 'flex',
-              width: 11,
-              height: 11,
-              borderRadius: 999,
-              backgroundColor: page.accent,
+          createElement(
+            'div',
+            {
+              style: {
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                color: TOKENS.slate,
+                fontSize: 18,
+                fontWeight: 700,
+                letterSpacing: '-0.01em',
+              },
             },
-          }),
-          page.footerPath
+            createElement('div', {
+              style: {
+                display: 'flex',
+                width: 10,
+                height: 10,
+                borderRadius: 999,
+                backgroundColor: page.accent,
+              },
+            }),
+            page.footerPath
+          )
         )
       ),
-      // 우측 그래픽 패널
+      // 우측 그래픽 패널 + ZENTO 워드마크
       createElement(
         'div',
         {
           style: {
             display: 'flex',
             flex: 1,
+            flexDirection: 'column',
             position: 'relative',
             backgroundColor: page.panel,
             borderLeft: `1.5px solid ${page.border}`,
-            paddingBottom: 24,
           },
         },
+        // 우측 상단 브랜드 워드마크
+        createElement(
+          'div',
+          {
+            style: {
+              position: 'absolute',
+              top: 28,
+              right: 28,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              zIndex: 2,
+            },
+          },
+          createElement(
+            'div',
+            {
+              style: {
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: 28,
+                height: 28,
+                borderRadius: 8,
+                backgroundColor: TOKENS.primary,
+                color: TOKENS.onPrimary,
+                fontSize: 16,
+                fontWeight: 700,
+              },
+            },
+            'Z'
+          ),
+          createElement(
+            'div',
+            {
+              style: {
+                display: 'flex',
+                fontSize: 18,
+                fontWeight: 700,
+                letterSpacing: '0.08em',
+                color: TOKENS.ink,
+              },
+            },
+            'ZENTO'
+          )
+        ),
         // 은은한 크림 배경 카드
         createElement('div', {
           style: {
             position: 'absolute',
             display: 'flex',
-            width: 316,
-            height: 316,
-            left: 48,
-            top: 96,
-            borderRadius: 36,
+            width: 310,
+            height: 310,
+            left: 52,
+            top: 132,
+            borderRadius: 34,
             backgroundColor: page.accentSoft,
             opacity: 0.42,
             transform: 'rotate(6deg)',
           },
         }),
-        createElement(Visual, { page })
-      ),
-      // 하단 미니멀 라인 바
-      createElement('div', {
-        style: {
-          position: 'absolute',
-          display: 'flex',
-          left: 52,
-          right: 52,
-          bottom: 28,
-          height: 4,
-          borderRadius: 999,
-          backgroundColor: TOKENS.hairline,
-        },
-      }),
-      createElement('div', {
-        style: {
-          position: 'absolute',
-          display: 'flex',
-          left: 52,
-          width: 164,
-          bottom: 28,
-          height: 4,
-          borderRadius: 999,
-          backgroundColor: page.accentDeep,
-        },
-      })
+        createElement(
+          'div',
+          {
+            style: {
+              display: 'flex',
+              flex: 1,
+              paddingTop: 40,
+            },
+          },
+          createElement(Visual, { page })
+        )
+      )
     )
   );
 }

@@ -176,7 +176,7 @@ export function CustomOgForm({ defaultValues }: CustomOgFormProps) {
           <Input
             name="image"
             value={image}
-            placeholder="/og-images/post/example.webp"
+            placeholder="/images/example.webp"
             onChange={event => setImage(event.target.value)}
           />
         </label>

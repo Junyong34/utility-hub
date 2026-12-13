@@ -26,7 +26,6 @@ export const POMODORO_MANIFEST = {
     '무료 뽀모도로',
   ],
   category: 'utility',
-  ogImage: '/og-images/post/tool-pomodoro.webp',
   badge: 'NEW',
   color: 'from-primary to-sunshine-800',
   icon: 'AlarmClock',

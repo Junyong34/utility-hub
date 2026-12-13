@@ -6,7 +6,6 @@ excerpt: "초보자도 따라 할 수 있는 AS-IS/TO-BE 이미지 변환 프롬
 tags: ["AI로 이미지 만들기", "초보자 이미지 생성", "AS-IS TO-BE 이미지 변환", "쉬운 프롬프트 작성법"]
 category: "AI"
 categorySlug: "ai-image-creator"
-ogImage: "/og-images/post/post-1.webp"
 ---
 
 # AI로 이미지 만들기: AS-IS 이미지를 TO-BE 광고컷으로 바꾸려면 어떤 프롬프트를 써야 할까?

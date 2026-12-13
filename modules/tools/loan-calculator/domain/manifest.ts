@@ -26,7 +26,6 @@ export const LOAN_CALCULATOR_MANIFEST = {
     '맞춤 상환 계산',
   ],
   category: 'calculator',
-  ogImage: '/og-images/post/loan-calc.webp',
   color: 'from-sunshine-700 to-primary',
   icon: 'Calculator',
   homeFeatured: {

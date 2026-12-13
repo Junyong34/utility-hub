@@ -38,7 +38,6 @@ export const metadata: Metadata = createMetadata({
     title: '로또 번호 통계 추천',
     description:
       '로또 번호 통계 기반 추천 정보를 확인하세요. 최근 회차 기준 hot/cold 번호와 출현 빈도를 한눈에 볼 수 있습니다.',
-    image: '/og-images/post/tool-lotto.webp',
     label: 'LOTTO',
     themePreset: 'cream',
     layoutVariant: 'play-card',

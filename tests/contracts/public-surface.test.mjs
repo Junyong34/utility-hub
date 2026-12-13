@@ -113,17 +113,17 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
 
 const EXPECTED_TOOL_CONFIG_DIGESTS = {
   'loan-calculator':
-    'b68f5aff1cd27bfcf38f2aaea954ab5d04b3db1fcacbeba2260eb0f1a5336a46',
+    'de356fab481c842a3a79caa2f8f765c0caeebbcd5723229c6b43cba275da1d2d',
   'dsr-calculator':
     '7e45d11fe9050a5013db3e309d73a7debcd2e5dae7aa1ff3012c341de6c2d880',
   'savings-calculator':
-    '192c0e8b2d9c11c95b0bff27e8acb1a9ff81cd519110ccb5d58debd26941a587',
-  lotto: '0c7ce7d963a68ba161c1060af4648747e0a095c75ff882cc79068dc5d98e14c5',
+    '2c83c64b1774a5cf81453b7bc6b1b3630a2448fcf34890abe3ffac76672624ad',
+  lotto: '99ffa0462ddddda6b7b2e33004b62b872909acbef32600543a4ca1916e3522a7',
   'last-digit-game':
-    '9d2d945dd153070174189494110bc13f775de3b748b88d32ecedc814a952f42f',
-  pomodoro: '13b2526d85708311b7d1392ed9f3866e4b32c388d10dab5ebc85b688dd60cd3d',
+    '5708117000a4bc8285ce6f516ddbee0272569cd83212ed6a6ffd1337b63e44e7',
+  pomodoro: 'a14ca76568fcb055fee718d75f52062d56d6ebfc13cc97e80b7c9e5c29e1a9bb',
   'home-buying-funds-calculator':
-    '997e0c82ddfa7e88404a49571906c650c419bc8c4bd26be1875c16aaff561084',
+    'cf70cb235a285d2edc8428b92a2de9d0b426a4de4a1bcbf139a9091665786851',
   'pyeong-calculator':
     '6e82cea2e4917244b2ee4721683e513373be75de101a00f7dfec9bb0268d9abf',
   'rent-conversion-calculator':
@@ -355,7 +355,7 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       name: '대출, 중도상환수수료 계산기',
       publishedAt: '2026-03-06',
       category: 'calculator',
-      ogImage: '/og-images/post/loan-calc.webp',
+      ogImage: null,
       badge: null,
       faqCount: 9,
       howToCount: 6,
@@ -383,7 +383,7 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       name: '예금, 적금 계산기',
       publishedAt: '2026-03-10',
       category: 'calculator',
-      ogImage: '/og-images/post/savings-calc.webp',
+      ogImage: null,
       badge: null,
       faqCount: 10,
       howToCount: 8,
@@ -397,7 +397,7 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       name: 'AI 로또 번호 추천',
       publishedAt: '2026-03-05',
       category: 'generator',
-      ogImage: '/og-images/post/tool-lotto.webp',
+      ogImage: null,
       badge: '인기',
       faqCount: 7,
       howToCount: 5,
@@ -411,7 +411,7 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       name: '랜덤 스톱워치 게임',
       publishedAt: '2026-03-20',
       category: 'other',
-      ogImage: '/og-images/post/last-digit-game.webp',
+      ogImage: null,
       badge: 'NEW',
       faqCount: 5,
       howToCount: 5,
@@ -425,7 +425,7 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       name: '뽀모도로 타이머',
       publishedAt: '2026-04-01',
       category: 'utility',
-      ogImage: '/og-images/post/tool-pomodoro.webp',
+      ogImage: null,
       badge: 'NEW',
       faqCount: 4,
       howToCount: 4,
@@ -439,7 +439,7 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       name: '주택 구입 비용 계산기',
       publishedAt: '2026-03-25',
       category: 'calculator',
-      ogImage: '/og-images/post/home-buying-funds.webp',
+      ogImage: null,
       badge: '인기',
       faqCount: 11,
       howToCount: 5,

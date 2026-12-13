@@ -13,7 +13,6 @@ tags:
   ]
 category: '투자'
 categorySlug: 'investment'
-ogImage: '/og-images/post/savings-calc.webp'
 ---
 
 ## TL;DR

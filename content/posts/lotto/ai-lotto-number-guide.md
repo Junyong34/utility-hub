@@ -13,7 +13,6 @@ tags:
   ]
 category: '로또'
 categorySlug: 'lotto'
-ogImage: '/og-images/post/tool-lotto.webp'
 ---
 
 ## TL;DR

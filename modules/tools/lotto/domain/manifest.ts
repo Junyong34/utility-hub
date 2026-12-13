@@ -43,7 +43,6 @@ export const LOTTO_MANIFEST = {
     'PC 로또 구매방법',
   ],
   category: 'generator',
-  ogImage: '/og-images/post/tool-lotto.webp',
   badge: '인기',
   color: 'from-primary to-sunshine-900',
   icon: 'DicesIcon',
