@@ -108,7 +108,7 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/tools/gift-tax-calculator',
   '/tools/inheritance-tax-calculator',
   '/tools/capital-gains-tax-calculator',
-  '/tools/holding-tax-calculator', // 개발 미리보기. 운영은 404.
+  '/tools/holding-tax-calculator',
   '/tools/rental-yield-calculator',
   '/tools/savings-calculator',
 ].sort();
@@ -156,6 +156,8 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
     'fbd1d9bf7917a324e533b3d626fc74268017c46037214d350536b81a7b5f2501',
   'capital-gains-tax-calculator':
     'd629a68b5499c6ec48c16894220be38abfcca70f1d8c9938101c630dbce3eca8',
+  'holding-tax-calculator':
+    '81913d28ff0b53540876d7ea595a11d9e9bc92986834ab993d5f8555aae857d2',
 };
 
 function listFiles(directory) {
@@ -686,6 +688,20 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       id: 'capital-gains-tax-calculator',
       href: '/tools/capital-gains-tax-calculator',
       name: '양도소득세 계산기',
+      publishedAt: '2026-12-13',
+      category: 'calculator',
+      ogImage: null,
+      badge: null,
+      faqCount: 2,
+      howToCount: 3,
+      applicationCategory: 'FinanceApplication',
+      estimatedTime: null,
+      relatedTools: ['home-buying-funds-calculator'],
+    },
+    {
+      id: 'holding-tax-calculator',
+      href: '/tools/holding-tax-calculator',
+      name: '보유세 계산기',
       publishedAt: '2026-12-13',
       category: 'calculator',
       ogImage: null,
@@ -1329,22 +1345,21 @@ test('LocalStorage key와 schema version은 사용자 저장 상태 계약을 �
   );
 });
 
-test('양도세만 공개 도구와 사이트맵에 노출하고 보유세 미리보기는 제외한다', () => {
+test('양도세와 보유세 모두 도구 목록과 사이트맵에서 찾을 수 있다', () => {
   const paths = [
     '/tools/capital-gains-tax-calculator',
     '/tools/holding-tax-calculator',
   ];
-  const selected = paths.slice(0, 1);
   assert.deepEqual(
     getToolSurface()
       .map(tool => tool.href)
       .filter(path => paths.includes(path)),
-    selected
+    paths
   );
   assert.deepEqual(
     collectSitemapEntries()
       .map(entry => new URL(entry.url).pathname)
       .filter(path => paths.includes(path)),
-    selected
+    paths
   );
 });

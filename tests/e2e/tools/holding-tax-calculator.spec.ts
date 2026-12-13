@@ -1,44 +1,49 @@
 import { expect, test } from '@playwright/test';
 
-test('개발 미리보기에서 잔금일에 따른 납세자를 확인하고 미확정 세액을 표시하지 않는다', async ({
+test('보유세는 2026년 세액을 계산하고 2027년으로 바꾸면 납세자와 일정만 표시한다', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const path = '/tools/holding-tax-calculator';
-  await page.goto(path);
-  await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute(
-    'content',
-    /noindex/
-  );
-  await page.getByLabel('잔금일').fill('2027-06-01');
-  const submit = page.getByRole('button', { name: '과세 기준과 납기 확인' });
-  await page.getByRole('checkbox', { name: /주택 자료/ }).press('Tab');
-  await expect(submit).toBeFocused();
-  await submit.press('Enter');
+  await page.goto('/tools/holding-tax-calculator');
   await expect(
-    page.getByRole('region', { name: '보유세 확인 결과' })
-  ).toBeFocused();
-  await expect(page.getByText(/재산세 납세자 예상은 매수인/)).toBeVisible();
-  await expect(
-    page.getByText(/2027년 보유세는 아직 계산할 수 없습니다/)
+    page.getByRole('heading', { name: '보유세 계산기', level: 1 })
   ).toBeVisible();
+  await expect(page.locator('meta[name=robots][content*=noindex]')).toHaveCount(
+    0
+  );
+  const year = page.getByLabel('과세 연도');
+  await expect(year).toHaveValue('2026');
+  await page.getByLabel('소유 형태').selectOption('sole');
+  await page.getByLabel('세대 구분').selectOption('single');
+  await page.getByLabel('만 나이').fill('70');
+  await page.getByLabel('보유 기간 (년)').fill('15');
+  const price = page.getByLabel('공시가격 (원)', { exact: true });
+  await price.fill('1400000000');
+  await expect(price).toHaveValue('1,400,000,000');
+  await page.getByLabel('도시지역분 적용').selectOption('yes');
+  const button = page.getByRole('button', { name: '보유세 계산하기' });
+  await button.press('Enter');
+  const result = page.getByRole('region', { name: '보유세 확인 결과' });
+  await expect(result).toBeFocused();
+  await expect(result).toContainText('3,242,160원');
+  await expect(result).toContainText('76,800원');
   await expect(
-    page.getByRole('link', { name: '이사 플래너 열기' })
+    result.getByRole('link', { name: '이사 플래너 열기' })
   ).toHaveAttribute('href', '/tools/move-in-planner');
-  await expect(page.getByText(/2027-08-02/)).toBeVisible();
-  await page.getByRole('checkbox', { name: /주택 자료/ }).check();
-  await page.getByLabel('공시가격').fill('1400000000');
-  await page.getByLabel('주택 수').fill('1');
-  await page.getByLabel('실거주 여부').selectOption('yes');
-  await page.getByLabel('거주 기간').fill('60');
-  await page.getByLabel('만 나이').fill('62');
-  await page.getByLabel('소유 지분').fill('100');
-  await page.getByLabel('조정대상지역 여부').selectOption('no');
-  await page.getByLabel('잔금일').fill('2027-06-02');
-  await submit.press('Enter');
-  await expect(page.getByText(/재산세 납세자 예상은 매도인/)).toBeVisible();
-  expect(new URL(page.url()).search).toBe('');
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(390);
+  await year.selectOption('2027');
+  await expect(result).toHaveCount(0);
+  const closing = page.getByLabel('잔금일');
+  await closing.fill('2027-06-01');
+  const dates = page.getByRole('button', { name: '과세 기준과 납기 확인' });
+  await dates.press('Enter');
+  await expect(result).toContainText('매수인');
+  await expect(result).toContainText('2027-08-02');
+  await expect(result).not.toContainText('3,242,160원');
+  await closing.fill('2027-06-02');
+  await dates.press('Enter');
+  await expect(result).toContainText('매도인');
+  await expect(page).toHaveURL(/\/tools\/holding-tax-calculator$/);
 });

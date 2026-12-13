@@ -1,5 +1,21 @@
 const sources = [
   [
+    '국세청 종합부동산세 계산 안내',
+    'https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=7739&mi=2357',
+  ],
+  [
+    '재산세 과세표준 상한',
+    'https://law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1029491211',
+  ],
+  [
+    '종부세 세부담 상한',
+    'https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1032159243',
+  ],
+  [
+    '재산세 중복분 공제 산식',
+    'https://www.law.go.kr/LSW/flDownload.do?bylClsCd=110202&flSeq=160251369&gubun=',
+  ],
+  [
     '지방세법 제114조 과세기준일',
     'https://law.go.kr/LSW/lsLinkCommonInfo.do?lsJoLnkSeq=1031057219',
   ],
@@ -57,6 +73,11 @@ export function HoldingTaxGuide() {
       <p>
         주택분 재산세는 보통 7월 16~31일과 9월 16~30일에 나눠 냅니다.
         종합부동산세의 정기 납부 기간은 12월 1~15일입니다.
+      </p>
+      <p>
+        2026년 종부세 기본공제는 1세대 1주택자 12억 원, 일반 개인 9억 원이에요.
+        1세대 1주택자는 만 60세 이상이거나 5년 이상 보유한 경우 두 공제를 합쳐
+        최대 80%까지 적용해요. 실제 거주 기간은 입력하지 않아도 됩니다.
       </p>
       <details>
         <summary className="cursor-pointer font-medium">

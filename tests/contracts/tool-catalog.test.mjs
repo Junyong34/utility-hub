@@ -48,6 +48,7 @@ const EXPECTED_TOOL_IDS = [
   'gift-tax-calculator',
   'inheritance-tax-calculator',
   'capital-gains-tax-calculator',
+  'holding-tax-calculator',
 ];
 
 const EXPECTED_MANIFEST_DIGESTS = {
@@ -93,6 +94,8 @@ const EXPECTED_MANIFEST_DIGESTS = {
     'fbd1d9bf7917a324e533b3d626fc74268017c46037214d350536b81a7b5f2501',
   'capital-gains-tax-calculator':
     'd629a68b5499c6ec48c16894220be38abfcca70f1d8c9938101c630dbce3eca8',
+  'holding-tax-calculator':
+    '81913d28ff0b53540876d7ea595a11d9e9bc92986834ab993d5f8555aae857d2',
 };
 
 const EXPECTED_LEGACY_RUNTIME_EXPORTS = [
@@ -396,6 +399,13 @@ test('client navigation DTO는 전체 FAQ와 HowTo를 노출하지 않는다', (
       shortName: '양도세',
       category: 'calculator',
       href: '/tools/capital-gains-tax-calculator',
+    },
+    {
+      id: 'holding-tax-calculator',
+      name: '보유세 계산기',
+      shortName: '보유세',
+      category: 'calculator',
+      href: '/tools/holding-tax-calculator',
     },
   ]);
 });

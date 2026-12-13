@@ -1,253 +1,308 @@
 'use client';
-
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-  type FormEvent,
-} from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { useHydrated } from '@/shared/client/use-hydrated';
 import { parseWonAmount } from '@/shared/domain/money-formatting';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
 import {
   CalculatorField,
-  FieldSection,
-  DateField,
   Choice,
+  DateField,
+  FieldSection,
   WonField,
 } from '@/shared/ui/calculator-fields';
 import { Input } from '@/shared/ui/input';
-import {
-  calculateHoldingTax,
-  HOLDING_TAX_POLICY,
-  type HoldingTaxResult,
-} from '../public.ts';
+import { calculateHoldingTax, type HoldingTaxResult } from '../public';
+import { HoldingTaxResults } from '../ui/HoldingTaxResults';
 
-const options = [
-  ['yes', '예'],
-  ['no', '아니요'],
-] as const;
+function PropertyFields({
+  index,
+  multiple,
+}: {
+  index: number;
+  multiple: boolean;
+}) {
+  const prefix = 'unit-' + index + '-';
+  return (
+    <FieldSection title={multiple ? '주택 ' + (index + 1) : '주택 정보'}>
+      <WonField
+        name={prefix + 'price'}
+        label="공시가격 (원)"
+        min={1}
+        hint="2026년 공동주택가격 또는 개별주택가격을 입력하세요."
+      />
+      <Choice
+        name={prefix + 'urban'}
+        label="도시지역분 적용"
+        required
+        options={[
+          ['yes', '적용'],
+          ['no', '미적용'],
+        ]}
+        hint="재산세 고지서에서 도시지역분 부과 여부를 확인하세요."
+      />
+      <WonField
+        name={prefix + 'previous'}
+        label="2025년 공시가격 (원, 선택)"
+        min={1}
+        required={false}
+        hint="비워 두면 이 주택의 과세표준 상한을 적용하지 않아요."
+      />
+    </FieldSection>
+  );
+}
 
 export function HoldingTaxForm({ children }: { children: ReactNode }) {
   const hydrated = useHydrated();
-  const [result, setResult] = useState<HoldingTaxResult | null>(null);
-  const [showDetails, setShowDetails] = useState(false);
-  const output = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (result) {
-      output.current?.focus({ preventScroll: true });
-      output.current?.scrollIntoView({ block: 'start' });
-    }
-  }, [result]);
+  const [year, setYear] = useState('2026');
+  const [owner, setOwner] = useState('');
+  const [household, setHousehold] = useState('');
+  const [count, setCount] = useState(1);
+  const [report, setReport] = useState<HoldingTaxResult | null>(null);
+  const calculate = year === '2026';
+  const single = household === 'single';
+  const blocked = calculate && owner === 'other';
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (blocked || (calculate && (!owner || !household))) return;
     const data = new FormData(event.currentTarget);
-    const value = (name: string) => String(data.get(name) ?? '');
-    const choice = (name: string) =>
-      value(name) === 'yes' ? true : value(name) === 'no' ? false : null;
-    setResult(
+    const read = (key: string) => String(data.get(key) ?? '');
+    const won = (key: string) =>
+      read(key) === '' ? undefined : (parseWonAmount(read(key)) ?? NaN);
+    const units = Array.from({ length: count }, (_, index) => {
+      const prefix = 'unit-' + index + '-';
+      const urban = read(prefix + 'urban');
+      return {
+        price: won(prefix + 'price') ?? NaN,
+        share: 100,
+        urban: urban === '' ? null : urban === 'yes',
+        previousPrice: won(prefix + 'previous'),
+      };
+    });
+    setReport(
       calculateHoldingTax({
-        assessmentDate:
-          value('year') + HOLDING_TAX_POLICY.assessmentDate.slice(4),
-        contractDate: value('contractDate') || undefined,
-        closingDate: value('closingDate') || undefined,
-        registrationDate: value('registrationDate') || undefined,
-        property: showDetails
+        assessmentDate: year + '-06-01',
+        contractDate: read('contract') || undefined,
+        closingDate: read('closing') || undefined,
+        registrationDate: read('registration') || undefined,
+        property: calculate
           ? {
-              price: parseWonAmount(value('price')) ?? NaN,
-              homes: Number(value('homes')),
-              resident: choice('resident'),
-              residenceMonths: Number(value('months')),
-              age: Number(value('age')),
-              share: Number(value('share')),
-              regulated: choice('regulated'),
-              priorTax:
-                value('priorTax') === ''
-                  ? undefined
-                  : (parseWonAmount(value('priorTax')) ?? NaN),
+              units,
+              singleHousehold: single,
+              age: single ? Number(read('age')) : 0,
+              holdingYears: single ? Number(read('years')) : 0,
+              priorTax: won('priorTax'),
             }
           : undefined,
       })
     );
   }
   return (
-    <div className="grid min-w-0 gap-5">
-      <Card className="min-w-0">
+    <div className="flex min-w-0 flex-col gap-6">
+      <Card>
         <CardContent>
           <form
-            method="dialog"
             autoComplete="off"
+            method="dialog"
+            onChange={() => setReport(null)}
             onSubmit={submit}
-            onChange={() => setResult(null)}
           >
             <fieldset
               disabled={!hydrated}
-              aria-label="보유세 자료 입력"
-              className="flex min-w-0 flex-col gap-6"
+              aria-label="보유세 입력"
+              className="flex min-w-0 flex-col gap-8"
             >
-              <p className="text-sm text-muted-foreground">
-                2027년 주택분 납기와 납세자만 안내합니다. 세액은 계산하지
-                않습니다. 법령 확인일은 {HOLDING_TAX_POLICY.checkedAt}입니다.
-              </p>
               <FieldSection
-                title="매매 일정"
-                hint="일반 매매에만 해당합니다. 매매가 없으면 연도만 입력하세요."
+                title="과세 기준"
+                hint="매년 6월 1일 기준이에요. 2027년은 납세자와 납기만 확인할 수 있어요."
               >
-                <CalculatorField label="과세 연도" name="year">
-                  <Input
-                    type="number"
+                <CalculatorField name="year" label="과세 연도">
+                  <select
                     id="year"
                     name="year"
-                    defaultValue={HOLDING_TAX_POLICY.assessmentDate.slice(0, 4)}
-                    required
-                    min={1000}
-                    max={9999}
-                  />
-                </CalculatorField>
-                <DateField
-                  label="매매계약일"
-                  name="contractDate"
-                  required={false}
-                />
-                <DateField
-                  label="잔금일"
-                  name="closingDate"
-                  required={false}
-                  hint="실제로 잔금을 지급한 날입니다."
-                />
-                <DateField
-                  label="소유권 이전 등기일"
-                  name="registrationDate"
-                  required={false}
-                  hint="잔금보다 먼저 등기했다면 꼭 입력하세요. 비워 두면 선등기가 없다고 봅니다."
-                />
-              </FieldSection>
-              <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
-                <input
-                  type="checkbox"
-                  checked={showDetails}
-                  onChange={event => setShowDetails(event.target.checked)}
-                  className="size-5"
-                />
-                주택 자료도 확인 (선택)
-              </label>
-              {showDetails && (
-                <FieldSection
-                  title="6월 1일 기준 자료"
-                  hint="입력 형식과 나이·거주 기간을 확인합니다. 이 자료는 납세자나 납기 판정에 쓰지 않습니다."
-                >
-                  <WonField label="공시가격 (원)" name="price" min={1} />
-                  <CalculatorField label="주택 수" name="homes">
-                    <Input
-                      type="number"
-                      id="homes"
-                      name="homes"
-                      min={1}
-                      required
-                    />
-                  </CalculatorField>
-                  <Choice
-                    label="실거주 여부"
-                    name="resident"
-                    options={options}
-                    required
-                  />
-                  <CalculatorField
-                    label="거주 기간 (개월)"
-                    name="months"
-                    hint="거주한 적이 없으면 0을 입력하세요."
+                    className="min-h-11 w-full min-w-0 rounded-md border border-input bg-canvas px-3 text-base md:text-sm"
+                    value={year}
+                    onChange={event => {
+                      setYear(event.target.value);
+                      setOwner('');
+                      setHousehold('');
+                      setCount(1);
+                    }}
                   >
-                    <Input
-                      type="number"
-                      id="months"
-                      name="months"
-                      aria-describedby="months-hint"
-                      min={0}
-                      required
-                    />
-                  </CalculatorField>
-                  <CalculatorField label="만 나이" name="age">
-                    <Input type="number" id="age" name="age" min={0} required />
-                  </CalculatorField>
-                  <CalculatorField label="소유 지분 (%)" name="share">
-                    <Input
-                      type="number"
-                      id="share"
-                      name="share"
-                      step="any"
-                      min={0}
-                      max={100}
-                      required
-                    />
-                  </CalculatorField>
+                    <option value="2026">2026년 · 예상 세액</option>
+                    <option value="2027">2027년 · 납기만 확인</option>
+                  </select>
+                </CalculatorField>
+                {calculate && (
                   <Choice
-                    label="조정대상지역 여부"
-                    name="regulated"
-                    options={options}
                     required
+                    name="owner"
+                    label="소유 형태"
+                    options={[
+                      ['sole', '개인 단독명의'],
+                      ['other', '공동명의·법인·특례'],
+                    ]}
+                    onSelect={v => {
+                      setOwner(v);
+                      setHousehold('');
+                      setCount(1);
+                    }}
+                    hint="합산배제·감면 및 특례 주택은 별도 확인이 필요해요."
                   />
-                  <WonField
-                    label="전년도 세액 (원)"
-                    name="priorTax"
-                    required={false}
-                    hint="선택 항목입니다. 모르면 비워 두세요."
+                )}
+                {calculate && !blocked && (
+                  <Choice
+                    required
+                    name="household"
+                    label="세대 구분"
+                    options={[
+                      ['single', '1세대 1주택'],
+                      ['general', '그 외 일반 과세'],
+                    ]}
+                    onSelect={v => {
+                      setHousehold(v);
+                      setCount(1);
+                    }}
+                    hint="세대 전체에 주택이 한 채이고 본인이 단독 소유하면 1세대 1주택을 선택하세요."
                   />
-                </FieldSection>
+                )}
+              </FieldSection>
+              {blocked ? (
+                <p role="status" className="rounded-lg bg-muted p-4">
+                  공동명의·법인·특례 주택은 지분과 공제 요건이 달라 이
+                  계산기에서 지원하지 않아요.
+                </p>
+              ) : (
+                <>
+                  {calculate && (
+                    <>
+                      {single && (
+                        <FieldSection
+                          title="1주택 공제"
+                          hint="6월 1일 기준 나이와 실제 보유한 기간을 입력하세요."
+                        >
+                          <CalculatorField name="age" label="만 나이">
+                            <Input
+                              id="age"
+                              name="age"
+                              type="number"
+                              inputMode="numeric"
+                              required
+                              min={0}
+                            />
+                          </CalculatorField>
+                          <CalculatorField name="years" label="보유 기간 (년)">
+                            <Input
+                              id="years"
+                              name="years"
+                              type="number"
+                              inputMode="numeric"
+                              required
+                              min={0}
+                            />
+                          </CalculatorField>
+                        </FieldSection>
+                      )}
+                      {Array.from({ length: count }, (_, index) => (
+                        <PropertyFields
+                          key={index}
+                          index={index}
+                          multiple={household === 'general'}
+                        />
+                      ))}
+                      {household === 'general' && (
+                        <div className="space-y-2">
+                          <p className="text-sm text-muted-foreground">
+                            본인이 소유한 주택만 한 채씩 추가하세요. 세대원의
+                            주택은 합산하지 않아요.
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => {
+                                setCount(count + 1);
+                                setReport(null);
+                              }}
+                            >
+                              주택 추가
+                            </Button>
+                            {count > 1 && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => {
+                                  setCount(count - 1);
+                                  setReport(null);
+                                }}
+                              >
+                                마지막 주택 삭제
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                      <WonField
+                        name="priorTax"
+                        label="전년도 총세액 상당액 (원, 선택)"
+                        required={false}
+                        hint="올해 보유한 주택 기준으로 계산한 전년도 재산세와 종부세 상당액의 합계예요. 작년에 실제 낸 금액과 다를 수 있어요. 모르면 비워 두세요."
+                      />
+                    </>
+                  )}
+                  <details
+                    key={year}
+                    open={!calculate}
+                    className="rounded-lg bg-surface p-4"
+                  >
+                    <summary className="cursor-pointer font-semibold">
+                      매매 일정으로 납세자 확인 {calculate ? '(선택)' : ''}
+                    </summary>
+                    <div className="mt-4 grid min-w-0 gap-4 calculator-fields">
+                      <DateField
+                        label="매매계약일"
+                        name="contract"
+                        required={false}
+                      />
+                      <DateField
+                        label="잔금일"
+                        name="closing"
+                        required={false}
+                      />
+                      <DateField
+                        label="소유권 이전 등기일"
+                        name="registration"
+                        required={false}
+                        hint="잔금을 내기 전에 등기했다면 입력하세요."
+                      />
+                    </div>
+                    <p className="mt-3 text-sm text-muted-foreground">
+                      매매일은 납세자 확인에만 사용해요. 6월 1일에 소유한 주택만
+                      위의 계산에 포함하세요.
+                    </p>
+                  </details>
+                  <Button type="submit" size="lg">
+                    {calculate ? '보유세 계산하기' : '과세 기준과 납기 확인'}
+                  </Button>
+                </>
               )}
-              <Button type="submit" className="min-h-11 sm:self-start">
-                과세 기준과 납기 확인
-              </Button>
             </fieldset>
           </form>
         </CardContent>
       </Card>
-      <div
-        ref={output}
-        tabIndex={-1}
-        role="region"
-        aria-label="보유세 확인 결과"
-        className="min-w-0 scroll-mt-24 rounded-xl focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        {result &&
-          (result.kind === 'schedule' ? (
-            <section
-              aria-labelledby="holding-result"
-              className="grid min-w-0 gap-3 rounded-xl border bg-surface p-4 text-sm"
-            >
-              <h2 id="holding-result" className="text-lg font-semibold">
-                {result.assessmentDate} 과세기준일
-              </h2>
-              <p>
-                {result.payer === 'unknown'
-                  ? '재산세 납세자는 확인이 필요합니다. 6월 1일 당시 실제 소유자를 확인하세요.'
-                  : result.payer === 'buyer'
-                    ? '재산세 납세자 예상은 매수인입니다.'
-                    : '재산세 납세자 예상은 매도인입니다.'}
-              </p>
-              <ul className="grid gap-1 tabular-nums">
-                <li>주택분 재산세 7월분 기한 {result.deadlines[0]}</li>
-                <li>주택분 재산세 9월분 기한 {result.deadlines[1]}</li>
-                <li>종합부동산세 기한 {result.deadlines[2]}</li>
-              </ul>
-              <p>
-                7월 말이 토요일이라 다음 월요일까지 낼 수 있습니다. 7월에
-                한꺼번에 부과된 경우 9월분은 없습니다. 종합부동산세는 과세
-                대상인 경우에만 냅니다. 실제 기한은 고지서를 확인하세요.
-              </p>
-              <h3 className="font-semibold">
-                2027년 보유세는 아직 계산할 수 없습니다.
-              </h3>
-              {result.reasons.map(reason => (
-                <p key={reason}>{reason}</p>
-              ))}
-              {children}
-            </section>
-          ) : (
-            <p role="alert">{result.reason}</p>
-          ))}
-      </div>
+      {report && (
+        <section
+          tabIndex={-1}
+          ref={node => {
+            node?.focus();
+          }}
+          aria-label="보유세 확인 결과"
+          className="min-w-0 space-y-5 rounded-xl focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <HoldingTaxResults report={report} />
+          {children}
+        </section>
+      )}
     </div>
   );
 }
