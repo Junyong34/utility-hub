@@ -79,10 +79,14 @@ test('청약 그룹에서 가점 계산과 1순위 확인을 순서대로 찾을
   );
 });
 
-test('세금 그룹에서 증여세와 상속세 계산기를 순서대로 찾을 수 있다', () => {
+test('세금 그룹에 증여세·상속세·양도세를 표시하고 보유세 미리보기는 숨긴다', () => {
   const group = listToolsByGroup().find(group => group.id === 'taxes');
   assert.deepEqual(
     group?.tools.map(item => item.id),
-    ['gift-tax-calculator', 'inheritance-tax-calculator']
+    [
+      'gift-tax-calculator',
+      'inheritance-tax-calculator',
+      'capital-gains-tax-calculator',
+    ]
   );
 });

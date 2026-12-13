@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { PlusIcon } from 'lucide-react';
 
 import { Button } from '@/shared/ui/button';
@@ -38,7 +38,7 @@ function createCost(label: string): CostItem {
 }
 
 /** 부대비용: 예상·실제 금액, 완료 여부, 메모 */
-export function CostsScreen() {
+export function CostsScreen({ children }: { children?: ReactNode }) {
   const { state, update } = usePlanner();
   const [newLabel, setNewLabel] = useState('');
   const [remainingOnly, setRemainingOnly] = useState(false);
@@ -232,8 +232,9 @@ export function CostsScreen() {
           </ul>
         )}
         <p
+          id="necessary-expenses"
           data-testid="necessary-expense-source"
-          className="rounded-lg border border-hairline-soft bg-surface/70 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground"
+          className="scroll-mt-28 rounded-lg border border-hairline-soft bg-surface/70 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground"
         >
           <strong className="font-semibold text-foreground">
             양도소득세 필요경비 증빙 안내
@@ -243,6 +244,7 @@ export function CostsScreen() {
           필요경비 공제 대상일 수 있어 영수증·세금계산서 등 적격증빙을 보관하는
           것이 좋아요. 이사비용·입주청소·줄눈·가전 설치 등은 제외됩니다.
         </p>
+        {children}
       </section>
     </div>
   );

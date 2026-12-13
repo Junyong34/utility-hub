@@ -1,5 +1,6 @@
 import { ACQUISITION_TAX_CALCULATOR_MANIFEST } from '../../acquisition-tax-calculator/public.ts';
 import { BROKERAGE_FEE_CALCULATOR_MANIFEST } from '../../brokerage-fee-calculator/public.ts';
+import { CAPITAL_GAINS_TAX_CALCULATOR_MANIFEST } from '../../capital-gains-tax-calculator/public.ts';
 import { DSR_CALCULATOR_MANIFEST } from '../../dsr-calculator/public.ts';
 import { GIFT_TAX_CALCULATOR_MANIFEST } from '../../gift-tax-calculator/public.ts';
 import { HOME_BUYING_FUNDS_CALCULATOR_MANIFEST } from '../../home-buying-funds-calculator/public.ts';
@@ -52,6 +53,7 @@ export const TOOL_MANIFESTS = [
   SUBSCRIPTION_PRIORITY_CHECKER_MANIFEST,
   GIFT_TAX_CALCULATOR_MANIFEST,
   INHERITANCE_TAX_CALCULATOR_MANIFEST,
+  CAPITAL_GAINS_TAX_CALCULATOR_MANIFEST,
 ] as const satisfies readonly ToolManifest[];
 
 export type ToolId = (typeof TOOL_MANIFESTS)[number]['id'];
@@ -84,6 +86,8 @@ export const TOOL_CONFIGS: Record<string, ToolManifest> = {
     SUBSCRIPTION_PRIORITY_CHECKER_MANIFEST,
   [GIFT_TAX_CALCULATOR_MANIFEST.id]: GIFT_TAX_CALCULATOR_MANIFEST,
   [INHERITANCE_TAX_CALCULATOR_MANIFEST.id]: INHERITANCE_TAX_CALCULATOR_MANIFEST,
+  [CAPITAL_GAINS_TAX_CALCULATOR_MANIFEST.id]:
+    CAPITAL_GAINS_TAX_CALCULATOR_MANIFEST,
 };
 
 export type ToolSectionId = 'real-estate' | 'living';
@@ -179,10 +183,11 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
     id: 'taxes',
     section: 'real-estate',
     name: '세금',
-    description: '재산을 증여받거나 상속받을 때 낼 세금과 신고 기한을 확인해요.',
+    description: '증여·상속이나 주택 매도에 따른 세금과 신고 기한을 확인해요.',
     toolIds: [
       'gift-tax-calculator',
       'inheritance-tax-calculator',
+      'capital-gains-tax-calculator',
     ],
   },
   {

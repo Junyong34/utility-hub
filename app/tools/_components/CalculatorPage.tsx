@@ -19,6 +19,7 @@ interface CalculatorPageProps {
   policy: { from: string; through: string; checkedAt: string };
   Form: ComponentType<{ children: ReactNode }>;
   children: ReactNode;
+  nextStep?: ReactNode;
 }
 
 export function CalculatorPage({
@@ -26,6 +27,7 @@ export function CalculatorPage({
   policy,
   dateLabel = '공고일',
   Form,
+  nextStep,
   children,
 }: CalculatorPageProps) {
   const items = listToolNavigationItems();
@@ -52,6 +54,7 @@ export function CalculatorPage({
                 aria-label="이어서 확인하기"
                 className="flex flex-wrap gap-4 font-medium underline underline-offset-4"
               >
+                {nextStep}
                 {tool.relatedTools?.map(id => {
                   const item = items.find(t => t.id === id);
                   return (

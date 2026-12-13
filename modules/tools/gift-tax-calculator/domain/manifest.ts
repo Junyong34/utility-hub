@@ -50,5 +50,9 @@ export const GIFT_TAX_CALCULATOR_MANIFEST = {
       text: '기한 내 신고할 때의 예상 세액, 신고 기한과 세후 금액을 확인합니다.',
     },
   ],
-  relatedTools: ['home-buying-funds-calculator', 'inheritance-tax-calculator'],
+  relatedTools: [
+    'home-buying-funds-calculator',
+    'inheritance-tax-calculator',
+    'capital-gains-tax-calculator',
+  ],
 } satisfies ToolManifest;

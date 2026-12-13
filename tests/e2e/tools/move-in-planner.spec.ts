@@ -309,12 +309,17 @@ test.describe('입주·이사 플래너', () => {
   test('부대비용에서 양도세 필요경비 인정 항목에만 증빙 보관 배지와 안내를 표시한다', async ({
     page,
   }) => {
-    await openPlanner(page, `${PLANNER}/costs`);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openPlanner(page, `${PLANNER}/costs#necessary-expenses`);
+    await expect(page.getByTestId('necessary-expense-source')).toBeInViewport();
 
     await expect(page.getByTestId('necessary-expense-source')).toContainText(
       '소득세법 제97조·시행령 제163조'
     );
 
+    await expect(
+      page.getByRole('link', { name: '양도소득세 계산하기' })
+    ).toHaveAttribute('href', '/tools/capital-gains-tax-calculator');
     const eligibleLabels = [
       '취득세',
       '중개보수',

@@ -1,0 +1,28 @@
+export const CAPITAL_GAINS_TAX_POLICY = {
+  from: '2026-01-01',
+  through: '2026-12-31',
+  checkedAt: '2026-12-13',
+  residenceFrom: '2017-08-03',
+  reliefThrough: '2026-05-09',
+  // 소득세법 시행령 제167조의3·제167조의10 경과조치
+  transitionMonths: { standard: 4, extended: 6 },
+  exemption: 1_200_000_000,
+  basic: 2_500_000,
+  short: [70, 60],
+  twoHomes: 20,
+  threeHomes: 30,
+  specialAnnual: 4,
+  specialMaxYears: 10,
+  ordinaryAnnual: 2,
+  ordinaryMaxYears: 15,
+  brackets: [
+    { from: 0, rate: 0.06 },
+    { from: 14_000_000, rate: 0.15 },
+    { from: 50_000_000, rate: 0.24 },
+    { from: 88_000_000, rate: 0.35 },
+    { from: 150_000_000, rate: 0.38 },
+    { from: 300_000_000, rate: 0.4 },
+    { from: 500_000_000, rate: 0.42 },
+    { from: 1_000_000_000, rate: 0.45 },
+  ],
+} as const;

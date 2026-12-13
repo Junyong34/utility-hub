@@ -33,6 +33,9 @@ test('모바일에서 부모의 증여세와 신고 기한을 확인하고 입�
     result.locator('a[href="/tools/home-buying-funds-calculator"]')
   ).toBeVisible();
   await expect(page).toHaveURL(/\/tools\/gift-tax-calculator$/);
+  await expect(
+    result.getByRole('link', { name: '양도소득세 계산기' })
+  ).toHaveAttribute('href', '/tools/capital-gains-tax-calculator');
   await date.fill('2027-01-01');
   await expect(result).not.toContainText('38,800,000원');
   await submit.press('Enter');

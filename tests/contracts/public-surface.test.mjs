@@ -107,6 +107,7 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/tools/subscription-priority-checker',
   '/tools/gift-tax-calculator',
   '/tools/inheritance-tax-calculator',
+  '/tools/capital-gains-tax-calculator',
   '/tools/rental-yield-calculator',
   '/tools/savings-calculator',
 ].sort();
@@ -149,9 +150,11 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
   'subscription-priority-checker':
     '1741f2646c5e64756f25b24ad05be91412533544d947a52dea75057ea567964c',
   'gift-tax-calculator':
-    '22dfa87f12c43b8f8cef9740b86a96c983cc5d749dc5b32898d817e338347819',
+    'bc90abcc89b8a19da77abb6993ab30ee2a8482a29560148a8ad16054bdddebcd',
   'inheritance-tax-calculator':
     'fbd1d9bf7917a324e533b3d626fc74268017c46037214d350536b81a7b5f2501',
+  'capital-gains-tax-calculator':
+    'd629a68b5499c6ec48c16894220be38abfcca70f1d8c9938101c630dbce3eca8',
 };
 
 function listFiles(directory) {
@@ -661,6 +664,7 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       relatedTools: [
         'home-buying-funds-calculator',
         'inheritance-tax-calculator',
+        'capital-gains-tax-calculator',
       ],
     },
     {
@@ -676,6 +680,20 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       applicationCategory: 'FinanceApplication',
       estimatedTime: null,
       relatedTools: ['gift-tax-calculator'],
+    },
+    {
+      id: 'capital-gains-tax-calculator',
+      href: '/tools/capital-gains-tax-calculator',
+      name: '양도소득세 계산기',
+      publishedAt: '2026-12-13',
+      category: 'calculator',
+      ogImage: null,
+      badge: null,
+      faqCount: 2,
+      howToCount: 3,
+      applicationCategory: 'FinanceApplication',
+      estimatedTime: null,
+      relatedTools: ['home-buying-funds-calculator'],
     },
   ]);
 
@@ -1307,5 +1325,25 @@ test('LocalStorage key와 schema version은 사용자 저장 상태 계약을 �
       pomodoroVersion: 1,
       lottoWeeklyPick: 'lotto-weekly-pick',
     }
+  );
+});
+
+test('양도세만 공개 도구와 사이트맵에 노출하고 보유세 미리보기는 제외한다', () => {
+  const paths = [
+    '/tools/capital-gains-tax-calculator',
+    '/tools/holding-tax-calculator',
+  ];
+  const selected = paths.slice(0, 1);
+  assert.deepEqual(
+    getToolSurface()
+      .map(tool => tool.href)
+      .filter(path => paths.includes(path)),
+    selected
+  );
+  assert.deepEqual(
+    collectSitemapEntries()
+      .map(entry => new URL(entry.url).pathname)
+      .filter(path => paths.includes(path)),
+    selected
   );
 });
