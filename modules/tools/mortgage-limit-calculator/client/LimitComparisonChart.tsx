@@ -153,12 +153,12 @@ export function LimitComparisonChart({ result }: LimitComparisonChartProps) {
 
       <ul
         data-testid="limit-comparison-list"
-        className="grid gap-2 sm:grid-cols-2"
+        className="grid gap-2 calculator-fields"
       >
         {rows.map(row => (
           <li
             key={row.reason}
-            className={`flex items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-sm ${
+            className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border px-3.5 py-2.5 text-sm ${
               row.isBinding
                 ? 'border-primary/40 bg-cream-soft/80'
                 : 'border-hairline-soft bg-card'
@@ -183,7 +183,7 @@ export function LimitComparisonChart({ result }: LimitComparisonChartProps) {
                 </Badge>
               ) : null}
             </div>
-            <span className="shrink-0 font-semibold tabular-nums text-foreground">
+            <span className="min-w-0 font-semibold tabular-nums wrap-anywhere text-foreground">
               {row.isActive
                 ? formatCurrencyToKoreanUnits(row.amount)
                 : row.inactiveLabel}

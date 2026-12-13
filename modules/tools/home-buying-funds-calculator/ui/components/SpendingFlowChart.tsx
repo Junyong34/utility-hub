@@ -94,7 +94,7 @@ export function SpendingFlowChart({
                         </span>
                       ) : null}
                     </div>
-                    <span className="shrink-0 text-sm font-bold whitespace-nowrap text-foreground tabular-nums">
+                    <span className="min-w-0 text-end text-sm font-bold wrap-anywhere text-foreground tabular-nums">
                       {item.amount.toLocaleString('ko-KR')}원
                     </span>
                   </div>
@@ -113,7 +113,7 @@ export function SpendingFlowChart({
                               hasPaidDownPayment &&
                               ' (기납부 반영)'}
                           </span>
-                          <span className="shrink-0 font-semibold whitespace-nowrap text-foreground tabular-nums">
+                          <span className="min-w-0 text-end font-semibold wrap-anywhere text-foreground tabular-nums">
                             {subItem.amount.toLocaleString('ko-KR')}원
                           </span>
                         </div>
@@ -130,7 +130,7 @@ export function SpendingFlowChart({
         <div className="mt-5 rounded-lg border border-beige-deep/80 bg-cream-soft/75 px-4 py-3.5 dark:border-hairline dark:bg-cream/25">
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-sm font-bold text-foreground">전체 합계</span>
-            <span className="text-2xl font-bold whitespace-nowrap text-primary-deep tabular-nums dark:text-primary">
+            <span className="text-2xl font-bold wrap-anywhere text-primary-deep tabular-nums dark:text-primary">
               {displayTotalAmount.toLocaleString('ko-KR')}
               <span className="ml-0.5 text-base font-semibold">원</span>
             </span>

@@ -165,7 +165,7 @@ export function AcquisitionTaxForm({
               </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="grid calculator-fields gap-2">
               <div className="space-y-1">
                 <Label
                   htmlFor="acquisition-tax-sido"
@@ -347,7 +347,7 @@ export function AcquisitionTaxForm({
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid calculator-fields gap-3">
               <div className="space-y-1">
                 <Label
                   htmlFor="acquisition-tax-acquisition-date"
@@ -393,7 +393,7 @@ export function AcquisitionTaxForm({
                 <Button
                   type="button"
                   size="lg"
-                  className="w-full sm:w-auto"
+                  className="h-auto min-h-11 w-full max-w-full px-3 py-2 whitespace-normal break-keep wrap-anywhere sm:w-auto"
                   onClick={handleGoToHomeBuyingFunds}
                 >
                   중개보수·법무사까지 전체 비용 보기

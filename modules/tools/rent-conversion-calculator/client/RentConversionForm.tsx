@@ -201,7 +201,7 @@ export function RentConversionForm({
                 placeholder={`예: ${LEGAL_CAP_PERCENT}`}
                 aria-invalid={rateError !== undefined}
                 aria-describedby="rent-conversion-rate-help"
-                className="max-w-28 text-right text-lg tabular-nums"
+                className="max-w-28 text-end text-lg tabular-nums"
               />
               <span className="text-muted-foreground">%</span>
               {parseRateText(query.rate) === LEGAL_CAP_PERCENT ? null : (

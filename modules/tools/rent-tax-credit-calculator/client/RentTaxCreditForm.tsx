@@ -226,7 +226,7 @@ export function RentTaxCreditForm({ relatedTools }: RentTaxCreditFormProps) {
                   <FieldLegend className="text-base font-semibold">
                     소득과 월세
                   </FieldLegend>
-                  <FieldGroup className="grid min-w-0 gap-4 sm:grid-cols-2">
+                  <FieldGroup className="grid min-w-0 gap-4 calculator-fields">
                     <NumericField
                       name="gross-salary"
                       label="총급여 (원)"
@@ -296,7 +296,7 @@ export function RentTaxCreditForm({ relatedTools }: RentTaxCreditFormProps) {
                         description="세대주의 세액공제액이 아닌, 공제 대상으로 신고한 1년 치 월세입니다."
                       />
                     ) : null}
-                    <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+                    <div className="grid min-w-0 gap-4 calculator-fields">
                       <NumericField
                         name="area"
                         label="전용면적 (㎡)"
@@ -328,10 +328,7 @@ export function RentTaxCreditForm({ relatedTools }: RentTaxCreditFormProps) {
                     />
                   </FieldGroup>
                 </FieldSet>
-                <Button
-                  type="submit"
-                  className="min-h-11 self-stretch sm:self-start"
-                >
+                <Button type="submit" className="min-h-11 self-stretch">
                   예상 공제액 계산
                 </Button>
               </fieldset>

@@ -7,10 +7,14 @@ import { SHARE_COPY_CONFIG, SITE_CONFIG } from '@/config/site';
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/class-names';
 import { copyTextToClipboard } from '@/shared/client/clipboard';
-import { hasOwnTabBar } from '@/shared/domain/app-shell-routes';
+import {
+  hasOwnTabBar,
+  hasCalculatorToolbar,
+} from '@/shared/domain/app-shell-routes';
 
 interface FloatingShareButtonProps {
   className?: string;
+  toolbar?: boolean;
 }
 
 function subscribeToNothing() {
@@ -25,7 +29,10 @@ function getServerCanNativeShare() {
   return false;
 }
 
-export function FloatingShareButton({ className }: FloatingShareButtonProps) {
+export function FloatingShareButton({
+  className,
+  toolbar = false,
+}: FloatingShareButtonProps) {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = React.useState(false);
   const canNativeShare = React.useSyncExternalStore(
@@ -145,7 +152,7 @@ export function FloatingShareButton({ className }: FloatingShareButtonProps) {
     setIsOpen(false);
   };
 
-  if (pathname === '/') {
+  if (pathname === '/' || toolbar !== hasCalculatorToolbar(pathname)) {
     return null;
   }
 
@@ -156,7 +163,9 @@ export function FloatingShareButton({ className }: FloatingShareButtonProps) {
     <div
       ref={containerRef}
       className={cn(
-        'fixed right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 md:right-8 md:bottom-8 print:hidden',
+        toolbar
+          ? 'relative z-30 shrink-0 print:hidden'
+          : 'fixed end-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 md:end-8 md:bottom-8 print:hidden',
         className
       )}
     >
@@ -165,7 +174,10 @@ export function FloatingShareButton({ className }: FloatingShareButtonProps) {
         <div
           role="status"
           aria-live="polite"
-          className="absolute bottom-full mb-3 right-0 bg-foreground text-background px-4 py-2 rounded-lg text-sm font-medium shadow-lg animate-in fade-in slide-in-from-bottom-2 whitespace-nowrap"
+          className={cn(
+            'absolute end-0 bg-foreground text-background px-4 py-2 rounded-lg text-sm font-medium shadow-lg animate-in fade-in slide-in-from-bottom-2 whitespace-nowrap',
+            toolbar ? 'top-full mt-2' : 'bottom-full mb-3'
+          )}
         >
           {feedback}
         </div>
@@ -176,7 +188,10 @@ export function FloatingShareButton({ className }: FloatingShareButtonProps) {
         <div
           role="menu"
           aria-label="공유 메뉴"
-          className="absolute bottom-full mb-3 right-0 flex flex-col gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200"
+          className={cn(
+            'absolute end-0 flex flex-col gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200',
+            toolbar ? 'top-full mt-2' : 'bottom-full mb-3'
+          )}
         >
           {canNativeShare && (
             <Button
@@ -219,7 +234,10 @@ export function FloatingShareButton({ className }: FloatingShareButtonProps) {
         aria-expanded={isOpen}
         aria-label={isOpen ? '공유 메뉴 닫기' : '공유 메뉴 열기'}
         onClick={() => setIsOpen(prev => !prev)}
-        className="h-12 w-12 shrink-0 rounded-full border border-hairline bg-canvas/95 shadow-card backdrop-blur hover:bg-cream-soft md:h-14 md:w-14 dark:bg-card/95"
+        className={cn(
+          'shrink-0 border border-hairline bg-canvas/95 shadow-card backdrop-blur hover:bg-cream-soft dark:bg-card/95',
+          toolbar ? 'size-11 rounded-lg' : 'size-12 rounded-full md:size-14'
+        )}
       >
         <Share2 className="h-5 w-5 text-foreground" aria-hidden="true" />
         <span className="sr-only">공유</span>

@@ -60,8 +60,8 @@ function ManualCostInput({
         />
         <span className="text-base font-semibold min-w-fit">원</span>
       </div>
-      <div className="-mx-1 overflow-x-auto px-1">
-        <div className="flex min-w-max items-center gap-2 whitespace-nowrap pb-1">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
           {MANUAL_COST_QUICK_ADD_AMOUNTS.map(amount => (
             <Button
               key={`${field}-${amount}`}
@@ -69,7 +69,7 @@ function ManualCostInput({
               variant="outline"
               size="xs"
               onClick={() => onQuickAdd(field, amount)}
-              className="shrink-0 rounded-full px-3"
+              className="h-auto min-h-8 max-w-full whitespace-normal wrap-anywhere rounded-full px-3"
             >
               +{(amount / 10_000).toLocaleString('ko-KR')}만
             </Button>

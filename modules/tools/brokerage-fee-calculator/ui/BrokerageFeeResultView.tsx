@@ -63,7 +63,7 @@ export function BrokerageFeeResultView({
         )}
       </div>
 
-      <dl className="grid gap-3 rounded-lg border border-hairline-soft bg-canvas p-4 sm:grid-cols-3">
+      <dl className="grid gap-3 rounded-lg border border-hairline-soft bg-canvas p-4 grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))]">
         <div>
           <dt className="text-xs text-muted-foreground">중개보수 상한</dt>
           <dd

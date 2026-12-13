@@ -34,3 +34,12 @@ export function isNavRouteActive(
   if (href === '/') return pathname === '/';
   return pathname === href || pathname.startsWith(`${href}/`);
 }
+
+/** 계산 화면은 도구 전환 옆에 공유 메뉴를 두어 금액과 입력란을 가리지 않는다. */
+export function hasCalculatorToolbar(
+  pathname: string | null | undefined
+): boolean {
+  return /^\/tools\/[^/]+-(calculator|eligibility|checker)\/?$/.test(
+    pathname ?? ''
+  );
+}

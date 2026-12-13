@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   hasOwnMobileHeader,
+  hasCalculatorToolbar,
   isNavRouteActive,
 } from '@/shared/domain/app-shell-routes';
 import { cn } from '@/shared/ui/class-names';
@@ -15,12 +16,13 @@ export function DesktopNav() {
   return (
     <header
       className={cn(
-        'sticky inset-x-0 top-0 z-50 px-4 pt-3 md:fixed md:top-4 md:pt-0',
+        'inset-x-0 top-0 z-50 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] md:fixed md:top-4 md:pt-0',
+        hasCalculatorToolbar(pathname) ? 'relative' : 'sticky',
         // 플래너처럼 자체 헤더가 있는 경로에서는 모바일 로고 헤더를 숨긴다.
         hasOwnMobileHeader(pathname) && 'hidden md:block'
       )}
     >
-      <div className="mr-auto flex h-14 w-fit max-w-[67rem] items-center justify-start rounded-full border border-beige-deep/50 bg-canvas/82 px-5 shadow-[0_18px_42px_-36px_rgba(61,48,39,0.34)] backdrop-blur-lg md:mx-auto md:h-16 md:w-auto md:justify-between md:px-8">
+      <div className="me-auto flex h-14 w-fit max-w-[67rem] items-center justify-start rounded-full border border-beige-deep/50 bg-canvas/82 px-5 shadow-[0_18px_42px_-36px_rgba(61,48,39,0.34)] backdrop-blur-lg md:mx-auto md:h-16 md:w-auto md:justify-between md:px-8">
         <Link
           href="/"
           aria-label="Zento 홈"

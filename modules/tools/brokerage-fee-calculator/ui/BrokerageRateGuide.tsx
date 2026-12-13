@@ -39,34 +39,34 @@ export function BrokerageRateGuide() {
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid min-w-0 gap-4 calculator-fields">
         <div className="rounded-lg border border-hairline-soft bg-canvas p-4">
           <h3 className="text-sm font-bold text-foreground">
             매매·교환 상한요율
           </h3>
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-start text-xs">
               <thead>
                 <tr className="border-b border-hairline-soft text-muted-foreground">
                   <th className="pb-2 font-medium">거래금액</th>
-                  <th className="pb-2 text-right font-medium">상한요율</th>
-                  <th className="pb-2 text-right font-medium">한도액</th>
+                  <th className="pb-2 text-end font-medium">상한요율</th>
+                  <th className="pb-2 text-end font-medium">한도액</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-hairline-soft">
                 {BROKERAGE_FEE_POLICY.saleRateTiers.map((tier, index) => (
                   <tr key={String(tier.below)}>
-                    <td className="py-2 pr-2 text-foreground">
+                    <td className="py-2 pe-2 text-foreground">
                       {formatSaleTierLabel(
                         tier.below,
                         index,
                         BROKERAGE_FEE_POLICY.saleRateTiers
                       )}
                     </td>
-                    <td className="py-2 text-right font-medium tabular-nums">
+                    <td className="py-2 text-end font-medium tabular-nums">
                       {tier.ratePercent}%
                     </td>
-                    <td className="py-2 text-right tabular-nums text-muted-foreground">
+                    <td className="py-2 text-end tabular-nums text-muted-foreground">
                       {tier.limit !== null ? won(tier.limit) : '—'}
                     </td>
                   </tr>
@@ -81,22 +81,22 @@ export function BrokerageRateGuide() {
             임대차(전세·월세) 상한요율
           </h3>
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-start text-xs">
               <thead>
                 <tr className="border-b border-hairline-soft text-muted-foreground">
                   <th className="pb-2 font-medium">거래금액</th>
-                  <th className="pb-2 text-right font-medium">상한요율</th>
-                  <th className="pb-2 text-right font-medium">한도액</th>
+                  <th className="pb-2 text-end font-medium">상한요율</th>
+                  <th className="pb-2 text-end font-medium">한도액</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-hairline-soft">
                 {BROKERAGE_FEE_POLICY.rentalRateRows.map(row => (
                   <tr key={row.label}>
-                    <td className="py-2 pr-2 text-foreground">{row.label}</td>
-                    <td className="py-2 text-right font-medium tabular-nums">
+                    <td className="py-2 pe-2 text-foreground">{row.label}</td>
+                    <td className="py-2 text-end font-medium tabular-nums">
                       {row.ratePercent}%
                     </td>
-                    <td className="py-2 text-right tabular-nums text-muted-foreground">
+                    <td className="py-2 text-end tabular-nums text-muted-foreground">
                       {row.limit !== null ? won(row.limit) : '—'}
                     </td>
                   </tr>

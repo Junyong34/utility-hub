@@ -66,7 +66,7 @@ export function CostSummaryCards({
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3">
       {stats.map(stat => (
         <Card
           key={stat.label}
@@ -83,14 +83,14 @@ export function CostSummaryCards({
             </p>
             <p
               className={cn(
-                'text-lg font-bold whitespace-nowrap tabular-nums',
+                'text-lg font-bold wrap-anywhere tabular-nums',
                 stat.highlighted
                   ? 'text-primary-deep dark:text-primary'
                   : 'text-foreground'
               )}
             >
               {stat.value.toLocaleString('ko-KR')}
-              <span className="ml-0.5 text-sm font-semibold">원</span>
+              <span className="ms-0.5 text-sm font-semibold">원</span>
             </p>
             {stat.percentLine ? (
               <p

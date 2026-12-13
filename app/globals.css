@@ -342,6 +342,12 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html:has([data-calculator-header]) {
+    scroll-padding-block: 1rem calc(6rem + env(safe-area-inset-bottom));
+    @media (min-width: 48rem) {
+      scroll-padding-block: 6rem 1rem;
+    }
+  }
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-ui);
@@ -355,6 +361,60 @@
   ::selection {
     background: color-mix(in srgb, var(--primary) 22%, transparent);
     color: var(--ink);
+  }
+}
+
+/* 계산기 폼의 한 열에는 원 단위 금액과 날짜를 온전히 표시할 공간을 둔다. */
+@utility calculator-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+main:has([data-calculator-header]) {
+  overflow-wrap: anywhere;
+
+  & [data-slot='card-content'],
+  & [data-slot='card-header'],
+  & fieldset {
+    min-inline-size: 0;
+  }
+
+  & [data-slot='button']:not([aria-haspopup]):not(:has(> .sr-only)) {
+    max-inline-size: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  & [data-slot='button']:is([type='submit'], a) {
+    block-size: auto;
+    min-block-size: 2.75rem;
+    padding-block: 0.625rem;
+  }
+
+  & [data-slot='select-trigger'] {
+    block-size: auto;
+    min-block-size: 2.75rem;
+    white-space: normal;
+    text-align: start;
+  }
+
+  & [data-slot='select-value'] {
+    overflow: visible;
+    overflow-wrap: anywhere;
+    display: block;
+    -webkit-line-clamp: unset;
+  }
+
+  & [data-slot='card'] {
+    inline-size: 100%;
+    container: calculator-card / inline-size;
+    min-inline-size: 0;
+  }
+
+  @container calculator-card (width < 24rem) {
+    & [data-slot='card-content'],
+    & [data-slot='card-header'] {
+      padding-inline: 1rem;
+    }
   }
 }
 

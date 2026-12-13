@@ -16,7 +16,7 @@ import {
 } from '../public.ts';
 import { GiftTaxResultView } from '../ui.ts';
 
-const grid = 'grid min-w-0 gap-4 sm:grid-cols-2';
+const grid = 'grid min-w-0 gap-4 calculator-fields';
 const relationships = [
   ['parent', '부모'],
   ['grandparent', '조부모 등 (세대생략)'],
@@ -252,7 +252,7 @@ export function GiftTaxForm({ children }: { children: ReactNode }) {
                   </>
                 ) : null}
               </FieldSet>
-              <Button type="submit" className="min-h-11 sm:self-start">
+              <Button type="submit" className="min-h-11 self-stretch">
                 증여세 계산하기
               </Button>
             </fieldset>

@@ -83,7 +83,7 @@ export function FinalCashHeroCard({
         <div className="space-y-1.5">
           <p
             className={cn(
-              'text-3xl font-bold tracking-tight whitespace-nowrap tabular-nums transition-colors duration-150 sm:text-4xl',
+              'text-3xl font-bold tracking-tight wrap-anywhere tabular-nums transition-colors duration-150 sm:text-4xl',
               isExact
                 ? 'text-foreground'
                 : isSufficient
@@ -92,7 +92,7 @@ export function FinalCashHeroCard({
             )}
           >
             {headlineAmount.toLocaleString('ko-KR')}
-            <span className="ml-1 text-xl font-semibold sm:text-2xl">원</span>
+            <span className="ms-1 text-xl font-semibold sm:text-2xl">원</span>
           </p>
           <p className="text-xs leading-relaxed text-muted-foreground">
             {isExact
@@ -104,12 +104,12 @@ export function FinalCashHeroCard({
         </div>
 
         {/* 필요 현금 vs 보유 현금 대조 표 */}
-        <dl className="grid grid-cols-1 divide-y divide-hairline-soft rounded-lg border border-hairline-soft bg-surface/75 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-2 rounded-lg border border-hairline-soft bg-surface/75">
           <div className="space-y-1 px-4 py-3">
             <dt className="text-xs font-medium text-muted-foreground">
               {requiredLabel}
             </dt>
-            <dd className="text-lg font-bold whitespace-nowrap text-foreground tabular-nums">
+            <dd className="text-lg font-bold wrap-anywhere text-foreground tabular-nums">
               {formatWon(requiredCash)}
             </dd>
           </div>
@@ -117,7 +117,7 @@ export function FinalCashHeroCard({
             <dt className="text-xs font-medium text-muted-foreground">
               {currentLabel}
             </dt>
-            <dd className="text-lg font-bold whitespace-nowrap text-foreground tabular-nums">
+            <dd className="text-lg font-bold wrap-anywhere text-foreground tabular-nums">
               {formatWon(currentCash)}
             </dd>
           </div>

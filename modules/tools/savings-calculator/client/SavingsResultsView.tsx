@@ -110,7 +110,7 @@ export function SavingsResultsView({
                       {year.items.length}개월
                     </p>
                   </div>
-                  <div className="grid grid-cols-3 gap-2 text-xs">
+                  <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2 text-xs wrap-anywhere">
                     <div>
                       <p className="text-muted-foreground">원금</p>
                       <p className="font-semibold">
@@ -155,23 +155,31 @@ export function SavingsResultsView({
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="p-4">
-              <div className="overflow-x-auto">
+              <p className="mb-2 text-xs text-muted-foreground sm:hidden">
+                표를 좌우로 밀어 전체 금액을 확인하세요.
+              </p>
+              <div
+                className="overflow-x-auto"
+                tabIndex={0}
+                role="region"
+                aria-label="월별 내역"
+              >
                 <table className="w-full text-xs border-collapse">
                   <thead>
                     <tr className="border-b">
-                      <th className="text-left py-2 px-2 font-medium text-muted-foreground">
+                      <th className="text-start py-2 px-2 font-medium text-muted-foreground">
                         월
                       </th>
-                      <th className="text-right py-2 px-2 font-medium text-muted-foreground">
+                      <th className="text-end py-2 px-2 font-medium text-muted-foreground">
                         원금
                       </th>
-                      <th className="text-right py-2 px-2 font-medium text-muted-foreground">
+                      <th className="text-end py-2 px-2 font-medium text-muted-foreground">
                         이자
                       </th>
-                      <th className="text-right py-2 px-2 font-medium text-muted-foreground">
+                      <th className="text-end py-2 px-2 font-medium text-muted-foreground">
                         누적이자
                       </th>
-                      <th className="text-right py-2 px-2 font-medium text-muted-foreground">
+                      <th className="text-end py-2 px-2 font-medium text-muted-foreground">
                         잔액
                       </th>
                     </tr>
@@ -182,16 +190,16 @@ export function SavingsResultsView({
                         <td className="py-2 px-2">
                           {item.year}년 {item.month}월
                         </td>
-                        <td className="text-right py-2 px-2">
+                        <td className="text-end py-2 px-2">
                           {currencyFormatter.format(item.principal)}
                         </td>
-                        <td className="text-right py-2 px-2">
+                        <td className="text-end py-2 px-2">
                           {currencyFormatter.format(item.interest)}
                         </td>
-                        <td className="text-right py-2 px-2">
+                        <td className="text-end py-2 px-2">
                           {currencyFormatter.format(item.accumulatedInterest)}
                         </td>
-                        <td className="text-right py-2 px-2 font-medium">
+                        <td className="text-end py-2 px-2 font-medium">
                           {currencyFormatter.format(item.balance)}
                         </td>
                       </tr>

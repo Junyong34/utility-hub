@@ -247,7 +247,7 @@ export function JeonsePolicyLoanForm({
                 <FieldLegend className="text-base font-semibold">
                   신청인과 가구
                 </FieldLegend>
-                <FieldGroup className="grid min-w-0 gap-4 sm:grid-cols-2">
+                <FieldGroup className="grid min-w-0 gap-4 calculator-fields">
                   <InputField name="age" label="신청인 만 나이" />
                   <SelectField
                     name="head"
@@ -277,7 +277,7 @@ export function JeonsePolicyLoanForm({
                 <FieldLegend className="text-base font-semibold">
                   소득·자산과 기존 대출
                 </FieldLegend>
-                <FieldGroup className="grid min-w-0 gap-4 sm:grid-cols-2">
+                <FieldGroup className="grid min-w-0 gap-4 calculator-fields">
                   <InputField
                     name="annual-income"
                     label="부부합산 연소득 (원)"
@@ -301,7 +301,7 @@ export function JeonsePolicyLoanForm({
                   <summary className="cursor-pointer text-sm font-medium">
                     신혼·맞벌이·이주지원 소득 특례
                   </summary>
-                  <FieldGroup className="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
+                  <FieldGroup className="mt-4 grid min-w-0 gap-4 calculator-fields">
                     <InputField
                       name="applicant-income"
                       label="신청인 연소득 (원)"
@@ -325,7 +325,7 @@ export function JeonsePolicyLoanForm({
                 <FieldLegend className="text-base font-semibold">
                   임차할 주택
                 </FieldLegend>
-                <FieldGroup className="grid min-w-0 gap-4 sm:grid-cols-2">
+                <FieldGroup className="grid min-w-0 gap-4 calculator-fields">
                   <SelectField
                     name="sido"
                     label="임차 주택 시·도"
@@ -360,7 +360,7 @@ export function JeonsePolicyLoanForm({
                 <FieldLegend className="text-base font-semibold">
                   임대차계약과 날짜
                 </FieldLegend>
-                <FieldGroup className="grid min-w-0 gap-4 sm:grid-cols-2">
+                <FieldGroup className="grid min-w-0 gap-4 calculator-fields">
                   <SelectField
                     name="lease-kind"
                     label="계약 유형"
@@ -394,10 +394,7 @@ export function JeonsePolicyLoanForm({
                   />
                 </FieldGroup>
               </FieldSet>
-              <Button
-                type="submit"
-                className="min-h-11 self-stretch sm:self-start"
-              >
+              <Button type="submit" className="min-h-11 self-stretch">
                 상품별 조건 확인
               </Button>
             </fieldset>

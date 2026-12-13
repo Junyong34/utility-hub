@@ -130,7 +130,7 @@ export function DsrResultCard({
           </div>
         ) : null}
 
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]">
           <div className="rounded-xl border bg-card px-4 py-3">
             <p className="text-xs font-semibold text-muted-foreground">
               현재 DSR
@@ -170,7 +170,7 @@ export function DsrResultCard({
           </div>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]">
           <div className="space-y-3 rounded-xl border bg-card p-4">
             <div>
               <p className="text-sm font-semibold">보유 대출 연간 상환액</p>
@@ -232,7 +232,7 @@ export function DsrResultCard({
                 비교합니다.
               </p>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))]">
               <div className="rounded-lg border border-dashed px-3 py-3">
                 <p className="text-xs text-muted-foreground">
                   현재 금리 기준 연원금 상환액
@@ -272,7 +272,7 @@ export function DsrResultCard({
             </div>
             <Separator />
             <div className="grid gap-2 text-sm">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <span className="text-muted-foreground">
                   적용 스트레스 금리
                 </span>
@@ -280,13 +280,13 @@ export function DsrResultCard({
                   +{result.policy.appliedStressRate}%p
                 </span>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <span className="text-muted-foreground">적용 사유</span>
-                <span className="font-semibold text-right">
+                <span className="font-semibold text-end">
                   {result.policy.stressRateReason}
                 </span>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <span className="text-muted-foreground">연간 원리금 여유</span>
                 <span
                   className={`font-semibold ${result.remainingCapacity >= 0 ? 'text-primary' : 'text-destructive'}`}
@@ -298,7 +298,7 @@ export function DsrResultCard({
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 rounded-xl border bg-card px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 text-sm">
           <p className="flex items-center gap-2 text-muted-foreground">
             <Info className="h-4 w-4 shrink-0 text-primary" />
             <span>기간을 늘리면 한도는 늘고 총 이자도 는다.</span>
@@ -312,7 +312,7 @@ export function DsrResultCard({
                   to_tool: 'loan-calculator',
                 })
               }
-              className="inline-flex shrink-0 items-center gap-1 font-medium text-primary underline-offset-4 hover:underline"
+              className="inline-flex min-w-0 items-center gap-1 font-medium text-primary underline-offset-4 hover:underline"
             >
               대출 계산기에서 총 이자 확인하기
               <ArrowRight className="h-4 w-4" />
@@ -324,7 +324,7 @@ export function DsrResultCard({
           <Button
             asChild
             size="lg"
-            className="h-auto w-full justify-between gap-3 py-3 text-left whitespace-normal"
+            className="h-auto w-full justify-between gap-3 py-3 text-start whitespace-normal"
           >
             <Link href={mortgageLimitHref} onClick={handleGoToMortgageLimit}>
               <span>
@@ -339,23 +339,23 @@ export function DsrResultCard({
         <div className="rounded-xl border bg-card p-4">
           <p className="text-sm font-semibold">적용 정책 요약</p>
           <div className="mt-3 grid gap-2 text-sm">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <span className="text-muted-foreground">정책 버전</span>
               <span className="font-semibold">{result.policy.label}</span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <span className="text-muted-foreground">기준 스트레스 금리</span>
               <span className="font-semibold">
                 {result.policy.baseStressRate}%
               </span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <span className="text-muted-foreground">단계 반영 비율</span>
               <span className="font-semibold">
                 {Math.round(result.policy.stageFactor * 100)}%
               </span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <span className="text-muted-foreground">금리유형 반영 비율</span>
               <span className="font-semibold">
                 {Math.round(result.policy.rateTypeFactor * 100)}%

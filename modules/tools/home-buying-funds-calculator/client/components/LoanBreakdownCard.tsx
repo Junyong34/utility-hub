@@ -122,7 +122,7 @@ export function LoanBreakdownCard({
               <span className="text-xs font-semibold text-muted-foreground">
                 전체 매수 자금 비중
               </span>
-              <span className="text-sm font-bold whitespace-nowrap text-foreground tabular-nums">
+              <span className="text-sm font-bold wrap-anywhere text-foreground tabular-nums">
                 총 {formatWon(totalFunding)}
               </span>
             </div>
@@ -160,7 +160,7 @@ export function LoanBreakdownCard({
                       {segment.ratio}%
                     </span>
                   </div>
-                  <span className="text-sm font-bold whitespace-nowrap text-foreground tabular-nums">
+                  <span className="text-sm font-bold wrap-anywhere text-foreground tabular-nums">
                     {formatWon(segment.amount)}
                   </span>
                 </div>
@@ -184,7 +184,7 @@ export function LoanBreakdownCard({
                       <span className="text-muted-foreground">
                         주택가격 (분양가)
                       </span>
-                      <span className="whitespace-nowrap text-foreground tabular-nums">
+                      <span className="wrap-anywhere text-foreground tabular-nums">
                         {formatWon(priceSummary.basePrice)}
                       </span>
                     </div>
@@ -192,19 +192,19 @@ export function LoanBreakdownCard({
                       <span className="text-muted-foreground">
                         + 발코니 확장비
                       </span>
-                      <span className="whitespace-nowrap text-foreground tabular-nums">
+                      <span className="wrap-anywhere text-foreground tabular-nums">
                         {formatWon(priceSummary.balconyExtensionFee)}
                       </span>
                     </div>
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="text-muted-foreground">+ 옵션비용</span>
-                      <span className="whitespace-nowrap text-foreground tabular-nums">
+                      <span className="wrap-anywhere text-foreground tabular-nums">
                         {formatWon(priceSummary.optionFee)}
                       </span>
                     </div>
                     <div className="flex items-baseline justify-between gap-2 border-t border-hairline-soft pt-1.5 font-bold text-foreground">
                       <span>총 분양가</span>
-                      <span className="whitespace-nowrap tabular-nums">
+                      <span className="wrap-anywhere tabular-nums">
                         {formatWon(priceSummary.totalPrice)}
                       </span>
                     </div>
@@ -212,7 +212,7 @@ export function LoanBreakdownCard({
                 ) : (
                   <div className="flex items-baseline justify-between gap-2 text-sm font-bold text-foreground">
                     <span>매매가</span>
-                    <span className="whitespace-nowrap tabular-nums">
+                    <span className="wrap-anywhere tabular-nums">
                       {formatWon(priceSummary.totalPrice)}
                     </span>
                   </div>
@@ -225,7 +225,7 @@ export function LoanBreakdownCard({
                     <span className="text-muted-foreground">
                       − 대출금{hasDefenseFund ? ' (요청액)' : ''}
                     </span>
-                    <span className="whitespace-nowrap text-muted-foreground tabular-nums">
+                    <span className="wrap-anywhere text-muted-foreground tabular-nums">
                       {formatWon(loanAmount)}
                     </span>
                   </div>
@@ -236,7 +236,7 @@ export function LoanBreakdownCard({
                         <span className="text-destructive">
                           + 방공제 차감분
                         </span>
-                        <span className="whitespace-nowrap text-destructive tabular-nums">
+                        <span className="wrap-anywhere text-destructive tabular-nums">
                           {formatWon(defenseFundAmount)}
                         </span>
                       </div>
@@ -244,7 +244,7 @@ export function LoanBreakdownCard({
                         <span className="text-muted-foreground">
                           실제 대출 수령액
                         </span>
-                        <span className="font-semibold whitespace-nowrap text-foreground tabular-nums">
+                        <span className="font-semibold wrap-anywhere text-foreground tabular-nums">
                           {formatWon(actualLoanAmount)}
                         </span>
                       </div>
@@ -258,7 +258,7 @@ export function LoanBreakdownCard({
                   <span className="text-foreground">
                     = {dealLabel} 현금 (대출 제외)
                   </span>
-                  <span className="whitespace-nowrap text-primary-deep tabular-nums dark:text-primary">
+                  <span className="wrap-anywhere text-primary-deep tabular-nums dark:text-primary">
                     {formatWon(housingCash)}
                   </span>
                 </div>
@@ -277,7 +277,7 @@ export function LoanBreakdownCard({
                     <span className="text-muted-foreground">
                       세금·등기 (취득세·채권·인지세)
                     </span>
-                    <span className="whitespace-nowrap text-foreground tabular-nums">
+                    <span className="wrap-anywhere text-foreground tabular-nums">
                       {formatWon(totalTaxes)}
                     </span>
                   </div>
@@ -288,14 +288,14 @@ export function LoanBreakdownCard({
                         ? '법무·이사·실비용'
                         : '중개·법무·실비용'}
                     </span>
-                    <span className="whitespace-nowrap text-foreground tabular-nums">
+                    <span className="wrap-anywhere text-foreground tabular-nums">
                       {formatWon(totalPracticalCosts)}
                     </span>
                   </div>
 
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="text-muted-foreground">예비비·기타</span>
-                    <span className="whitespace-nowrap text-foreground tabular-nums">
+                    <span className="wrap-anywhere text-foreground tabular-nums">
                       {formatWon(totalOtherCosts)}
                     </span>
                   </div>
@@ -305,7 +305,7 @@ export function LoanBreakdownCard({
               <div className="border-t border-hairline-soft pt-2.5">
                 <div className="flex items-baseline justify-between gap-2 text-sm font-bold">
                   <span className="text-foreground">= 부대비용 합계</span>
-                  <span className="whitespace-nowrap text-foreground tabular-nums">
+                  <span className="wrap-anywhere text-foreground tabular-nums">
                     {formatWon(totalExtraCosts)}
                   </span>
                 </div>
@@ -324,14 +324,14 @@ export function LoanBreakdownCard({
                 <span className="text-muted-foreground">
                   {dealLabel} 현금 (대출 제외)
                 </span>
-                <span className="whitespace-nowrap text-foreground tabular-nums">
+                <span className="wrap-anywhere text-foreground tabular-nums">
                   {formatWon(housingCash)}
                 </span>
               </div>
 
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-muted-foreground">+ 세금·부대비용</span>
-                <span className="whitespace-nowrap text-foreground tabular-nums">
+                <span className="wrap-anywhere text-foreground tabular-nums">
                   {formatWon(totalExtraCosts)}
                 </span>
               </div>
@@ -340,7 +340,7 @@ export function LoanBreakdownCard({
                 <div className="space-y-1 border-t border-beige-deep/50 pt-2 dark:border-hairline">
                   <div className="flex items-baseline justify-between gap-2 font-semibold">
                     <span className="text-foreground">− 이미 납부한 금액</span>
-                    <span className="whitespace-nowrap text-foreground tabular-nums">
+                    <span className="wrap-anywhere text-foreground tabular-nums">
                       −{formatWon(paidSummary.totalPaidAmount)}
                     </span>
                   </div>
@@ -350,7 +350,7 @@ export function LoanBreakdownCard({
                       className="flex items-baseline justify-between gap-2 pl-3 text-xs text-muted-foreground"
                     >
                       <span>{row.label}</span>
-                      <span className="whitespace-nowrap tabular-nums">
+                      <span className="wrap-anywhere tabular-nums">
                         {formatWon(row.amount)}
                       </span>
                     </div>
@@ -367,7 +367,7 @@ export function LoanBreakdownCard({
                     ? '앞으로 필요한 현금'
                     : '총 필요 현금'}
                 </span>
-                <span className="text-lg font-bold whitespace-nowrap text-primary-deep tabular-nums dark:text-primary">
+                <span className="text-lg font-bold wrap-anywhere text-primary-deep tabular-nums dark:text-primary">
                   {formatWon(remainingRequiredCash)}
                 </span>
               </div>

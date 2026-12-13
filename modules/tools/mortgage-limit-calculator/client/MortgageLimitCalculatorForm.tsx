@@ -513,7 +513,7 @@ export function MortgageLimitCalculatorForm({
               </p>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid calculator-fields gap-4">
               <div className="space-y-2">
                 <Label
                   htmlFor="mortgage-region-sido"
@@ -779,7 +779,7 @@ export function MortgageLimitCalculatorForm({
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6 pt-5">
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid calculator-fields gap-4">
               <div className="space-y-2">
                 <Label
                   htmlFor="mortgage-new-rate"
@@ -878,7 +878,7 @@ export function MortgageLimitCalculatorForm({
               </div>
             ) : null}
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid calculator-fields gap-4">
               <div className="space-y-2">
                 <Label
                   htmlFor="mortgage-term-months"

@@ -329,7 +329,7 @@ export function BasicInfoCard({
                 <span className="text-xs font-semibold text-muted-foreground">
                   총 분양가 (취득가액)
                 </span>
-                <span className="text-base font-bold whitespace-nowrap text-foreground tabular-nums">
+                <span className="text-base font-bold wrap-anywhere text-foreground tabular-nums">
                   {priceSummary.totalPrice.toLocaleString('ko-KR')}원
                 </span>
               </div>
@@ -365,7 +365,7 @@ export function BasicInfoCard({
               조정지역·방공제·국민주택채권 자동 반영
             </span>
           </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="grid calculator-fields gap-2">
             <div className="space-y-1">
               <Label
                 htmlFor="region-sido"
@@ -493,7 +493,7 @@ export function BasicInfoCard({
               />
             </div>
             <span
-              className={`text-sm font-bold whitespace-nowrap tabular-nums ${
+              className={`text-sm font-bold wrap-anywhere tabular-nums ${
                 paidSummary.hasAnyPaidAmount
                   ? 'text-primary-deep dark:text-primary'
                   : 'text-muted-foreground'

@@ -83,7 +83,7 @@ export function UnitPriceSection({
           <Button
             type="button"
             variant="ghost"
-            className="group h-auto min-h-11 w-full justify-between px-4 py-3 text-base font-semibold"
+            className="group h-auto min-h-11 w-full whitespace-normal text-start wrap-anywhere justify-between px-4 py-3 text-base font-semibold"
           >
             가격 넣고 평단가 보기
             <ChevronDown

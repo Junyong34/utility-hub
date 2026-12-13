@@ -289,14 +289,18 @@ export function LoanInputForm({
         </FormSectionGroup>
 
         {/* 액션 버튼 */}
-        <div className="grid grid-cols-2 gap-3 pt-2">
-          <Button variant="outline" onClick={onReset} className="h-11">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-3 pt-2">
+          <Button
+            variant="outline"
+            onClick={onReset}
+            className="h-auto min-h-11 py-2"
+          >
             초기화
           </Button>
           <Button
             onClick={onCalculate}
             disabled={!canCalculate}
-            className="gap-2 h-11"
+            className="gap-2 h-auto min-h-11 py-2"
           >
             계산하기
             <ChevronRight className="w-4 h-4" />

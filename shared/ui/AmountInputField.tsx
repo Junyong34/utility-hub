@@ -68,8 +68,8 @@ function AmountInputField({
         </div>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-[auto_auto] md:items-center">
-        <div className="flex gap-2 items-center">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-[1_1_13rem] items-center gap-2">
           <Input
             id={id}
             type="text"
@@ -87,7 +87,7 @@ function AmountInputField({
         </div>
         {summaryText ? (
           <div>
-            <span className="inline-flex min-h-8 items-center rounded-full border border-primary/15 bg-primary/8 px-3 py-1 text-sm font-medium text-primary whitespace-nowrap">
+            <span className="inline-flex min-h-8 items-center rounded-full border border-primary/15 bg-primary/8 px-3 py-1 text-sm font-medium text-primary wrap-anywhere">
               {summaryText}
             </span>
           </div>
@@ -95,8 +95,8 @@ function AmountInputField({
       </div>
 
       {quickActions.length > 0 ? (
-        <div className="-mx-1 overflow-x-auto px-1">
-          <div className="flex min-w-max items-center gap-2 whitespace-nowrap pb-1">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
             {quickActions.map(action => (
               <Button
                 key={`${action.label}-${action.amount}`}
@@ -104,7 +104,7 @@ function AmountInputField({
                 variant="outline"
                 size="xs"
                 onClick={action.onSelect}
-                className="shrink-0 rounded-md px-3"
+                className="h-auto min-h-8 max-w-full whitespace-normal wrap-anywhere rounded-md px-3"
               >
                 {action.label}
               </Button>

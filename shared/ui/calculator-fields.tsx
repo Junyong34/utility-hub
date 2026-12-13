@@ -22,7 +22,7 @@ export function FieldSection({
     <FieldSet className="min-w-0 gap-3">
       <FieldLegend className="text-lg font-semibold">{title}</FieldLegend>
       {hint && <FieldDescription>{hint}</FieldDescription>}
-      <div className="grid min-w-0 gap-4 sm:grid-cols-2">{children}</div>
+      <div className="grid min-w-0 gap-4 calculator-fields">{children}</div>
     </FieldSet>
   );
 }

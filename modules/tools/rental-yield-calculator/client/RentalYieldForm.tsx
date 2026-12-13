@@ -139,7 +139,7 @@ export function RentalYieldForm({
                 <FieldLegend className="text-base font-semibold">
                   매입 비용
                 </FieldLegend>
-                <FieldGroup className="grid gap-4 sm:grid-cols-2">
+                <FieldGroup className="grid gap-4 calculator-fields">
                   <NumericField
                     name="purchase-price"
                     label="매매가 (원)"
@@ -170,7 +170,7 @@ export function RentalYieldForm({
                 <FieldLegend className="text-base font-semibold">
                   임대 조건
                 </FieldLegend>
-                <FieldGroup className="grid gap-4 sm:grid-cols-2">
+                <FieldGroup className="grid gap-4 calculator-fields">
                   <NumericField name="deposit" label="세입자 보증금 (원)" />
                   <NumericField
                     name="monthly-rent"
@@ -189,7 +189,7 @@ export function RentalYieldForm({
                 <FieldLegend className="text-base font-semibold">
                   대출
                 </FieldLegend>
-                <FieldGroup className="grid gap-4 sm:grid-cols-2">
+                <FieldGroup className="grid gap-4 calculator-fields">
                   <NumericField name="loan-amount" label="대출금 (원)" />
                   <NumericField
                     name="loan-rate"
@@ -201,10 +201,7 @@ export function RentalYieldForm({
                   해당 없는 금액이나 비율은 비워 두면 0으로 계산해요.
                 </p>
               </FieldSet>
-              <Button
-                type="submit"
-                className="min-h-11 self-stretch sm:self-start"
-              >
+              <Button type="submit" className="min-h-11 self-stretch">
                 임대수익률 계산
               </Button>
             </fieldset>

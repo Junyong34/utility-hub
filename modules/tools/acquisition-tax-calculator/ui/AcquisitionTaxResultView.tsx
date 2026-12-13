@@ -84,7 +84,7 @@ export function AcquisitionTaxResultView({
         </p>
       </div>
 
-      <dl className="grid gap-3 rounded-lg border border-hairline-soft bg-canvas p-4 sm:grid-cols-3">
+      <dl className="grid gap-3 rounded-lg border border-hairline-soft bg-canvas p-4 grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))]">
         <div>
           <dt className="text-xs text-muted-foreground">취득세</dt>
           <dd
@@ -216,7 +216,11 @@ export function AcquisitionTaxResultView({
         <div className="pt-1">{actionSlot}</div>
       ) : homeBuyingFundsHref ? (
         <div className="pt-1">
-          <Button asChild size="lg" className="w-full sm:w-auto">
+          <Button
+            asChild
+            size="lg"
+            className="h-auto min-h-11 w-full max-w-full px-3 py-2 whitespace-normal break-keep wrap-anywhere sm:w-auto"
+          >
             <Link href={homeBuyingFundsHref}>
               중개보수·법무사까지 전체 비용 보기
               <ArrowRight aria-hidden="true" className="size-4" />

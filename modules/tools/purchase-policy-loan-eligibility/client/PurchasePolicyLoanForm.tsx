@@ -213,7 +213,7 @@ export function PurchasePolicyLoanForm({
                 <FieldLegend className="text-base font-semibold">
                   신청인과 가구
                 </FieldLegend>
-                <FieldGroup className="grid min-w-0 gap-4 sm:grid-cols-2">
+                <FieldGroup className="grid min-w-0 gap-4 calculator-fields">
                   <NumberField name="applicant-age" label="신청인 만 나이" />
                   <ChoiceField
                     name="head-type"
@@ -244,7 +244,7 @@ export function PurchasePolicyLoanForm({
                 <FieldLegend className="text-base font-semibold">
                   소득과 주택 보유
                 </FieldLegend>
-                <FieldGroup className="grid min-w-0 gap-4 sm:grid-cols-2">
+                <FieldGroup className="grid min-w-0 gap-4 calculator-fields">
                   <NumberField
                     name="annual-income"
                     label="부부합산 연소득 (원)"
@@ -285,7 +285,7 @@ export function PurchasePolicyLoanForm({
                 <FieldLegend className="text-base font-semibold">
                   구입할 주택
                 </FieldLegend>
-                <FieldGroup className="grid min-w-0 gap-4 sm:grid-cols-2">
+                <FieldGroup className="grid min-w-0 gap-4 calculator-fields">
                   <ChoiceField
                     name="property-location"
                     label="소재지 구분"
@@ -310,10 +310,7 @@ export function PurchasePolicyLoanForm({
                   />
                 </FieldGroup>
               </FieldSet>
-              <Button
-                type="submit"
-                className="min-h-11 self-stretch sm:self-start"
-              >
+              <Button type="submit" className="min-h-11 self-stretch">
                 상품별 조건 확인
               </Button>
             </fieldset>

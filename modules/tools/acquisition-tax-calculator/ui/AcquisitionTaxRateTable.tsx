@@ -16,31 +16,39 @@ export function AcquisitionTaxRateTable() {
         </span>
       </summary>
 
-      <div className="mt-4 space-y-3">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-left text-xs">
+      <div className="@container/rates mt-4 space-y-3">
+        <p className="text-xs text-muted-foreground @min-[35rem]/rates:hidden">
+          표를 좌우로 밀어 전체 세율을 확인하세요.
+        </p>
+        <div
+          className="overflow-x-auto"
+          role="region"
+          tabIndex={0}
+          aria-label="주택 취득 세율표"
+        >
+          <table className="w-full min-w-[560px] text-start text-xs">
             <thead>
               <tr className="border-b border-hairline-soft text-muted-foreground">
-                <th className="pb-2 pr-3 font-medium">취득 후 주택 수</th>
-                <th className="pb-2 pr-3 font-medium">지역·특례 조건</th>
-                <th className="pb-2 pr-3 font-medium">취득세율</th>
-                <th className="pb-2 pr-3 font-medium">지방교육세</th>
+                <th className="pb-2 pe-3 font-medium">취득 후 주택 수</th>
+                <th className="pb-2 pe-3 font-medium">지역·특례 조건</th>
+                <th className="pb-2 pe-3 font-medium">취득세율</th>
+                <th className="pb-2 pe-3 font-medium">지방교육세</th>
                 <th className="pb-2 font-medium">농어촌특별세</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-hairline-soft">
               {ACQUISITION_TAX_POLICY.rateTableRows.map(row => (
                 <tr key={`${row.housesAfter}-${row.areaCondition}`}>
-                  <td className="py-2 pr-3 font-semibold text-foreground">
+                  <td className="py-2 pe-3 font-semibold text-foreground">
                     {row.housesAfter}
                   </td>
-                  <td className="py-2 pr-3 text-muted-foreground">
+                  <td className="py-2 pe-3 text-muted-foreground">
                     {row.areaCondition}
                   </td>
-                  <td className="py-2 pr-3 font-medium tabular-nums text-foreground">
+                  <td className="py-2 pe-3 font-medium tabular-nums text-foreground">
                     {row.acquisitionRate}
                   </td>
-                  <td className="py-2 pr-3 tabular-nums text-muted-foreground">
+                  <td className="py-2 pe-3 tabular-nums text-muted-foreground">
                     {row.localEducationRate}
                   </td>
                   <td className="py-2 tabular-nums text-muted-foreground">

@@ -233,7 +233,7 @@ export function HugGuaranteeForm() {
                 <FieldLegend className="text-base font-semibold">
                   주택과 보증금
                 </FieldLegend>
-                <FieldGroup className="grid gap-4 sm:grid-cols-2">
+                <FieldGroup className="grid gap-4 calculator-fields">
                   <SelectField
                     name="region-sido"
                     label="시·도"
@@ -305,7 +305,7 @@ export function HugGuaranteeForm() {
                   />
                 </FieldGroup>
                 {housing === 'multi-house' ? (
-                  <FieldGroup className="grid gap-4 sm:grid-cols-2">
+                  <FieldGroup className="grid gap-4 calculator-fields">
                     <InputField
                       name="priority-tenants"
                       label="다른 세입자의 우선변제 보증금 (원)"
@@ -331,7 +331,7 @@ export function HugGuaranteeForm() {
                 <FieldLegend className="text-base font-semibold">
                   계약과 신청 날짜
                 </FieldLegend>
-                <FieldGroup className="grid gap-4 sm:grid-cols-2">
+                <FieldGroup className="grid gap-4 calculator-fields">
                   <SelectField
                     name="contract-type"
                     label="보증 신청 유형"
@@ -412,10 +412,7 @@ export function HugGuaranteeForm() {
                   선택하세요.
                 </p>
               </FieldSet>
-              <Button
-                type="submit"
-                className="min-h-11 self-stretch sm:self-start"
-              >
+              <Button type="submit" className="min-h-11 self-stretch">
                 보증 조건 확인
               </Button>
             </fieldset>
