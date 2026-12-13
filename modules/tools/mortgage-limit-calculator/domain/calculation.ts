@@ -20,6 +20,7 @@ import {
   resolveLtvRatio,
   resolvePriceCapLimit,
   type BlockingReason,
+  type MortgageIncomeCriterion,
 } from './policies.ts';
 
 export type MortgageLimitRepaymentMethod = 'equal-payment' | 'equal-principal';
@@ -40,6 +41,14 @@ export interface MortgageLimitInput {
   repaymentMethod: MortgageLimitRepaymentMethod;
   seniorDebt?: number;
   hasDefenseFundInsurance?: boolean;
+  /** 직접 지정한 LTV 비율(%). null/undefined면 지역·주택수·생애최초 규정을 자동 적용합니다. */
+  customLtvPercent?: number | null;
+  /** 소득 심사 기준. 기본값 'dsr'(은행권 스트레스 DSR), 'dti'(정책대출 등 DTI 단독 적용). */
+  incomeCriterion?: MortgageIncomeCriterion;
+  /** 적용할 DTI 비율(%). 기본값은 incomeCriterion='dti'일 때 60%, 'dsr'일 때 40%입니다. */
+  dtiLimitPercent?: number;
+  /** 수도권·규제지역 총액 상한 적용 여부. 기본값은 incomeCriterion='dti'일 때 false, 'dsr'일 때 true입니다. */
+  applyPriceCap?: boolean;
   useDti?: boolean;
   asOfDate: string;
 }
@@ -49,10 +58,14 @@ export interface MortgageLimitResult {
   collateralValue: number;
   ltvRatio: number;
   ltvLabel: string;
+  isCustomLtv: boolean;
   ltvLimit: number;
   priceCapLimit: number | null;
-  dsrLimit: number;
+  priceCapApplied: boolean;
+  incomeCriterion: MortgageIncomeCriterion;
+  dsrLimit: number | null;
   dtiLimit: number | null;
+  dtiLimitPercent: number;
   commitmentAmount: number;
   defenseFundAmount: number;
   netDisbursementAmount: number;
@@ -141,12 +154,14 @@ function solveMaxPrincipalByDti({
   annualIncome,
   existingLoans,
   newLoan,
+  dtiLimitPercent,
 }: {
   annualIncome: number;
   existingLoans: DsrLoanInput[];
   newLoan: DsrLoanInput;
+  dtiLimitPercent: number;
 }): number {
-  if (annualIncome <= 0 || newLoan.termMonths <= 0) {
+  if (annualIncome <= 0 || newLoan.termMonths <= 0 || dtiLimitPercent <= 0) {
     return 0;
   }
 
@@ -163,8 +178,7 @@ function solveMaxPrincipalByDti({
   }, 0);
 
   const availableAnnualDebtService = roundCurrency(
-    annualIncome * (MORTGAGE_LIMIT_POLICY.dtiLimitPercent / 100) -
-      existingDtiDebtService
+    annualIncome * (dtiLimitPercent / 100) - existingDtiDebtService
   );
 
   if (availableAnnualDebtService <= 0) {
@@ -216,16 +230,44 @@ export function calculateMortgageLimit(
   );
   const newLoanRate = Math.max(0, input.newLoanRate);
 
-  const ltv = resolveLtvRatio({
-    region,
-    ownedHouseCount,
-    isFirstTime: input.isFirstTime,
-  });
+  const incomeCriterion: MortgageIncomeCriterion =
+    input.incomeCriterion ?? 'dsr';
+  const defaultDtiPercent =
+    incomeCriterion === 'dti'
+      ? MORTGAGE_LIMIT_POLICY.policyLoanDefaultDtiPercent
+      : MORTGAGE_LIMIT_POLICY.dtiLimitPercent;
+  const dtiLimitPercent = Math.min(
+    100,
+    Math.max(1, input.dtiLimitPercent ?? defaultDtiPercent)
+  );
+  const applyPriceCap = input.applyPriceCap ?? incomeCriterion !== 'dti';
+
+  const hasCustomLtv =
+    input.customLtvPercent !== undefined &&
+    input.customLtvPercent !== null &&
+    Number.isFinite(input.customLtvPercent);
+  const normalizedCustomLtvPercent = hasCustomLtv
+    ? Math.min(100, Math.max(0, Number(input.customLtvPercent)))
+    : null;
+
+  const ltv =
+    normalizedCustomLtvPercent !== null
+      ? {
+          ratio: normalizedCustomLtvPercent / 100,
+          label: `직접 설정 ${normalizedCustomLtvPercent}%`,
+        }
+      : resolveLtvRatio({
+          region,
+          ownedHouseCount,
+          isFirstTime: input.isFirstTime,
+        });
   const ltvLimit = Math.max(
     0,
     Math.floor(collateralValue * ltv.ratio) - seniorDebt
   );
-  const priceCapLimit = resolvePriceCapLimit({ region, collateralValue });
+  const priceCapLimit = applyPriceCap
+    ? resolvePriceCapLimit({ region, collateralValue })
+    : null;
 
   const dsrRegionType: Exclude<DsrRegionType, 'none'> =
     region.isCapitalArea || region.isRegulated ? 'capital' : 'local';
@@ -251,25 +293,29 @@ export function calculateMortgageLimit(
   });
 
   const dsrLimit =
-    annualIncome > 0
-      ? solveMaxPrincipalByDsr({
-          annualIncome,
-          policyContext: {
-            policyVersion: policySelection.preset.version,
-            lenderGroup: 'bank',
+    incomeCriterion === 'dsr'
+      ? annualIncome > 0
+        ? solveMaxPrincipalByDsr({
+            annualIncome,
+            policyContext: {
+              policyVersion: policySelection.preset.version,
+              lenderGroup: 'bank',
+              existingLoans: combinedExistingLoans,
+              newLoan: newMortgageLoan,
+            },
             existingLoans: combinedExistingLoans,
             newLoan: newMortgageLoan,
-          },
-          existingLoans: combinedExistingLoans,
-          newLoan: newMortgageLoan,
-        }).principal
-      : 0;
+          }).principal
+        : 0
+      : null;
 
-  const dtiLimit = input.useDti
+  const shouldCalculateDti = incomeCriterion === 'dti' || Boolean(input.useDti);
+  const dtiLimit = shouldCalculateDti
     ? solveMaxPrincipalByDti({
         annualIncome,
         existingLoans: combinedExistingLoans,
         newLoan: newMortgageLoan,
+        dtiLimitPercent,
       })
     : null;
 
@@ -278,7 +324,7 @@ export function calculateMortgageLimit(
     ...(priceCapLimit !== null
       ? [{ reason: 'price-cap' as const, limit: priceCapLimit }]
       : []),
-    { reason: 'dsr', limit: dsrLimit },
+    ...(dsrLimit !== null ? [{ reason: 'dsr' as const, limit: dsrLimit }] : []),
     ...(dtiLimit !== null ? [{ reason: 'dti' as const, limit: dtiLimit }] : []),
   ];
 
@@ -316,10 +362,14 @@ export function calculateMortgageLimit(
     collateralValue,
     ltvRatio: ltv.ratio,
     ltvLabel: ltv.label,
+    isCustomLtv: normalizedCustomLtvPercent !== null,
     ltvLimit,
     priceCapLimit,
+    priceCapApplied: applyPriceCap,
+    incomeCriterion,
     dsrLimit,
     dtiLimit,
+    dtiLimitPercent,
     commitmentAmount,
     defenseFundAmount,
     netDisbursementAmount,
@@ -327,8 +377,10 @@ export function calculateMortgageLimit(
     blockingReason,
     improvementTip: getImprovementTip(blockingReason, {
       ltvRatio: ltv.ratio,
+      dtiLimitPercent,
     }),
-    appliedStressRate: resolvedPolicy.appliedStressRate,
+    appliedStressRate:
+      incomeCriterion === 'dsr' ? resolvedPolicy.appliedStressRate : 0,
     policySelection,
     regionCode: input.regionCode,
     region,
