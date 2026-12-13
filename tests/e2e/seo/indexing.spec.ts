@@ -177,6 +177,24 @@ test('a missing blog post returns a 404 with an unambiguous noindex directive', 
   expect(html).not.toMatch(PAGE_URL_TAG);
 });
 
+for (const path of [
+  '/seo-test-unknown-page',
+  '/blog/parking/seo-test-missing-post',
+]) {
+  test(`${path} shows the site's Korean 404 page instead of the framework default`, async ({
+    page,
+  }) => {
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(404);
+    await expect(
+      page.getByRole('heading', { name: '페이지를 찾을 수 없습니다' })
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: '홈으로 돌아가기' })
+    ).toHaveAttribute('href', '/');
+  });
+}
+
 test('sitemap publishes a date for an updated article and omits an untracked hub date', async ({
   request,
 }) => {
@@ -199,8 +217,11 @@ test('sitemap publishes a date for an updated article and omits an untracked hub
 
 test('public OG endpoints serve 1200x630 images', async ({ request }) => {
   const paths = [
+    '/api/og/tools/loan-calculator',
+    '/api/og/tools/pomodoro',
     '/api/og/tools/dsr-calculator',
     '/api/og/tools/pyeong-calculator',
+    '/api/og/blog/investment/hbf-ai-memory-investment',
     '/api/og/blog/parking/national-children-museum-parking',
     '/api/og/custom?title=Test',
   ];
@@ -251,6 +272,23 @@ test('public routes and move-in-planner emit non-legacy OG and Twitter image met
       path: '/tools/move-in-planner',
       expectedSubstring: '/og-images/moving-og-image.webp',
     },
+    {
+      path: '/tools/loan-calculator',
+      expectedSubstring: '/api/og/tools/loan-calculator',
+    },
+    {
+      path: '/tools/pomodoro',
+      expectedSubstring: '/api/og/tools/pomodoro',
+    },
+    {
+      path: '/tools/lotto/stats',
+      expectedSubstring: '/api/og/custom?',
+      extraSubstrings: ['mascotEnabled=0', 'themePreset=cream'],
+    },
+    {
+      path: '/blog/investment/hbf-ai-memory-investment',
+      expectedSubstring: '/api/og/blog/investment/hbf-ai-memory-investment',
+    },
   ];
 
   for (const route of routeExpectations) {
@@ -281,6 +319,7 @@ test('public routes and move-in-planner emit non-legacy OG and Twitter image met
       'main-og-image',
       'places-og-image',
       'mascot_dinosaur',
+      '/og-images/post/',
     ]) {
       expect(ogImage, `${route.path} og:image legacy`).not.toContain(
         legacyFragment

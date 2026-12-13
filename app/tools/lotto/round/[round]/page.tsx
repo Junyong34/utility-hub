@@ -61,7 +61,6 @@ export async function generateMetadata({
     ogImage: buildCustomOgImagePath({
       title: `로또 ${roundData.round}회 번호 분석`,
       description: `로또 ${roundData.round}회 번호, 보너스 번호, 패턴 분석 정보를 확인할 수 있습니다.`,
-      image: '/og-images/post/tool-lotto.webp',
       label: `LOTTO ${roundData.round}`,
       themePreset: 'cream',
       layoutVariant: 'play-card',

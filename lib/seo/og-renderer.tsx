@@ -25,23 +25,6 @@ const NOTO_SANS_KR_BOLD_URL = join(
   'noto-sans-kr-korean-700-normal.woff2'
 );
 
-const TAILWIND_COLOR_MAP: Record<string, string> = {
-  'amber-500': '#FFB238',
-  'blue-500': '#F47B20',
-  'emerald-500': '#F47B20',
-  'fuchsia-500': '#C94B00',
-  'green-500': '#F47B20',
-  'indigo-500': '#C94B00',
-  'orange-500': '#FF6A00',
-  'purple-500': '#A83A08',
-  'teal-500': '#F47B20',
-};
-
-export interface OgImageTheme {
-  bgColor: string;
-  accentColor: string;
-}
-
 export interface OgImageModel {
   title: string;
   description?: string;
@@ -131,18 +114,6 @@ function normalizeHexColor(
   return fallback;
 }
 
-function extractGradientToken(
-  color: string | undefined,
-  prefix: 'from' | 'to'
-): string | undefined {
-  if (!color) {
-    return undefined;
-  }
-
-  const match = color.match(new RegExp(`${prefix}-([a-z]+-\\d{3})`));
-  return match?.[1];
-}
-
 function resolveImageUrl(
   request: Request,
   image: string | undefined
@@ -192,16 +163,6 @@ async function resolveLocalImageAsDataUri(
     imageDataUriCache.set(localPath, cached);
   }
   return cached;
-}
-
-export function resolveToolOgTheme(color: string | undefined): OgImageTheme {
-  const fromColor = extractGradientToken(color, 'from');
-  const toColor = extractGradientToken(color, 'to');
-
-  return {
-    bgColor: TAILWIND_COLOR_MAP[fromColor ?? ''] ?? DEFAULT_BG_COLOR,
-    accentColor: TAILWIND_COLOR_MAP[toColor ?? ''] ?? DEFAULT_ACCENT_COLOR,
-  };
 }
 
 function buildResponseHeaders(

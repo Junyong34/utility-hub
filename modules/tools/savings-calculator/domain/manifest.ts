@@ -26,7 +26,6 @@ export const SAVINGS_CALCULATOR_MANIFEST = {
     '재테크 계산기',
   ],
   category: 'calculator',
-  ogImage: '/og-images/post/savings-calc.webp',
   color: 'from-sunshine-500 to-primary',
   icon: 'PiggyBank',
   homeFeatured: {

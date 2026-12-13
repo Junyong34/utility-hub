@@ -33,7 +33,6 @@ export const LAST_DIGIT_GAME_MANIFEST = {
     '친구들 게임',
   ],
   category: 'other',
-  ogImage: '/og-images/post/last-digit-game.webp',
   badge: 'NEW',
   color: 'from-sunshine-800 to-primary-deep',
   icon: 'Timer',

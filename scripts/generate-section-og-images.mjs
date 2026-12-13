@@ -215,25 +215,6 @@ const pages = [
     titleSize: 56,
     visual: 'faq',
   },
-  {
-    filename: 'post/tool-pomodoro.webp',
-    label: 'POMODORO',
-    title: '뽀모도로 타이머',
-    description:
-      '25분 집중·5분 휴식 사이클과 작업 단위 Task 모드를\n브라우저에서 바로 실행하는 타이머입니다.',
-    footerPath: 'zento.kr/tools/pomodoro',
-    background: TOKENS.creamSoft,
-    cardBg: TOKENS.canvas,
-    panel: TOKENS.cream,
-    badgeBg: TOKENS.primaryDeep,
-    badgeText: TOKENS.onPrimary,
-    accent: TOKENS.primary,
-    accentDeep: TOKENS.primaryDeep,
-    accentSoft: TOKENS.sunshine300,
-    border: TOKENS.beigeDeep,
-    titleSize: 54,
-    visual: 'pomodoro',
-  },
 ];
 
 function createElement(type, props, ...children) {
@@ -1094,88 +1075,7 @@ function Visual({ page }) {
     );
   }
 
-  // pomodoro
-  return box(
-    {
-      width: '100%',
-      height: '100%',
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    box(
-      {
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 16,
-        width: 266,
-        height: 292,
-        padding: 24,
-        borderRadius: 26,
-        backgroundColor: TOKENS.canvas,
-        border: `3px solid ${TOKENS.ink}`,
-      },
-      // 원형 타이머 다이얼
-      box(
-        {
-          width: 178,
-          height: 178,
-          borderRadius: 999,
-          border: `12px solid ${TOKENS.primary}`,
-          backgroundColor: TOKENS.creamSoft,
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexDirection: 'column',
-          gap: 4,
-        },
-        box(
-          {
-            fontSize: 40,
-            fontWeight: 700,
-            color: TOKENS.ink,
-          },
-          '25:00'
-        ),
-        box(
-          {
-            fontSize: 13,
-            fontWeight: 700,
-            color: TOKENS.primaryDeep,
-          },
-          'FOCUS'
-        )
-      ),
-      // 하단 25분 / 5분 필
-      box(
-        {
-          gap: 10,
-        },
-        box(
-          {
-            padding: '6px 14px',
-            borderRadius: 999,
-            backgroundColor: TOKENS.primaryDeep,
-            color: TOKENS.onPrimary,
-            fontSize: 14,
-            fontWeight: 700,
-          },
-          '25분 집중'
-        ),
-        box(
-          {
-            padding: '6px 14px',
-            borderRadius: 999,
-            backgroundColor: TOKENS.cream,
-            border: `1.5px solid ${TOKENS.beigeDeep}`,
-            color: TOKENS.ink,
-            fontSize: 14,
-            fontWeight: 700,
-          },
-          '5분 휴식'
-        )
-      )
-    )
-  );
+  throw new Error(`Unsupported OG visual: ${page.visual}`);
 }
 
 function PageOgImage({ page }) {
