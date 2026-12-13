@@ -47,3 +47,24 @@ test('보유세는 2026년 세액을 계산하고 2027년으로 바꾸면 납세
   await expect(result).toContainText('매도인');
   await expect(page).toHaveURL(/\/tools\/holding-tax-calculator$/);
 });
+
+test('세대 구분을 먼저 고른 뒤 소유 형태를 선택해도 여러 채를 합산한다', async ({
+  page,
+}) => {
+  await page.goto('/tools/holding-tax-calculator');
+  await page.getByLabel('세대 구분').selectOption('general');
+  await page.getByLabel('소유 형태').selectOption('sole');
+  await page.getByRole('button', { name: '주택 추가' }).click();
+  for (const field of await page
+    .getByLabel('공시가격 (원)', { exact: true })
+    .all())
+    await field.fill('500000000');
+  for (const field of await page.getByLabel('도시지역분 적용').all())
+    await field.selectOption('no');
+  await page.getByRole('button', { name: '보유세 계산하기' }).click();
+  const report = page.getByRole('region', { name: '보유세 확인 결과' });
+  await expect(report).toContainText('60,000,000원');
+  await page.getByLabel('소유 형태').selectOption('other');
+  await expect(report).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText('공동명의');
+});

@@ -266,6 +266,7 @@ export function AcquisitionTaxForm({
             </div>
             <SegmentedControl
               label="취득 후 보유 주택 수"
+              className="@max-[23rem]/calculator-card:grid @max-[23rem]/calculator-card:grid-cols-2 @max-[23rem]/calculator-card:rounded-2xl"
               value={query.housesAfter}
               options={HOUSES_AFTER_CONTROL_OPTIONS}
               onChange={housesAfter => update({ housesAfter })}

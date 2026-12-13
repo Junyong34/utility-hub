@@ -144,8 +144,10 @@ export function HoldingTaxForm({ children }: { children: ReactNode }) {
                     ]}
                     onSelect={v => {
                       setOwner(v);
-                      setHousehold('');
-                      setCount(1);
+                      if (v === 'other') {
+                        setHousehold('');
+                        setCount(1);
+                      }
                     }}
                     hint="합산배제·감면 및 특례 주택은 별도 확인이 필요해요."
                   />

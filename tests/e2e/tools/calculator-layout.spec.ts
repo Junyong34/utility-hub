@@ -50,3 +50,21 @@ test('좁은 화면에서 취득세 전체 비용 버튼의 긴 문구가 잘리
     await button.evaluate(el => el.scrollWidth - el.clientWidth)
   ).toBeLessThanOrEqual(1);
 });
+
+test('공유 메뉴는 계산기 입력 영역 위의 도구 선택 옆에 하나만 나타난다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto('/tools/holding-tax-calculator');
+  const share = page.getByRole('button', { name: '공유 메뉴 열기' });
+  await expect(share).toHaveCount(1);
+  await share.click();
+  await expect(
+    page.getByRole('menuitem', { name: '링크 복사' })
+  ).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await page
+    .getByRole('button', { name: '보유세 계산하기' })
+    .scrollIntoViewIfNeeded();
+  await expect(share).not.toBeInViewport();
+});
