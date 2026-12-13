@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { JsonLdMultiple } from '@/components/seo';
 import { BrokerageFeeForm } from '@/modules/tools/brokerage-fee-calculator/client';
@@ -76,6 +77,33 @@ export default function BrokerageFeeCalculatorPage() {
             </Suspense>
 
             <BrokerageRateGuide />
+            <section
+              aria-label="관련 블로그 가이드"
+              className="rounded-lg border border-hairline-soft bg-card p-5"
+            >
+              <h2 className="text-base font-bold text-foreground">
+                함께 읽으면 좋은 실전 가이드
+              </h2>
+              <ul className="mt-3 space-y-2 text-sm">
+                <li>
+                  <Link
+                    href="/blog/investment/apartment-purchase-extra-costs-checklist"
+                    className="text-primary underline-offset-4 hover:underline"
+                  >
+                    아파트 매매 부대비용 총정리: 중개보수
+                    상한요율·취득세·등기비용
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/moving"
+                    className="text-primary underline-offset-4 hover:underline"
+                  >
+                    계약부터 전입신고까지 입주·이사 준비 4단계 체크리스트
+                  </Link>
+                </li>
+              </ul>
+            </section>
             <CalculatorCategoryLinks currentToolId="brokerage-fee-calculator" />
             <BrokerageFeeFAQ />
           </main>

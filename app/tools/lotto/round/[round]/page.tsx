@@ -47,21 +47,25 @@ export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const roundData = await getRequiredRound(params);
+  const numbersLabel = roundData.numbers.join(', ');
 
   return createMetadata({
-    title: `로또 ${roundData.round}회 번호 분석`,
-    description: `로또 ${roundData.round}회 번호, 보너스 번호, 패턴 분석 정보를 확인할 수 있습니다.`,
+    title: `로또 ${roundData.round}회 당첨번호·보너스 번호·패턴 분석`,
+    description: `로또 ${roundData.round}회(${roundData.drawYear}년) 당첨번호 ${numbersLabel} + 보너스 ${roundData.bonus}번 결과와 홀짝·고저·합계 패턴 분석을 확인하세요.`,
     canonical: `${SITE_CONFIG.url}/tools/lotto/round/${roundData.round}`,
     keywords: [
       `로또 ${roundData.round}회`,
-      `로또 ${roundData.round}회 번호`,
-      '로또 회차별 번호',
+      `로또 ${roundData.round}회 당첨번호`,
+      '로또 회차별 당첨번호',
       '로또 번호 패턴 분석',
     ],
+    robots: {
+      index: false,
+      follow: true,
+    },
     ogImage: buildCustomOgImagePath({
-      title: `로또 ${roundData.round}회 번호 분석`,
-      description: `로또 ${roundData.round}회 번호, 보너스 번호, 패턴 분석 정보를 확인할 수 있습니다.`,
-      image: '/og-images/post/tool-lotto.webp',
+      title: `로또 ${roundData.round}회 당첨번호 분석`,
+      description: `${roundData.drawYear}년 동행복권 ${roundData.round}회 당첨번호와 홀짝·합계 패턴 분석`,
       label: `LOTTO ${roundData.round}`,
       themePreset: 'cream',
       layoutVariant: 'play-card',
@@ -87,8 +91,8 @@ export default async function LottoRoundPage({ params }: PageProps) {
   const structuredData = getToolSubPageStructuredDataArray({
     toolId: 'lotto',
     path: `/tools/lotto/round/${roundData.round}`,
-    name: `로또 ${roundData.round}회 번호 분석`,
-    description: `로또 ${roundData.round}회 번호와 패턴 분석 정보를 제공합니다.`,
+    name: `로또 ${roundData.round}회 당첨번호·보너스 번호·패턴 분석`,
+    description: `로또 ${roundData.round}회(${roundData.drawYear}년) 당첨번호와 홀짝·고저·합계 패턴 분석 정보입니다.`,
     breadcrumbs: getToolStructuredDataBreadcrumbs(
       'lotto',
       `round/${roundData.round}`,
@@ -114,7 +118,8 @@ export default async function LottoRoundPage({ params }: PageProps) {
                   로또 {roundData.round}회 번호 분석
                 </h1>
                 <p className="mt-1 text-muted-foreground">
-                  추첨일: {roundData.drawDate} · 데이터: 샘플
+                  추첨 연도: {roundData.drawYear}년 · 출처:{' '}
+                  {roundData.source ?? '동행복권'}
                 </p>
               </div>
               <div className="flex gap-2">

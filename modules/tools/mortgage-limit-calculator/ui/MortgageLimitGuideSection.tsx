@@ -26,9 +26,9 @@ export function MortgageLimitGuideSection() {
             1. LTV (담보인정비율)
           </h3>
           <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-            생애최초 무주택 70%, 비규제 무주택 70%, 비규제 유주택 60%, 규제지역
-            무주택 40%, 규제지역 유주택 0%를 담보 시가에 곱한 뒤 선순위 채권을
-            뺍니다.
+            기본값은 생애최초 무주택 70%, 비규제 무주택 70%, 비규제 유주택 60%,
+            규제지역 무주택 40%, 규제지역 유주택 0%입니다. 정부 정책대출(최대
+            80%) 등을 확인할 때는 적용 LTV 비율을 직접 변경할 수 있습니다.
           </p>
         </div>
 
@@ -45,12 +45,12 @@ export function MortgageLimitGuideSection() {
 
         <div className="rounded-lg border border-hairline-soft bg-canvas p-4">
           <h3 className="text-sm font-bold text-foreground">
-            3. 스트레스 DSR 40%
+            3. 스트레스 DSR 40% / DTI
           </h3>
           <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-            수도권·규제지역 주담대는 하한 3.0% 기준을, 지방은 2단계(0.75%
-            기준)를 금리유형별 비율로 더해 연소득의 40% 안에서 갚을 수 있는
-            원금을 역산합니다.
+            은행권 주담대는 수도권·규제지역 하한 3.0%, 지방 0.75% 스트레스
+            금리를 더해 DSR 40%로 역산합니다. 정책대출을 볼 때는 소득 심사
+            기준을 DTI(기본 60%, 비율 변경 가능)로 전환해 계산할 수 있습니다.
           </p>
         </div>
       </div>
@@ -59,8 +59,10 @@ export function MortgageLimitGuideSection() {
         <p className="font-semibold text-foreground">적용 범위 및 유의사항</p>
         <ul className="mt-1.5 list-disc space-y-1 pl-4">
           <li>
-            주택구입 목적 주담대(은행권) 기준이며, 전세대출·신용대출·비은행권·
-            정책모기지(디딤돌·보금자리론·신생아 특례) 예외 한도는 범위 밖입니다.
+            은행권 주택구입 주담대 기준을 기본으로 제공하며, 정책모기지(디딤돌·
+            보금자리론·신생아 특례 등) 참고용으로 LTV 80% 및 DTI 기준 전환을
+            지원합니다. 다만 정책대출의 주택가격·소득·최대 대출한도 등 세부 자격
+            요건은 별도로 확인해야 합니다.
           </li>
           <li>
             규제·금리 기준 확인일: {MORTGAGE_LIMIT_POLICY.checkedAt}. 실제 대출

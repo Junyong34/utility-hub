@@ -70,4 +70,43 @@ test.describe('/tools/mortgage-limit-calculator', () => {
     expect(parsedHandoff.value.loanCommitment).toBe(400000000);
     expect(parsedHandoff.value.defenseFund).toBe(55000000);
   });
+
+  test('정책대출(LTV 80% · DTI 60%) 모드로 전환하고 LTV·DTI 비율을 변경해 계산한다', async ({
+    page,
+  }) => {
+    await page.goto('/tools/mortgage-limit-calculator', {
+      waitUntil: 'domcontentloaded',
+    });
+
+    await page
+      .getByRole('radio', { name: '정책대출 (LTV 80% · DTI 60%)' })
+      .click();
+
+    await expect(page.getByTestId('applied-ltv-badge')).toContainText(
+      '직접 설정 80%'
+    );
+    await expect(page.getByLabel('DTI 한도 비율', { exact: true })).toHaveValue(
+      '60'
+    );
+
+    await page.getByLabel('매매가', { exact: true }).fill('500000000');
+    await page
+      .getByLabel('연소득 (세전 · 부부 합산 시 합산액)', { exact: true })
+      .fill('70000000');
+
+    const resultCard = page.getByTestId('mortgage-limit-result');
+    await expect(resultCard).toBeVisible();
+    await expect(page.getByTestId('commitment-amount')).toContainText('4억원');
+
+    const comparisonList = page.getByTestId('limit-comparison-list');
+    await expect(comparisonList).toContainText('DTI 60% 한도');
+    await expect(comparisonList).toContainText('미적용 (DTI 기준 계산)');
+    await expect(comparisonList).toContainText('미적용 (정책대출 기준)');
+
+    // DTI 비율을 40%로 낮추고 매매가를 높이면 DTI 40%가 막는 기준이 된다.
+    await page.getByRole('button', { name: 'DTI 40%', exact: true }).click();
+    await page.getByLabel('매매가', { exact: true }).fill('900000000');
+    await expect(comparisonList).toContainText('DTI 40% 한도');
+    await expect(resultCard).toContainText('막는 기준: DTI 40% 한도');
+  });
 });

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { SITE_CONFIG } from './metadata';
-import { PlayCardLayout, ToolCardLayout } from './og-layouts';
+import { PlayCardLayout, ToolCardLayout, smartClampText } from './og-layouts';
 import type { OgLayoutProps } from './og-layouts';
 import { resolveThemePreset } from './og-theme';
 import type { OgLayoutVariant } from './og-theme';
@@ -25,23 +25,6 @@ const NOTO_SANS_KR_BOLD_URL = join(
   'noto-sans-kr-korean-700-normal.woff2'
 );
 
-const TAILWIND_COLOR_MAP: Record<string, string> = {
-  'amber-500': '#FFB238',
-  'blue-500': '#F47B20',
-  'emerald-500': '#F47B20',
-  'fuchsia-500': '#C94B00',
-  'green-500': '#F47B20',
-  'indigo-500': '#C94B00',
-  'orange-500': '#FF6A00',
-  'purple-500': '#A83A08',
-  'teal-500': '#F47B20',
-};
-
-export interface OgImageTheme {
-  bgColor: string;
-  accentColor: string;
-}
-
 export interface OgImageModel {
   title: string;
   description?: string;
@@ -54,6 +37,8 @@ export interface OgImageModel {
   themePreset?: string;
   layoutVariant?: OgLayoutVariant;
   mascotEnabled?: boolean;
+  category?: string;
+  tags?: string[];
 }
 
 interface OgResponseOptions {
@@ -131,18 +116,6 @@ function normalizeHexColor(
   return fallback;
 }
 
-function extractGradientToken(
-  color: string | undefined,
-  prefix: 'from' | 'to'
-): string | undefined {
-  if (!color) {
-    return undefined;
-  }
-
-  const match = color.match(new RegExp(`${prefix}-([a-z]+-\\d{3})`));
-  return match?.[1];
-}
-
 function resolveImageUrl(
   request: Request,
   image: string | undefined
@@ -192,16 +165,6 @@ async function resolveLocalImageAsDataUri(
     imageDataUriCache.set(localPath, cached);
   }
   return cached;
-}
-
-export function resolveToolOgTheme(color: string | undefined): OgImageTheme {
-  const fromColor = extractGradientToken(color, 'from');
-  const toColor = extractGradientToken(color, 'to');
-
-  return {
-    bgColor: TAILWIND_COLOR_MAP[fromColor ?? ''] ?? DEFAULT_BG_COLOR,
-    accentColor: TAILWIND_COLOR_MAP[toColor ?? ''] ?? DEFAULT_ACCENT_COLOR,
-  };
 }
 
 function buildResponseHeaders(
@@ -289,6 +252,8 @@ async function createBrandedOgResponse(
     footerText,
     theme,
     imageUrl,
+    category: model.category,
+    tags: model.tags,
   };
 
   const element =
@@ -355,11 +320,9 @@ async function createLegacyOgResponse(
     isDark || isDarkHexColor(labelBg) ? '#FFFAF0' : '#211712';
   const borderColor = isDark ? 'rgba(255,250,240,0.14)' : '#EEE3CF';
 
-  const clampText = (v: string, max: number) =>
-    v.length > max ? `${v.slice(0, max - 1)}…` : v;
-  const title = clampText(model.title.trim(), imageUrl ? 68 : 96);
+  const title = smartClampText(model.title, imageUrl ? 56 : 72);
   const description = model.description?.trim()
-    ? clampText(model.description.trim(), imageUrl ? 120 : 180)
+    ? smartClampText(model.description, imageUrl ? 84 : 112)
     : undefined;
   const footerText =
     model.footerText ?? SITE_CONFIG.url.replace(/^https?:\/\//, '');

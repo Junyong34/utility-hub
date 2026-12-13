@@ -4,8 +4,9 @@ import { RENT_TAX_CREDIT_POLICY } from './policies.ts';
 export const RENT_TAX_CREDIT_CALCULATOR_MANIFEST = {
   id: 'rent-tax-credit-calculator',
   name: '월세 세액공제 계산기',
+  seoTitle: '월세 세액공제 계산기 – 2026 연말정산 월세 환급액·공제한도 계산',
   description:
-    '2026년 총급여와 월세로 연말정산 예상 공제액을 계산하고 무주택·주택·전입 요건을 확인하세요.',
+    '2026년 총급여(8,000만 원 이하)와 월세액으로 연말정산 월세 세액공제 예상 환급액(15%·17%, 연 1,000만 원 한도)과 무주택·전입신고 요건을 바로 계산하세요.',
   publishedAt: '2026-12-11',
   updatedAt: RENT_TAX_CREDIT_POLICY.checkedAt,
   category: 'calculator',
@@ -13,8 +14,16 @@ export const RENT_TAX_CREDIT_CALCULATOR_MANIFEST = {
   keywords: [
     '월세 세액공제 계산기',
     '2026 월세 세액공제',
-    '연말정산 월세',
-    '월세 공제 한도',
+    '연말정산 월세 환급액',
+    '월세 세액공제 한도',
+    '월세 세액공제 조건',
+    '총급여 8000만원 월세 공제',
+    '월세 15% 17% 공제율',
+    '무주택 세대주 월세 공제',
+    '전입신고 월세 세액공제',
+    '오피스텔 월세 세액공제',
+    '고시원 월세 세액공제',
+    '월세 현금영수증 소득공제 비교',
   ],
   features: [
     '월세 세액공제 요건 확인',
@@ -22,6 +31,7 @@ export const RENT_TAX_CREDIT_CALCULATOR_MANIFEST = {
     '공제 전 남은 소득세액으로 세금 감소액 추정',
   ],
   applicationCategory: 'FinanceApplication',
+  estimatedTime: 'PT1M',
   faq: [
     {
       question: '월세 60만 원을 12개월 내면 얼마를 공제받나요?',
@@ -38,6 +48,11 @@ export const RENT_TAX_CREDIT_CALCULATOR_MANIFEST = {
       answer:
         '국세청에 주택임차료 현금영수증 발급을 신청해 소득공제를 검토할 수 있습니다. 같은 월세에 대해 세액공제와 현금영수증 소득공제를 함께 받을 수는 없습니다.',
     },
+    {
+      question: '전입신고를 늦게 했거나 계약자가 가족이면 공제되나요?',
+      answer:
+        '주민등록상 전입신고일 이후 납입한 월세만 공제 대상이 되며, 근로자 본인 또는 기본공제대상자 명의로 임차 계약을 체결해야 합니다.',
+    },
   ],
   howTo: [
     {
@@ -53,5 +68,9 @@ export const RENT_TAX_CREDIT_CALCULATOR_MANIFEST = {
       text: '해당 요건을 충족하면 공제율, 한도와 예상 공제액을 확인합니다.',
     },
   ],
-  relatedTools: ['rent-conversion-calculator'],
+  relatedTools: [
+    'rent-conversion-calculator',
+    'jeonse-guarantee-calculator',
+    'brokerage-fee-calculator',
+  ],
 } satisfies ToolManifest;

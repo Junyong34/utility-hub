@@ -32,5 +32,7 @@ export async function GET(
     layoutVariant: 'play-card',
     themePreset: resolveBlogCategoryPresetName(post.categorySlug),
     mascotEnabled: false,
+    category: post.categorySlug,
+    tags: post.tags.slice(0, 8),
   });
 }

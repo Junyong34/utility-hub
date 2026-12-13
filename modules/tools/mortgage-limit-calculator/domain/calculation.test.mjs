@@ -451,3 +451,93 @@ test('handoff_url_never_contains_amounts_income_loans_or_overdraft_and_keeps_reg
   const insuredUrl = new URL(insuredHref, 'https://www.zento.kr');
   assert.equal(insuredUrl.searchParams.get('hasDefenseFund'), 'false');
 });
+
+test('custom_ltv_percent_overrides_statutory_ratio_for_policy_loans', () => {
+  const result = calculateMortgageLimit(
+    createInput({
+      regionCode: SEOUL_GANGNAM,
+      salePrice: 500_000_000,
+      ownedHouseCount: 0,
+      isFirstTime: false,
+      annualIncome: 150_000_000,
+      customLtvPercent: 80,
+    })
+  );
+
+  assert.equal(result.isCustomLtv, true);
+  assert.equal(result.ltvRatio, 0.8);
+  assert.equal(result.ltvLabel, '직접 설정 80%');
+  assert.equal(result.ltvLimit, 400_000_000);
+  assert.equal(result.commitmentAmount, 400_000_000);
+  assert.equal(result.blockingReason, 'ltv');
+});
+
+test('dti_income_criterion_disables_dsr_and_price_cap_by_default_and_uses_dti_limit_percent', () => {
+  const policyLoan = calculateMortgageLimit(
+    createInput({
+      regionCode: SEOUL_GANGNAM,
+      salePrice: 600_000_000,
+      ownedHouseCount: 0,
+      isFirstTime: true,
+      annualIncome: 60_000_000,
+      newLoanRate: 3.5,
+      rateType: 'fixed',
+      customLtvPercent: 80,
+      incomeCriterion: 'dti',
+      dtiLimitPercent: 60,
+    })
+  );
+
+  assert.equal(policyLoan.incomeCriterion, 'dti');
+  assert.equal(policyLoan.dsrLimit, null);
+  assert.equal(policyLoan.priceCapLimit, null);
+  assert.equal(policyLoan.priceCapApplied, false);
+  assert.equal(policyLoan.dtiLimitPercent, 60);
+  assert.equal(policyLoan.appliedStressRate, 0);
+  assert.equal(policyLoan.ltvLimit, 480_000_000);
+  assert.notEqual(policyLoan.dtiLimit, null);
+  assert.ok(policyLoan.dtiLimit > 480_000_000);
+  assert.equal(policyLoan.commitmentAmount, 480_000_000);
+  assert.equal(policyLoan.blockingReason, 'ltv');
+
+  // 연소득이 낮아 DTI 60%가 막는 경우 라벨과 팁에 60%가 반영된다.
+  const dtiBlocked = calculateMortgageLimit(
+    createInput({
+      regionCode: SEOUL_GANGNAM,
+      salePrice: 900_000_000,
+      annualIncome: 40_000_000,
+      newLoanRate: 4.0,
+      customLtvPercent: 80,
+      incomeCriterion: 'dti',
+      dtiLimitPercent: 60,
+    })
+  );
+
+  assert.equal(dtiBlocked.blockingReason, 'dti');
+  assert.equal(dtiBlocked.commitmentAmount, dtiBlocked.dtiLimit);
+  assert.equal(
+    getBlockingReasonLabel('dti', {
+      dtiLimitPercent: dtiBlocked.dtiLimitPercent,
+    }),
+    'DTI 60% 한도'
+  );
+  assert.match(dtiBlocked.improvementTip, /DTI 60%/);
+
+  // 정책대출(DTI) 모드에서도 applyPriceCap=true로 명시하면 총액 상한을 적용한다.
+  const withCap = calculateMortgageLimit(
+    createInput({
+      regionCode: SEOUL_GANGNAM,
+      salePrice: 1_000_000_000,
+      annualIncome: 200_000_000,
+      customLtvPercent: 80,
+      incomeCriterion: 'dti',
+      dtiLimitPercent: 60,
+      applyPriceCap: true,
+    })
+  );
+
+  assert.equal(withCap.priceCapApplied, true);
+  assert.equal(withCap.priceCapLimit, 600_000_000);
+  assert.equal(withCap.commitmentAmount, 600_000_000);
+  assert.equal(withCap.blockingReason, 'price-cap');
+});

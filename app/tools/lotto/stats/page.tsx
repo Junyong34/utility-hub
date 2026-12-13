@@ -22,23 +22,22 @@ import {
 assertToolStructuredData('lotto');
 
 export const metadata: Metadata = createMetadata({
-  title: '로또 번호 통계 추천',
+  title: '로또 번호 통계·출현 빈도 분석 – 핫넘버·콜드넘버 조회',
   description:
-    '로또 번호 통계 기반 추천 정보를 확인하세요. 최근 회차 기준 hot/cold 번호와 출현 빈도를 한눈에 볼 수 있습니다.',
+    '동행복권 역대 회차 당첨 데이터를 바탕으로 가장 많이 나온 핫넘버(Hot Number), 적게 나온 콜드넘버(Cold Number), 번호별 출현 빈도 TOP 12를 한눈에 확인하세요.',
   canonical: `${SITE_CONFIG.url}/tools/lotto/stats`,
   keywords: [
     '로또 번호 통계',
-    '로또 hot number',
-    '로또 cold number',
-    '로또 번호 통계 추천',
-    '로또 번호 빈도',
+    '로또 당첨번호 통계',
+    '로또 핫넘버',
+    '로또 콜드넘버',
+    '로또 번호 출현 빈도',
     '로또 번호 분석',
   ],
   ogImage: buildCustomOgImagePath({
-    title: '로또 번호 통계 추천',
+    title: '로또 번호 통계·출현 빈도 분석',
     description:
-      '로또 번호 통계 기반 추천 정보를 확인하세요. 최근 회차 기준 hot/cold 번호와 출현 빈도를 한눈에 볼 수 있습니다.',
-    image: '/og-images/post/tool-lotto.webp',
+      '동행복권 역대 회차 기준 핫넘버·콜드넘버와 번호별 출현 빈도를 한눈에 확인하세요.',
     label: 'LOTTO',
     themePreset: 'cream',
     layoutVariant: 'play-card',
@@ -49,6 +48,11 @@ export const metadata: Metadata = createMetadata({
 export default function LottoStatsPage() {
   const rounds = getLottoRoundResults();
   const latestRound = getLatestLottoRoundResult();
+  const years = rounds
+    .map(item => Number.parseInt(item.drawYear, 10))
+    .filter(Number.isFinite);
+  const oldestYear = years.length > 0 ? Math.min(...years) : 2002;
+  const latestYear = years.length > 0 ? Math.max(...years) : 2026;
   const { hotNumbers, coldNumbers, frequency } = getLottoHotColdNumbers(rounds);
   const topFrequencyRows = [...frequency.entries()]
     .sort((a, b) => {
@@ -60,9 +64,9 @@ export default function LottoStatsPage() {
   const structuredData = getToolSubPageStructuredDataArray({
     toolId: 'lotto',
     path: '/tools/lotto/stats',
-    name: '로또 번호 통계 추천',
+    name: '로또 번호 통계·출현 빈도 분석',
     description:
-      '로또 번호 통계 기반 추천 정보를 제공합니다. hot/cold 번호, 출현 빈도, 회차별 통계를 확인하세요.',
+      '동행복권 역대 회차 기준 핫넘버·콜드넘버와 번호별 출현 빈도를 제공합니다.',
     breadcrumbs: getToolStructuredDataBreadcrumbs(
       'lotto',
       'stats',
@@ -109,8 +113,9 @@ export default function LottoStatsPage() {
           <Card className="p-6 bg-blue-500/10 border-blue-500/20">
             <h2 className="text-xl font-bold mb-2">데이터 기준 안내</h2>
             <p className="text-sm text-muted-foreground">
-              현재 페이지는 2009년 ~ 2023년 회차 데이터({rounds.length}개)를
-              기준으로 계산된 통계입니다.
+              현재 페이지는 {oldestYear}년 ~ {latestYear}년 동행복권 당첨
+              데이터({rounds.length.toLocaleString('ko-KR')}개 회차)를 기준으로
+              집계한 통계입니다.
             </p>
           </Card>
 

@@ -71,37 +71,45 @@ export default async function BlogPage({ searchParams }: PageProps) {
 
         {/* 봇을 위한 모든 포스트 링크 (숨김 처리) */}
         <noscript>
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <h2 className="text-2xl font-bold mb-6">모든 블로그 포스트</h2>
-            <ul className="space-y-2">
-              {posts.map(post => (
-                <li key={post.slug}>
-                  <a
-                    href={buildBlogPostPath({
-                      categorySlug: post.categorySlug,
-                      slug: post.slug,
-                    })}
-                    className="text-primary hover:underline"
-                  >
-                    {post.title}
-                  </a>
-                  <span className="text-muted-foreground ml-2">
-                    - {new Date(post.date).toLocaleDateString('ko-KR')}
-                  </span>
-                </li>
-              ))}
-            </ul>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+            <nav aria-label="블로그 카테고리 목록">
+              <h2 className="text-xl font-bold mb-4">카테고리</h2>
+              <ul className="flex flex-wrap gap-3">
+                {categories.map(category => (
+                  <li key={category.slug}>
+                    <a
+                      href={`/blog/${category.slug}`}
+                      className="text-primary hover:underline"
+                    >
+                      {category.name} ({category.count})
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <div>
+              <h2 className="text-2xl font-bold mb-6">모든 블로그 포스트</h2>
+              <ul className="space-y-2">
+                {posts.map(post => (
+                  <li key={post.slug}>
+                    <a
+                      href={buildBlogPostPath({
+                        categorySlug: post.categorySlug,
+                        slug: post.slug,
+                      })}
+                      className="text-primary hover:underline"
+                    >
+                      {post.title}
+                    </a>
+                    <span className="text-muted-foreground ml-2">
+                      - {new Date(post.date).toLocaleDateString('ko-KR')}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </noscript>
-
-        {/* 푸터 */}
-        <footer className="mt-8 border-t bg-card">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <p className="text-center text-muted-foreground text-sm">
-              © Zento. 비교와 계산으로 생활의 결정을 돕습니다.
-            </p>
-          </div>
-        </footer>
       </div>
     </>
   );

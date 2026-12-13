@@ -73,6 +73,8 @@ const term40yIncrease =
 export const DSR_CALCULATOR_MANIFEST = {
   id: 'dsr-calculator',
   name: 'DSR 계산기',
+  seoTitle:
+    'DSR 계산기 – 2026 스트레스 DSR 및 연소득별 주담대·신용대출 한도 계산',
   shortName: 'DSR 계산기',
   breadcrumbLabel: 'DSR 계산기',
   publishedAt: '2026-03-12',
@@ -185,5 +187,9 @@ export const DSR_CALCULATOR_MANIFEST = {
   applicationCategory: 'FinanceApplication',
   estimatedTime: 'PT2M',
   tools: ['웹 브라우저'],
-  relatedTools: ['loan-calculator', 'savings-calculator'],
+  relatedTools: [
+    'mortgage-limit-calculator',
+    'loan-calculator',
+    'purchase-policy-loan-eligibility',
+  ],
 } satisfies ToolManifest;

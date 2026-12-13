@@ -270,9 +270,14 @@ export function buildToolSubPageStructuredData(
       description: options.description,
     }),
     breadcrumb: buildBreadcrumbSchema(site, options.breadcrumbs),
-    application: buildToolApplicationSchema(site, tool),
-    faq: buildFAQSchema(tool),
-    howTo: buildHowToSchema(tool),
+    application: {
+      ...buildToolApplicationSchema(site, tool),
+      name: options.name,
+      description: options.description,
+      url: `${site.url}${options.path}`,
+    },
+    faq: null,
+    howTo: null,
   };
 }
 

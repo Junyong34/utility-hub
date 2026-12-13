@@ -37,18 +37,24 @@ function buildChartRows(result: MortgageLimitResult): ChartRow[] {
       amount: result.priceCapLimit ?? 0,
       isActive: result.priceCapLimit !== null,
       isBinding: result.blockingReason === 'price-cap',
-      inactiveLabel: '제한 없음 (비수도권 비규제)',
+      inactiveLabel: result.priceCapApplied
+        ? '제한 없음 (비수도권 비규제)'
+        : '미적용 (정책대출 기준)',
     },
     {
       reason: 'dsr',
       name: 'DSR 한도',
-      amount: result.dsrLimit,
-      isActive: true,
+      amount: result.dsrLimit ?? 0,
+      isActive: result.dsrLimit !== null,
       isBinding: result.blockingReason === 'dsr',
+      inactiveLabel: '미적용 (DTI 기준 계산)',
     },
     {
       reason: 'dti',
-      name: 'DTI 한도',
+      name:
+        result.dtiLimit !== null
+          ? `DTI ${result.dtiLimitPercent}% 한도`
+          : 'DTI 한도',
       amount: result.dtiLimit ?? 0,
       isActive: result.dtiLimit !== null,
       isBinding: result.blockingReason === 'dti',

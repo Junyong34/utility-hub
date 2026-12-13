@@ -2,12 +2,16 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getAllCategories, getPostsByCategory } from '@/lib/blog/posts';
 import { Button } from '@/shared/ui/button';
-import { SITE_CONFIG, generateMetadata as createMetadata } from '@/lib/seo';
-import { createPageStructuredData } from '@/lib/seo';
+import {
+  SITE_CONFIG,
+  createItemListSchema,
+  createPageStructuredData,
+  generateMetadata as createMetadata,
+} from '@/lib/seo';
 import { buildCustomOgImagePath } from '@/lib/seo/og';
 import { resolveBlogCategoryPresetName } from '@/lib/seo/og-theme';
-import { Breadcrumb } from '@/components/seo';
-import { JsonLdMultiple } from '@/components/seo';
+import { createBlogCategoryMetadataInput } from '@/lib/seo/site-section-seo';
+import { Breadcrumb, JsonLdMultiple } from '@/components/seo';
 import { BlogContent } from '@/components/blog/BlogContent';
 import { notFound } from 'next/navigation';
 import {
@@ -52,30 +56,32 @@ export async function generateMetadata({
     };
   }
 
-  const { initialPage, canonicalPath } = resolveBlogListPage({
+  const { initialPage } = resolveBlogListPage({
     posts: getPostsByCategory(category),
     searchParams: await searchParams,
     categorySlug: category,
   });
   const pageSuffix =
     initialPage.currentPage > 1 ? ` - 페이지 ${initialPage.currentPage}` : '';
-  const title = `${categoryInfo.name} 카테고리${pageSuffix}`;
-  const description = `${categoryInfo.name} 관련 실전 가이드와 참고 글을 모았습니다. 총 ${categoryInfo.count}개의 글이 있습니다.`;
+  const ogDescription = `${categoryInfo.name} 관련 실전 가이드와 참고 글을 모았습니다. 총 ${categoryInfo.count}개의 글이 있습니다.`;
 
-  return createMetadata({
-    title,
-    description,
-    canonical: `${SITE_CONFIG.url}${canonicalPath}`,
-    keywords: [categoryInfo.name, '실전 가이드', '비교', '체크리스트'],
-    ogImage: buildCustomOgImagePath({
-      title: `${categoryInfo.name}${pageSuffix}`,
-      description,
-      label: `BLOG · ${category}`,
-      themePreset: resolveBlogCategoryPresetName(category),
-      layoutVariant: 'play-card',
-      mascotEnabled: false,
-    }),
-  });
+  return createMetadata(
+    createBlogCategoryMetadataInput(SITE_CONFIG.url, {
+      categorySlug: category,
+      categoryName: categoryInfo.name,
+      postCount: categoryInfo.count,
+      page: initialPage.currentPage,
+      totalPages: initialPage.totalPages,
+      ogImage: buildCustomOgImagePath({
+        title: `${categoryInfo.name}${pageSuffix}`,
+        description: ogDescription,
+        label: `BLOG · ${category}`,
+        themePreset: resolveBlogCategoryPresetName(category),
+        layoutVariant: 'play-card',
+        mascotEnabled: false,
+      }),
+    })
+  );
 }
 
 /**
@@ -101,16 +107,24 @@ export default async function CategoryPage({
     searchParams: await searchParams,
     categorySlug: category,
   });
+  const categoryMeta = createBlogCategoryMetadataInput(SITE_CONFIG.url, {
+    categorySlug: category,
+    categoryName: categoryInfo.name,
+    postCount: categoryInfo.count,
+    page: initialPage.currentPage,
+    totalPages: initialPage.totalPages,
+  });
   const { webPage, breadcrumb } = createPageStructuredData({
     name: `${categoryInfo.name} 카테고리`,
     path: canonicalPath,
-    description: `${categoryInfo.name} 관련 비교와 판단에 도움이 되는 글 모음입니다.`,
+    description: categoryMeta.description,
     breadcrumbs: getBlogStructuredDataBreadcrumbs(categoryInfo.name),
   });
+  const itemList = createItemListSchema(initialPage.posts);
 
   return (
     <>
-      <JsonLdMultiple data={[webPage, breadcrumb]} />
+      <JsonLdMultiple data={[webPage, breadcrumb, itemList]} />
       <div className="min-h-screen bg-background pt-10 md:pt-24 xl:pt-32">
         {/* 헤더 */}
         <header className="bg-card border-b">
@@ -143,15 +157,6 @@ export default async function CategoryPage({
           fixedCategorySlug={category}
           initialPage={initialPage}
         />
-
-        {/* 푸터 */}
-        <footer className="mt-16 border-t bg-card">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <p className="text-center text-muted-foreground text-sm">
-              © Zento. 비교와 계산으로 생활의 결정을 돕습니다.
-            </p>
-          </div>
-        </footer>
       </div>
     </>
   );

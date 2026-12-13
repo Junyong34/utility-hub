@@ -123,7 +123,7 @@ export const MORTGAGE_LIMIT_CALCULATOR_MANIFEST = {
     {
       question:
         '서울 9억 원 아파트를 생애최초 무주택자가 연소득 7천만 원으로 사면 주담대 한도는 얼마인가요?',
-      answer: `대출 가능 약정액은 약 ${formatCurrencyToKoreanUnits(seoulFirstTimeExample.commitmentAmount)}(방공제 5,500만 원 차감 후 실수령액 약 ${formatCurrencyToKoreanUnits(seoulFirstTimeExample.netDisbursementAmount)})입니다. ${checkedAt} 기준 서울(규제지역) 생애최초 LTV 70% 한도는 6억 3,000만 원, 수도권 총액 상한은 6억 원이지만, 금리 연 ${defaultLoanRateFallback}%·변동형·30년 원리금균등·기존 대출 없음 조건에서 스트레스 DSR 한도(${formatCurrencyToKoreanUnits(seoulFirstTimeExample.dsrLimit)})가 가장 낮아 한도를 결정합니다.`,
+      answer: `대출 가능 약정액은 약 ${formatCurrencyToKoreanUnits(seoulFirstTimeExample.commitmentAmount)}(방공제 5,500만 원 차감 후 실수령액 약 ${formatCurrencyToKoreanUnits(seoulFirstTimeExample.netDisbursementAmount)})입니다. ${checkedAt} 기준 서울(규제지역) 생애최초 LTV 70% 한도는 6억 3,000만 원, 수도권 총액 상한은 6억 원이지만, 금리 연 ${defaultLoanRateFallback}%·변동형·30년 원리금균등·기존 대출 없음 조건에서 스트레스 DSR 한도(${formatCurrencyToKoreanUnits(seoulFirstTimeExample.dsrLimit ?? 0)})가 가장 낮아 한도를 결정합니다.`,
     },
     {
       question:

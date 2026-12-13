@@ -1,6 +1,26 @@
 import type { DefenseFundZone } from '../../../housing-region/public.ts';
 import type { DsrRateType } from '../../dsr-calculator/public.ts';
-import type { MortgageLimitRepaymentMethod } from '../public.ts';
+import type {
+  MortgageIncomeCriterion,
+  MortgageLimitRepaymentMethod,
+  MortgageLoanPreset,
+} from '../public.ts';
+
+export const LOAN_PRESET_OPTIONS: Array<{
+  value: MortgageLoanPreset;
+  label: string;
+}> = [
+  { value: 'bank', label: '은행권 일반 주담대' },
+  { value: 'policy', label: '정책대출 (LTV 80% · DTI 60%)' },
+];
+
+export const INCOME_CRITERION_OPTIONS: Array<{
+  value: MortgageIncomeCriterion;
+  label: string;
+}> = [
+  { value: 'dsr', label: '스트레스 DSR (은행권)' },
+  { value: 'dti', label: 'DTI 기준 (정책대출)' },
+];
 
 export const RATE_TYPE_OPTIONS: Array<{
   value: DsrRateType;

@@ -5,6 +5,7 @@ import { ArrowRight, ClipboardList, ExternalLink } from 'lucide-react';
 import { Breadcrumb, JsonLdMultiple } from '@/components/seo';
 import {
   SITE_CONFIG,
+  createHowToSchema,
   createPageStructuredData,
   generateMetadata as createMetadata,
 } from '@/lib/seo';
@@ -175,10 +176,19 @@ export default function MovingGuidePage() {
     description: PAGE_DESCRIPTION,
     breadcrumbs: [{ name: '홈', url: '/' }, { name: PAGE_TITLE }],
   });
+  const howToSchema = createHowToSchema({
+    name: '계약부터 전입신고까지 입주·이사 준비 4단계',
+    description: PAGE_DESCRIPTION,
+    steps: MOVING_CHECKLIST_STAGES.map(stage => ({
+      name: `${stage.order}. ${stage.title}`,
+      text: stage.items.map(item => item.label).join(', '),
+      url: `${SITE_CONFIG.url}${PAGE_PATH}#stage-${stage.id}`,
+    })),
+  });
 
   return (
     <>
-      <JsonLdMultiple data={[webPage, breadcrumb]} />
+      <JsonLdMultiple data={[webPage, breadcrumb, howToSchema]} />
       <PaperPageShell>
         <div className="mx-auto max-w-3xl space-y-8 px-4 pt-10 pb-16 sm:px-6 sm:pb-24 md:pt-24 xl:pt-32">
           <header className="space-y-3">

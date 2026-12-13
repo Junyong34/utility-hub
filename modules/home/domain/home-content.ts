@@ -320,14 +320,13 @@ const GROUP_HUB_LINKS: Record<string, { href: string; label: string }> = {
   renting: { href: '/moving', label: '이사 준비 보기' },
 };
 
-/** 부동산 계산기 그룹(1~3)마다 대표 도구를 최대 2개씩 고른다. */
+/** 부동산 계산기 그룹마다 대표 도구를 최대 2개씩 고른다. */
 export function selectStageRepresentativeToolGroups(
   groups: readonly HomeStageToolGroupInput[],
   perGroupLimit: number = 2
 ): HomeStageToolGroup[] {
   return groups
     .filter(group => group.section === 'real-estate')
-    .slice(0, 3)
     .map(group => {
       const hub = GROUP_HUB_LINKS[group.id];
       return {

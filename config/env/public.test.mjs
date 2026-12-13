@@ -18,6 +18,18 @@ test('public site URL is trimmed and normalized without a trailing slash', () =>
   );
 });
 
+test('google site verification token is optional and trimmed when provided', () => {
+  assert.deepEqual(
+    readPublicEnv({
+      NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: '  abc123-token  ',
+    }),
+    {
+      siteUrl: DEFAULT_SITE_URL,
+      googleSiteVerification: 'abc123-token',
+    }
+  );
+});
+
 test('public config source does not expose GA4 credentials or Node builtins', async () => {
   const source = await readFile(
     new URL('./public.ts', import.meta.url),

@@ -7,6 +7,8 @@ export {
   resolveLtvRatio,
   resolvePriceCapLimit,
   type BlockingReason,
+  type MortgageIncomeCriterion,
+  type MortgageLoanPreset,
 } from './domain/policies.ts';
 export {
   buildHomeBuyingFundsHandoffPath,

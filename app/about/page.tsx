@@ -123,14 +123,22 @@ const QUICK_LINKS = [
   { label: '매매 준비', href: '/home-buying' },
   { label: '주택담보대출 금리', href: '/mortgage-rates' },
   { label: '입주·이사 준비', href: '/moving' },
+  { label: '생활·육아·주거 혜택', href: '/benefits' },
   { label: '평수 계산기', href: '/tools/pyeong-calculator' },
   {
     label: '주택 구입 비용 계산기',
     href: '/tools/home-buying-funds-calculator',
   },
-  { label: '대출 계산기', href: '/tools/loan-calculator' },
+  { label: '취득세 계산기', href: '/tools/acquisition-tax-calculator' },
+  { label: '중개보수 계산기', href: '/tools/brokerage-fee-calculator' },
+  { label: '주담대 한도 계산기', href: '/tools/mortgage-limit-calculator' },
   { label: 'DSR 계산기', href: '/tools/dsr-calculator' },
+  { label: '대출 계산기', href: '/tools/loan-calculator' },
+  { label: '전월세 전환 계산기', href: '/tools/rent-conversion-calculator' },
+  { label: '청약가점 계산기', href: '/tools/subscription-score-calculator' },
+  { label: '증여세 계산기', href: '/tools/gift-tax-calculator' },
   { label: '전체 도구 보기', href: '/tools' },
+  { label: '블로그 실전 가이드', href: '/blog' },
 ];
 
 export const metadata: Metadata = createMetadata(

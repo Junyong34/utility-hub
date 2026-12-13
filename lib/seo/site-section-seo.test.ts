@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   SECTION_OG_IMAGES,
   createAboutMetadataInput,
+  createBlogCategoryMetadataInput,
   createBlogIndexMetadataInput,
   createBenefitsMetadataInput,
   createFaqMetadataInput,
@@ -14,10 +15,13 @@ import {
   createToolsMainMetadataInput,
 } from './site-section-seo.ts';
 
-test('createBenefitsMetadataInput은 benefits  canonical과 제목을 반환한다', () => {
+test('createBenefitsMetadataInput은 benefits canonical과 확장된 제목을 반환한다', () => {
   const result = createBenefitsMetadataInput('https://www.zento.kr');
 
-  assert.equal(result.title, '육아 혜택·지원금');
+  assert.equal(
+    result.title,
+    '생활·육아·주거 혜택·지원금 – 정부·지자체 지원 및 세제 혜택 정리'
+  );
   assert.equal(result.canonical, 'https://www.zento.kr/benefits');
 });
 
@@ -55,8 +59,38 @@ test('createBlogIndexMetadataInput은 블로그 페이지네이션 canonical을 
     page: '2',
   });
 
-  assert.equal(result.title, '블로그 - 페이지 2');
+  assert.equal(result.title, '주거·부동산·생활 실전 가이드 블로그 - 페이지 2');
   assert.equal(result.canonical, 'https://www.zento.kr/blog?page=2');
+});
+
+test('createBlogCategoryMetadataInput은 카테고리 맞춤 제목과 페이지네이션 canonical을 반환한다', () => {
+  const investment = createBlogCategoryMetadataInput('https://www.zento.kr', {
+    categorySlug: 'investment',
+    categoryName: '투자',
+    postCount: 6,
+  });
+  const parkingPage2 = createBlogCategoryMetadataInput('https://www.zento.kr', {
+    categorySlug: 'parking',
+    categoryName: '주차',
+    postCount: 52,
+    page: 2,
+    totalPages: 3,
+  });
+
+  assert.equal(
+    investment.title,
+    '부동산·금융·투자 실전 가이드 – 취득세·매매 부대비용·대출·채권 정리'
+  );
+  assert.equal(investment.canonical, 'https://www.zento.kr/blog/investment');
+  assert.match(investment.description, /총 6개 가이드/);
+  assert.equal(
+    parkingPage2.title,
+    '전국 주요 시설·병원·박물관 주차장 요금·무료 주차·할인 가이드 - 페이지 2'
+  );
+  assert.equal(
+    parkingPage2.canonical,
+    'https://www.zento.kr/blog/parking?page=2'
+  );
 });
 
 test('SECTION_OG_IMAGES는 모든 섹션에 중복 없는 비어 있지 않은 정적 경로를 제공한다', () => {

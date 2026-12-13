@@ -61,11 +61,16 @@ import {
   MORTGAGE_LIMIT_POLICY,
   calculateMortgageLimit,
   getKstIsoDate,
+  resolveLtvRatio,
+  type MortgageIncomeCriterion,
   type MortgageLimitRepaymentMethod,
+  type MortgageLoanPreset,
 } from '../public.ts';
 import {
   DEFENSE_FUND_ZONE_LABELS,
   HOUSE_COUNT_OPTIONS,
+  INCOME_CRITERION_OPTIONS,
+  LOAN_PRESET_OPTIONS,
   RATE_TYPE_OPTIONS,
   REPAYMENT_METHOD_OPTIONS,
 } from '../ui.ts';
@@ -182,6 +187,14 @@ export function MortgageLimitCalculatorForm({
     useState<MortgageLimitRepaymentMethod>('equal-payment');
 
   const [advancedOpen, setAdvancedOpen] = useState<boolean>(false);
+  const [loanPreset, setLoanPreset] = useState<MortgageLoanPreset>('bank');
+  const [customLtvPercent, setCustomLtvPercent] = useState<number | null>(null);
+  const [incomeCriterion, setIncomeCriterion] =
+    useState<MortgageIncomeCriterion>('dsr');
+  const [dtiLimitPercent, setDtiLimitPercent] = useState<number>(
+    MORTGAGE_LIMIT_POLICY.dtiLimitPercent
+  );
+  const [applyPriceCap, setApplyPriceCap] = useState<boolean>(true);
   const [seniorDebt, setSeniorDebt] = useState<number>(0);
   const [hasDefenseFundInsurance, setHasDefenseFundInsurance] =
     useState<boolean>(false);
@@ -250,6 +263,49 @@ export function MortgageLimitCalculatorForm({
     district => district.code === regionCode
   );
   const resolvedRegion = resolveHousingRegion(regionCode);
+  const autoLtv = useMemo(() => {
+    if (!resolvedRegion) {
+      return { ratio: 0.7, label: '기본 70%' };
+    }
+    return resolveLtvRatio({
+      region: resolvedRegion,
+      ownedHouseCount,
+      isFirstTime: ownedHouseCount === 0 && isFirstTime,
+    });
+  }, [isFirstTime, ownedHouseCount, resolvedRegion]);
+
+  const handleLoanPresetChange = (nextPreset: MortgageLoanPreset) => {
+    setLoanPreset(nextPreset);
+    if (nextPreset === 'policy') {
+      setCustomLtvPercent(MORTGAGE_LIMIT_POLICY.policyLoanDefaultLtvPercent);
+      setIncomeCriterion('dti');
+      setDtiLimitPercent(MORTGAGE_LIMIT_POLICY.policyLoanDefaultDtiPercent);
+      setApplyPriceCap(false);
+      return;
+    }
+
+    setCustomLtvPercent(null);
+    setIncomeCriterion('dsr');
+    setDtiLimitPercent(MORTGAGE_LIMIT_POLICY.dtiLimitPercent);
+    setApplyPriceCap(true);
+  };
+
+  const handleIncomeCriterionChange = (
+    nextCriterion: MortgageIncomeCriterion
+  ) => {
+    setIncomeCriterion(nextCriterion);
+    if (nextCriterion === 'dti') {
+      setDtiLimitPercent(prev =>
+        prev === MORTGAGE_LIMIT_POLICY.dtiLimitPercent
+          ? MORTGAGE_LIMIT_POLICY.policyLoanDefaultDtiPercent
+          : prev
+      );
+      setApplyPriceCap(false);
+    } else {
+      setDtiLimitPercent(MORTGAGE_LIMIT_POLICY.dtiLimitPercent);
+      setApplyPriceCap(true);
+    }
+  };
 
   const handleSalePriceChange = (nextSalePrice: number) => {
     setSalePrice(nextSalePrice);
@@ -326,6 +382,11 @@ export function MortgageLimitCalculatorForm({
     setIntroductoryPeriodMonths(60);
     setTermMonths(MORTGAGE_LIMIT_POLICY.defaultTermMonths);
     setRepaymentMethod('equal-payment');
+    setLoanPreset('bank');
+    setCustomLtvPercent(null);
+    setIncomeCriterion('dsr');
+    setDtiLimitPercent(MORTGAGE_LIMIT_POLICY.dtiLimitPercent);
+    setApplyPriceCap(true);
     setSeniorDebt(0);
     setHasDefenseFundInsurance(false);
     setUseDti(false);
@@ -352,6 +413,10 @@ export function MortgageLimitCalculatorForm({
       introductoryPeriodMonths,
       termMonths,
       repaymentMethod,
+      customLtvPercent,
+      incomeCriterion,
+      dtiLimitPercent,
+      applyPriceCap,
       seniorDebt,
       hasDefenseFundInsurance,
       useDti,
@@ -359,11 +424,15 @@ export function MortgageLimitCalculatorForm({
     });
   }, [
     annualIncome,
+    applyPriceCap,
     asOfDate,
     canCalculate,
     collateralValue,
+    customLtvPercent,
+    dtiLimitPercent,
     existingLoans,
     hasDefenseFundInsurance,
+    incomeCriterion,
     introductoryPeriodMonths,
     isFirstTime,
     newLoanRate,
@@ -394,16 +463,41 @@ export function MortgageLimitCalculatorForm({
   return (
     <TooltipProvider delayDuration={0} skipDelayDuration={0}>
       <div className="space-y-6">
-        <div
-          role="note"
-          className="flex items-start gap-2.5 rounded-xl border border-hairline-soft bg-cream-soft/75 px-4 py-3 text-sm text-foreground"
-        >
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary-deep" />
-          <p className="leading-relaxed">
-            <strong>주택구입 목적 주담대(은행권) 기준</strong>으로 계산합니다.
-            전세대출·신용대출·비은행권·정책모기지(디딤돌·보금자리론·신생아 특례)
-            예외 한도는 범위 밖입니다.
-          </p>
+        <div className="space-y-3 rounded-xl border border-hairline-soft bg-cream-soft/75 p-4 text-sm text-foreground">
+          <div className="space-y-2">
+            <Label className="text-xs font-semibold text-muted-foreground">
+              대출 기준 빠른 선택
+            </Label>
+            <SegmentedControl
+              label="대출 기준 빠른 선택"
+              value={loanPreset}
+              options={LOAN_PRESET_OPTIONS}
+              onChange={handleLoanPresetChange}
+            />
+          </div>
+          <div role="note" className="flex items-start gap-2.5 text-xs">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary-deep" />
+            <p className="leading-relaxed text-muted-foreground">
+              {loanPreset === 'policy' ? (
+                <>
+                  <strong className="text-foreground">
+                    정부 정책대출(디딤돌·보금자리론·신생아 특례 등) 참고 기준
+                  </strong>
+                  으로 LTV 80%·DTI 60%(DSR·총액 상한 미적용)를 적용합니다.
+                  상품별 주택가격·소득·최대 대출한도 요건은 별도로 확인하세요.
+                </>
+              ) : (
+                <>
+                  <strong className="text-foreground">
+                    주택구입 목적 은행권 주담대 기준
+                  </strong>
+                  으로 계산합니다. 정부 정책대출처럼 LTV 80%나 DTI 기준으로
+                  보려면 위에서 <strong>정책대출</strong>을 선택하거나 아래에서
+                  LTV·소득 심사 기준을 직접 바꾸세요.
+                </>
+              )}
+            </p>
+          </div>
         </div>
 
         {/* 1. 집 정보 */}
@@ -627,9 +721,84 @@ export function MortgageLimitCalculatorForm({
                 <p className="text-xs text-muted-foreground">
                   {ownedHouseCount > 0
                     ? '생애최초 특례 LTV 70%는 무주택(0채)일 때만 적용됩니다.'
-                    : '무주택 생애최초는 규제지역에서도 LTV 70%를 적용합니다(총액 상한·DSR은 별도 적용).'}
+                    : '무주택 생애최초는 규제지역에서도 은행권 LTV 70%를 적용합니다(정책대출 LTV 80%는 아래에서 선택 가능).'}
                 </p>
               </div>
+            </div>
+
+            <div className="space-y-3 rounded-xl border border-hairline-soft bg-surface/65 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label
+                  htmlFor="mortgage-custom-ltv"
+                  className="text-sm font-semibold"
+                >
+                  적용 LTV 비율
+                </Label>
+                <Badge variant="outline" data-testid="applied-ltv-badge">
+                  {customLtvPercent !== null
+                    ? `직접 설정 ${customLtvPercent}%`
+                    : `자동: ${autoLtv.label}`}
+                </Badge>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant={customLtvPercent === null ? 'default' : 'outline'}
+                  size="xs"
+                  onClick={() => setCustomLtvPercent(null)}
+                >
+                  자동 ({Math.round(autoLtv.ratio * 100)}%)
+                </Button>
+                {MORTGAGE_LIMIT_POLICY.ltvQuickPresets.map(preset => (
+                  <Button
+                    key={preset}
+                    type="button"
+                    variant={
+                      customLtvPercent === preset ? 'default' : 'outline'
+                    }
+                    size="xs"
+                    onClick={() => setCustomLtvPercent(preset)}
+                  >
+                    LTV {preset}%
+                  </Button>
+                ))}
+              </div>
+              <div className="flex max-w-xs items-center gap-2">
+                <Input
+                  id="mortgage-custom-ltv"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={100}
+                  step="1"
+                  value={
+                    customLtvPercent !== null
+                      ? customLtvPercent
+                      : Math.round(autoLtv.ratio * 100)
+                  }
+                  onChange={event => {
+                    const raw = event.target.value;
+                    if (raw === '') {
+                      setCustomLtvPercent(0);
+                      return;
+                    }
+                    const parsed = Number(raw);
+                    if (Number.isFinite(parsed)) {
+                      setCustomLtvPercent(
+                        Math.min(100, Math.max(0, Math.round(parsed)))
+                      );
+                    }
+                  }}
+                  className="h-9"
+                />
+                <span className="shrink-0 text-sm font-semibold">%</span>
+              </div>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                기본값은 소재지·주택 수·생애최초 규정에 따라 자동 계산됩니다.
+                생애최초 디딤돌·보금자리론·신생아 특례 등 정책대출(최대 LTV
+                80%)을 확인하려면 <strong>LTV 80%</strong>를 선택하거나 원하는
+                비율을 입력하세요.
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -779,6 +948,78 @@ export function MortgageLimitCalculatorForm({
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6 pt-5">
+            <div className="space-y-3 rounded-xl border border-hairline-soft bg-surface/65 p-4">
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold">소득 심사 기준</Label>
+                <SegmentedControl
+                  label="소득 심사 기준"
+                  value={incomeCriterion}
+                  options={INCOME_CRITERION_OPTIONS}
+                  onChange={handleIncomeCriterionChange}
+                />
+              </div>
+
+              {incomeCriterion === 'dti' ? (
+                <div className="space-y-2.5 pt-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Label
+                      htmlFor="mortgage-dti-percent"
+                      className="text-xs font-semibold text-foreground"
+                    >
+                      DTI 한도 비율
+                    </Label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {MORTGAGE_LIMIT_POLICY.dtiQuickPresets.map(preset => (
+                        <Button
+                          key={preset}
+                          type="button"
+                          variant={
+                            dtiLimitPercent === preset ? 'default' : 'outline'
+                          }
+                          size="xs"
+                          onClick={() => setDtiLimitPercent(preset)}
+                        >
+                          DTI {preset}%
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex max-w-xs items-center gap-2">
+                    <Input
+                      id="mortgage-dti-percent"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={100}
+                      step="1"
+                      value={dtiLimitPercent}
+                      onChange={event => {
+                        const parsed = Number(event.target.value);
+                        if (Number.isFinite(parsed)) {
+                          setDtiLimitPercent(
+                            Math.min(100, Math.max(1, Math.round(parsed)))
+                          );
+                        }
+                      }}
+                      className="h-9"
+                    />
+                    <span className="shrink-0 text-sm font-semibold">%</span>
+                  </div>
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    정부 정책대출(보금자리론·디딤돌·신생아 특례 등)은 스트레스
+                    DSR 대신 DTI(보통 60%)를 적용합니다. 기존 신용대출·마이너스
+                    통장은 원금이 아닌 연간 이자만 반영됩니다.
+                  </p>
+                </div>
+              ) : (
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  은행권 주담대는 스트레스 DSR 40%를 적용합니다. 정책대출처럼
+                  DTI 기준으로 계산하려면 <strong>DTI 기준 (정책대출)</strong>을
+                  선택하세요.
+                </p>
+              )}
+            </div>
+
             <div className="grid calculator-fields gap-4">
               <div className="space-y-2">
                 <Label
@@ -1029,24 +1270,48 @@ export function MortgageLimitCalculatorForm({
 
                 <div className="flex items-start gap-2.5">
                   <Checkbox
-                    id="mortgage-use-dti"
-                    checked={useDti}
-                    onCheckedChange={checked => setUseDti(Boolean(checked))}
+                    id="mortgage-apply-price-cap"
+                    checked={applyPriceCap}
+                    onCheckedChange={checked =>
+                      setApplyPriceCap(Boolean(checked))
+                    }
                   />
                   <div className="space-y-1">
                     <Label
-                      htmlFor="mortgage-use-dti"
+                      htmlFor="mortgage-apply-price-cap"
                       className="cursor-pointer font-medium"
                     >
-                      DTI 40% 함께 보기
+                      수도권·규제지역 총액 상한(6억·4억·2억) 적용
                     </Label>
                     <p className="text-xs text-muted-foreground">
-                      연소득 40%에서 기존 주담대 연원리금과 기존 신용대출
-                      연이자를 뺀 뒤 약정 금리 기준으로 원금을 역산해
-                      비교합니다.
+                      은행권 일반 주담대는 기본 적용되며, DTI(정책대출) 기준
+                      선택 시에는 기본 해제됩니다.
                     </p>
                   </div>
                 </div>
+
+                {incomeCriterion === 'dsr' ? (
+                  <div className="flex items-start gap-2.5">
+                    <Checkbox
+                      id="mortgage-use-dti"
+                      checked={useDti}
+                      onCheckedChange={checked => setUseDti(Boolean(checked))}
+                    />
+                    <div className="space-y-1">
+                      <Label
+                        htmlFor="mortgage-use-dti"
+                        className="cursor-pointer font-medium"
+                      >
+                        DTI {dtiLimitPercent}% 함께 보기
+                      </Label>
+                      <p className="text-xs text-muted-foreground">
+                        연소득 {dtiLimitPercent}%에서 기존 주담대 연원리금과
+                        기존 신용대출 연이자를 뺀 뒤 약정 금리 기준으로 원금을
+                        역산해 DSR과 함께 비교합니다.
+                      </p>
+                    </div>
+                  </div>
+                ) : null}
               </CardContent>
             </CollapsibleContent>
           </Card>
