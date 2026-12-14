@@ -21,6 +21,8 @@ import {
   buildToolOgImagePath,
 } from '@/lib/seo/og';
 import { getAllToolConfigs } from '@/modules/tools/catalog/public';
+import { pageContainerClassName } from '@/shared/ui/page-container';
+import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
 type StudioMode = 'blog' | 'tool' | 'custom';
 
@@ -266,9 +268,11 @@ export default async function OgImageStudioPage({ searchParams }: PageProps) {
       : previewPath;
 
   return (
-    <div className="min-h-screen bg-background pt-10 md:pt-24 xl:pt-32">
-      <header className="border-b bg-card">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
+    <PaperPageShell variant="calm" className="pt-10 md:pt-24 xl:pt-32">
+      <header className="border-b border-hairline-soft bg-card/80">
+        <div
+          className={pageContainerClassName('wide', 'flex flex-col gap-4 py-6')}
+        >
           <Breadcrumb
             items={[
               { name: '홈', url: '/' },
@@ -304,7 +308,12 @@ export default async function OgImageStudioPage({ searchParams }: PageProps) {
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-6xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:px-8">
+      <div
+        className={pageContainerClassName(
+          'wide',
+          'grid gap-6 py-10 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]'
+        )}
+      >
         <Card>
           <CardHeader>
             <CardTitle>생성 옵션</CardTitle>
@@ -410,7 +419,7 @@ export default async function OgImageStudioPage({ searchParams }: PageProps) {
             </CardContent>
           </Card>
         </div>
-      </main>
-    </div>
+      </div>
+    </PaperPageShell>
   );
 }

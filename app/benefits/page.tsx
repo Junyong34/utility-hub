@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { JsonLdMultiple } from '@/components/seo';
 import { BenefitsHub } from '@/components/benefits/BenefitsHub';
+import { pageContainerClassName } from '@/shared/ui/page-container';
 import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 import {
   SITE_CONFIG,
@@ -26,7 +27,12 @@ export default function BenefitsPage() {
     <>
       <JsonLdMultiple data={[webPage, breadcrumb]} />
       <PaperPageShell>
-        <div className="mx-auto max-w-screen-xl px-4 pt-10 pb-16 md:pt-24 xl:pt-32 sm:pb-24">
+        <div
+          className={pageContainerClassName(
+            'wide',
+            'pt-10 pb-16 sm:pb-24 md:pt-24 xl:pt-32'
+          )}
+        >
           <BenefitsHub />
         </div>
       </PaperPageShell>

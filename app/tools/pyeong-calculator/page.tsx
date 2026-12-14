@@ -20,6 +20,8 @@ import {
   AreaGuideSection,
   PyeongCalculatorFAQ,
 } from '@/modules/tools/pyeong-calculator/ui';
+import { pageContainerClassName } from '@/shared/ui/page-container';
+import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
 assertToolStructuredData('pyeong-calculator');
 const TOOL_NAVIGATION_ITEMS = listToolNavigationItems();
@@ -33,8 +35,10 @@ export default function PyeongCalculatorPage() {
     <>
       <JsonLdMultiple data={structuredData} />
       <ToolCatalogProvider items={TOOL_NAVIGATION_ITEMS}>
-        <div className="min-h-screen bg-background pt-6 md:pt-24 xl:pt-28">
-          <main className="mx-auto max-w-3xl space-y-8 px-4 pt-2 pb-16 sm:px-6 lg:px-8">
+        <PaperPageShell variant="calm" className="pt-6 md:pt-24 xl:pt-28">
+          <div
+            className={pageContainerClassName('narrow', 'space-y-8 pt-2 pb-16')}
+          >
             <ToolPageHeader
               currentToolId="pyeong-calculator"
               breadcrumbItems={getToolBreadcrumbItems('pyeong-calculator')}
@@ -59,8 +63,8 @@ export default function PyeongCalculatorPage() {
             <AreaGuideSection />
             <CalculatorCategoryLinks currentToolId="pyeong-calculator" />
             <PyeongCalculatorFAQ />
-          </main>
-        </div>
+          </div>
+        </PaperPageShell>
       </ToolCatalogProvider>
     </>
   );

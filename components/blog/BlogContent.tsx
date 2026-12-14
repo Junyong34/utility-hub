@@ -15,6 +15,7 @@ import type {
 import { Breadcrumb } from '@/components/seo';
 import { getBlogMainBreadcrumbItems } from '@/lib/blog/breadcrumb';
 import { BLOG_POSTS_PER_PAGE, queryBlogPostsPage } from '@/lib/blog/pagination';
+import { pageContainerClassName } from '@/shared/ui/page-container';
 
 interface BlogContentProps {
   posts: BlogPostSummary[];
@@ -206,7 +207,7 @@ export function BlogContent({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className={pageContainerClassName('wide')}>
       {/* Hero 섹션 (메인 블로그 페이지 전용) */}
       {showHero && (
         <>
@@ -225,7 +226,7 @@ export function BlogContent({
         </>
       )}
 
-      <main className="pb-12">
+      <div className="pb-12">
         {/* 카테고리 필터 */}
         {!isFixedCategoryMode && categories.length > 0 ? (
           <div className="mb-8 space-y-3">
@@ -329,7 +330,7 @@ export function BlogContent({
             ) : null}
           </>
         )}
-      </main>
+      </div>
     </div>
   );
 }

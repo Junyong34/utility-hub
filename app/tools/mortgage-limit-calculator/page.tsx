@@ -25,6 +25,8 @@ import {
   MortgageLimitFAQ,
   MortgageLimitGuideSection,
 } from '@/modules/tools/mortgage-limit-calculator/ui';
+import { pageContainerClassName } from '@/shared/ui/page-container';
+import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
 assertToolStructuredData('mortgage-limit-calculator');
 const TOOL_NAVIGATION_ITEMS = listToolNavigationItems();
@@ -61,8 +63,10 @@ export default async function MortgageLimitCalculatorPage() {
     <>
       <JsonLdMultiple data={structuredData} />
       <ToolCatalogProvider items={TOOL_NAVIGATION_ITEMS}>
-        <div className="min-h-screen bg-background pt-6 md:pt-24 xl:pt-28">
-          <main className="mx-auto max-w-4xl space-y-8 px-4 pt-2 pb-16 sm:px-6 lg:px-8">
+        <PaperPageShell variant="calm" className="pt-6 md:pt-24 xl:pt-28">
+          <div
+            className={pageContainerClassName('wide', 'space-y-8 pt-2 pb-16')}
+          >
             <ToolPageHeader
               currentToolId="mortgage-limit-calculator"
               breadcrumbItems={getToolBreadcrumbItems(
@@ -130,8 +134,8 @@ export default async function MortgageLimitCalculatorPage() {
             </section>
             <CalculatorCategoryLinks currentToolId="mortgage-limit-calculator" />
             <MortgageLimitFAQ />
-          </main>
-        </div>
+          </div>
+        </PaperPageShell>
       </ToolCatalogProvider>
     </>
   );

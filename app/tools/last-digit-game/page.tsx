@@ -15,6 +15,8 @@ import {
   getToolStructuredDataArray,
 } from '@/modules/tools/catalog/server';
 import { LastDigitGameTool } from '@/modules/tools/last-digit-game/client';
+import { pageContainerClassName } from '@/shared/ui/page-container';
+import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
 assertToolStructuredData('last-digit-game');
 const TOOL_NAVIGATION_ITEMS = listToolNavigationItems();
@@ -28,8 +30,10 @@ export default function LastDigitGamePage() {
     <>
       <JsonLdMultiple data={structuredData} />
       <ToolCatalogProvider items={TOOL_NAVIGATION_ITEMS}>
-        <div className="min-h-screen bg-background pt-6 md:pt-24 xl:pt-28">
-          <main className="mx-auto max-w-6xl space-y-8 px-4 pt-2 pb-16 sm:px-6 lg:px-8">
+        <PaperPageShell variant="calm" className="pt-6 md:pt-24 xl:pt-28">
+          <div
+            className={pageContainerClassName('wide', 'space-y-8 pt-2 pb-16')}
+          >
             <ToolPageHeader
               currentToolId="last-digit-game"
               breadcrumbItems={getToolBreadcrumbItems('last-digit-game')}
@@ -68,8 +72,8 @@ export default function LastDigitGamePage() {
             >
               <LastDigitGameTool />
             </Suspense>
-          </main>
-        </div>
+          </div>
+        </PaperPageShell>
       </ToolCatalogProvider>
     </>
   );

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { pageContainerClassName } from '@/shared/ui/page-container';
 import { FOOTER_ITEMS } from './nav-config';
 
 export function SiteFooter() {
@@ -6,7 +7,12 @@ export function SiteFooter() {
 
   return (
     <footer className="border-t border-beige-deep/55 bg-canvas">
-      <div className="mx-auto flex max-w-screen-2xl flex-col gap-7 px-4 pt-7 pb-[calc(6rem+env(safe-area-inset-bottom))] md:flex-row md:items-center md:justify-between md:py-7">
+      <div
+        className={pageContainerClassName(
+          'wide',
+          'flex flex-col gap-7 pt-7 pb-[calc(6rem+env(safe-area-inset-bottom))] md:flex-row md:items-center md:justify-between md:py-7'
+        )}
+      >
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-7">
           <p className="text-xl font-extrabold text-primary">Zento</p>
           <p className="max-w-[25rem] text-xs leading-5 text-slate">

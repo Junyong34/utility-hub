@@ -3,6 +3,8 @@
 import { useMemo, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 
+import { pageContainerClassName } from '@/shared/ui/page-container';
+import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 import { addDaysToKey, buildTimeline, getUpcomingEntries } from '../../public';
 import { PlannerSideMenu } from '../../ui/planner/PlannerSideMenu';
 import { PlannerTabBar } from '../../ui/planner/PlannerTabBar';
@@ -41,8 +43,16 @@ export function PlannerShell({ children }: { children: ReactNode }) {
   }, [state, status, today]);
 
   return (
-    <div className="min-h-screen bg-background pb-28 md:pt-24 md:pb-16 xl:pt-28 print:p-0">
-      <div className="mx-auto flex max-w-6xl gap-8 px-4 sm:px-6 print:max-w-none print:px-0">
+    <PaperPageShell
+      variant="calm"
+      className="pb-28 md:pt-24 md:pb-16 xl:pt-28 print:p-0"
+    >
+      <div
+        className={pageContainerClassName(
+          'wide',
+          'flex gap-8 print:max-w-none print:px-0'
+        )}
+      >
         <PlannerSideMenu
           activeId={activeId}
           unitLabel={state.basics.unitLabel}
@@ -57,6 +67,6 @@ export function PlannerShell({ children }: { children: ReactNode }) {
         activeId={activeId}
         badges={{ schedule: weekEventCount }}
       />
-    </div>
+    </PaperPageShell>
   );
 }

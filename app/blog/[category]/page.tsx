@@ -22,6 +22,8 @@ import {
   resolveBlogListPage,
   type BlogListSearchParams,
 } from '@/lib/blog/list-page.server';
+import { pageContainerClassName } from '@/shared/ui/page-container';
+import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
 interface PageProps {
   params: Promise<{ category: string }>;
@@ -125,10 +127,10 @@ export default async function CategoryPage({
   return (
     <>
       <JsonLdMultiple data={[webPage, breadcrumb, itemList]} />
-      <div className="min-h-screen bg-background pt-10 md:pt-24 xl:pt-32">
+      <PaperPageShell className="pt-10 md:pt-24 xl:pt-32">
         {/* 헤더 */}
-        <header className="bg-card border-b">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <header className="border-b border-hairline-soft bg-card/80 backdrop-blur-sm">
+          <div className={pageContainerClassName('wide', 'py-6')}>
             {/* Breadcrumb */}
             <Breadcrumb
               items={getBlogCategoryBreadcrumbItems(categoryInfo.name)}
@@ -157,7 +159,7 @@ export default async function CategoryPage({
           fixedCategorySlug={category}
           initialPage={initialPage}
         />
-      </div>
+      </PaperPageShell>
     </>
   );
 }

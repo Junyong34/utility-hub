@@ -1,6 +1,8 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { pageContainerClassName } from '@/shared/ui/page-container';
+import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 import { MovingBudgetInputSection } from './MovingBudgetInputSection';
 import { MovingBudgetResultSection } from './MovingBudgetResultSection';
 import { useMovingBudgetChecklist } from './useMovingBudgetChecklist';
@@ -9,8 +11,8 @@ export function MovingBudgetChecklistPageClient() {
   const checklist = useMovingBudgetChecklist();
 
   return (
-    <div className="min-h-screen bg-background pt-10 md:pt-24 xl:pt-32">
-      <main className="mx-auto max-w-7xl space-y-6 px-4 pb-16 sm:px-6 lg:px-8">
+    <PaperPageShell variant="calm" className="pt-10 md:pt-24 xl:pt-32">
+      <div className={pageContainerClassName('wide', 'space-y-6 pb-16')}>
         <section className="space-y-2">
           <h1 className="text-3xl font-bold text-foreground">
             이사 예산 체크리스트
@@ -45,7 +47,7 @@ export function MovingBudgetChecklistPageClient() {
             </p>
           </CardContent>
         </Card>
-      </main>
-    </div>
+      </div>
+    </PaperPageShell>
   );
 }

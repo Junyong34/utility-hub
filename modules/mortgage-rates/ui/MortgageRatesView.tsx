@@ -5,6 +5,7 @@ import { ExternalLinkIcon } from 'lucide-react';
 import { StatusBadge } from '@/shared/ui/status-badge';
 import { UpdateStatus } from '@/shared/ui/update-status';
 import { cn } from '@/shared/ui/class-names';
+import { pageContainerClassName } from '@/shared/ui/page-container';
 
 import {
   type DataFreshness,
@@ -237,7 +238,12 @@ export function MortgageRatesView({
   renderTrend,
 }: MortgageRatesViewProps) {
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4 px-5 pt-6 pb-16 sm:pt-10 md:pt-24 xl:pt-32">
+    <div
+      className={pageContainerClassName(
+        'narrow',
+        'flex flex-col gap-4 pt-6 pb-16 sm:pt-10 md:pt-24 xl:pt-32'
+      )}
+    >
       <header className="space-y-1.5">
         <h1 className="text-[22px] leading-8 font-bold sm:text-2xl">
           은행별 주택담보대출·전세자금대출 금리

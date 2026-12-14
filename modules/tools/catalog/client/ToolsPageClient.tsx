@@ -32,6 +32,7 @@ import type {
 } from '../domain/catalog.ts';
 import { getToolIcon } from '../ui.ts';
 import { cn } from '../../../../shared/ui/class-names.ts';
+import { pageContainerClassName } from '../../../../shared/ui/page-container.tsx';
 
 const badgeMicroClassName =
   'h-4 min-h-0 rounded-[4px] px-1.5 py-0 text-[10px] font-semibold leading-none';
@@ -341,7 +342,7 @@ export function ToolsPageClient({
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div className={pageContainerClassName('wide')}>
       <Suspense fallback={null}>
         <LegacyCategoryQueryEffect onTargetSection={scrollToSection} />
       </Suspense>
@@ -350,7 +351,7 @@ export function ToolsPageClient({
       <section className="pb-6 pt-0">
         <Breadcrumb items={[{ name: '도구' }]} className="mb-4" />
 
-        <div className="rounded-lg border border-hairline-soft bg-cream-soft px-6 py-8 text-left backdrop-blur-sm sm:text-center">
+        <div className="rounded-lg border border-hairline-soft bg-card/90 px-6 py-8 text-left shadow-subtle backdrop-blur-sm sm:text-center">
           <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-beige-deep bg-cream px-3 py-1 text-xs text-slate">
             <WrenchIcon className="h-3 w-3 text-primary" />
             Zento Tools · 부동산 계산기와 생활 도구

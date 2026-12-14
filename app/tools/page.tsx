@@ -9,6 +9,7 @@ import {
   generateToolsMainMetadata,
   getToolsMainStructuredDataArray,
 } from '@/modules/tools/catalog/server';
+import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
 /**
  * Tools 메인 페이지 메타데이터
@@ -31,12 +32,12 @@ export default function ToolsPage() {
   return (
     <>
       <JsonLdMultiple data={structuredData} />
-      <div className="relative min-h-screen bg-background pt-10 md:pt-24 xl:pt-32">
+      <PaperPageShell className="pt-10 md:pt-24 xl:pt-32">
         <ToolsPageClient
           groups={TOOL_GROUPS_WITH_TOOLS}
           hasBrokerageCalculator={HAS_BROKERAGE_CALCULATOR}
         />
-      </div>
+      </PaperPageShell>
     </>
   );
 }

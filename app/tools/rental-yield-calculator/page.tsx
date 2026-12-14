@@ -17,6 +17,8 @@ import {
 import { RentalYieldForm } from '@/modules/tools/rental-yield-calculator/client';
 import { RENTAL_YIELD_CALCULATOR_MANIFEST } from '@/modules/tools/rental-yield-calculator/public';
 import { RentalYieldGuide } from '@/modules/tools/rental-yield-calculator/ui';
+import { pageContainerClassName } from '@/shared/ui/page-container';
+import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
 const tool = RENTAL_YIELD_CALCULATOR_MANIFEST;
 assertToolStructuredData(tool.id);
@@ -32,8 +34,13 @@ export default function RentalYieldCalculatorPage() {
     <>
       <JsonLdMultiple data={getToolStructuredDataArray(tool.id)} />
       <ToolCatalogProvider items={listToolNavigationItems()}>
-        <div className="min-h-screen bg-background pt-6 md:pt-24 xl:pt-28">
-          <main className="mx-auto flex max-w-3xl flex-col gap-8 px-4 pt-2 pb-16 sm:px-6 lg:px-8">
+        <PaperPageShell variant="calm" className="pt-6 md:pt-24 xl:pt-28">
+          <div
+            className={pageContainerClassName(
+              'narrow',
+              'flex flex-col gap-8 pt-2 pb-16'
+            )}
+          >
             <ToolPageHeader
               currentToolId={tool.id}
               breadcrumbItems={getToolBreadcrumbItems(tool.id)}
@@ -46,8 +53,8 @@ export default function RentalYieldCalculatorPage() {
             </header>
             <RentalYieldForm purchaseCostsHref={purchaseCostsHref} />
             <RentalYieldGuide />
-          </main>
-        </div>
+          </div>
+        </PaperPageShell>
       </ToolCatalogProvider>
     </>
   );

@@ -20,6 +20,8 @@ import {
   assertToolStructuredData,
   getToolSubPageStructuredDataArray,
 } from '@/modules/tools/catalog/server';
+import { pageContainerClassName } from '@/shared/ui/page-container';
+import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
 assertToolStructuredData('lotto');
 
@@ -103,9 +105,9 @@ export default async function LottoRoundPage({ params }: PageProps) {
   return (
     <>
       <JsonLdMultiple data={structuredData} />
-      <div className="min-h-screen bg-background pt-10 md:pt-24 xl:pt-32">
-        <header className="bg-card border-b shadow-sm">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <PaperPageShell variant="calm" className="pt-10 md:pt-24 xl:pt-32">
+        <header className="border-b border-hairline-soft bg-card/80 shadow-sm">
+          <div className={pageContainerClassName('wide', 'py-6')}>
             <Breadcrumb
               items={getToolBreadcrumbItems('lotto', [
                 { name: `${roundData.round}회 번호` },
@@ -134,7 +136,7 @@ export default async function LottoRoundPage({ params }: PageProps) {
           </div>
         </header>
 
-        <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+        <div className={pageContainerClassName('wide', 'space-y-6 py-10')}>
           <Card className="p-6">
             <h2 className="text-xl font-bold mb-4">당첨 번호</h2>
             <div className="flex flex-wrap gap-3 mb-4">
@@ -199,8 +201,8 @@ export default async function LottoRoundPage({ params }: PageProps) {
               currentRound={roundData.round}
             />
           </Card>
-        </main>
-      </div>
+        </div>
+      </PaperPageShell>
     </>
   );
 }

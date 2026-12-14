@@ -19,6 +19,8 @@ import { extractFaqItems } from '@/lib/blog/markdown';
 import { extractTableOfContents } from '@/lib/blog/markdown-processor';
 import { resolveBlogPostOgImage } from '@/lib/seo/og-policy';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { pageContainerClassName } from '@/shared/ui/page-container';
+import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
 interface PageProps {
   params: Promise<{ category: string; slug: string }>;
@@ -126,7 +128,7 @@ export default async function BlogPostPage({ params }: PageProps) {
         data={[article, breadcrumb, ...(faqSchema ? [faqSchema] : [])]}
       />
 
-      <div className="min-h-screen bg-background pt-10 md:pt-24 xl:pt-32">
+      <PaperPageShell variant="calm" className="pt-10 md:pt-24 xl:pt-32">
         {/* 헤더 */}
         <BlogPostHeader
           categoryName={post.category}
@@ -136,10 +138,10 @@ export default async function BlogPostPage({ params }: PageProps) {
         />
 
         {/* 메인 콘텐츠 영역 - 목차와 함께 배치 */}
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className={pageContainerClassName('wide', 'relative py-12')}>
           <div className="flex">
             {/* 콘텐츠 영역 */}
-            <main className="flex-1 max-w-4xl min-w-0">
+            <div className="flex-1 max-w-4xl min-w-0">
               <article className="bg-card rounded-lg shadow-sm p-4 md:p-12 overflow-hidden">
                 <PostContent
                   title={post.title}
@@ -230,13 +232,13 @@ export default async function BlogPostPage({ params }: PageProps) {
                   )}
                 </div>
               </nav>
-            </main>
+            </div>
 
             {/* 목차 (우측 사이드바 - 데스크탑 전용, 모바일은 플로팅) */}
             <TableOfContents items={tocItems} />
           </div>
         </div>
-      </div>
+      </PaperPageShell>
     </>
   );
 }

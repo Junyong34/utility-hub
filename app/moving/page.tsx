@@ -21,6 +21,7 @@ import {
   type ChecklistTemplateStage,
 } from '@/modules/tools/move-in-planner/public';
 import { Button } from '@/shared/ui/button';
+import { pageContainerClassName } from '@/shared/ui/page-container';
 import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
 const PAGE_PATH = '/moving';
@@ -190,7 +191,12 @@ export default function MovingGuidePage() {
     <>
       <JsonLdMultiple data={[webPage, breadcrumb, howToSchema]} />
       <PaperPageShell>
-        <div className="mx-auto max-w-3xl space-y-8 px-4 pt-10 pb-16 sm:px-6 sm:pb-24 md:pt-24 xl:pt-32">
+        <div
+          className={pageContainerClassName(
+            'narrow',
+            'space-y-8 pt-10 pb-16 sm:pb-24 md:pt-24 xl:pt-32'
+          )}
+        >
           <header className="space-y-3">
             <Breadcrumb items={[{ name: PAGE_TITLE }]} />
             <h1 className="text-3xl font-bold text-foreground">

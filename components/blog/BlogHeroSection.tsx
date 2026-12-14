@@ -26,9 +26,9 @@ export function BlogHeroSection({
   return (
     <section className="pt-6 pb-5">
       {/* Hero Box */}
-      <div className="rounded-xl border border-border/60 bg-muted/30 px-6 py-8 text-center backdrop-blur-sm">
+      <div className="rounded-lg border border-hairline-soft bg-card/90 px-6 py-8 text-left shadow-subtle backdrop-blur-sm sm:text-center">
         {/* Eyebrow */}
-        <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/80 px-3 py-1 text-xs text-muted-foreground">
+        <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-beige-deep bg-cream px-3 py-1 text-xs text-slate">
           <PenLineIcon className="h-3 w-3 text-primary" />
           Zento Blog · 생활가이드 및 팁 정보
         </span>

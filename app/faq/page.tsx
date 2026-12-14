@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Card } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
+import { pageContainerClassName } from '@/shared/ui/page-container';
+import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 import { ArrowRightIcon, MailIcon, ShieldAlertIcon } from 'lucide-react';
 import {
   Accordion,
@@ -396,9 +398,9 @@ export default function FaqPage() {
   return (
     <>
       <JsonLdMultiple data={[webPage, breadcrumb, faqSchema]} />
-      <div className="min-h-screen bg-background pt-10 md:pt-24 xl:pt-32">
-        <header className="border-b bg-card">
-          <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+      <PaperPageShell variant="calm" className="pt-10 md:pt-24 xl:pt-32">
+        <header className="border-b border-hairline-soft bg-card/80">
+          <div className={pageContainerClassName('narrow', 'py-10')}>
             <Breadcrumb items={[{ name: 'FAQ' }]} className="mb-4" />
             <h1 className="text-3xl font-bold text-foreground">
               자주 묻는 질문 (FAQ)
@@ -410,7 +412,7 @@ export default function FaqPage() {
           </div>
         </header>
 
-        <main className="mx-auto grid max-w-5xl gap-4 px-4 py-10 sm:px-6 lg:px-8">
+        <div className={pageContainerClassName('narrow', 'grid gap-4 py-10')}>
           <Card className="p-6">
             <h2 className="text-lg font-semibold">FAQ 개요</h2>
             <p className="mt-3 leading-relaxed text-muted-foreground">
@@ -598,8 +600,8 @@ export default function FaqPage() {
               </Link>
             </div>
           </Card>
-        </main>
-      </div>
+        </div>
+      </PaperPageShell>
     </>
   );
 }

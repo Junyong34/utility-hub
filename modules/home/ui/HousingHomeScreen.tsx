@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { pageContainerClassName } from '@/shared/ui/page-container';
 
 import {
   HOME_HERO_TRUST_SIGNALS,
@@ -34,7 +35,12 @@ export function HousingHomeScreen({
   plannerResume,
 }: HousingHomeScreenProps) {
   return (
-    <div className="mx-auto max-w-[70rem] space-y-10 px-4 pt-6 pb-28 sm:px-6 md:pt-28 md:pb-24 lg:space-y-14 xl:pt-32">
+    <div
+      className={pageContainerClassName(
+        'wide',
+        'space-y-10 pt-6 pb-28 md:pt-28 md:pb-24 lg:space-y-14 xl:pt-32'
+      )}
+    >
       {plannerResume}
 
       <section

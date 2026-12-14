@@ -12,6 +12,8 @@ import {
   type ToolManifest,
 } from '@/modules/tools/catalog/public';
 import { getToolStructuredDataArray } from '@/modules/tools/catalog/server';
+import { pageContainerClassName } from '@/shared/ui/page-container';
+import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
 interface CalculatorPageProps {
   tool: ToolManifest & { id: ToolId };
@@ -35,8 +37,13 @@ export function CalculatorPage({
     <>
       <JsonLdMultiple data={getToolStructuredDataArray(tool.id)} />
       <ToolCatalogProvider items={items}>
-        <div className="min-h-screen bg-background pt-6 md:pt-24 xl:pt-28">
-          <div className="mx-auto flex min-w-0 max-w-3xl flex-col gap-8 break-keep px-4 pt-2 pb-24 sm:px-6 lg:px-8">
+        <PaperPageShell variant="calm" className="pt-6 md:pt-24 xl:pt-28">
+          <div
+            className={pageContainerClassName(
+              'narrow',
+              'flex min-w-0 flex-col gap-8 break-keep pt-2 pb-24'
+            )}
+          >
             <ToolPageHeader
               currentToolId={tool.id}
               breadcrumbItems={getToolBreadcrumbItems(tool.id)}
@@ -85,7 +92,7 @@ export function CalculatorPage({
             </section>
             {children}
           </div>
-        </div>
+        </PaperPageShell>
       </ToolCatalogProvider>
     </>
   );

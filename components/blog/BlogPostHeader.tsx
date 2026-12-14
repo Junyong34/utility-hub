@@ -6,6 +6,7 @@ import { Button } from '@/shared/ui/button';
 import { BlogBreadcrumb } from '@/components/seo';
 import { BlogSwitcher } from '@/components/blog/BlogSwitcher';
 import type { BlogPostOption } from '@/lib/blog/types';
+import { pageContainerClassName } from '@/shared/ui/page-container';
 
 interface BlogPostHeaderProps {
   categoryName: string;
@@ -27,8 +28,8 @@ export function BlogPostHeader({
   posts,
 }: BlogPostHeaderProps) {
   return (
-    <header className="bg-card border-b">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+    <header className="border-b border-hairline-soft bg-card/85 backdrop-blur-sm">
+      <div className={pageContainerClassName('wide', 'py-4')}>
         {/* 뒤로가기 버튼과 Breadcrumb */}
         <div className="flex items-center gap-3 mb-4">
           <Link href="/blog" aria-label="블로그 목록으로">

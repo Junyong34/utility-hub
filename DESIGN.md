@@ -342,6 +342,9 @@ components:
 ## Layout
 
 - **모바일 우선 + 반응형 하단 내비게이션**: 데스크톱에서는 상단 `DesktopNav`, 모바일에서는 하단 고정 `BottomNav`를 노출하며 `<main>`에 `pb-24 md:pb-0` 여백을 확보합니다.
+- **데스크탑 2단계 컨테이너 스케일**: 모든 공개 페이지와 푸터는 수평 패딩 `px-4 sm:px-6`을 공통으로 두고 두 가지 너비만 사용합니다(`@shared/ui/page-container.tsx`).
+  - `wide` (`max-w-[70rem]`, `1120px`, 패딩 제외 실폭 `1072px`로 상단 `DesktopNav`의 `67rem`과 정렬): 홈, 도구 메인, 블로그 목록·상세, 혜택, 소개, 입주·이사 플래너, 다열/복합 도구, 하단 푸터
+  - `narrow` (`max-w-3xl`, `48rem` / `768px`, 패딩 제외 실폭 `720px`): 매매 준비, 금리 정보, 이사 준비, FAQ, 단일 컬럼 계산기(`CalculatorPage` 계열)
 - **간격 리듬**: 컴포넌트 내부는 `xs(0.5rem)`~`xxl(2rem)` 스케일을 사용하고, 페이지 섹션 간 구분은 `section-sm(3rem)`, `section(4rem)`, `section-lg(6rem)`, 히어로 상하 여백은 `hero(7.5rem)`을 기준으로 정렬합니다.
 - **정보 구조 우선순위**: 홈은 `검색 + 큐레이션 혼합형`으로 히어로 -> 인기 장소 -> 지역별/상황별 바로가기 -> 도구 모음 -> 혜택·지원금 -> 최신 가이드 순으로 배치합니다.
 - **가로 스크롤 필터 레일**: 지역/연령 필터 칩이 넘칠 때는 `.places-filter-rail-track`과 양 끝 블러 엣지 마스크로 스크롤 가능성을 암시합니다.
@@ -392,7 +395,8 @@ components:
 - **Cards** -> `@shared/ui/card.tsx` — `card-base`, `card-muted`, `card-cream`, `card-cream-soft` (기본 반경 `rounded.lg`, `hairline-soft` 또는 `beige-deep` 테두리)
 - **Badges** -> `@shared/ui/badge.tsx` — `badge-orange`, `badge-cream`, `badge-dark` (완전한 pill 형태 `rounded.full`, `caption` 600 웨이트)
 - **Inputs** -> `@shared/ui/input.tsx` — `text-input` (높이 `44px`, 모바일 자동 줌 방지를 위해 기본 `16px` / 데스크톱 `14px`, 포커스 시 `primary` 링)
-- **Page Shell** -> `@shared/ui/paper-page-shell.tsx` — 종이 질감의 웜 캔버스 기반 페이지 공통 래퍼
+- **Page Container** -> `@shared/ui/page-container.tsx` — `PageContainer`, `pageContainerClassName` (`wide` `70rem` / `narrow` `3xl`, `px-4 sm:px-6`)
+- **Page Shell** -> `@shared/ui/paper-page-shell.tsx` — 종이 질감의 웜 캔버스 기반 페이지 공통 래퍼 (`variant="editorial"` 허브/목록용 크림 그라데이션+글로우·격자, `variant="calm"` 상세/계산기/플래너용 절제된 상단 틴트)
 
 ## Do's and Don'ts
 

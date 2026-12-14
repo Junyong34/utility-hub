@@ -14,6 +14,7 @@ import {
 import { MortgageRatesView } from '@/modules/mortgage-rates/ui';
 import { getToolGroupWithTools } from '@/modules/tools/catalog/public';
 import { ToolGroupCards } from '@/modules/tools/catalog/ui';
+import { pageContainerClassName } from '@/shared/ui/page-container';
 import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
 // 신선도는 렌더링한 날(한국 시간) 기준으로 계산하므로 주기적으로 다시 만든다.
@@ -62,7 +63,7 @@ export default async function MortgageRatesPage({
           />
         )}
       />
-      <div className="mx-auto -mt-8 max-w-2xl px-5 pb-16">
+      <div className={pageContainerClassName('narrow', '-mt-8 pb-16')}>
         <ToolGroupCards
           group={LOANS_RATES_GROUP}
           headingId="loans-rates-tools-title"

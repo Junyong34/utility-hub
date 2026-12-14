@@ -11,6 +11,8 @@ import {
   resolveBlogListPage,
   type BlogListSearchParams,
 } from '@/lib/blog/list-page.server';
+import { pageContainerClassName } from '@/shared/ui/page-container';
+import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
 interface PageProps {
   searchParams: Promise<BlogListSearchParams>;
@@ -60,7 +62,7 @@ export default async function BlogPage({ searchParams }: PageProps) {
   return (
     <>
       <JsonLdMultiple data={[webPage, breadcrumb, itemList]} />
-      <div className="relative min-h-screen bg-background pt-10 md:pt-24 xl:pt-32">
+      <PaperPageShell className="pt-10 md:pt-24 xl:pt-32">
         {/* 메인 콘텐츠 (Hero 포함) */}
         <BlogContent
           posts={posts}
@@ -71,7 +73,7 @@ export default async function BlogPage({ searchParams }: PageProps) {
 
         {/* 봇을 위한 모든 포스트 링크 (숨김 처리) */}
         <noscript>
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+          <div className={pageContainerClassName('wide', 'space-y-8 py-12')}>
             <nav aria-label="블로그 카테고리 목록">
               <h2 className="text-xl font-bold mb-4">카테고리</h2>
               <ul className="flex flex-wrap gap-3">
@@ -110,7 +112,7 @@ export default async function BlogPage({ searchParams }: PageProps) {
             </div>
           </div>
         </noscript>
-      </div>
+      </PaperPageShell>
     </>
   );
 }

@@ -18,6 +18,8 @@ import {
 } from '@/modules/tools/catalog/server';
 import { SavingsCalculatorPageClient } from '@/modules/tools/savings-calculator/client';
 import { SavingsCalculatorFAQ } from '@/modules/tools/savings-calculator/ui';
+import { pageContainerClassName } from '@/shared/ui/page-container';
+import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
 assertToolStructuredData('savings-calculator');
 const TOOL_NAVIGATION_ITEMS = listToolNavigationItems();
@@ -31,8 +33,10 @@ export default function SavingsCalculatorPage() {
     <>
       <JsonLdMultiple data={structuredData} />
       <ToolCatalogProvider items={TOOL_NAVIGATION_ITEMS}>
-        <div className="min-h-screen bg-background pt-6 md:pt-24 xl:pt-28">
-          <main className="mx-auto max-w-5xl space-y-8 px-4 pt-2 pb-16 sm:px-6 lg:px-8">
+        <PaperPageShell variant="calm" className="pt-6 md:pt-24 xl:pt-28">
+          <div
+            className={pageContainerClassName('wide', 'space-y-8 pt-2 pb-16')}
+          >
             <ToolPageHeader
               currentToolId="savings-calculator"
               breadcrumbItems={getToolBreadcrumbItems('savings-calculator')}
@@ -76,8 +80,8 @@ export default function SavingsCalculatorPage() {
                 <SavingsCalculatorFAQ />
               </div>
             </Suspense>
-          </main>
-        </div>
+          </div>
+        </PaperPageShell>
       </ToolCatalogProvider>
     </>
   );

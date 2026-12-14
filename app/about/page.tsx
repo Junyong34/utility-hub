@@ -12,6 +12,8 @@ import {
 import { Card } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
 import { Badge } from '@/shared/ui/badge';
+import { pageContainerClassName } from '@/shared/ui/page-container';
+import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 import { Breadcrumb, JsonLdMultiple } from '@/components/seo';
 import {
   SITE_CONFIG,
@@ -177,9 +179,9 @@ export default function AboutPage() {
     <>
       <JsonLdMultiple data={[webPage, breadcrumb]} />
 
-      <div className="min-h-screen bg-background pt-10 md:pt-24 xl:pt-32">
-        <header className="border-b border-border bg-card/80">
-          <div className="mx-auto max-w-5xl space-y-4 px-4 py-10 sm:px-6 lg:px-8">
+      <PaperPageShell variant="calm" className="pt-10 md:pt-24 xl:pt-32">
+        <header className="border-b border-hairline-soft bg-card/80">
+          <div className={pageContainerClassName('wide', 'space-y-4 py-10')}>
             <Badge variant="secondary">Zento Overview</Badge>
             <h1 className="text-3xl font-bold text-foreground sm:text-4xl">
               Zento에 대해
@@ -194,7 +196,7 @@ export default function AboutPage() {
           </div>
         </header>
 
-        <main className="mx-auto max-w-5xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
+        <div className={pageContainerClassName('wide', 'space-y-8 py-10')}>
           <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {STATS_HIGHLIGHTS.map(item => {
               const Icon = item.icon;
@@ -304,8 +306,8 @@ export default function AboutPage() {
               ))}
             </div>
           </Card>
-        </main>
-      </div>
+        </div>
+      </PaperPageShell>
     </>
   );
 }

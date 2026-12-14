@@ -19,6 +19,8 @@ import {
   JEONSE_POLICY_LOAN_ELIGIBILITY_MANIFEST as tool,
 } from '@/modules/tools/jeonse-policy-loan-eligibility/public';
 import { JeonsePolicyLoanGuide } from '@/modules/tools/jeonse-policy-loan-eligibility/ui';
+import { pageContainerClassName } from '@/shared/ui/page-container';
+import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
 assertToolStructuredData(tool.id);
 
@@ -35,8 +37,13 @@ export default function JeonsePolicyLoanEligibilityPage() {
     <>
       <JsonLdMultiple data={getToolStructuredDataArray(tool.id)} />
       <ToolCatalogProvider items={navigationItems}>
-        <div className="min-h-screen bg-background pt-6 md:pt-24 xl:pt-28">
-          <main className="mx-auto flex min-w-0 max-w-3xl flex-col gap-8 px-4 pt-2 pb-24 sm:px-6 lg:px-8">
+        <PaperPageShell variant="calm" className="pt-6 md:pt-24 xl:pt-28">
+          <div
+            className={pageContainerClassName(
+              'narrow',
+              'flex min-w-0 flex-col gap-8 pt-2 pb-24'
+            )}
+          >
             <ToolPageHeader
               currentToolId={tool.id}
               breadcrumbItems={getToolBreadcrumbItems(tool.id)}
@@ -57,8 +64,8 @@ export default function JeonsePolicyLoanEligibilityPage() {
             </header>
             <JeonsePolicyLoanForm relatedTools={relatedTools} />
             <JeonsePolicyLoanGuide />
-          </main>
-        </div>
+          </div>
+        </PaperPageShell>
       </ToolCatalogProvider>
     </>
   );

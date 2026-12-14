@@ -28,6 +28,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/shared/ui/card';
+import { pageContainerClassName } from '@/shared/ui/page-container';
 import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 import { ShortcutCard } from '@/shared/ui/shortcut-card';
 
@@ -61,7 +62,12 @@ export default function HomeBuyingPage() {
     <>
       <JsonLdMultiple data={[webPage, breadcrumb]} />
       <PaperPageShell>
-        <div className="mx-auto max-w-3xl space-y-8 px-4 pt-10 pb-16 sm:px-6 sm:pb-24 md:pt-24 xl:pt-32">
+        <div
+          className={pageContainerClassName(
+            'narrow',
+            'space-y-8 pt-10 pb-16 sm:pb-24 md:pt-24 xl:pt-32'
+          )}
+        >
           <header className="space-y-3">
             <Breadcrumb items={[{ name: PAGE_TITLE }]} />
             <h1 className="text-3xl font-bold text-foreground">

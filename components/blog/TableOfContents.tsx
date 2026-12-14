@@ -95,7 +95,7 @@ export function TableOfContents({ items }: TableOfContentsProps) {
       {/* 데스크탑: 우측 고정 사이드바 */}
       <aside className="hidden lg:block ml-4 lg:w-64 xl:w-72 flex-shrink-0">
         <div className="sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto">
-          <div className="p-4 bg-muted/30 rounded-lg border border-border">
+          <div className="p-4 bg-card/85 rounded-lg border border-hairline-soft">
             <p className="font-semibold text-sm mb-3 text-foreground">목차</p>
             {renderTocItems()}
           </div>
