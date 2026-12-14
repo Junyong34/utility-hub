@@ -94,12 +94,9 @@
 
 ### Rebrand Source Docs
 
-- 기준 스펙: `docs/specs/2026-04-06-parenting-guide-rebrand-design.md`
-- 공통 설계 문서: `docs/specs/parenting-guide-rebrand/*`
-- 관련 추적 실행 계획:
-  - `docs/plans/2026-05-26-parenting-benefits-content-expansion.md`
-  - `docs/plans/2026-06-12-rainy-day-indoor-content-cluster.md`
-  - `docs/plans/2026-06-30-baby-fruit-intake-research.md`
+- 전환 기준 계획: `docs/plans/2026-12-10-zento-housing-cost-transition-plan.md`
+- 계산기 입력값 공유 스펙: `docs/specs/tools/calculator-input-sharing/README.md`
+- SEO 감사 및 최적화 스펙: `docs/specs/2026-12-13-zento-seo-audit-and-optimization-spec.md`
 - 신규 메뉴·실행 계획의 canonical 위치: `docs/plans/*`
 
 ## General Instructions
@@ -196,10 +193,7 @@ utility-hub/
 │   ├── plans/                   # 날짜 기반 실행 계획
 │   ├── implementation/          # 페이지·모듈 구현 가이드
 │   ├── testing/                 # 테스트 전략·수동 계획
-│   ├── operations/              # 배포·분석·유지보수 runbook
-│   ├── research/                # 근거 조사
-│   ├── reference/               # 장기 참조 자료
-│   └── archive/                 # 대체된 이력 문서
+│   └── reference/               # 장기 참조 자료
 ├── lib/                         # 마이그레이션 중인 기존 로직 위치
 │   ├── analytics/               # GA4 서버 로직
 │   ├── blog/                    # 포스트 로드/마크다운 처리
@@ -347,17 +341,15 @@ utility-hub/
 - `components/layout/*`
 - `docs/README.md`
 - [계산기 간 입력값 공유와 전체 초기화 스펙](docs/specs/tools/calculator-input-sharing/README.md)
-- `docs/specs/2026-04-06-parenting-guide-rebrand-design.md`
-- `docs/specs/parenting-guide-rebrand/README.md`
-- `docs/plans/2026-05-26-parenting-benefits-content-expansion.md`
-- `docs/plans/2026-06-12-rainy-day-indoor-content-cluster.md`
+- `docs/plans/2026-12-10-zento-housing-cost-transition-plan.md`
+- `docs/plans/2026-12-11-realty-tools-gap-plan.md`
+- `docs/specs/2026-12-13-zento-seo-audit-and-optimization-spec.md`
 - `docs/implementation/create-tools-page.md`
 - `docs/implementation/blog-page-structure.md`
 - `docs/testing/tools/pomodoro.md`
 - `docs/breadcrumb-and-content-maintenance-guide.md`
 - `docs/tools/lotto/algorithms/data-analysis-spec.md`
 - `docs/tools/lotto/algorithms/ai-statistical-algorithm.md`
-- `docs/plans/2026-03-25-home-buying-funds-calculator-implementation-plan.md`
 - `rules/changelog.md`
 
 ## Before Committing
@@ -375,7 +367,7 @@ utility-hub/
 ## Brief Conclusion
 
 이 저장소는 단순 블로그가 아니라, **블로그 + 다중 계산기/도구 + SEO/OG/분석 인프라**가 함께 있는 App Router 프로젝트입니다.  
-현재는 여기에 **육아형 리브랜딩 문서 체계**가 추가된 상태이므로, 작업할 때는 도구별 `domain/manifest.ts`, `modules/tools/catalog/domain/catalog.ts`, `lib/blog/posts.ts`, `app/layout.tsx`와 함께 `docs/specs/parenting-guide-rebrand/*`를 같이 기준점으로 보는 것이 가장 안전합니다.
+작업할 때는 도구별 `domain/manifest.ts`, `modules/tools/catalog/domain/catalog.ts`, `lib/blog/posts.ts`, `app/layout.tsx`와 함께 `docs/plans/2026-12-10-zento-housing-cost-transition-plan.md` 및 `docs/specs/tools/calculator-input-sharing/README.md`를 기준점으로 보는 것이 가장 안전합니다.
 
 # Testing Rules
 

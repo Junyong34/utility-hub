@@ -52,13 +52,14 @@ pnpm build
 - [마이그레이션 원장](docs/architecture/migration-ledger.md)
 - [문서 이동 맵](docs/architecture/document-migration-map.md)
 - [계산기 간 입력값 공유와 전체 초기화 스펙](docs/specs/tools/calculator-input-sharing/README.md)
-- [육아형 리브랜딩 기준 스펙](docs/specs/2026-04-06-parenting-guide-rebrand-design.md)
+- [Zento 주거비·생활 도구 전환 계획](docs/plans/2026-12-10-zento-housing-cost-transition-plan.md)
+- [Zento SEO 감사 및 최적화 스펙](docs/specs/2026-12-13-zento-seo-audit-and-optimization-spec.md)
 - [모듈 작성 규칙](modules/README.md)
 - [공통 코드 승격 규칙](shared/README.md)
 
 ## 문서와 테스트 배치
 
-문서는 목적에 따라 `docs/architecture`, `docs/specs`, `docs/plans`, `docs/implementation`, `docs/testing`, `docs/operations`, `docs/research`, `docs/reference`, `docs/archive`에 둡니다. 라우트 디렉터리에는 런타임 코드와 범위 지침인 `AGENTS.md`만 둡니다.
+문서는 목적에 따라 `docs/architecture`, `docs/specs`, `docs/plans`, `docs/implementation`, `docs/testing`, `docs/reference`에 둡니다. 라우트 디렉터리에는 런타임 코드와 범위 지침인 `AGENTS.md`만 둡니다.
 
 순수 단위 테스트는 소스 옆에 두고, 파일시스템·외부 경계는 `tests/integration`, 사용자 여정은 `tests/e2e`, 실제 네트워크 의존 검사는 `tests/live`에서 관리합니다.
 
