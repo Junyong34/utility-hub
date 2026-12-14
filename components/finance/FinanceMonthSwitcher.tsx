@@ -8,6 +8,7 @@ import type { FinanceComparisonMode } from '@/lib/finance/types';
 import { buildFinanceHref } from '@/lib/finance/url-state';
 import { formatFinanceMonthLabel } from '@/lib/finance/formatting';
 import { cn } from '@/shared/ui/class-names';
+import { FormSelect } from '@/shared/ui/select';
 import {
   getLocalDraftMonths,
   getLocalDraftSnapshot,
@@ -139,23 +140,22 @@ export function FinanceMonthSwitcher({
         <label className="sr-only" htmlFor="finance-month-select">
           기준년도 선택
         </label>
-        <select
+        <FormSelect
           id="finance-month-select"
+          size="sm"
           value={selectedYear}
-          onChange={event => {
+          options={availableYears.map(year => ({
+            value: year,
+            label: `${year}년`,
+          }))}
+          onValueChange={year => {
             setSelectedYearState({
               sourceMonth: effectiveMonth,
-              year: event.target.value,
+              year,
             });
           }}
-          className="h-9 w-full rounded-lg border bg-background px-3 text-sm font-medium text-foreground"
-        >
-          {availableYears.map(year => (
-            <option key={year} value={year}>
-              {year}년
-            </option>
-          ))}
-        </select>
+          triggerClassName="rounded-lg bg-background font-medium text-foreground"
+        />
 
         <div className="flex items-center justify-between gap-2 sm:justify-end">
           {previousMonth ? (

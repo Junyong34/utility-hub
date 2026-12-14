@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { chooseSelectOption } from '../../support/radix-select';
 
 test('모바일에서 입력한 주택구입 대출 조건을 상품별로 확인한다', async ({
   page,
@@ -9,10 +10,10 @@ test('모바일에서 입력한 주택구입 대출 조건을 상품별로 확�
   });
 
   await page.getByLabel('신청인 만 나이').fill('35');
-  await page.getByLabel('신청인 세대주 유형').selectOption('head');
-  await page.getByLabel('혼인 상태').selectOption('married');
+  await chooseSelectOption(page, page.getByLabel('신청인 세대주 유형'), 'head');
+  await chooseSelectOption(page, page.getByLabel('혼인 상태'), 'married');
   await page.getByLabel('미성년 자녀 수').fill('0');
-  await page.getByLabel('생애최초 주택구입').selectOption('no');
+  await chooseSelectOption(page, page.getByLabel('생애최초 주택구입'), 'no');
   await page.getByLabel('부부합산 연소득 (원)').fill('60000001');
   await page.getByLabel('부부합산 순자산 (원)').fill('511000000');
   await page.getByLabel('세대 전체 보유 주택 수').fill('0');

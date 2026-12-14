@@ -7,6 +7,7 @@ import {
   FieldSet,
 } from './field';
 import { Input } from './input';
+import { FormSelect } from './select';
 import { WonInput } from './won-input';
 
 export function FieldSection({
@@ -75,23 +76,21 @@ export function Choice({
   options: readonly (readonly [string, string])[];
   onSelect?: (value: string) => void;
 }) {
+  const placeholder = required ? '선택하세요' : '확인 전';
+
   return (
     <CalculatorField name={name} {...props}>
-      <select
+      <FormSelect
         id={name}
         name={name}
         required={required}
-        onChange={event => onSelect?.(event.target.value)}
-        aria-describedby={props.hint ? name + '-hint' : undefined}
-        className="min-h-11 w-full min-w-0 rounded-md border border-input bg-canvas px-3 text-base focus-visible:ring-2 focus-visible:ring-ring md:text-sm"
-      >
-        <option value="">{required ? '선택하세요' : '확인 전'}</option>
-        {options.map(([value, text]) => (
-          <option key={value} value={value}>
-            {text}
-          </option>
-        ))}
-      </select>
+        placeholder={placeholder}
+        emptyOptionLabel={required ? undefined : placeholder}
+        options={options.map(([value, label]) => ({ value, label }))}
+        onValueChange={onSelect}
+        ariaDescribedBy={props.hint ? name + '-hint' : undefined}
+        triggerClassName="text-base md:text-sm"
+      />
     </CalculatorField>
   );
 }

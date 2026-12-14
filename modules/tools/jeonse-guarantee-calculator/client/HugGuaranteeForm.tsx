@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   listRegionOptions,
@@ -20,6 +20,7 @@ import {
   FieldSet,
 } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
+import { FormSelect, type FormSelectOption } from '@/shared/ui/select';
 import { WonInput } from '@/shared/ui/won-input';
 import {
   evaluateHugGuarantee,
@@ -44,7 +45,8 @@ const PLANNER_SCHEDULE = '/tools/move-in-planner/schedule';
 interface SelectFieldProps {
   name: string;
   label: string;
-  children: ReactNode;
+  options: readonly FormSelectOption[];
+  placeholder?: string;
   onChange?: (value: string) => void;
   defaultValue?: string;
   value?: string;
@@ -54,7 +56,8 @@ interface SelectFieldProps {
 function SelectField({
   name,
   label,
-  children,
+  options,
+  placeholder,
   onChange,
   defaultValue,
   value,
@@ -63,18 +66,18 @@ function SelectField({
   return (
     <Field className="min-w-0">
       <FieldLabel htmlFor={name}>{label}</FieldLabel>
-      <select
+      <FormSelect
         id={name}
         name={name}
         required
-        onChange={event => onChange?.(event.currentTarget.value)}
+        options={options}
+        placeholder={placeholder}
+        onValueChange={onChange}
         defaultValue={defaultValue}
         value={value}
-        aria-describedby={description ? `${name}-description` : undefined}
-        className="min-h-11 min-w-0 rounded-md border border-input bg-canvas px-3 text-base focus-visible:ring-2 focus-visible:ring-ring/50 md:text-sm"
-      >
-        {children}
-      </select>
+        ariaDescribedBy={description ? `${name}-description` : undefined}
+        triggerClassName="text-base md:text-sm"
+      />
       {description ? (
         <FieldDescription id={`${name}-description`}>
           {description}
@@ -237,45 +240,39 @@ export function HugGuaranteeForm() {
                   <SelectField
                     name="region-sido"
                     label="시·도"
+                    placeholder="시·도 선택"
                     value={sido}
+                    options={REGIONS.map(region => ({
+                      value: region.code,
+                      label: region.name,
+                    }))}
                     onChange={value => {
                       setSido(value);
                       setDistrict('');
                     }}
-                  >
-                    <option value="">시·도 선택</option>
-                    {REGIONS.map(region => (
-                      <option key={region.code} value={region.code}>
-                        {region.name}
-                      </option>
-                    ))}
-                  </SelectField>
+                  />
                   <SelectField
                     name="region-district"
                     label="시·군·구"
+                    placeholder="시·군·구 선택"
                     value={district}
+                    options={districts.map(option => ({
+                      value: option.code,
+                      label: option.name,
+                    }))}
                     onChange={setDistrict}
-                  >
-                    <option value="">시·군·구 선택</option>
-                    {districts.map(option => (
-                      <option key={option.code} value={option.code}>
-                        {option.name}
-                      </option>
-                    ))}
-                  </SelectField>
+                  />
                   <SelectField
                     name="housing-type"
                     label="주택 유형"
+                    placeholder="주택 유형 선택"
                     onChange={setHousing}
                     defaultValue=""
-                  >
-                    <option value="">주택 유형 선택</option>
-                    {HOUSING_TYPES.map(([key, label]) => (
-                      <option key={key} value={key}>
-                        {label}
-                      </option>
-                    ))}
-                  </SelectField>
+                    options={HOUSING_TYPES.map(([key, label]) => ({
+                      value: key,
+                      label,
+                    }))}
+                  />
                   <InputField
                     name="deposit"
                     label="보증금 (원)"
@@ -293,10 +290,14 @@ export function HugGuaranteeForm() {
                     name="valuation-type"
                     label="주택가격 기준"
                     defaultValue="market"
-                  >
-                    <option value="market">HUG가 인정하는 시세</option>
-                    <option value="assessed">시세가 없어 공시가격 사용</option>
-                  </SelectField>
+                    options={[
+                      { value: 'market', label: 'HUG가 인정하는 시세' },
+                      {
+                        value: 'assessed',
+                        label: '시세가 없어 공시가격 사용',
+                      },
+                    ]}
+                  />
                   <InputField
                     name="valuation"
                     label="시세 또는 공시가격 (원)"
@@ -337,13 +338,15 @@ export function HugGuaranteeForm() {
                     label="보증 신청 유형"
                     onChange={setContractType}
                     defaultValue="new"
-                  >
-                    <option value="new">신규 보증</option>
-                    <option value="renewal-increase">보증금 증액 갱신</option>
-                    <option value="renewal-unchanged">
-                      보증금이 늘지 않는 갱신
-                    </option>
-                  </SelectField>
+                    options={[
+                      { value: 'new', label: '신규 보증' },
+                      { value: 'renewal-increase', label: '보증금 증액 갱신' },
+                      {
+                        value: 'renewal-unchanged',
+                        label: '보증금이 늘지 않는 갱신',
+                      },
+                    ]}
+                  />
                   <InputField
                     name="application-date"
                     label="신청일 또는 예정일"
@@ -394,19 +397,19 @@ export function HugGuaranteeForm() {
                   label="사회배려 할인 (선택)"
                   value={discountType}
                   onChange={setDiscountType}
+                  options={[
+                    { value: 'none', label: '적용 안 함' },
+                    ...HUG_SOCIAL_DISCOUNTS.map(discount => ({
+                      value: discount.id,
+                      label: `${discount.label} · ${discount.percent}%`,
+                    })),
+                  ]}
                   description={
                     selectedDiscount && 'condition' in selectedDiscount
                       ? selectedDiscount.condition
                       : undefined
                   }
-                >
-                  <option value="none">적용 안 함</option>
-                  {HUG_SOCIAL_DISCOUNTS.map(discount => (
-                    <option key={discount.id} value={discount.id}>
-                      {discount.label} · {discount.percent}%
-                    </option>
-                  ))}
-                </SelectField>
+                />
                 <p className="text-sm text-muted-foreground">
                   무주택 개인 임차인이 HUG 요건을 확인한 뒤 해당하는 할인 하나를
                   선택하세요.

@@ -4,6 +4,7 @@ import type { ChangeEvent, ReactNode } from 'react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
+import { FormSelect } from '@/shared/ui/select';
 import { cn } from '@/shared/ui/class-names';
 import type { FinanceOwner } from '@/lib/finance/types';
 
@@ -142,18 +143,14 @@ export function SelectField<TValue extends string>({
   return (
     <div className="space-y-1.5">
       <EditableLabel id={id} label={label} />
-      <select
+      <FormSelect
         id={id}
+        size="sm"
         value={value}
-        onChange={(event) => onChange(event.target.value as TValue)}
-        className={cn(EDITABLE_SELECT_CLASS_NAME)}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+        options={options}
+        onValueChange={next => onChange(next as TValue)}
+        triggerClassName={cn(EDITABLE_SELECT_CLASS_NAME)}
+      />
     </div>
   );
 }

@@ -12,6 +12,7 @@ import {
   CardTitle,
 } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
+import { FormSelect } from '@/shared/ui/select';
 import { getAllPosts } from '@/lib/blog/posts';
 import { generateMetadata as createMetadata, SITE_CONFIG } from '@/lib/seo';
 import {
@@ -319,41 +320,39 @@ export default async function OgImageStudioPage({ searchParams }: PageProps) {
                 <input type="hidden" name="mode" value={mode} />
 
                 {mode === 'blog' ? (
-                  <label className="grid gap-2.5">
-                    <span className="text-sm font-medium text-foreground">
+                  <div className="grid gap-2.5">
+                    <label
+                      htmlFor="og-studio-post-key"
+                      className="text-sm font-medium text-foreground"
+                    >
                       블로그 포스트
-                    </span>
-                    <select
+                    </label>
+                    <FormSelect
+                      id="og-studio-post-key"
                       name="postKey"
                       defaultValue={blogSelection}
-                      className="border-input focus-visible:border-ring focus-visible:ring-ring/50 h-10 w-full rounded-lg border bg-transparent px-3 text-sm outline-none focus-visible:ring-3"
-                    >
-                      {BLOG_OPTIONS.map(option => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      options={BLOG_OPTIONS}
+                      triggerClassName="h-10 rounded-lg bg-transparent"
+                    />
+                  </div>
                 ) : null}
 
                 {mode === 'tool' ? (
-                  <label className="grid gap-2.5">
-                    <span className="text-sm font-medium text-foreground">
+                  <div className="grid gap-2.5">
+                    <label
+                      htmlFor="og-studio-tool-id"
+                      className="text-sm font-medium text-foreground"
+                    >
                       Tool
-                    </span>
-                    <select
+                    </label>
+                    <FormSelect
+                      id="og-studio-tool-id"
                       name="toolId"
                       defaultValue={toolSelection}
-                      className="border-input focus-visible:border-ring focus-visible:ring-ring/50 h-10 w-full rounded-lg border bg-transparent px-3 text-sm outline-none focus-visible:ring-3"
-                    >
-                      {TOOL_OPTIONS.map(option => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      options={TOOL_OPTIONS}
+                      triggerClassName="h-10 rounded-lg bg-transparent"
+                    />
+                  </div>
                 ) : null}
 
                 <Button type="submit" className="w-full">

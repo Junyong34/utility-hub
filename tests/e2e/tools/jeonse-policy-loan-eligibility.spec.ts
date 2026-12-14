@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { chooseSelectOption } from '../../support/radix-select';
 
 test('모바일에서 전세대출 조건과 입력한 날짜의 신청 마감일을 확인한다', async ({
   page,
@@ -10,21 +11,29 @@ test('모바일에서 전세대출 조건과 입력한 날짜의 신청 마감�
 
   await page.getByLabel('신청 기준일').fill('2026-10-19');
   await page.getByLabel('신청인 만 나이').fill('28');
-  await page.getByLabel('신청인 세대주 유형').selectOption('head');
-  await page.getByLabel('혼인 상태').selectOption('married');
+  await chooseSelectOption(page, page.getByLabel('신청인 세대주 유형'), 'head');
+  await chooseSelectOption(page, page.getByLabel('혼인 상태'), 'married');
   await page.getByLabel('미성년 자녀 수').fill('0');
   await page.getByLabel('부부합산 연소득 (원)').fill('50000001');
-  await page.getByLabel('중복 심사 대상 대출').selectOption('existing');
-  await page.getByLabel('임차 주택 시·도').selectOption('11');
-  await page.getByLabel('임차 주택 시·군·구').selectOption('11110');
+  await chooseSelectOption(
+    page,
+    page.getByLabel('중복 심사 대상 대출'),
+    'existing'
+  );
+  await chooseSelectOption(page, page.getByLabel('임차 주택 시·도'), '11');
+  await chooseSelectOption(
+    page,
+    page.getByLabel('임차 주택 시·군·구'),
+    '11110'
+  );
   const deposit = page.getByLabel('임차보증금 (원)');
   await deposit.fill('300000001');
   await expect(deposit).toHaveValue('300,000,001');
-  await page.getByLabel('계약 유형').selectOption('new');
+  await chooseSelectOption(page, page.getByLabel('계약 유형'), 'new');
   await page.getByLabel('잔금지급일 (선택)').fill('2026-09-01');
   await page.getByLabel('전입일 (선택)').fill('2026-08-10');
   const paid = page.getByLabel('계약 체결 및 보증금 5% 이상 납부');
-  await paid.selectOption('yes');
+  await chooseSelectOption(page, paid, 'yes');
   await paid.press('Tab');
   const submit = page.getByRole('button', { name: '상품별 조건 확인' });
   await expect(submit).toBeFocused();

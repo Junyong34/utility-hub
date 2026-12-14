@@ -1,10 +1,8 @@
 'use client';
 
-import {
-  LOTTO_MBTI_OPTIONS,
-  type LottoMbtiType,
-} from '@/lib/lotto/types';
+import { LOTTO_MBTI_OPTIONS, type LottoMbtiType } from '@/lib/lotto/types';
 import { Label } from '@/shared/ui/label';
+import { FormSelect } from '@/shared/ui/select';
 import { MBTI_LOTTO_PROFILES } from '@/lib/lotto/mbti-profile';
 import { useLottoRecommend } from '../LottoRecommendProvider';
 
@@ -23,25 +21,28 @@ export function MbtiRecommendPanel() {
         선택한 MBTI와 오늘 날짜를 조합해 하루 단위로 번호를 생성합니다.
       </p>
       <Label htmlFor="lotto-recommend-mbti">MBTI 선택</Label>
-      <select
+      <FormSelect
         id="lotto-recommend-mbti"
+        size="sm"
         value={mbti}
         disabled={isGenerating}
-        onChange={(event) => setMbti(event.target.value as LottoMbtiType)}
-        className="h-9 w-full rounded-lg border bg-transparent px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        {LOTTO_MBTI_OPTIONS.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
+        options={LOTTO_MBTI_OPTIONS.map(option => ({
+          value: option,
+          label: option,
+        }))}
+        onValueChange={next => setMbti(next as LottoMbtiType)}
+        triggerClassName="rounded-lg bg-transparent"
+      />
 
       <div className="rounded-lg border bg-background px-3 py-3 space-y-2">
-        <p className="text-sm font-semibold">{mbti} · {profile.title}</p>
-        <p className="text-xs text-muted-foreground leading-5">{profile.summary}</p>
+        <p className="text-sm font-semibold">
+          {mbti} · {profile.title}
+        </p>
+        <p className="text-xs text-muted-foreground leading-5">
+          {profile.summary}
+        </p>
         <div className="flex flex-wrap gap-1.5">
-          {profile.keywords.map((keyword) => (
+          {profile.keywords.map(keyword => (
             <span
               key={keyword}
               className="rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground"

@@ -14,6 +14,7 @@ import {
   FieldSet,
 } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
+import { FormSelect } from '@/shared/ui/select';
 import { WonInput } from '@/shared/ui/won-input';
 import {
   calculateRentTaxCredit,
@@ -92,20 +93,15 @@ function ChoiceField({
   return (
     <Field className="min-w-0">
       <FieldLabel htmlFor={name}>{label}</FieldLabel>
-      <select
+      <FormSelect
         id={name}
         name={name}
         defaultValue={defaultValue}
-        onChange={event => onChange?.(event.currentTarget.value)}
-        aria-describedby={description ? `${name}-description` : undefined}
-        className="min-h-11 min-w-0 rounded-md border border-input bg-canvas px-3 text-base focus-visible:ring-2 focus-visible:ring-ring/50 md:text-sm"
-      >
-        {options.map(([value, text]) => (
-          <option key={value} value={value}>
-            {text}
-          </option>
-        ))}
-      </select>
+        options={options.map(([value, text]) => ({ value, label: text }))}
+        onValueChange={onChange}
+        ariaDescribedBy={description ? `${name}-description` : undefined}
+        triggerClassName="text-base md:text-sm"
+      />
       {description ? (
         <FieldDescription id={`${name}-description`}>
           {description}

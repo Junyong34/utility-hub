@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
+import { FormSelect } from '@/shared/ui/select';
 import { Textarea } from '@/shared/ui/textarea';
 import { cn } from '@/shared/ui/class-names';
 
@@ -118,18 +119,13 @@ export function CustomOgForm({ defaultValues }: CustomOgFormProps) {
       {/* 레이아웃 변형 */}
       <div className="grid gap-2.5">
         <span className="text-sm font-medium text-foreground">레이아웃</span>
-        <select
+        <FormSelect
+          name="layoutVariant"
           value={layoutVariant}
-          onChange={e => setLayoutVariant(e.target.value)}
-          className="border-input focus-visible:border-ring focus-visible:ring-ring/50 h-10 w-full rounded-lg border bg-transparent px-3 text-sm outline-none focus-visible:ring-3"
-        >
-          {LAYOUT_VARIANTS.map(v => (
-            <option key={v.value} value={v.value}>
-              {v.label}
-            </option>
-          ))}
-        </select>
-        <input type="hidden" name="layoutVariant" value={layoutVariant} />
+          options={LAYOUT_VARIANTS}
+          onValueChange={setLayoutVariant}
+          triggerClassName="h-10 rounded-lg bg-transparent"
+        />
       </div>
 
       <label className="grid gap-2.5">

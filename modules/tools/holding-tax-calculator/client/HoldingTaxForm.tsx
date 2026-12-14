@@ -3,6 +3,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { useHydrated } from '@/shared/client/use-hydrated';
 import { parseWonAmount } from '@/shared/domain/money-formatting';
 import { Button } from '@/shared/ui/button';
+import { FormSelect } from '@/shared/ui/select';
 import { Card, CardContent } from '@/shared/ui/card';
 import {
   CalculatorField,
@@ -117,21 +118,22 @@ export function HoldingTaxForm({ children }: { children: ReactNode }) {
                 hint="매년 6월 1일 기준이에요. 2027년은 납세자와 납기만 확인할 수 있어요."
               >
                 <CalculatorField name="year" label="과세 연도">
-                  <select
+                  <FormSelect
                     id="year"
                     name="year"
-                    className="min-h-11 w-full min-w-0 rounded-md border border-input bg-canvas px-3 text-base md:text-sm"
                     value={year}
-                    onChange={event => {
-                      setYear(event.target.value);
+                    options={[
+                      { value: '2026', label: '2026년 · 예상 세액' },
+                      { value: '2027', label: '2027년 · 납기만 확인' },
+                    ]}
+                    onValueChange={nextYear => {
+                      setYear(nextYear);
                       setOwner('');
                       setHousehold('');
                       setCount(1);
                     }}
-                  >
-                    <option value="2026">2026년 · 예상 세액</option>
-                    <option value="2027">2027년 · 납기만 확인</option>
-                  </select>
+                    triggerClassName="text-base md:text-sm"
+                  />
                 </CalculatorField>
                 {calculate && (
                   <Choice

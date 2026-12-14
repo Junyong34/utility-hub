@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { chooseSelectOption } from '../../support/radix-select';
 
 test('HUG 한도와 가입 조건을 확인하고 신청 기한을 일정에 추가한다', async ({
   page,
@@ -7,9 +8,13 @@ test('HUG 한도와 가입 조건을 확인하고 신청 기한을 일정에 추
   await page.goto('/tools/jeonse-guarantee-calculator', {
     waitUntil: 'domcontentloaded',
   });
-  await page.getByLabel('시·도', { exact: true }).selectOption('11');
-  await page.getByLabel('시·군·구').selectOption('11110');
-  await page.getByLabel('주택 유형').selectOption('apartment');
+  await chooseSelectOption(
+    page,
+    page.getByLabel('시·도', { exact: true }),
+    '11'
+  );
+  await chooseSelectOption(page, page.getByLabel('시·군·구'), '11110');
+  await chooseSelectOption(page, page.getByLabel('주택 유형'), 'apartment');
   const deposit = page.getByLabel('보증금 (원)', { exact: true });
   await deposit.fill('90000000');
   await expect(deposit).toHaveValue('90,000,000');

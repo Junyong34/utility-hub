@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { chooseSelectOption } from '../../support/radix-select';
 
 test('모바일에서 부모의 증여세와 신고 기한을 확인하고 입력을 바꾸면 이전 결과가 사라진다', async ({
   page,
@@ -7,14 +8,18 @@ test('모바일에서 부모의 증여세와 신고 기한을 확인하고 입�
   await page.goto('/tools/gift-tax-calculator');
   const date = page.getByLabel('이번 증여일');
   await date.fill('2026-03-12');
-  await page.getByLabel('증여한 사람').selectOption('parent');
-  await page.getByLabel('받는 사람의 연령').selectOption('adult');
+  await chooseSelectOption(page, page.getByLabel('증여한 사람'), 'parent');
+  await chooseSelectOption(page, page.getByLabel('받는 사람의 연령'), 'adult');
   const amount = page.getByLabel('이번 증여액 (원)');
   await amount.fill('300000000');
   await expect(amount).toHaveValue('300,000,000');
-  await page.getByLabel('혼인·출산 추가 공제 적용').selectOption('no');
+  await chooseSelectOption(
+    page,
+    page.getByLabel('혼인·출산 추가 공제 적용'),
+    'no'
+  );
   const history = page.getByLabel('이전 증여 내역이 있나요?');
-  await history.selectOption('no');
+  await chooseSelectOption(page, history, 'no');
   await history.press('Tab');
   const submit = page.getByRole('button', { name: '증여세 계산하기' });
   await expect(submit).toBeFocused();

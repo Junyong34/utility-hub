@@ -14,6 +14,7 @@ import {
   FieldSet,
 } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
+import { FormSelect } from '@/shared/ui/select';
 import { WonInput } from '@/shared/ui/won-input';
 import {
   evaluatePurchasePolicyLoans,
@@ -88,19 +89,15 @@ function ChoiceField({
   return (
     <Field className="min-w-0">
       <FieldLabel htmlFor={name}>{label}</FieldLabel>
-      <select
+      <FormSelect
         id={name}
         name={name}
-        aria-describedby={hint ? `${name}-hint` : undefined}
-        className="min-h-11 min-w-0 rounded-md border border-input bg-canvas px-3 text-base focus-visible:ring-2 focus-visible:ring-ring/50 md:text-sm"
-      >
-        <option value="">선택 안 함</option>
-        {options.map(([value, text]) => (
-          <option key={value} value={value}>
-            {text}
-          </option>
-        ))}
-      </select>
+        placeholder="선택 안 함"
+        emptyOptionLabel="선택 안 함"
+        options={options.map(([value, text]) => ({ value, label: text }))}
+        ariaDescribedBy={hint ? `${name}-hint` : undefined}
+        triggerClassName="text-base md:text-sm"
+      />
       {hint ? (
         <FieldDescription id={`${name}-hint`}>{hint}</FieldDescription>
       ) : null}

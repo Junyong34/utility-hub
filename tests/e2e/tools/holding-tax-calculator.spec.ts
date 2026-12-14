@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { chooseSelectOption } from '../../support/radix-select';
 
 test('보유세는 2026년 세액을 계산하고 2027년으로 바꾸면 납세자와 일정만 표시한다', async ({
   page,
@@ -12,15 +13,15 @@ test('보유세는 2026년 세액을 계산하고 2027년으로 바꾸면 납세
     0
   );
   const year = page.getByLabel('과세 연도');
-  await expect(year).toHaveValue('2026');
-  await page.getByLabel('소유 형태').selectOption('sole');
-  await page.getByLabel('세대 구분').selectOption('single');
+  await expect(year).toContainText('2026');
+  await chooseSelectOption(page, page.getByLabel('소유 형태'), 'sole');
+  await chooseSelectOption(page, page.getByLabel('세대 구분'), 'single');
   await page.getByLabel('만 나이').fill('70');
   await page.getByLabel('보유 기간 (년)').fill('15');
   const price = page.getByLabel('공시가격 (원)', { exact: true });
   await price.fill('1400000000');
   await expect(price).toHaveValue('1,400,000,000');
-  await page.getByLabel('도시지역분 적용').selectOption('yes');
+  await chooseSelectOption(page, page.getByLabel('도시지역분 적용'), 'yes');
   const button = page.getByRole('button', { name: '보유세 계산하기' });
   await button.press('Enter');
   const result = page.getByRole('region', { name: '보유세 확인 결과' });
@@ -33,7 +34,7 @@ test('보유세는 2026년 세액을 계산하고 2027년으로 바꾸면 납세
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(390);
-  await year.selectOption('2027');
+  await chooseSelectOption(page, year, '2027');
   await expect(result).toHaveCount(0);
   const closing = page.getByLabel('잔금일');
   await closing.fill('2027-06-01');
@@ -52,19 +53,19 @@ test('세대 구분을 먼저 고른 뒤 소유 형태를 선택해도 여러 �
   page,
 }) => {
   await page.goto('/tools/holding-tax-calculator');
-  await page.getByLabel('세대 구분').selectOption('general');
-  await page.getByLabel('소유 형태').selectOption('sole');
+  await chooseSelectOption(page, page.getByLabel('세대 구분'), 'general');
+  await chooseSelectOption(page, page.getByLabel('소유 형태'), 'sole');
   await page.getByRole('button', { name: '주택 추가' }).click();
   for (const field of await page
     .getByLabel('공시가격 (원)', { exact: true })
     .all())
     await field.fill('500000000');
   for (const field of await page.getByLabel('도시지역분 적용').all())
-    await field.selectOption('no');
+    await chooseSelectOption(page, field, 'no');
   await page.getByRole('button', { name: '보유세 계산하기' }).click();
   const report = page.getByRole('region', { name: '보유세 확인 결과' });
   await expect(report).toContainText('60,000,000원');
-  await page.getByLabel('소유 형태').selectOption('other');
+  await chooseSelectOption(page, page.getByLabel('소유 형태'), 'other');
   await expect(report).toHaveCount(0);
   await expect(page.getByRole('status')).toContainText('공동명의');
 });
