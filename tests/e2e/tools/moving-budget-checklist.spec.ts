@@ -2,9 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test.describe('/tools/home-check', () => {
   test('직접 URL로 접근 가능하고 noindex 메타를 가진다', async ({ page }) => {
-    await page.goto('/tools/home-check', {
-      waitUntil: 'networkidle',
-    });
+    await page.goto('/tools/home-check');
 
     await expect(
       page.getByRole('heading', { name: '이사 예산 체크리스트' })
@@ -27,9 +25,7 @@ test.describe('/tools/home-check', () => {
   test('자산과 비용 입력을 바꾸면 요약 카드와 진행률이 즉시 갱신된다', async ({
     page,
   }) => {
-    await page.goto('/tools/home-check', {
-      waitUntil: 'networkidle',
-    });
+    await page.goto('/tools/home-check');
 
     await page.getByLabel('현금', { exact: true }).fill('50000000');
     await page.getByLabel('주식계좌', { exact: true }).fill('10000000');
@@ -86,9 +82,7 @@ test.describe('/tools/home-check', () => {
   test('사용자 추가 항목과 체크 상태는 새로고침 후에도 유지된다', async ({
     page,
   }) => {
-    await page.goto('/tools/home-check', {
-      waitUntil: 'networkidle',
-    });
+    await page.goto('/tools/home-check');
 
     await page
       .getByRole('button', {
@@ -106,7 +100,7 @@ test.describe('/tools/home-check', () => {
       return url.searchParams.has('mbc') && url.searchParams.has('mbx');
     });
 
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload();
 
     await expect(page.getByLabel('추가 항목 이름 1')).toHaveValue('줄눈 시공');
     await expect(page.getByLabel('추가 항목 금액 1')).toHaveValue('900,000');

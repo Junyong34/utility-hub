@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test.describe('/tools/savings-calculator', () => {
   test('예금과 적금의 세후 총 수령액을 계산한다', async ({ page }) => {
-    await page.goto('/tools/savings-calculator', { waitUntil: 'networkidle' });
+    await page.goto('/tools/savings-calculator');
 
     await page.getByPlaceholder('예치금액을 입력하세요').fill('10000000');
     await page.getByPlaceholder('이자율을 입력하세요').fill('3.5');

@@ -6,6 +6,7 @@ import {
   NETLIFY_FINANCE_SNAPSHOTS_PATH,
   isBundleAnalysisEnabled,
   isDevelopmentRuntime,
+  isExternalScriptsDisabled,
   isNetlifyRuntime,
   resolveFinanceSnapshotsPath,
 } from './server.ts';
@@ -17,6 +18,13 @@ test('runtime flags preserve development, bundle-analysis, and Netlify detection
       production: isDevelopmentRuntime({ NODE_ENV: 'production' }),
       analyze: isBundleAnalysisEnabled({ ANALYZE: 'true' }),
       analyzeDisabled: isBundleAnalysisEnabled({ ANALYZE: '1' }),
+      externalDisabledLocal: isExternalScriptsDisabled({
+        E2E_DISABLE_EXTERNAL_SCRIPTS: 'true',
+      }),
+      externalDisabledNetlify: isExternalScriptsDisabled({
+        E2E_DISABLE_EXTERNAL_SCRIPTS: 'true',
+        NETLIFY: 'true',
+      }),
       netlifyTrue: isNetlifyRuntime({ NETLIFY: 'true' }),
       netlifyOne: isNetlifyRuntime({ NETLIFY: '1' }),
       aws: isNetlifyRuntime({ AWS_LAMBDA_FUNCTION_NAME: 'function-name' }),
@@ -26,6 +34,8 @@ test('runtime flags preserve development, bundle-analysis, and Netlify detection
       production: false,
       analyze: true,
       analyzeDisabled: false,
+      externalDisabledLocal: true,
+      externalDisabledNetlify: false,
       netlifyTrue: true,
       netlifyOne: true,
       aws: true,

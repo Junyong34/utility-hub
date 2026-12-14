@@ -52,9 +52,7 @@ test.describe('/finance/projection', () => {
   test('미래 자산 계산 화면은 복리 입력을 반영해 연도별 경로를 보여준다', async ({
     page,
   }) => {
-    await page.goto('/finance/projection?month=2026-05', {
-      waitUntil: 'networkidle',
-    });
+    await page.goto('/finance/projection?month=2026-05');
 
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
       'content',
@@ -96,9 +94,7 @@ test.describe('/finance/projection', () => {
   test('100년 이상 조회하면 경고창을 띄우고 계산을 막는다', async ({
     page,
   }) => {
-    await page.goto('/finance/projection?month=2026-05', {
-      waitUntil: 'networkidle',
-    });
+    await page.goto('/finance/projection?month=2026-05');
 
     await expect(page.getByRole('row', { name: /2031\.05/ })).toContainText(
       '40,262,750원'

@@ -49,9 +49,7 @@ test.describe('/finance/input month switching', () => {
   test('기준월을 바꾸면 입력 draft도 해당 월 스냅샷으로 바뀐다', async ({
     page,
   }) => {
-    await page.goto('/finance/input?month=2026-12', {
-      waitUntil: 'networkidle',
-    });
+    await page.goto('/finance/input?month=2026-12');
 
     await page.getByRole('tab', { name: '자산' }).click();
     await expect(page.getByLabel('자산명')).toHaveValue('12월 적금');

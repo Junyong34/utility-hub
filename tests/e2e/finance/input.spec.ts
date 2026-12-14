@@ -145,7 +145,7 @@ test.describe('/finance', () => {
   test('입력 화면은 처음에는 비어 있고 빈 입력 시작 후 로컬 드래프트가 유지된다', async ({
     page,
   }) => {
-    await page.goto('/finance/input', { waitUntil: 'networkidle' });
+    await page.goto('/finance/input');
 
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
       'content',
@@ -168,7 +168,7 @@ test.describe('/finance', () => {
     await page.getByRole('button', { name: '자산 추가' }).click();
     await page.getByLabel('자산명').fill('생활비 통장');
     await page.getByLabel('금액').fill('18000000');
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload();
 
     await expect(page.getByLabel('남편 월급')).toHaveValue('5,200,000');
     await expect(page.getByLabel('아내 월급')).toHaveValue('4,100,000');
@@ -187,9 +187,7 @@ test.describe('/finance', () => {
     page,
   }) => {
     await seedFinanceData();
-    await page.goto('/finance?month=2026-02&compare=year', {
-      waitUntil: 'networkidle',
-    });
+    await page.goto('/finance?month=2026-02&compare=year');
 
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
       'content',
@@ -226,7 +224,7 @@ test.describe('/finance', () => {
   test('JSON 문자열을 붙여넣어 가져오면 브라우저에 보관되고 초기화할 때만 원본으로 돌아간다', async ({
     page,
   }) => {
-    await page.goto('/finance/input', { waitUntil: 'networkidle' });
+    await page.goto('/finance/input');
 
     await page.getByLabel('새 월 생성').fill('2026-02');
     await page.getByRole('button', { name: '빈 입력 시작' }).click();
@@ -268,7 +266,7 @@ test.describe('/finance', () => {
     await expect(page.getByLabel('남편 월급')).toHaveValue('6,100,000');
     await expect(page.getByLabel('아내 월급')).toHaveValue('4,200,000');
 
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload();
     await expect(page.getByLabel('남편 월급')).toHaveValue('6,100,000');
     await expect(page.getByLabel('아내 월급')).toHaveValue('4,200,000');
     await page.getByRole('tab', { name: '자산' }).click();
@@ -292,14 +290,14 @@ test.describe('/finance', () => {
       page.getByText('아직 생성된 월 데이터가 없습니다.')
     ).toBeVisible();
 
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload();
     await expect(page.getByText('아직 입력 데이터가 없습니다.')).toBeVisible();
   });
 
   test('JSON 파일 업로드 후 수정한 값은 새로고침에 유지되고 JSON으로 다운로드된다', async ({
     page,
   }) => {
-    await page.goto('/finance/input', { waitUntil: 'networkidle' });
+    await page.goto('/finance/input');
     await page.getByLabel('새 월 생성').fill('2027-01');
     await page.getByRole('button', { name: '빈 입력 시작' }).click();
     await expect(page).toHaveURL(/\/finance\/input\?month=2027-01&local=1/);
@@ -395,7 +393,7 @@ test.describe('/finance', () => {
     await expect(page).toHaveURL(/\/finance\/input\?month=2026-01/);
     await page.getByRole('tab', { name: '수입' }).click();
     await page.getByLabel('남편 월급').fill('6400000');
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload();
     await expect(page.getByLabel('남편 월급')).toHaveValue('6,400,000');
 
     const downloadPromise = page.waitForEvent('download');
@@ -415,7 +413,7 @@ test.describe('/finance', () => {
   test('JSON으로 가져온 로컬 스냅샷은 자산·부채·투자 상세 화면에 같은 월 데이터로 반영된다', async ({
     page,
   }) => {
-    await page.goto('/finance/input', { waitUntil: 'networkidle' });
+    await page.goto('/finance/input');
 
     await page.getByRole('button', { name: '가져오기' }).first().click();
     const datasetPayload = JSON.stringify(

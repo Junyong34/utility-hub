@@ -6,6 +6,13 @@ import { createFinanceE2eEnvironment } from './tests/support/finance/playwright-
 const financeEnvironment = createFinanceE2eEnvironment();
 const financeSupportPath = path.resolve(process.cwd(), 'tests/support/finance');
 
+const financePort = process.env.E2E_FINANCE_PORT ?? '3101';
+const financeBaseUrl = `http://127.0.0.1:${financePort}`;
+const isDevServerMode = process.env.E2E_SERVER_MODE === 'dev';
+const webServerCommand = isDevServerMode
+  ? `pnpm dev --hostname 127.0.0.1 --port ${financePort}`
+  : `pnpm start --hostname 127.0.0.1 --port ${financePort}`;
+
 export default defineConfig({
   testDir: './tests/e2e/finance',
   timeout: 30_000,
@@ -14,9 +21,9 @@ export default defineConfig({
   globalSetup: path.join(financeSupportPath, 'global-setup.ts'),
   globalTeardown: path.join(financeSupportPath, 'global-teardown.ts'),
   use: {
-    baseURL: 'http://127.0.0.1:3101',
+    baseURL: financeBaseUrl,
     trace: 'on-first-retry',
-    video: 'retain-on-failure',
+    video: 'on-first-retry',
   },
   projects: [
     {
@@ -28,10 +35,12 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command:
-      "/bin/zsh -lc 'source ~/.nvm/nvm.sh && nvm use 22 >/dev/null && pnpm dev --hostname 127.0.0.1 --port 3101'",
-    env: financeEnvironment.env,
-    url: 'http://127.0.0.1:3101',
+    command: webServerCommand,
+    env: {
+      ...financeEnvironment.env,
+      E2E_DISABLE_EXTERNAL_SCRIPTS: 'true',
+    },
+    url: financeBaseUrl,
     reuseExistingServer: false,
     timeout: 120_000,
   },

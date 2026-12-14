@@ -23,7 +23,7 @@ test.describe('/tools 허브', () => {
   test('종류 탭과 추천 섹션 없이 부동산 계산기·생활 도구 2개 묶음으로 렌더링한다', async ({
     page,
   }) => {
-    await page.goto('/tools', { waitUntil: 'networkidle' });
+    await page.goto('/tools');
 
     await expect(
       page.getByRole('heading', { name: '필요한 계산과 비교를 찾아보세요' })
@@ -83,7 +83,7 @@ test.describe('/tools 허브', () => {
   test('생활 도구는 기본 접힘이지만 HTML DOM에 링크가 남고, 칩·토글로 펼칠 수 있다', async ({
     page,
   }) => {
-    await page.goto('/tools', { waitUntil: 'networkidle' });
+    await page.goto('/tools');
 
     const livingSection = page.locator('#section-living');
     const toggleButton = livingSection.getByRole('button', {
@@ -117,7 +117,7 @@ test.describe('/tools 허브', () => {
   test('검색은 결과를 좁히고 생활 도구가 매칭되면 자동으로 펼친다', async ({
     page,
   }) => {
-    await page.goto('/tools', { waitUntil: 'networkidle' });
+    await page.goto('/tools');
 
     const searchInput = page.getByPlaceholder(/도구 검색/);
     await searchInput.fill('DSR');
@@ -148,7 +148,7 @@ test.describe('/tools 허브', () => {
   test('레거시 ?category 쿼리로 접근하면 해당 묶음 상태를 맞춘다', async ({
     page,
   }) => {
-    await page.goto('/tools?category=generator', { waitUntil: 'networkidle' });
+    await page.goto('/tools?category=generator');
 
     const livingSection = page.locator('#section-living');
     await expect(

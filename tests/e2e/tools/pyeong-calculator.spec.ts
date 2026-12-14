@@ -54,6 +54,7 @@ test.describe('/tools/pyeong-calculator', () => {
     await page.getByLabel('면적 (평)').fill('25');
     await expect(page.getByTestId('pyeong-result')).toContainText('약 82.6㎡');
     await expect(page).toHaveURL(/unit=pyeong/);
+    await expect(page).toHaveURL(/area=25/);
 
     await page.goto(page.url(), { waitUntil: 'domcontentloaded' });
 

@@ -4,7 +4,7 @@ test.describe('/tools/loan-calculator', () => {
   test('대출을 계산하고 두 계산기 탭을 오가도 결과를 유지한다', async ({
     page,
   }) => {
-    await page.goto('/tools/loan-calculator', { waitUntil: 'networkidle' });
+    await page.goto('/tools/loan-calculator');
 
     await page.getByPlaceholder('대출 원금을 입력하세요').fill('100000000');
     await page.getByPlaceholder('이자율을 입력하세요').fill('3.5');

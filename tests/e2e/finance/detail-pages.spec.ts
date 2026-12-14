@@ -640,27 +640,21 @@ test.describe('/finance detail pages', () => {
   test('자산, 부채, 투자, 리포트 화면은 카드와 차트로 구성된다', async ({
     page,
   }) => {
-    await page.goto('/finance/assets?month=2026-07', {
-      waitUntil: 'networkidle',
-    });
+    await page.goto('/finance/assets?month=2026-07');
     await expect(page.getByText('2026.07 자산 인사이트')).toBeVisible();
     await expect(page.getByTestId('finance-assets-composition')).toBeVisible();
     await expect(
       page.getByTestId('finance-assets-composition').locator('svg')
     ).toHaveCount(1);
 
-    await page.goto('/finance/debts?month=2026-07', {
-      waitUntil: 'networkidle',
-    });
+    await page.goto('/finance/debts?month=2026-07');
     await expect(page.getByText('2026.07 부채 현황')).toBeVisible();
     await expect(page.getByTestId('finance-debts-composition')).toBeVisible();
     await expect(
       page.getByTestId('finance-debts-composition').locator('svg')
     ).toHaveCount(1);
 
-    await page.goto('/finance/investments?month=2026-07', {
-      waitUntil: 'networkidle',
-    });
+    await page.goto('/finance/investments?month=2026-07');
     await expect(page.getByText('2026.07 투자 현황')).toBeVisible();
     await expect(
       page.getByTestId('finance-investments-composition')
@@ -669,9 +663,7 @@ test.describe('/finance detail pages', () => {
       page.getByTestId('finance-investments-composition').locator('svg')
     ).toHaveCount(1);
 
-    await page.goto('/finance/expenses?month=2026-07', {
-      waitUntil: 'networkidle',
-    });
+    await page.goto('/finance/expenses?month=2026-07');
     await expect(page.getByText('2026.07 지출 인사이트')).toBeVisible();
     await expect(page.getByTestId('finance-expenses-structure')).toBeVisible();
     await expect(
@@ -684,9 +676,7 @@ test.describe('/finance detail pages', () => {
       page.getByTestId('finance-expenses-composition').locator('svg')
     ).toHaveCount(1);
 
-    await page.goto('/finance/reports?month=2026-07', {
-      waitUntil: 'networkidle',
-    });
+    await page.goto('/finance/reports?month=2026-07');
     await expect(page.getByText('리포트 요약')).toBeVisible();
     await expect(page.getByTestId('finance-reports-quarterly')).toBeVisible();
     await expect(page.getByTestId('finance-reports-half')).toBeVisible();

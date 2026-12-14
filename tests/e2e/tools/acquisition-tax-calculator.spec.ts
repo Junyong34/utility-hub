@@ -4,9 +4,7 @@ test.describe('/tools/acquisition-tax-calculator', () => {
   test('6억 원 생애최초 취득세·지방교육세·농특세와 실효세율을 계산한다', async ({
     page,
   }) => {
-    await page.goto('/tools/acquisition-tax-calculator', {
-      waitUntil: 'networkidle',
-    });
+    await page.goto('/tools/acquisition-tax-calculator');
 
     await expect(
       page.getByRole('heading', { name: '취득세 계산기', exact: true })
@@ -38,9 +36,7 @@ test.describe('/tools/acquisition-tax-calculator', () => {
   test('8억 원 85㎡ 초과 시 농어촌특별세 0.2%와 생애최초 추가 확인 안내를 표시한다', async ({
     page,
   }) => {
-    await page.goto('/tools/acquisition-tax-calculator', {
-      waitUntil: 'networkidle',
-    });
+    await page.goto('/tools/acquisition-tax-calculator');
 
     await page.getByRole('button', { name: '8억', exact: true }).click();
     await page.getByRole('radio', { name: '85㎡ 초과', exact: true }).click();
@@ -70,9 +66,7 @@ test.describe('/tools/acquisition-tax-calculator', () => {
   test('조정대상지역 2주택 중과(8%)와 일시적 2주택·비조정지역 세율 차이를 반영한다', async ({
     page,
   }) => {
-    await page.goto('/tools/acquisition-tax-calculator', {
-      waitUntil: 'networkidle',
-    });
+    await page.goto('/tools/acquisition-tax-calculator');
 
     await page.getByRole('button', { name: '9억', exact: true }).click();
     await page.getByRole('radio', { name: '2주택', exact: true }).click();
@@ -116,9 +110,7 @@ test.describe('/tools/acquisition-tax-calculator', () => {
   test('잔금일과 등기 예정일로 신고·납부 기한을 계산하고 비용계산기로 조건·세금을 연동한다', async ({
     page,
   }) => {
-    await page.goto('/tools/acquisition-tax-calculator', {
-      waitUntil: 'networkidle',
-    });
+    await page.goto('/tools/acquisition-tax-calculator');
 
     await page.getByRole('button', { name: '9억', exact: true }).click();
     await page.getByRole('radio', { name: '85㎡ 초과', exact: true }).click();

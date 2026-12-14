@@ -6,6 +6,7 @@ interface ServerRuntimeEnvironment {
   NETLIFY?: string;
   AWS_LAMBDA_FUNCTION_NAME?: string;
   FINANCE_SNAPSHOTS_PATH?: string;
+  E2E_DISABLE_EXTERNAL_SCRIPTS?: string;
 }
 
 export const NETLIFY_FINANCE_SNAPSHOTS_PATH = '/tmp/finance-snapshots.json';
@@ -14,6 +15,15 @@ export function isDevelopmentRuntime(
   environment: ServerRuntimeEnvironment = process.env
 ): boolean {
   return environment.NODE_ENV === 'development';
+}
+
+export function isExternalScriptsDisabled(
+  environment: ServerRuntimeEnvironment = process.env
+): boolean {
+  return (
+    environment.E2E_DISABLE_EXTERNAL_SCRIPTS === 'true' &&
+    !isNetlifyRuntime(environment)
+  );
 }
 
 export function isBundleAnalysisEnabled(

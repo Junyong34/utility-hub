@@ -8,7 +8,10 @@ import {
   SITE_VERIFICATION_CONFIG,
   WEB_ANALYTICS_CONFIG,
 } from '@/config/site';
-import { isDevelopmentRuntime } from '@/config/runtime/server';
+import {
+  isDevelopmentRuntime,
+  isExternalScriptsDisabled,
+} from '@/config/runtime/server';
 import { generateMetadata as createMetadata } from '@/lib/seo';
 import { createWebSiteSchema, createOrganizationSchema } from '@/lib/seo';
 import { AdSenseScript, JsonLdMultiple } from '@/components/seo';
@@ -46,6 +49,7 @@ const pretendard = localFont({
 });
 
 const isDevelopment = isDevelopmentRuntime();
+const disableExternalScripts = isExternalScriptsDisabled();
 
 /**
  * 글로벌 메타데이터 설정
@@ -93,7 +97,7 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://www.google-analytics.com" />
         <link rel="dns-prefetch" href="https://pagead2.googlesyndication.com" />
 
-        {isDevelopment && (
+        {isDevelopment && !disableExternalScripts && (
           <Script
             src="//unpkg.com/@react-grab/mcp/dist/client.global.js"
             strategy="lazyOnload"
@@ -163,12 +167,14 @@ export default function RootLayout({
         <JsonLdMultiple data={structuredData} />
 
         {/* Google Analytics - Optimized with next/script */}
-        <Script
-          src={`https://www.googletagmanager.com/gtag/js?id=${WEB_ANALYTICS_CONFIG.googleTagId}`}
-          strategy="afterInteractive"
-        />
-        <Script id="google-analytics" strategy="afterInteractive">
-          {`
+        {!disableExternalScripts && (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${WEB_ANALYTICS_CONFIG.googleTagId}`}
+              strategy="afterInteractive"
+            />
+            <Script id="google-analytics" strategy="afterInteractive">
+              {`
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
             gtag('js', new Date());
@@ -187,12 +193,14 @@ export default function RootLayout({
               });
             })();
           `}
-        </Script>
+            </Script>
+          </>
+        )}
       </head>
       <body className="antialiased">
         <Providers>
           <NuqsAdapter>
-            <AdSenseScript />
+            {!disableExternalScripts && <AdSenseScript />}
             <DesktopNav />
             <main className="pb-24 md:pb-0">{children}</main>
             <SiteFooter />
