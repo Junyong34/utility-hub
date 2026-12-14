@@ -12,7 +12,7 @@ const toggleVariants = cva(
     variants: {
       variant: {
         default:
-          'border border-hairline-strong/80 bg-card text-muted-foreground hover:border-foreground/40 hover:bg-surface hover:text-foreground data-[state=on]:border-foreground data-[state=on]:bg-foreground data-[state=on]:font-semibold data-[state=on]:text-background data-[state=on]:shadow-xs',
+          'border border-hairline-strong/80 bg-card text-muted-foreground hover:border-primary/45 hover:bg-surface hover:text-foreground data-[state=on]:border-primary data-[state=on]:bg-cream data-[state=on]:font-semibold data-[state=on]:text-primary-deep data-[state=on]:shadow-xs dark:data-[state=on]:bg-primary/15 dark:data-[state=on]:text-primary',
         outline:
           'border-2 border-input bg-transparent hover:bg-accent/50 hover:border-accent-foreground/20 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:shadow-sm',
         ghost:

@@ -27,9 +27,9 @@ const STYLES = {
   primary: {
     track:
       'flex w-full border border-hairline-strong/60 bg-surface p-1 dark:border-hairline dark:bg-ink/10',
-    item: 'min-h-12 min-w-0 flex-1 px-1.5 py-2 whitespace-normal break-keep wrap-anywhere text-[15px] text-muted-foreground hover:text-foreground data-[state=on]:text-background',
+    item: 'min-h-12 min-w-0 flex-1 px-1.5 py-2 whitespace-normal break-keep wrap-anywhere text-[15px] text-muted-foreground hover:text-foreground data-[state=on]:text-primary-deep dark:data-[state=on]:text-primary',
     thumb:
-      'bg-foreground shadow-[0_1px_2px_rgb(33_23_18/0.16),0_4px_12px_rgb(33_23_18/0.14)] dark:shadow-none',
+      'bg-cream ring-1 ring-inset ring-primary shadow-[0_1px_2px_rgb(201_75_0/0.12)] dark:bg-primary/15 dark:shadow-none',
   },
   inverse: {
     track: 'inline-flex bg-surface/12 p-0.5',
