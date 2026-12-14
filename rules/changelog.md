@@ -2,14 +2,24 @@
 
 프로젝트의 주요 변경사항을 기록합니다.
 
-## 2026-12-13
+## 2026-12-12
 
-### Next.js와 React 업그레이드
+### Next.js·React 보안 패치 업그레이드와 한국어 404
 
-- Next.js를 16.2.6에서 16.4.6으로, React와 React DOM을 19.2.6에서 19.2.9로 올렸다.
-- `eslint-config-next`는 기존 main의 16.4.6을 유지했다.
+- `next` 16.2.6 → 16.4.6, `react`·`react-dom` 19.2.6 → 19.2.9: 2026-05~11 공개된 Next.js·React 보안 공지(이미지 최적화·RSC 원격 코드 실행, 캐시 오염, 서버 액션 DoS, 개발 서버 MCP 정보 노출 등)의 수정 버전 반영. 코드 변경 없음
+- `eslint-config-next`는 16.2.6 유지: 16.4.6이 끌어오는 `eslint-plugin-react-hooks` 7.1.1이 기존 코드 7곳을 `react-hooks/set-state-in-effect`로 새로 잡아 별도 작업으로 분리
+- 404 화면을 `app/(error)/not-found.tsx`에서 루트 `app/not-found.tsx`로 옮겨 없는 주소에서도 한국어 404가 나오게 함 (회귀 테스트: `tests/e2e/seo/indexing.spec.ts`)
+- 루트 `.mcp.json`에 `next-devtools-mcp@0.4.2` 추가 (텔레메트리 끔)
 
 ## 2026-12-11
+
+### 첫 로딩·첫 클릭 속도 개선
+
+- `/mortgage-rates`를 `revalidate = 3600`, `/tools/lotto`를 정적 생성으로 바꿔 메뉴에서 미리 받을 수 있게 함
+- 블로그 메뉴에 전체 미리 받기(`prefetch`)와 이동 대기 표시(`NavLinkPending`) 추가, `getAllPosts()` 결과 재사용
+- 전역 폰트를 Pretendard dynamic subset(`pretendard` 패키지)으로 바꿔 홈 폰트 전송량을 약 3.1MB에서 0.4MB로 축소
+- `MarketRateSparkline`의 `recharts`를 필요할 때 불러오도록 분리
+- 측정 결과와 남은 작업: `docs/plans/2026-12-11-first-click-performance-plan.md`
 
 ### 주거비 도구 확장, `/tools` 허브·홈 개편 및 계산기 URL 개인정보 보호 (`Wave 0` · `Wave 1` · `E8` · `E9`)
 

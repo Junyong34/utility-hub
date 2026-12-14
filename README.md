@@ -51,6 +51,7 @@ pnpm build
 - [공개 계약 매트릭스](docs/architecture/public-contract-matrix.md)
 - [마이그레이션 원장](docs/architecture/migration-ledger.md)
 - [문서 이동 맵](docs/architecture/document-migration-map.md)
+- [계산기 간 입력값 공유와 전체 초기화 스펙](docs/specs/tools/calculator-input-sharing/README.md)
 - [육아형 리브랜딩 기준 스펙](docs/specs/2026-04-06-parenting-guide-rebrand-design.md)
 - [모듈 작성 규칙](modules/README.md)
 - [공통 코드 승격 규칙](shared/README.md)

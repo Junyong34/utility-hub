@@ -20,14 +20,15 @@ Constraint 1: 표(Table) 형식 절대 금지.
 Constraint 2: 이모지 사용 금지.
 Format: - **[트리거/작업 영역 명시](상대 경로)** — (한 줄 설명)
 Example:
--   **[API Routes 수정 (BE)](./app/api/AGENTS.md)** — Route Handler 작성 및 서버 로직 수정 시.
--   **[UI 컴포넌트 (FE/Tailwind)](./components/AGENTS.md)** — shadcn/ui 및 스타일링 작업 시.
--   **[상태 관리 (Hooks)](./hooks/AGENTS.md)** — 클라이언트 상태 및 커스텀 훅 작성 시.
-    Step 2: Architect Nested Rules (Deep Contextual Analysis)
-    단순 폴더 매핑이 아닌, **"고유한 컨텍스트(High-Context Zone)"**가 발생하는 지점을 식별하여 파일을 생성하십시오.
 
-2.1 Detection Logic (생성 기준)
-다음과 같은 신호(Signal)가 감지될 때 별도의 AGENTS.md를 생성합니다:
+- **[API Routes 수정 (BE)](./app/api/AGENTS.md)** — Route Handler 작성 및 서버 로직 수정 시.
+- **[UI 컴포넌트 (FE/Tailwind)](./components/AGENTS.md)** — shadcn/ui 및 스타일링 작업 시.
+- **[상태 관리 (Hooks)](./hooks/AGENTS.md)** — 클라이언트 상태 및 커스텀 훅 작성 시.
+  Step 2: Architect Nested Rules (Deep Contextual Analysis)
+  단순 폴더 매핑이 아닌, **"고유한 컨텍스트(High-Context Zone)"**가 발생하는 지점을 식별하여 파일을 생성하십시오.
+
+  2.1 Detection Logic (생성 기준)
+  다음과 같은 신호(Signal)가 감지될 때 별도의 AGENTS.md를 생성합니다:
 
 Dependency Boundary: package.json, requirements.txt, Cargo.toml 등이 별도로 존재하는 경우.
 Framework Boundary: 기술 스택이 전환되는 지점 (예: react 내부, backend 서버, ).
