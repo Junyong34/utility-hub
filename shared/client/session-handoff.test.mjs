@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  clearAllHandoffs,
+  clearHandoff,
   consumeHandoff,
   readHandoff,
   writeHandoff,
@@ -413,4 +415,40 @@ test('writeHandoff rejects invalid funds handoff and clears previous value', t =
     false
   );
   assert.equal(readHandoff(FUNDS_KEY), null);
+});
+
+test('clearHandoff와 clearAllHandoffs는 등록된 전달 대기값만 제거하고 다른 키를 보존한다', t => {
+  const storage = setupBrowser(t);
+  storage.setItem('unrelated-session-key', 'keep-me');
+
+  assert.equal(writeHandoff(KEY, FULL), true);
+  assert.equal(writeHandoff(FUNDS_KEY, { salePrice: 500_000_000 }), true);
+  assert.equal(clearHandoff(FUNDS_KEY), true);
+  assert.equal(readHandoff(FUNDS_KEY), null);
+  assert.deepEqual(readHandoff(KEY), FULL);
+
+  assert.equal(
+    writeHandoff(RENTAL_YIELD_KEY, {
+      purchasePrice: 400_000_000,
+      acquisitionCosts: 8_000_000,
+    }),
+    true
+  );
+  assert.equal(clearAllHandoffs(), true);
+  assert.equal(readHandoff(KEY), null);
+  assert.equal(readHandoff(RENTAL_YIELD_KEY), null);
+  assert.equal(storage.getItem('unrelated-session-key'), 'keep-me');
+});
+
+test('clearHandoff와 clearAllHandoffs는 저장소 접근이 차단되면 false를 반환한다', t => {
+  installWindow(t, {
+    sessionStorage: {
+      removeItem: () => {
+        throw new Error('blocked');
+      },
+    },
+  });
+
+  assert.equal(clearHandoff(KEY), false);
+  assert.equal(clearAllHandoffs(), false);
 });

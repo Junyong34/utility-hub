@@ -327,7 +327,7 @@ test('parseSensitiveFundsFromSearchParams는 URL의 개인 금액 파라미터�
   });
 });
 
-test('buildHomeBuyingShareUrl은 기본값을 생략하고 수동 0원을 포함한 전체 공유 URL을 만든다', () => {
+test('buildHomeBuyingShareUrl은 기본값을 생략하고 share=1과 수동 0원을 포함한 전체 공유 URL을 만든다', () => {
   assert.equal(
     parsers.buildHomeBuyingShareUrl(
       {
@@ -338,7 +338,7 @@ test('buildHomeBuyingShareUrl은 기본값을 생략하고 수동 0원을 포함
       },
       'https://www.zento.kr/tools/home-buying-funds-calculator'
     ),
-    'https://www.zento.kr/tools/home-buying-funds-calculator'
+    'https://www.zento.kr/tools/home-buying-funds-calculator?share=1'
   );
 
   const shareUrl = parsers.buildHomeBuyingShareUrl(
@@ -358,6 +358,7 @@ test('buildHomeBuyingShareUrl은 기본값을 생략하고 수동 0원을 포함
 
   assert.equal(parsed.origin, 'https://www.zento.kr');
   assert.equal(parsed.pathname, '/tools/home-buying-funds-calculator');
+  assert.equal(parsed.searchParams.get('share'), '1');
   assert.equal(parsed.searchParams.get('purchaseType'), 'presale');
   assert.equal(parsed.searchParams.get('salePrice'), '500000000');
   assert.equal(parsed.searchParams.get('balconyExtensionFee'), '15000000');

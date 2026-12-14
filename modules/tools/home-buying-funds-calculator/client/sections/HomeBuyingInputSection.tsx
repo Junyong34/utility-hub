@@ -1,32 +1,51 @@
 'use client';
 
 import { useState } from 'react';
-import type { HomeBuyingInput } from '../../public';
-import { BasicInfoCard } from '../components/BasicInfoCard';
-import { TaxRuleCard } from '../components/TaxRuleCard';
-import { PracticalCostCard } from '../components/PracticalCostCard';
-import { AdvancedOptionsCard } from '../components/AdvancedOptionsCard';
+import {
+  CalculatorResetMenu,
+  SharePreviewBanner,
+  SharedSuggestionBanner,
+  type SuggestionGroupItem,
+} from '@/modules/calculator-session/client';
+import { Button } from '@/shared/ui/button';
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/shared/ui/collapsible';
-import { Button } from '@/shared/ui/button';
+import type { HomeBuyingInput } from '../../public';
+import { AdvancedOptionsCard } from '../components/AdvancedOptionsCard';
+import { BasicInfoCard } from '../components/BasicInfoCard';
+import { PracticalCostCard } from '../components/PracticalCostCard';
+import { TaxRuleCard } from '../components/TaxRuleCard';
+import type { FundsAutoFilledFields } from '../hooks/useHomeBuyingFundsCalculator';
 
 interface HomeBuyingInputSectionProps {
   input: HomeBuyingInput;
   onChange: (updates: Partial<HomeBuyingInput>) => void;
   onReset: () => void;
+  onResetAll: () => void;
   hasMortgageLimitCalculator?: boolean;
   giftTaxHref?: string;
+  isSharePreview?: boolean;
+  onReturnToMine?: () => void;
+  onApplyShared?: () => void;
+  autoFilledFields?: FundsAutoFilledFields;
+  suggestionItems?: readonly SuggestionGroupItem[];
 }
 
 export function HomeBuyingInputSection({
   input,
   onChange,
   onReset,
+  onResetAll,
   hasMortgageLimitCalculator = false,
   giftTaxHref,
+  isSharePreview = false,
+  onReturnToMine,
+  onApplyShared,
+  autoFilledFields,
+  suggestionItems = [],
 }: HomeBuyingInputSectionProps) {
   const [isPracticalOpen, setIsPracticalOpen] = useState(false);
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
@@ -36,10 +55,17 @@ export function HomeBuyingInputSection({
       {/* 입력 영역 상단 액션 */}
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-semibold text-muted-foreground">조건 입력</p>
-        <Button variant="outline" size="sm" onClick={onReset} type="button">
-          초기화
-        </Button>
+        <CalculatorResetMenu onResetCurrent={onReset} onResetAll={onResetAll} />
       </div>
+
+      {isSharePreview && onReturnToMine && onApplyShared ? (
+        <SharePreviewBanner
+          onReturnToMine={onReturnToMine}
+          onApplyShared={onApplyShared}
+        />
+      ) : null}
+
+      <SharedSuggestionBanner items={suggestionItems} />
 
       {/* 기본 정보 - 항상 표시 */}
       <BasicInfoCard
@@ -47,6 +73,7 @@ export function HomeBuyingInputSection({
         onChange={onChange}
         hasMortgageLimitCalculator={hasMortgageLimitCalculator}
         giftTaxHref={giftTaxHref}
+        autoFilledFields={autoFilledFields}
       />
 
       {/* 모바일 빠른 결과 이동 */}
@@ -61,7 +88,11 @@ export function HomeBuyingInputSection({
       </div>
 
       {/* 세금/규제 정보 - 항상 표시 */}
-      <TaxRuleCard input={input} onChange={onChange} />
+      <TaxRuleCard
+        input={input}
+        onChange={onChange}
+        autoFilledFields={autoFilledFields}
+      />
 
       {/* 실무 비용 - 접을 수 있음 */}
       <Collapsible open={isPracticalOpen} onOpenChange={setIsPracticalOpen}>

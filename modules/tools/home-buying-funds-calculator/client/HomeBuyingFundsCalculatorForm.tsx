@@ -18,8 +18,19 @@ export function HomeBuyingFundsCalculatorForm({
   rentalYieldHref = null,
 }: HomeBuyingFundsCalculatorFormProps) {
   const hydrated = useHydrated();
-  const { input, result, updateInput, reset, buildShareUrl } =
-    useHomeBuyingFundsCalculator();
+  const {
+    input,
+    result,
+    updateInput,
+    reset,
+    resetAll,
+    buildShareUrl,
+    isSharePreview,
+    returnToMyConditions,
+    applySharedConditions,
+    autoFilledFields,
+    suggestionItems,
+  } = useHomeBuyingFundsCalculator();
 
   return (
     <HomeBuyingShareUrlProvider buildShareUrl={buildShareUrl}>
@@ -36,8 +47,14 @@ export function HomeBuyingFundsCalculatorForm({
               input={input}
               onChange={updateInput}
               onReset={reset}
+              onResetAll={resetAll}
               hasMortgageLimitCalculator={hasMortgageLimitCalculator}
               giftTaxHref={giftTaxHref}
+              isSharePreview={isSharePreview}
+              onReturnToMine={returnToMyConditions}
+              onApplyShared={applySharedConditions}
+              autoFilledFields={autoFilledFields}
+              suggestionItems={suggestionItems}
             />
           </fieldset>
 

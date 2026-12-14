@@ -165,6 +165,13 @@ test('SENSITIVE_QUERY_PARAM_KEYS covers DSR, Home Buying Funds, and Mortgage Lim
     'overdraftLimit',
     'collateralValue',
     'seniorDebt',
+    'principal',
+    'deposit',
+    'monthlyRent',
+    'price',
+    'amount',
+    'monthly',
+    'purchasePrice',
   ];
 
   for (const key of expectedKeys) {

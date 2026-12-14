@@ -42,6 +42,13 @@ export const SENSITIVE_QUERY_PARAM_KEYS = [
   'overdraftLimit',
   'collateralValue',
   'seniorDebt',
+  'principal',
+  'deposit',
+  'monthlyRent',
+  'price',
+  'amount',
+  'monthly',
+  'purchasePrice',
 ] as const;
 
 const RELATIVE_PLACEHOLDER_ORIGIN = 'https://zento.invalid';

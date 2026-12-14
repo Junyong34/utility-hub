@@ -1,5 +1,6 @@
 'use client';
 
+import { AutoFillProvenanceHint } from '@/modules/calculator-session/client';
 import { resolveHousingRegion } from '@/modules/housing-region/public';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
@@ -35,6 +36,7 @@ import {
 } from '../../ui';
 import { FieldHelpPopover } from './FieldHelpPopover';
 import { StandardPriceInfoDialog } from './StandardPriceInfoDialog';
+import type { FundsAutoFilledFields } from '../hooks/useHomeBuyingFundsCalculator';
 
 const RELIEF_OPTIONS: ReadonlyArray<{
   value: AcquisitionTaxReliefType;
@@ -53,9 +55,14 @@ const MANUAL_RELIEF_QUICK_AMOUNTS = [
 interface TaxRuleCardProps {
   input: HomeBuyingInput;
   onChange: (updates: Partial<HomeBuyingInput>) => void;
+  autoFilledFields?: FundsAutoFilledFields;
 }
 
-export function TaxRuleCard({ input, onChange }: TaxRuleCardProps) {
+export function TaxRuleCard({
+  input,
+  onChange,
+  autoFilledFields,
+}: TaxRuleCardProps) {
   const handleAmountChange = (field: keyof HomeBuyingInput, value: string) => {
     const numericValue = value.replace(/[^\d]/g, '');
     onChange({ [field]: numericValue === '' ? 0 : parseInt(numericValue, 10) });
@@ -194,6 +201,12 @@ export function TaxRuleCard({ input, onChange }: TaxRuleCardProps) {
               85㎡ 초과
             </Toggle>
           </div>
+          {input.purchaseType !== 'presale' ? (
+            <AutoFillProvenanceHint
+              sourceTool={autoFilledFields?.isOver85m2}
+              fieldLabel="전용면적"
+            />
+          ) : null}
         </div>
 
         {/* 취득세 감면 (생애최초 200만 / 출산가구 500만 / 직접 입력) */}
@@ -508,6 +521,12 @@ export function TaxRuleCard({ input, onChange }: TaxRuleCardProps) {
                 }
                 className="bg-card text-sm"
               />
+              {input.purchaseType !== 'presale' ? (
+                <AutoFillProvenanceHint
+                  sourceTool={autoFilledFields?.acquisitionDate}
+                  fieldLabel="잔금일"
+                />
+              ) : null}
             </div>
             <div className="space-y-1">
               <Label
@@ -527,6 +546,12 @@ export function TaxRuleCard({ input, onChange }: TaxRuleCardProps) {
                 }
                 className="bg-card text-sm"
               />
+              {input.purchaseType !== 'presale' ? (
+                <AutoFillProvenanceHint
+                  sourceTool={autoFilledFields?.registrationDate}
+                  fieldLabel="등기 예정일"
+                />
+              ) : null}
             </div>
           </div>
           {taxDeadline ? (

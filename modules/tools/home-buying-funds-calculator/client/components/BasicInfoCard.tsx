@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { AutoFillProvenanceHint } from '@/modules/calculator-session/client';
 import {
   listRegionOptions,
   resolveHousingRegion,
@@ -38,6 +39,7 @@ import {
 } from '../../ui';
 import { DefenseFundInfoDialog } from './DefenseFundInfoDialog';
 import { FieldHelpPopover } from './FieldHelpPopover';
+import type { FundsAutoFilledFields } from '../hooks/useHomeBuyingFundsCalculator';
 
 const REGION_OPTIONS = listRegionOptions();
 
@@ -53,6 +55,7 @@ interface BasicInfoCardProps {
   onChange: (updates: Partial<HomeBuyingInput>) => void;
   hasMortgageLimitCalculator?: boolean;
   giftTaxHref?: string;
+  autoFilledFields?: FundsAutoFilledFields;
 }
 
 export function BasicInfoCard({
@@ -60,6 +63,7 @@ export function BasicInfoCard({
   onChange,
   hasMortgageLimitCalculator = false,
   giftTaxHref,
+  autoFilledFields,
 }: BasicInfoCardProps) {
   const handleAmountChange = (field: keyof HomeBuyingInput, value: string) => {
     const numericValue = value.replace(/[^\d]/g, '');
@@ -340,21 +344,27 @@ export function BasicInfoCard({
             </div>
           </div>
         ) : (
-          <AmountInputField
-            id="salePrice"
-            label={FIELD_LABELS.salePrice}
-            value={input.salePrice.toLocaleString('ko-KR')}
-            onChange={value => handleAmountChange('salePrice', value)}
-            placeholder="500000000"
-            unitText="원"
-            tooltipContent={FIELD_TOOLTIPS.salePrice}
-            quickActions={QUICK_ACTIONS.salePrice.map(action => ({
-              ...action,
-              label: action.label,
-              onSelect: () =>
-                onChange({ salePrice: input.salePrice + action.amount }),
-            }))}
-          />
+          <div className="space-y-1.5">
+            <AmountInputField
+              id="salePrice"
+              label={FIELD_LABELS.salePrice}
+              value={input.salePrice.toLocaleString('ko-KR')}
+              onChange={value => handleAmountChange('salePrice', value)}
+              placeholder="500000000"
+              unitText="원"
+              tooltipContent={FIELD_TOOLTIPS.salePrice}
+              quickActions={QUICK_ACTIONS.salePrice.map(action => ({
+                ...action,
+                label: action.label,
+                onSelect: () =>
+                  onChange({ salePrice: input.salePrice + action.amount }),
+              }))}
+            />
+            <AutoFillProvenanceHint
+              sourceTool={autoFilledFields?.salePrice}
+              fieldLabel="매매가"
+            />
+          </div>
         )}
 
         {/* 소재지 (시·도 → 시·군·구) */}
@@ -427,6 +437,13 @@ export function BasicInfoCard({
               </Select>
             </div>
           </div>
+
+          {!priceSummary.isPresale ? (
+            <AutoFillProvenanceHint
+              sourceTool={autoFilledFields?.regionCode}
+              fieldLabel="소재지"
+            />
+          ) : null}
 
           {resolvedRegion && input.regionCode ? (
             <div className="space-y-1.5 rounded-lg border border-hairline-soft bg-surface/65 px-3 py-2.5 text-xs">

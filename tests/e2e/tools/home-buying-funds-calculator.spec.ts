@@ -39,12 +39,16 @@ test.describe('/tools/home-buying-funds-calculator', () => {
     await page.getByRole('button', { name: 'URL 복사하여 공유' }).click();
     const sharedUrl = await page.evaluate(() => navigator.clipboard.readText());
     const parsedSharedUrl = new URL(sharedUrl);
+    expect(parsedSharedUrl.searchParams.get('share')).toBe('1');
     expect(parsedSharedUrl.searchParams.get('salePrice')).toBe('500000000');
     expect(new URL(page.url()).searchParams.has('salePrice')).toBe(false);
 
     const restoredPage = await context.newPage();
     await restoredPage.goto(sharedUrl, { waitUntil: 'domcontentloaded' });
 
+    await expect(
+      restoredPage.getByTestId('share-preview-banner')
+    ).toBeVisible();
     await expect(
       restoredPage.getByLabel('매매가', { exact: true })
     ).toHaveValue('500,000,000');
@@ -138,7 +142,55 @@ test.describe('/tools/home-buying-funds-calculator', () => {
     ).toBeVisible();
   });
 
-  test('한도 계산기 handoff 복원 시 방공제 0원 하한을 적용하고 한도 계산해 보기 링크를 노출한다', async ({
+  test('내부 이동으로 한도 계산기 handoff 복원 시 방공제 0원 하한을 적용하고 한도 계산해 보기 링크를 노출한다', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.sessionStorage.setItem(
+        'zento:loan-handoff:v1',
+        JSON.stringify({
+          version: 1,
+          savedAt: Date.now(),
+          value: {
+            annualIncome: 60_000_000,
+            existingLoans: [],
+            loanCommitment: 30_000_000,
+            defenseFund: 55_000_000,
+          },
+        })
+      );
+      window.sessionStorage.setItem(
+        'zento:funds-handoff:v1',
+        JSON.stringify({
+          version: 1,
+          savedAt: Date.now(),
+          value: {
+            salePrice: 100_000_000,
+            loanCommitment: 30_000_000,
+            defenseFund: 55_000_000,
+            hasDefenseFund: true,
+          },
+        })
+      );
+    });
+
+    await page.goto('/tools/home-buying-funds-calculator', {
+      waitUntil: 'domcontentloaded',
+    });
+
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '100,000,000'
+    );
+    await expect(page.getByLabel('대출금', { exact: true })).toHaveValue(
+      '30,000,000'
+    );
+    await expect(page.getByText('실제 대출 가능 금액: 0원')).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: '한도 계산해 보기' })
+    ).toHaveAttribute('href', '/tools/mortgage-limit-calculator');
+  });
+
+  test('독립 공유 링크를 열면 미리보기로 열리고 대기 중인 loan-handoff가 섞이지 않는다', async ({
     page,
   }) => {
     await page.addInitScript(() => {
@@ -161,17 +213,17 @@ test.describe('/tools/home-buying-funds-calculator', () => {
       waitUntil: 'domcontentloaded',
     });
 
+    await expect(page.getByTestId('share-preview-banner')).toBeVisible();
     await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
       '100,000,000'
     );
     await expect(page).toHaveURL(url => !url.searchParams.has('salePrice'));
-    await expect(page.getByLabel('대출금', { exact: true })).toHaveValue(
-      '30,000,000'
+    await expect(page.getByLabel('대출금', { exact: true })).toHaveValue('0');
+
+    const remainingLoanHandoff = await page.evaluate(() =>
+      window.sessionStorage.getItem('zento:loan-handoff:v1')
     );
-    await expect(page.getByText('실제 대출 가능 금액: 0원')).toBeVisible();
-    await expect(
-      page.getByRole('link', { name: '한도 계산해 보기' })
-    ).toHaveAttribute('href', '/tools/mortgage-limit-calculator');
+    expect(remainingLoanHandoff).not.toBeNull();
   });
 
   test('취득세 신고·납부 기한을 계산하고 플래너로 일정·비용을 전달한다', async ({

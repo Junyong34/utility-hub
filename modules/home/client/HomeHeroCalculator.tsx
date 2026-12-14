@@ -1,16 +1,38 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRightIcon, CalculatorIcon, RotateCcwIcon } from 'lucide-react';
 
+import {
+  AutoFillProvenanceHint,
+  CalculatorResetMenu,
+  SharedSuggestionBanner,
+  readCalculatorSession,
+  subscribeCalculatorSession,
+  updateCalculatorSession,
+  type SuggestionGroupItem,
+} from '@/modules/calculator-session/client';
+import {
+  CALCULATOR_TOOL_LABELS,
+  applySuggestedField,
+  clearToolField,
+  commitToolField,
+  dismissSuggestion,
+  recordAutoFilledField,
+  resetSingleTool,
+  resolveFieldHydration,
+  type CalculatorSessionState,
+  type CalculatorToolId,
+  type FieldSuggestion,
+} from '@/modules/calculator-session/public';
 import {
   listRegionOptions,
   resolveHousingRegion,
   type DefenseFundZone,
 } from '@/modules/housing-region/public';
 import { trackGaEvent } from '@/shared/client/analytics';
-import { writeHandoff } from '@/shared/client/session-handoff';
+import { clearHandoff, writeHandoff } from '@/shared/client/session-handoff';
 import { formatCurrencyToKoreanUnits } from '@/shared/domain/money-formatting';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
@@ -31,6 +53,7 @@ import {
   calculateHomeHeroExtraCosts,
 } from '../domain/hero-estimate.ts';
 
+const TOOL_ID: CalculatorToolId = 'home-hero';
 const REGION_OPTIONS = listRegionOptions();
 
 const QUICK_ADD_AMOUNTS = [
@@ -46,6 +69,25 @@ const DEFENSE_FUND_ZONE_LABELS: Record<DefenseFundZone, string> = {
   other: '방공제 2,500만',
 };
 
+function findSidoCodeForRegion(regionCode: string): string {
+  if (!regionCode) return '';
+  return (
+    REGION_OPTIONS.find(sido =>
+      sido.districts.some(district => district.code === regionCode)
+    )?.code ?? ''
+  );
+}
+
+function formatRegionLabel(regionCode: string): string {
+  for (const sido of REGION_OPTIONS) {
+    const district = sido.districts.find(item => item.code === regionCode);
+    if (district) {
+      return `${sido.name} ${district.name}`;
+    }
+  }
+  return regionCode;
+}
+
 export interface HomeHeroCalculatorProps {
   hasMortgageLimitCalculator: boolean;
 }
@@ -56,7 +98,122 @@ export function HomeHeroCalculator({
   const [salePrice, setSalePrice] = useState<number>(0);
   const [selectedSidoCode, setSelectedSidoCode] = useState<string>('');
   const [regionCode, setRegionCode] = useState<string>('');
+  const [priceAutoSource, setPriceAutoSource] =
+    useState<CalculatorToolId | null>(null);
+  const [regionAutoSource, setRegionAutoSource] =
+    useState<CalculatorToolId | null>(null);
+  const [priceSuggestion, setPriceSuggestion] =
+    useState<FieldSuggestion<'purchase.priceWon'> | null>(null);
+  const [regionSuggestion, setRegionSuggestion] =
+    useState<FieldSuggestion<'purchase.regionCode'> | null>(null);
+  const [sessionGeneration, setSessionGeneration] = useState<number>(0);
+
   const hasTrackedCalculateRef = useRef(false);
+  const didHydrateRef = useRef(false);
+  const generationRef = useRef(0);
+
+  useEffect(() => {
+    const unsubscribe = subscribeCalculatorSession(nextState => {
+      generationRef.current = nextState.generation;
+      setSessionGeneration(nextState.generation);
+    });
+    return unsubscribe;
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active || didHydrateRef.current) return;
+      didHydrateRef.current = true;
+
+      const initialSession = readCalculatorSession();
+      generationRef.current = initialSession.generation;
+      setSessionGeneration(initialSession.generation);
+
+      const priceResolution = resolveFieldHydration(initialSession, {
+        toolId: TOOL_ID,
+        fieldName: 'salePrice',
+        sharedKey: 'purchase.priceWon',
+        policy: 'auto',
+      });
+      const regionResolution = resolveFieldHydration(initialSession, {
+        toolId: TOOL_ID,
+        fieldName: 'regionCode',
+        sharedKey: 'purchase.regionCode',
+        policy: 'auto',
+      });
+
+      let nextSession: CalculatorSessionState = initialSession;
+      let sessionChanged = false;
+
+      if (
+        priceResolution.action === 'keep-draft' &&
+        typeof priceResolution.draftValue === 'number'
+      ) {
+        setSalePrice(priceResolution.draftValue);
+        setPriceAutoSource(
+          priceResolution.draftProvenance === 'auto-filled'
+            ? (priceResolution.draftSourceTool ?? null)
+            : null
+        );
+      } else if (
+        priceResolution.action === 'auto-fill' &&
+        priceResolution.sharedEntry
+      ) {
+        setSalePrice(priceResolution.sharedEntry.value);
+        setPriceAutoSource(priceResolution.sharedEntry.sourceTool);
+        nextSession = recordAutoFilledField(nextSession, {
+          toolId: TOOL_ID,
+          fieldName: 'salePrice',
+          value: priceResolution.sharedEntry.value,
+          sourceTool: priceResolution.sharedEntry.sourceTool,
+          appliedSeq: priceResolution.sharedEntry.seq,
+        });
+        sessionChanged = true;
+      }
+
+      if (
+        regionResolution.action === 'keep-draft' &&
+        typeof regionResolution.draftValue === 'string'
+      ) {
+        const nextRegion = regionResolution.draftValue;
+        setRegionCode(nextRegion);
+        setSelectedSidoCode(findSidoCodeForRegion(nextRegion));
+        setRegionAutoSource(
+          regionResolution.draftProvenance === 'auto-filled'
+            ? (regionResolution.draftSourceTool ?? null)
+            : null
+        );
+      } else if (
+        regionResolution.action === 'auto-fill' &&
+        regionResolution.sharedEntry
+      ) {
+        const nextRegion = regionResolution.sharedEntry.value;
+        setRegionCode(nextRegion);
+        setSelectedSidoCode(findSidoCodeForRegion(nextRegion));
+        setRegionAutoSource(regionResolution.sharedEntry.sourceTool);
+        nextSession = recordAutoFilledField(nextSession, {
+          toolId: TOOL_ID,
+          fieldName: 'regionCode',
+          value: nextRegion,
+          sourceTool: regionResolution.sharedEntry.sourceTool,
+          appliedSeq: regionResolution.sharedEntry.seq,
+        });
+        sessionChanged = true;
+      }
+
+      setPriceSuggestion(priceResolution.suggestion);
+      setRegionSuggestion(regionResolution.suggestion);
+
+      if (sessionChanged) {
+        updateCalculatorSession(() => nextSession, initialSession.generation);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const selectedSido = useMemo(
     () => REGION_OPTIONS.find(sido => sido.code === selectedSidoCode),
@@ -88,22 +245,89 @@ export function HomeHeroCalculator({
     }
   };
 
+  const commitSalePrice = useCallback((nextPrice: number) => {
+    if (nextPrice > 0) {
+      updateCalculatorSession(
+        state =>
+          commitToolField(state, {
+            toolId: TOOL_ID,
+            fieldName: 'salePrice',
+            value: nextPrice,
+            sharedKey: 'purchase.priceWon',
+            sharedValue: nextPrice,
+          }),
+        generationRef.current
+      );
+    } else {
+      updateCalculatorSession(
+        state =>
+          clearToolField(state, {
+            toolId: TOOL_ID,
+            fieldName: 'salePrice',
+            emptyValue: 0,
+            sharedKey: 'purchase.priceWon',
+          }),
+        generationRef.current
+      );
+    }
+  }, []);
+
+  const commitRegionCode = useCallback((nextRegionCode: string) => {
+    const valid =
+      nextRegionCode && resolveHousingRegion(nextRegionCode)
+        ? nextRegionCode
+        : '';
+    if (valid) {
+      updateCalculatorSession(
+        state =>
+          commitToolField(state, {
+            toolId: TOOL_ID,
+            fieldName: 'regionCode',
+            value: valid,
+            sharedKey: 'purchase.regionCode',
+            sharedValue: valid,
+          }),
+        generationRef.current
+      );
+    } else {
+      updateCalculatorSession(
+        state =>
+          clearToolField(state, {
+            toolId: TOOL_ID,
+            fieldName: 'regionCode',
+            emptyValue: '',
+            sharedKey: 'purchase.regionCode',
+          }),
+        generationRef.current
+      );
+    }
+  }, []);
+
   const handleSalePriceInputChange = (raw: string) => {
     const digits = raw.replace(/[^\d]/g, '');
     const nextPrice = digits === '' ? 0 : Number.parseInt(digits, 10);
     const safePrice = Number.isFinite(nextPrice) ? nextPrice : 0;
     setSalePrice(safePrice);
+    setPriceAutoSource(null);
+    setPriceSuggestion(null);
+    commitSalePrice(safePrice);
     trackFirstCalculation(safePrice, regionCode);
   };
 
   const handleQuickAdd = (amount: number) => {
     const nextPrice = salePrice + amount;
     setSalePrice(nextPrice);
+    setPriceAutoSource(null);
+    setPriceSuggestion(null);
+    commitSalePrice(nextPrice);
     trackFirstCalculation(nextPrice, regionCode);
   };
 
   const handleClearPrice = () => {
     setSalePrice(0);
+    setPriceAutoSource(null);
+    setPriceSuggestion(null);
+    commitSalePrice(0);
   };
 
   const handleSidoChange = (nextSidoCode: string) => {
@@ -111,7 +335,180 @@ export function HomeHeroCalculator({
     const nextSido = REGION_OPTIONS.find(sido => sido.code === nextSidoCode);
     const firstDistrictCode = nextSido?.districts[0]?.code ?? '';
     setRegionCode(firstDistrictCode);
+    setRegionAutoSource(null);
+    setRegionSuggestion(null);
+    commitRegionCode(firstDistrictCode);
   };
+
+  const handleDistrictChange = (nextDistrictCode: string) => {
+    setRegionCode(nextDistrictCode);
+    setRegionAutoSource(null);
+    setRegionSuggestion(null);
+    commitRegionCode(nextDistrictCode);
+  };
+
+  const handleResetCurrent = () => {
+    setSalePrice(0);
+    setSelectedSidoCode('');
+    setRegionCode('');
+    setPriceAutoSource(null);
+    setRegionAutoSource(null);
+    clearHandoff('zento:funds-handoff:v1');
+
+    const result = updateCalculatorSession(
+      state => resetSingleTool(state, { toolId: TOOL_ID }),
+      generationRef.current
+    );
+    const priceRes = resolveFieldHydration(result.state, {
+      toolId: TOOL_ID,
+      fieldName: 'salePrice',
+      sharedKey: 'purchase.priceWon',
+      policy: 'auto',
+    });
+    const regionRes = resolveFieldHydration(result.state, {
+      toolId: TOOL_ID,
+      fieldName: 'regionCode',
+      sharedKey: 'purchase.regionCode',
+      policy: 'auto',
+    });
+    setPriceSuggestion(priceRes.suggestion);
+    setRegionSuggestion(regionRes.suggestion);
+  };
+
+  const handleResetAll = () => {
+    generationRef.current = readCalculatorSession().generation;
+    setSalePrice(0);
+    setSelectedSidoCode('');
+    setRegionCode('');
+    setPriceAutoSource(null);
+    setRegionAutoSource(null);
+    setPriceSuggestion(null);
+    setRegionSuggestion(null);
+  };
+
+  const applyHeroSuggestionGroup = useCallback(
+    (group: {
+      price?: FieldSuggestion<'purchase.priceWon'>;
+      region?: FieldSuggestion<'purchase.regionCode'>;
+    }) => {
+      updateCalculatorSession(state => {
+        let next = state;
+        if (group.price) {
+          next = applySuggestedField(next, {
+            toolId: TOOL_ID,
+            fieldName: 'salePrice',
+            value: group.price.value,
+            sourceTool: group.price.sourceTool,
+            appliedSeq: group.price.seq,
+          });
+        }
+        if (group.region) {
+          next = applySuggestedField(next, {
+            toolId: TOOL_ID,
+            fieldName: 'regionCode',
+            value: group.region.value,
+            sourceTool: group.region.sourceTool,
+            appliedSeq: group.region.seq,
+          });
+        }
+        return next;
+      }, sessionGeneration);
+
+      if (group.price) {
+        setSalePrice(group.price.value);
+        setPriceAutoSource(null);
+        setPriceSuggestion(null);
+      }
+      if (group.region) {
+        setRegionCode(group.region.value);
+        setSelectedSidoCode(findSidoCodeForRegion(group.region.value));
+        setRegionAutoSource(null);
+        setRegionSuggestion(null);
+      }
+    },
+    [sessionGeneration]
+  );
+
+  const dismissHeroSuggestionGroup = useCallback(
+    (group: {
+      price?: FieldSuggestion<'purchase.priceWon'>;
+      region?: FieldSuggestion<'purchase.regionCode'>;
+    }) => {
+      updateCalculatorSession(state => {
+        let next = state;
+        if (group.price) {
+          next = dismissSuggestion(next, {
+            toolId: TOOL_ID,
+            fieldName: 'salePrice',
+            dismissedSeq: group.price.seq,
+          });
+        }
+        if (group.region) {
+          next = dismissSuggestion(next, {
+            toolId: TOOL_ID,
+            fieldName: 'regionCode',
+            dismissedSeq: group.region.seq,
+          });
+        }
+        return next;
+      }, sessionGeneration);
+      if (group.price) setPriceSuggestion(null);
+      if (group.region) setRegionSuggestion(null);
+    },
+    [sessionGeneration]
+  );
+
+  const suggestionItems = useMemo<SuggestionGroupItem[]>(() => {
+    const groups = new Map<
+      CalculatorToolId,
+      {
+        price?: FieldSuggestion<'purchase.priceWon'>;
+        region?: FieldSuggestion<'purchase.regionCode'>;
+      }
+    >();
+
+    if (priceSuggestion) {
+      groups.set(priceSuggestion.sourceTool, { price: priceSuggestion });
+    }
+    if (regionSuggestion) {
+      const existing = groups.get(regionSuggestion.sourceTool) ?? {};
+      groups.set(regionSuggestion.sourceTool, {
+        ...existing,
+        region: regionSuggestion,
+      });
+    }
+
+    const result: SuggestionGroupItem[] = [];
+    for (const [sourceTool, group] of groups.entries()) {
+      const parts: string[] = [];
+      let isAfterReset = false;
+      if (group.price) {
+        parts.push(`매매가 ${formatCurrencyToKoreanUnits(group.price.value)}`);
+        if (group.price.reason === 'after-reset') isAfterReset = true;
+      }
+      if (group.region) {
+        parts.push(`소재지 ${formatRegionLabel(group.region.value)}`);
+        if (group.region.reason === 'after-reset') isAfterReset = true;
+      }
+      const actionLabel = isAfterReset ? '불러오기' : '적용';
+
+      result.push({
+        id: `${sourceTool}:${group.price?.seq ?? 0}:${group.region?.seq ?? 0}`,
+        sourceTool,
+        summaryText: parts.join(' · '),
+        actionLabel,
+        onApply: () => applyHeroSuggestionGroup(group),
+        onDismiss: () => dismissHeroSuggestionGroup(group),
+      });
+    }
+
+    return result;
+  }, [
+    applyHeroSuggestionGroup,
+    dismissHeroSuggestionGroup,
+    priceSuggestion,
+    regionSuggestion,
+  ]);
 
   const trimmedRegionCode = regionCode.trim();
   const validRegionCode =
@@ -135,6 +532,19 @@ export function HomeHeroCalculator({
       className="border-hairline bg-card shadow-subtle"
     >
       <CardContent className="space-y-5 p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-muted-foreground">
+            조건 입력
+          </span>
+          <CalculatorResetMenu
+            scopeLabel={CALCULATOR_TOOL_LABELS[TOOL_ID]}
+            onResetCurrent={handleResetCurrent}
+            onResetAll={handleResetAll}
+          />
+        </div>
+
+        <SharedSuggestionBanner items={suggestionItems} />
+
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <Label
@@ -168,6 +578,11 @@ export function HomeHeroCalculator({
               원
             </span>
           </div>
+
+          <AutoFillProvenanceHint
+            sourceTool={priceAutoSource}
+            fieldLabel="매매가"
+          />
 
           <div className="flex flex-wrap items-center gap-1.5">
             {QUICK_ADD_AMOUNTS.map(item => (
@@ -236,7 +651,7 @@ export function HomeHeroCalculator({
               </Label>
               <Select
                 value={regionCode}
-                onValueChange={setRegionCode}
+                onValueChange={handleDistrictChange}
                 disabled={!selectedSido}
               >
                 <SelectTrigger
@@ -259,6 +674,11 @@ export function HomeHeroCalculator({
               </Select>
             </div>
           </div>
+
+          <AutoFillProvenanceHint
+            sourceTool={regionAutoSource}
+            fieldLabel="소재지"
+          />
 
           {resolvedRegion && estimate?.region ? (
             <div className="space-y-1">

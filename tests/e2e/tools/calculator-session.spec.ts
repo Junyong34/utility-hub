@@ -1,0 +1,232 @@
+import { expect, test } from '@playwright/test';
+
+const PLANNER_STORAGE_KEY = 'zento:move-in-planner';
+
+test.describe('계산기 간 입력값 공유와 전체 초기화 (홈·필요자금·취득세)', () => {
+  test('홈 → 필요자금 → 취득세 → 필요자금 흐름에서 자동 입력, 기존값 보호, 제안 적용이 동작한다', async ({
+    page,
+  }) => {
+    // 1. 홈 간편 계산에서 6억 원 입력 및 서울 강남구 선택
+    await page.goto('/');
+    await page.locator('#home-hero-sale-price').fill('600000000');
+    await expect(page.locator('#home-hero-sale-price')).toHaveValue(
+      '600,000,000'
+    );
+    await page.locator('#home-hero-region-sido').click();
+    await page.getByRole('option', { name: '서울특별시', exact: true }).click();
+    await page.locator('#home-hero-region-district').click();
+    await page.getByRole('option', { name: '강남구', exact: true }).click();
+
+    // 2. 일반 이동으로 주택 구입 비용 계산기 진입 -> 6억 자동 입력 및 출처 표시
+    await page.goto('/tools/home-buying-funds-calculator');
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '600,000,000'
+    );
+    await expect(
+      page.getByTestId('auto-fill-provenance').first()
+    ).toContainText('홈 간편 계산');
+
+    // 3. 취득세 계산기 진입 -> 6억 자동 입력, 주소창에 salePrice 미노출
+    await page.goto('/tools/acquisition-tax-calculator');
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '600,000,000'
+    );
+    await expect(page).toHaveURL(url => !url.searchParams.has('salePrice'));
+
+    // 4. 취득세 계산기에서 7억 원으로 수정
+    await page.getByLabel('매매가', { exact: true }).fill('700000000');
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '700,000,000'
+    );
+    await expect(page).toHaveURL(url => !url.searchParams.has('salePrice'));
+
+    // 5. 필요자금 계산기로 복귀 -> 기존 6억 보호 + 7억 제안 표시 -> 적용 시 7억 반영
+    await page.goto('/tools/home-buying-funds-calculator');
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '600,000,000'
+    );
+    const suggestionBanner = page.getByTestId('shared-suggestion-banner');
+    await expect(suggestionBanner).toBeVisible();
+    await expect(suggestionBanner).toContainText('취득세 계산기');
+    await expect(suggestionBanner).toContainText('7억원');
+
+    await suggestionBanner.getByRole('button', { name: '적용' }).click();
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '700,000,000'
+    );
+    await expect(suggestionBanner).toHaveCount(0);
+  });
+
+  test('취득세 기본값 6억 원은 사용자 수정 없이 다른 계산기로 전파되지 않고, 필요자금 분양 모드도 매매가로 전파되지 않는다', async ({
+    page,
+  }) => {
+    // 취득세만 방문하고 편집하지 않음
+    await page.goto('/tools/acquisition-tax-calculator');
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '600,000,000'
+    );
+
+    // 필요자금 이동 시 기본 0원 유지
+    await page.goto('/tools/home-buying-funds-calculator');
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue('0');
+
+    // 분양 모드에서 8억 입력해도 취득세로 전파되지 않음
+    await page.getByRole('button', { name: '분양 아파트' }).click();
+    await page
+      .getByLabel('주택가격 (분양가)', { exact: true })
+      .fill('800000000');
+    await expect(
+      page.getByLabel('주택가격 (분양가)', { exact: true })
+    ).toHaveValue('800,000,000');
+
+    await page.goto('/tools/acquisition-tax-calculator');
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '600,000,000'
+    );
+    await expect(page.getByTestId('auto-fill-provenance')).toHaveCount(0);
+  });
+
+  test('공유 링크 미리보기에서 내 조건으로 돌아가기와 내 계산에 적용을 구분한다', async ({
+    page,
+  }) => {
+    await page.goto('/tools/acquisition-tax-calculator');
+    await page.getByLabel('매매가', { exact: true }).fill('650000000');
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '650,000,000'
+    );
+
+    // 다른 조건(9억) 공유 링크 열기
+    await page.goto(
+      '/tools/acquisition-tax-calculator?salePrice=900000000&share=1'
+    );
+    await expect(page.getByTestId('share-preview-banner')).toBeVisible();
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '900,000,000'
+    );
+
+    // 내 조건으로 돌아가기 -> 기존 6.5억 복원
+    await page.getByRole('button', { name: '내 조건으로 돌아가기' }).click();
+    await expect(page.getByTestId('share-preview-banner')).toHaveCount(0);
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '650,000,000'
+    );
+
+    // 다시 공유 링크 열어서 '내 계산에 적용' 선택
+    await page.goto(
+      '/tools/acquisition-tax-calculator?salePrice=900000000&share=1'
+    );
+    await page.getByRole('button', { name: '내 계산에 적용' }).click();
+    await expect(page.getByTestId('share-preview-banner')).toHaveCount(0);
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '900,000,000'
+    );
+
+    // 새로고침해도 적용된 9억 유지
+    await page.reload();
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '900,000,000'
+    );
+  });
+
+  test('개별 초기화와 전체 초기화(취소·확인·플래너 보존·뒤로 가기 차단)가 동작한다', async ({
+    page,
+  }) => {
+    // 플래너 localStorage에 사용자 일정 저장
+    await page.goto('/');
+    await page.evaluate(key => {
+      window.localStorage.setItem(
+        key,
+        JSON.stringify({ unitLabel: '101동 1001호', costs: [] })
+      );
+    }, PLANNER_STORAGE_KEY);
+
+    // 홈에서 5억 입력
+    await page.locator('#home-hero-sale-price').fill('500000000');
+    await expect(page.locator('#home-hero-sale-price')).toHaveValue(
+      '500,000,000'
+    );
+
+    // 필요자금 방문(5억 자동 입력) 후 개별 초기화 테스트
+    await page.goto('/tools/home-buying-funds-calculator');
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '500,000,000'
+    );
+
+    await page.getByRole('button', { name: '초기화 메뉴' }).click();
+    await page.getByRole('menuitem', { name: '이 계산기만 초기화' }).click();
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue('0');
+
+    // 새로고침해도 이전 5억이 자동 복원되지 않고 불러오기 제안만 허용
+    await page.reload();
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue('0');
+    await expect(page.getByTestId('shared-suggestion-banner')).toContainText(
+      '불러오기'
+    );
+
+    // 홈의 5억은 그대로 유지됨
+    await page.goto('/');
+    await expect(page.locator('#home-hero-sale-price')).toHaveValue(
+      '500,000,000'
+    );
+
+    // 전체 초기화 -> 취소 시 값 유지
+    await page.getByRole('button', { name: '초기화 메뉴' }).click();
+    await page.getByRole('menuitem', { name: '모든 계산기 초기화' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText(
+      '입주·이사 플래너에 저장한 일정과 비용은 그대로 남아요.'
+    );
+    await expect(dialog.getByRole('button', { name: '취소' })).toBeFocused();
+    await dialog.getByRole('button', { name: '취소' }).click();
+    await expect(page.locator('#home-hero-sale-price')).toHaveValue(
+      '500,000,000'
+    );
+
+    // 취득세에서 7억 입력 후 전체 초기화 확인
+    await page.goto('/tools/acquisition-tax-calculator');
+    await page.getByLabel('매매가', { exact: true }).fill('700000000');
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '700,000,000'
+    );
+
+    await page.getByRole('button', { name: '초기화 메뉴' }).click();
+    await page.getByRole('menuitem', { name: '모든 계산기 초기화' }).click();
+    await page.getByRole('button', { name: '모두 지우기' }).click();
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '600,000,000'
+    );
+
+    // 뒤로 가기로 홈에 돌아가도 이전 5억이 복원되지 않는다.
+    await page.goBack();
+    await expect(page.locator('#home-hero-sale-price')).toHaveValue('');
+
+    // 플래너 localStorage는 그대로 보존된다.
+    const plannerStored = await page.evaluate(
+      key => window.localStorage.getItem(key),
+      PLANNER_STORAGE_KEY
+    );
+    expect(plannerStored).toContain('101동 1001호');
+  });
+});
+
+test.describe('모바일 375px 초기화 메뉴 오버플로 점검', () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test('375px 모바일에서 초기화 메뉴가 가로 오버플로 없이 열린다', async ({
+    page,
+  }) => {
+    await page.goto('/tools/home-buying-funds-calculator');
+    await page.getByRole('button', { name: '초기화 메뉴' }).click();
+    await expect(
+      page.getByRole('menuitem', { name: '이 계산기만 초기화' })
+    ).toBeVisible();
+    await expect(
+      page.getByRole('menuitem', { name: '모든 계산기 초기화' })
+    ).toBeVisible();
+
+    const hasHorizontalOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(hasHorizontalOverflow).toBe(false);
+  });
+});

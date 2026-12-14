@@ -61,9 +61,10 @@ export function ShareButton({
       size="sm"
       onClick={handleShare}
       aria-label={ARIA_LABELS.shareButton}
+      title="입력한 금액과 조건이 포함된 결과 링크를 복사합니다"
       className="min-w-[100px] justify-center"
     >
-      {copied ? '복사됨' : 'URL 복사'}
+      {copied ? '복사됨 (금액 포함)' : 'URL 복사'}
     </Button>
   );
 }

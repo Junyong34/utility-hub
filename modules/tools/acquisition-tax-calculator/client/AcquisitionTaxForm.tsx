@@ -1,7 +1,13 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { ArrowRight, RotateCcw } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import {
+  AutoFillProvenanceHint,
+  CalculatorResetMenu,
+  SharePreviewBanner,
+  SharedSuggestionBanner,
+} from '@/modules/calculator-session/client';
 import {
   listRegionOptions,
   resolveHousingRegion,
@@ -71,7 +77,20 @@ export function AcquisitionTaxForm({
   homeBuyingFundsHref,
 }: AcquisitionTaxFormProps) {
   const router = useRouter();
-  const { query, input, result, update, reset } = useAcquisitionTax();
+  const {
+    query,
+    input,
+    result,
+    update,
+    reset,
+    resetAll,
+    buildShareUrl,
+    isSharePreview,
+    returnToMyConditions,
+    applySharedConditions,
+    autoFilledFields,
+    suggestionItems,
+  } = useAcquisitionTax();
 
   const selectedSido = REGION_OPTIONS.find(sido =>
     sido.districts.some(district => district.code === query.regionCode)
@@ -111,32 +130,60 @@ export function AcquisitionTaxForm({
     <div className="space-y-8">
       <Card>
         <CardContent className="space-y-6">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-muted-foreground">
+              조건 입력
+            </p>
+            <CalculatorResetMenu
+              scopeLabel="취득세 계산기"
+              onResetCurrent={reset}
+              onResetAll={resetAll}
+            />
+          </div>
+
+          {isSharePreview ? (
+            <SharePreviewBanner
+              onReturnToMine={returnToMyConditions}
+              onApplyShared={applySharedConditions}
+            />
+          ) : null}
+
+          <SharedSuggestionBanner items={suggestionItems} />
+
           {/* 매매가 */}
-          <AmountInputField
-            id="acquisition-tax-sale-price"
-            label="매매가"
-            value={formatNumberWithCommas(query.salePrice)}
-            onChange={raw => update({ salePrice: sanitizeSalePriceText(raw) })}
-            placeholder="600000000"
-            unitText="원"
-            summaryText={
-              input.salePrice > 0
-                ? formatCurrencyToKoreanUnits(input.salePrice)
-                : undefined
-            }
-            quickActions={[
-              ...SALE_PRICE_PRESETS.map(preset => ({
-                amount: preset.amount,
-                label: preset.label,
-                onSelect: () => update({ salePrice: String(preset.amount) }),
-              })),
-              {
-                amount: 0,
-                label: '지우기',
-                onSelect: () => update({ salePrice: '' }),
-              },
-            ]}
-          />
+          <div className="space-y-1.5">
+            <AmountInputField
+              id="acquisition-tax-sale-price"
+              label="매매가"
+              value={formatNumberWithCommas(query.salePrice)}
+              onChange={raw =>
+                update({ salePrice: sanitizeSalePriceText(raw) })
+              }
+              placeholder="600000000"
+              unitText="원"
+              summaryText={
+                input.salePrice > 0
+                  ? formatCurrencyToKoreanUnits(input.salePrice)
+                  : undefined
+              }
+              quickActions={[
+                ...SALE_PRICE_PRESETS.map(preset => ({
+                  amount: preset.amount,
+                  label: preset.label,
+                  onSelect: () => update({ salePrice: String(preset.amount) }),
+                })),
+                {
+                  amount: 0,
+                  label: '지우기',
+                  onSelect: () => update({ salePrice: '' }),
+                },
+              ]}
+            />
+            <AutoFillProvenanceHint
+              sourceTool={autoFilledFields.salePrice}
+              fieldLabel="매매가"
+            />
+          </div>
 
           {/* 전용면적 */}
           <div className="space-y-2">
@@ -148,6 +195,10 @@ export function AcquisitionTaxForm({
               value={query.isOver85m2 ? 'over85' : 'under85'}
               options={AREA_OPTIONS}
               onChange={value => update({ isOver85m2: value === 'over85' })}
+            />
+            <AutoFillProvenanceHint
+              sourceTool={autoFilledFields.isOver85m2}
+              fieldLabel="전용면적"
             />
             <p className="text-xs leading-relaxed text-muted-foreground">
               {ACQUISITION_TAX_POLICY.area85Guide}
@@ -227,6 +278,11 @@ export function AcquisitionTaxForm({
                 </Select>
               </div>
             </div>
+
+            <AutoFillProvenanceHint
+              sourceTool={autoFilledFields.regionCode}
+              fieldLabel="소재지"
+            />
 
             {resolvedRegion ? (
               <div
@@ -365,6 +421,10 @@ export function AcquisitionTaxForm({
                   }
                   className="bg-card text-sm"
                 />
+                <AutoFillProvenanceHint
+                  sourceTool={autoFilledFields.acquisitionDate}
+                  fieldLabel="잔금일"
+                />
               </div>
 
               <div className="space-y-1">
@@ -382,6 +442,10 @@ export function AcquisitionTaxForm({
                     update({ registrationDate: event.target.value })
                   }
                   className="bg-card text-sm"
+                />
+                <AutoFillProvenanceHint
+                  sourceTool={autoFilledFields.registrationDate}
+                  fieldLabel="등기 예정일"
                 />
               </div>
             </div>
@@ -405,11 +469,7 @@ export function AcquisitionTaxForm({
           />
 
           <div className="flex flex-wrap gap-2">
-            <ShareButton />
-            <Button type="button" variant="outline" onClick={reset}>
-              <RotateCcw aria-hidden="true" className="size-4" />
-              초기화
-            </Button>
+            <ShareButton buildShareUrl={buildShareUrl} />
           </div>
         </CardContent>
       </Card>

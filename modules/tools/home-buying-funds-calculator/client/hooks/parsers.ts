@@ -471,6 +471,61 @@ function isDefaultParserValue(
   return value === defaultValue;
 }
 
+export const DEFAULT_NON_SENSITIVE_FUNDS_STATE = {
+  purchaseType: 'resale' as 'resale' | 'presale',
+  downPaymentRatio: 10,
+  hasDefenseFund: false,
+  hasDownPaymentPaid: false,
+  isAdjustedArea: false,
+  houseCount: 0,
+  ownedHouseCount: null as number | null,
+  isHeavyTaxExcluded: false,
+  isOver85m2: false,
+  isFirstTime: false,
+  acquisitionTaxReliefType: null as
+    | 'none'
+    | 'first-time'
+    | 'newborn'
+    | 'manual'
+    | null,
+  isTempTwoHouse: false,
+  regionCode: null as string | null,
+  regionalType: 'seoul' as 'seoul' | 'overconcentration' | 'metro' | 'other',
+  acquisitionDate: null as string | null,
+  registrationDate: null as string | null,
+  brokerageFeePreset: 'auto' as 'auto' | 'manual',
+  lawyerFeePreset: 'auto' as 'auto' | 'manual',
+  cleaningFeePreset: 'none' as 'none' | 'basic' | 'premium' | 'manual',
+  movingFeePreset: 'small' as 'small' | 'medium' | 'large' | 'manual',
+  interiorFeePreset: 'none' as
+    | 'none'
+    | 'basic'
+    | 'standard'
+    | 'premium'
+    | 'manual',
+  contingencyRatio: 5,
+};
+
+export function parseNonSensitiveFundsFromSearchParams(
+  searchParams: URLSearchParams
+): Partial<
+  Omit<HomeBuyingCalculatorState, keyof HomeBuyingPersonalAmountsState>
+> {
+  const patch: Record<string, unknown> = {};
+
+  for (const [key, parser] of Object.entries(
+    NON_SENSITIVE_FUNDS_QUERY_PARSERS
+  )) {
+    if (!searchParams.has(key)) continue;
+    const raw = searchParams.get(key);
+    patch[key] = parser.parseServerSide(raw ?? undefined);
+  }
+
+  return patch as Partial<
+    Omit<HomeBuyingCalculatorState, keyof HomeBuyingPersonalAmountsState>
+  >;
+}
+
 export function buildHomeBuyingShareUrl(
   state: Partial<HomeBuyingCalculatorState>,
   baseUrl: string = DEFAULT_SHARE_BASE_URL
@@ -490,6 +545,8 @@ export function buildHomeBuyingShareUrl(
     const serialized = (parser.serialize as (v: unknown) => string)(value);
     url.searchParams.set(key, serialized);
   }
+
+  url.searchParams.set('share', '1');
 
   return isRelative
     ? `${url.pathname}${url.search}${url.hash}`

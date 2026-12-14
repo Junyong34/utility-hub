@@ -483,3 +483,37 @@ export function consumeHandoff<K extends HandoffKey>(
     return null;
   }
 }
+
+/**
+ * 지정한 전달 대기값 키만 sessionStorage에서 제거한다.
+ */
+export function clearHandoff(key: HandoffKey): boolean {
+  const storage = getSessionStorage();
+  if (!storage) return false;
+
+  try {
+    storage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 등록된 모든 화면 간 전달 대기값을 sessionStorage에서 제거한다.
+ * sessionStorage.clear()는 호출하지 않는다.
+ */
+export function clearAllHandoffs(): boolean {
+  const storage = getSessionStorage();
+  if (!storage) return false;
+
+  let allCleared = true;
+  for (const key of Object.keys(SCHEMAS) as HandoffKey[]) {
+    try {
+      storage.removeItem(key);
+    } catch {
+      allCleared = false;
+    }
+  }
+  return allCleared;
+}
