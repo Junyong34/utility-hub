@@ -47,6 +47,10 @@ export function subscribeCalculatorSession(
 }
 
 export function readCalculatorSession(): CalculatorSessionState {
+  if (storageDegraded) {
+    return memoryState;
+  }
+
   const storage = getSessionStorage();
   if (!storage) {
     return memoryState;
@@ -54,7 +58,6 @@ export function readCalculatorSession(): CalculatorSessionState {
 
   try {
     const raw = storage.getItem(CALCULATOR_SESSION_STORAGE_KEY);
-    storageDegraded = false;
     if (raw === null) {
       return memoryState;
     }

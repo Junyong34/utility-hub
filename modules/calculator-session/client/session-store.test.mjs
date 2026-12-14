@@ -15,11 +15,15 @@ function createMemoryStorage({
   throwOnRemove = false,
 } = {}) {
   const items = new Map();
+  let shouldThrowOnSet = throwOnSet;
   return {
     items,
+    setThrowOnSet(next) {
+      shouldThrowOnSet = next;
+    },
     getItem: key => items.get(key) ?? null,
     setItem(key, value) {
-      if (throwOnSet) {
+      if (shouldThrowOnSet) {
         throw new DOMException('QuotaExceededError', 'QuotaExceededError');
       }
       items.set(key, value);
@@ -144,4 +148,75 @@ test('저장소가 차단되거나 용량을 초과해도 인메모리로 계산
 
   const resetResult = resetAllCalculatorSessions();
   assert.equal(resetResult.ok, false);
+});
+
+test('정상 저장 이후 장애 발생 시 쓰기에 실패하면 메모리의 최신 상태를 유지하고 이전 저장값으로 되돌리지 않는다', t => {
+  const sessionStorage = createMemoryStorage();
+  installWindow(t, sessionStorage);
+
+  // 1. 6억 원 저장 성공
+  const first = updateCalculatorSession(state =>
+    commitToolField(state, {
+      toolId: 'home-hero',
+      fieldName: 'salePrice',
+      value: 600_000_000,
+      sharedKey: 'purchase.priceWon',
+      sharedValue: 600_000_000,
+      now: 1000,
+    })
+  );
+  assert.equal(first.committed, true);
+  assert.equal(first.persisted, true);
+  assert.equal(isCalculatorSessionStorageDegraded(), false);
+
+  // 2. setItem만 실패하는 상태에서 7억 원 저장
+  sessionStorage.setThrowOnSet(true);
+  const second = updateCalculatorSession(state =>
+    commitToolField(state, {
+      toolId: 'home-hero',
+      fieldName: 'salePrice',
+      value: 700_000_000,
+      sharedKey: 'purchase.priceWon',
+      sharedValue: 700_000_000,
+      now: 2000,
+    })
+  );
+  assert.equal(second.committed, true);
+  assert.equal(second.persisted, false);
+  assert.equal(isCalculatorSessionStorageDegraded(), true);
+
+  // 3. 다음 readCalculatorSession에서도 7억 원과 장애 상태가 유지된다.
+  const afterRead = readCalculatorSession();
+  assert.equal(afterRead.shared['purchase.priceWon']?.value, 700_000_000);
+  assert.equal(isCalculatorSessionStorageDegraded(), true);
+
+  // 4. 전체 초기화 시 저장소 쓰기가 실패해도 6억 원이 되살아나지 않는다.
+  const resetResult = resetAllCalculatorSessions();
+  assert.equal(resetResult.ok, false);
+  assert.equal(resetResult.generation, 1);
+  assert.equal(isCalculatorSessionStorageDegraded(), true);
+
+  const afterResetRead = readCalculatorSession();
+  assert.equal(afterResetRead.generation, 1);
+  assert.equal(afterResetRead.shared['purchase.priceWon'], undefined);
+
+  // 5. 저장소 쓰기가 복구되면 실제로 쓰기에 성공한 뒤 장애 표시가 해제된다.
+  sessionStorage.setThrowOnSet(false);
+  const recovered = updateCalculatorSession(state =>
+    commitToolField(state, {
+      toolId: 'home-hero',
+      fieldName: 'salePrice',
+      value: 800_000_000,
+      sharedKey: 'purchase.priceWon',
+      sharedValue: 800_000_000,
+      now: 3000,
+    })
+  );
+  assert.equal(recovered.committed, true);
+  assert.equal(recovered.persisted, true);
+  assert.equal(isCalculatorSessionStorageDegraded(), false);
+  assert.equal(
+    readCalculatorSession().shared['purchase.priceWon']?.value,
+    800_000_000
+  );
 });
