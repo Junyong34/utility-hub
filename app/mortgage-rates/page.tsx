@@ -16,8 +16,9 @@ import { getToolGroupWithTools } from '@/modules/tools/catalog/public';
 import { ToolGroupCards } from '@/modules/tools/catalog/ui';
 import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
-// 신선도는 요청한 날(한국 시간) 기준으로 계산하므로 매 요청마다 렌더링한다.
-export const dynamic = 'force-dynamic';
+// 신선도는 렌더링한 날(한국 시간) 기준으로 계산하므로 주기적으로 다시 만든다.
+// 정적 페이지여야 메뉴에서 미리 받아 클릭 즉시 열린다.
+export const revalidate = 3600;
 
 // 자동 수집까지 검증한 뒤 index로 바꾸고 사이트맵에 넣는다.
 export const metadata: Metadata = createMetadata(

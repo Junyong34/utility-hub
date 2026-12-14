@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
-import localFont from 'next/font/local';
 import Link from 'next/link';
+// 글자 범위별로 나뉜 폰트라 화면에 쓰인 조각만 받는다.
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './globals.css';
 import {
   SITE_CONFIG,
@@ -23,30 +24,6 @@ import { SENSITIVE_QUERY_PARAM_KEYS } from '@/shared/client/analytics';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import { Providers } from './providers';
 import { NAV_ITEMS } from '@/components/layout/nav-config';
-
-const notoSansKr = localFont({
-  src: [
-    {
-      path: '../public/fonts/og/noto-sans-kr-korean-400-normal.woff2',
-      weight: '400',
-      style: 'normal',
-    },
-    {
-      path: '../public/fonts/og/noto-sans-kr-korean-700-normal.woff2',
-      weight: '700',
-      style: 'normal',
-    },
-  ],
-  variable: '--font-noto-sans-kr',
-  display: 'swap',
-});
-
-const pretendard = localFont({
-  src: '../public/fonts/variable/woff2/PretendardVariable.woff2',
-  variable: '--font-pretendard',
-  weight: '45 920',
-  display: 'swap',
-});
 
 const isDevelopment = isDevelopmentRuntime();
 const disableExternalScripts = isExternalScriptsDisabled();
@@ -74,8 +51,7 @@ export const viewport: Viewport = {
 
 /**
  * Root Layout
- * - Local Korean font to avoid runtime network fetches
- * - display: swap for faster initial render
+ * - Self-hosted Korean font, split by unicode-range
  */
 export default function RootLayout({
   children,
@@ -86,11 +62,7 @@ export default function RootLayout({
   const structuredData = [createWebSiteSchema(), createOrganizationSchema()];
 
   return (
-    <html
-      lang="ko"
-      className={`${pretendard.variable} ${notoSansKr.variable}`}
-      suppressHydrationWarning
-    >
+    <html lang="ko" suppressHydrationWarning>
       <head>
         {/* Preconnect only for non-font external resources */}
         <link rel="preconnect" href="https://www.googletagmanager.com" />
