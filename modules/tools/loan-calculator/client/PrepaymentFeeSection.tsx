@@ -1,7 +1,11 @@
 'use client';
 
-import { TooltipProvider } from '@/shared/ui/tooltip';
+import {
+  CalculatorResetMenu,
+  SharePreviewBanner,
+} from '@/modules/calculator-session/client';
 import { BottomSheet } from '@/shared/client/bottom-sheet';
+import { TooltipProvider } from '@/shared/ui/tooltip';
 import { PrepaymentFeeResultCard, PrepaymentInputForm } from '../ui.ts';
 import { ShareButton } from './ShareButton.tsx';
 import { usePrepaymentCalculator } from './usePrepaymentCalculator.ts';
@@ -19,6 +23,8 @@ export function PrepaymentFeeSection() {
     hasCalculated,
     canCalculate,
     result,
+    isSharePreview,
+    shareUrl,
     setFeeRate,
     setLoanDate,
     setRepaymentDate,
@@ -27,6 +33,9 @@ export function PrepaymentFeeSection() {
     setShowResults,
     handleRepaymentAmountChange,
     handleReset,
+    resetAll,
+    returnToMine,
+    applySharePreview,
     handleCalculate,
     addToRepaymentAmount,
     addToFeeRate,
@@ -36,6 +45,21 @@ export function PrepaymentFeeSection() {
   return (
     <TooltipProvider delayDuration={0} skipDelayDuration={0}>
       <section className="space-y-6">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <CalculatorResetMenu
+            onResetCurrent={handleReset}
+            onResetAll={resetAll}
+            scopeLabel="중도상환 수수료 탭"
+          />
+        </div>
+
+        {isSharePreview ? (
+          <SharePreviewBanner
+            onReturnToMine={returnToMine}
+            onApplyShared={applySharePreview}
+          />
+        ) : null}
+
         <PrepaymentInputForm
           repaymentAmount={repaymentAmount}
           repaymentAmountDisplay={repaymentAmountDisplay}
@@ -65,7 +89,12 @@ export function PrepaymentFeeSection() {
             feeRate={feeRate}
             repaymentDate={repaymentDate}
             action={
-              <ShareButton variant="outline" size="sm" showLabel={false} />
+              <ShareButton
+                variant="outline"
+                size="sm"
+                showLabel={false}
+                url={shareUrl}
+              />
             }
           />
         )}
@@ -84,7 +113,12 @@ export function PrepaymentFeeSection() {
                 feeRate={feeRate}
                 repaymentDate={repaymentDate}
                 action={
-                  <ShareButton variant="outline" size="sm" showLabel={false} />
+                  <ShareButton
+                    variant="outline"
+                    size="sm"
+                    showLabel={false}
+                    url={shareUrl}
+                  />
                 }
               />
             </div>

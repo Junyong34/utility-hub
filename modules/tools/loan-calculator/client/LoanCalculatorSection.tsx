@@ -1,7 +1,12 @@
 'use client';
 
-import { TooltipProvider } from '@/shared/ui/tooltip';
+import {
+  CalculatorResetMenu,
+  SharePreviewBanner,
+  SharedSuggestionBanner,
+} from '@/modules/calculator-session/client';
 import { BottomSheet } from '@/shared/client/bottom-sheet';
+import { TooltipProvider } from '@/shared/ui/tooltip';
 import { LoanInputForm, LoanResultCard } from '../ui.ts';
 import { LoanResultsView } from './LoanResultsView.tsx';
 import { ShareButton } from './ShareButton.tsx';
@@ -19,12 +24,18 @@ export function LoanCalculatorSection() {
     hasCalculated,
     canCalculate,
     result,
+    isSharePreview,
+    suggestionItems,
+    shareUrl,
     setAnnualRate,
     setTermValue,
     setMethod,
     setShowResults,
     handleTermModeChange,
     handleReset,
+    resetAll,
+    returnToMine,
+    applySharePreview,
     handlePrincipalChange,
     handleCalculate,
     addToPrincipal,
@@ -35,6 +46,25 @@ export function LoanCalculatorSection() {
   return (
     <TooltipProvider delayDuration={0} skipDelayDuration={0}>
       <section className="space-y-6">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <CalculatorResetMenu
+            onResetCurrent={handleReset}
+            onResetAll={resetAll}
+            scopeLabel="대출 계산기 탭"
+          />
+        </div>
+
+        {isSharePreview ? (
+          <SharePreviewBanner
+            onReturnToMine={returnToMine}
+            onApplyShared={applySharePreview}
+          />
+        ) : null}
+
+        {!isSharePreview && suggestionItems.length > 0 ? (
+          <SharedSuggestionBanner items={suggestionItems} />
+        ) : null}
+
         <LoanInputForm
           principal={principal}
           principalDisplay={principalDisplay}
@@ -62,7 +92,12 @@ export function LoanCalculatorSection() {
             annualRate={annualRate}
             method={method}
             action={
-              <ShareButton variant="outline" size="sm" showLabel={false} />
+              <ShareButton
+                variant="outline"
+                size="sm"
+                showLabel={false}
+                url={shareUrl}
+              />
             }
           />
         )}

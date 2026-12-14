@@ -90,3 +90,170 @@ export type PrepaymentQueryState = {
 export type TabQueryState = {
   tab: 'loan-calculator' | 'prepayment-fee';
 };
+
+export const LOAN_SHARE_QUERY_KEYS = [
+  'share',
+  'tab',
+  'principal',
+  'rate',
+  'term',
+  'termMode',
+  'method',
+] as const;
+
+export const LOAN_CALCULATOR_PARAM_KEYS = [
+  'principal',
+  'rate',
+  'term',
+  'termMode',
+  'method',
+] as const;
+
+export const PREPAYMENT_SHARE_QUERY_KEYS = [
+  'share',
+  'tab',
+  'amount',
+  'feeRate',
+  'loanDate',
+  'repaymentDate',
+  'maturityDate',
+  'exemptionYears',
+] as const;
+
+export const PREPAYMENT_CALCULATOR_PARAM_KEYS = [
+  'amount',
+  'feeRate',
+  'loanDate',
+  'repaymentDate',
+  'maturityDate',
+  'exemptionYears',
+] as const;
+
+const RELATIVE_PLACEHOLDER_ORIGIN = 'https://zento.invalid';
+
+function createShareUrl(originAndPath: string): {
+  url: URL;
+  isRootRelative: boolean;
+} {
+  const isRootRelative =
+    originAndPath.startsWith('/') && !originAndPath.startsWith('//');
+  return {
+    url: isRootRelative
+      ? new URL(originAndPath, RELATIVE_PLACEHOLDER_ORIGIN)
+      : new URL(originAndPath),
+    isRootRelative,
+  };
+}
+
+export function buildLoanShareUrl(
+  originAndPath: string,
+  state: {
+    principal: number;
+    rate: number;
+    term: number;
+    termMode?: 'year' | 'month' | null;
+    method: RepaymentMethod;
+  }
+): string {
+  const { url, isRootRelative } = createShareUrl(originAndPath);
+  url.searchParams.set('share', '1');
+  url.searchParams.set('tab', 'loan-calculator');
+
+  if (Number.isFinite(state.principal) && state.principal > 0) {
+    url.searchParams.set(
+      'principal',
+      LOAN_QUERY_PARSERS.principal.serialize(Math.round(state.principal))
+    );
+  }
+  if (Number.isFinite(state.rate) && state.rate >= 0) {
+    url.searchParams.set(
+      'rate',
+      LOAN_QUERY_PARSERS.rate.serialize(state.rate)
+    );
+  }
+  if (Number.isFinite(state.term) && state.term > 0) {
+    url.searchParams.set(
+      'term',
+      LOAN_QUERY_PARSERS.term.serialize(Math.round(state.term))
+    );
+  }
+  if (state.termMode === 'year' || state.termMode === 'month') {
+    url.searchParams.set(
+      'termMode',
+      LOAN_QUERY_PARSERS.termMode.serialize(state.termMode)
+    );
+  }
+  url.searchParams.set(
+    'method',
+    LOAN_QUERY_PARSERS.method.serialize(state.method)
+  );
+
+  return isRootRelative
+    ? `${url.pathname}${url.search}${url.hash}`
+    : url.toString();
+}
+
+export function buildPrepaymentShareUrl(
+  originAndPath: string,
+  state: {
+    amount: number;
+    feeRate: number;
+    loanDate?: Date;
+    repaymentDate?: Date;
+    maturityDate?: Date;
+    exemptionYears: number;
+  }
+): string {
+  const { url, isRootRelative } = createShareUrl(originAndPath);
+  url.searchParams.set('share', '1');
+  url.searchParams.set('tab', 'prepayment-fee');
+
+  if (Number.isFinite(state.amount) && state.amount > 0) {
+    url.searchParams.set(
+      'amount',
+      PREPAYMENT_QUERY_PARSERS.amount.serialize(Math.round(state.amount))
+    );
+  }
+  if (Number.isFinite(state.feeRate) && state.feeRate >= 0) {
+    url.searchParams.set(
+      'feeRate',
+      PREPAYMENT_QUERY_PARSERS.feeRate.serialize(state.feeRate)
+    );
+  }
+  if (state.loanDate instanceof Date && !Number.isNaN(state.loanDate.getTime())) {
+    url.searchParams.set(
+      'loanDate',
+      PREPAYMENT_QUERY_PARSERS.loanDate.serialize(state.loanDate)
+    );
+  }
+  if (
+    state.repaymentDate instanceof Date &&
+    !Number.isNaN(state.repaymentDate.getTime())
+  ) {
+    url.searchParams.set(
+      'repaymentDate',
+      PREPAYMENT_QUERY_PARSERS.repaymentDate.serialize(state.repaymentDate)
+    );
+  }
+  if (
+    state.maturityDate instanceof Date &&
+    !Number.isNaN(state.maturityDate.getTime())
+  ) {
+    url.searchParams.set(
+      'maturityDate',
+      PREPAYMENT_QUERY_PARSERS.maturityDate.serialize(state.maturityDate)
+    );
+  }
+  if (Number.isFinite(state.exemptionYears) && state.exemptionYears >= 0) {
+    url.searchParams.set(
+      'exemptionYears',
+      PREPAYMENT_QUERY_PARSERS.exemptionYears.serialize(
+        Math.round(state.exemptionYears)
+      )
+    );
+  }
+
+  return isRootRelative
+    ? `${url.pathname}${url.search}${url.hash}`
+    : url.toString();
+}

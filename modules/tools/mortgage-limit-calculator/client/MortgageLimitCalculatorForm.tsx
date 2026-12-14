@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -11,6 +11,29 @@ import {
   Plus,
   RotateCcw,
 } from 'lucide-react';
+import {
+  AutoFillProvenanceHint,
+  CalculatorResetMenu,
+  SharedSuggestionBanner,
+  readCalculatorSession,
+  subscribeCalculatorSession,
+  updateCalculatorSession,
+  type SuggestionGroupItem,
+} from '@/modules/calculator-session/client';
+import {
+  applySuggestedField,
+  clearToolField,
+  commitToolField,
+  dismissSuggestion,
+  getDraftKey,
+  recordAutoFilledField,
+  resetSingleTool,
+  resolveFieldHydration,
+  type CalculatorSessionState,
+  type CalculatorToolId,
+  type FieldSuggestion,
+  type SharedFieldKey,
+} from '@/modules/calculator-session/public';
 import {
   listRegionOptions,
   resolveHousingRegion,
@@ -96,6 +119,48 @@ export interface MortgageLimitCalculatorFormProps {
 const REGION_OPTIONS = listRegionOptions();
 const DEFAULT_SIDO_CODE = REGION_OPTIONS[0]?.code ?? '11';
 const DEFAULT_REGION_CODE = REGION_OPTIONS[0]?.districts[0]?.code ?? '11110';
+const TOOL_ID: CalculatorToolId = 'mortgage-limit-calculator';
+
+type MortgageAutoFillKey =
+  | 'salePrice'
+  | 'regionCode'
+  | 'newLoanRate'
+  | 'termMonths'
+  | 'repaymentMethod';
+
+type MortgageAutoFilledFields = Partial<
+  Record<MortgageAutoFillKey, CalculatorToolId>
+>;
+
+interface MortgageSuggestionsState {
+  salePrice?: FieldSuggestion;
+  regionCode?: FieldSuggestion;
+  annualIncome?: FieldSuggestion;
+  newLoanRate?: FieldSuggestion;
+  termMonths?: FieldSuggestion;
+  repaymentMethod?: FieldSuggestion;
+}
+
+function getDistrictDisplayLabel(districtCode: string): string {
+  for (const sido of REGION_OPTIONS) {
+    const found = sido.districts.find(district => district.code === districtCode);
+    if (found) {
+      return `${sido.name} ${found.name}`;
+    }
+  }
+  return districtCode;
+}
+
+function formatRepaymentMethodLabel(
+  method: MortgageLimitRepaymentMethod
+): string {
+  switch (method) {
+    case 'equal-principal':
+      return '원금균등';
+    default:
+      return '원리금균등';
+  }
+}
 
 function parsePositiveIntParam(rawValue: string | null): number | null {
   if (!rawValue) return null;
@@ -199,174 +264,14 @@ export function MortgageLimitCalculatorForm({
   const [hasDefenseFundInsurance, setHasDefenseFundInsurance] =
     useState<boolean>(false);
   const [useDti, setUseDti] = useState<boolean>(false);
+  const [autoFilledFields, setAutoFilledFields] =
+    useState<MortgageAutoFilledFields>({});
+  const [suggestions, setSuggestions] = useState<MortgageSuggestionsState>({});
+  const [sessionGeneration, setSessionGeneration] = useState<number>(0);
+  const generationRef = useRef<number>(0);
+  const didHydrateRef = useRef<boolean>(false);
 
-  // 같은 탭에서 홈 히어로·DSR 계산기가 넘긴 금액·소재지를 복원하고, URL의 개인 금액 쿼리를 제거합니다.
-  useEffect(() => {
-    let active = true;
-    queueMicrotask(() => {
-      if (!active) return;
-
-      let restoredFromFunds = false;
-      const fundsHandoff = consumeHandoff('zento:funds-handoff:v1');
-      if (fundsHandoff) {
-        if (
-          fundsHandoff.salePrice !== undefined &&
-          fundsHandoff.salePrice > 0
-        ) {
-          setSalePrice(fundsHandoff.salePrice);
-          if (!isCollateralManualRef.current) {
-            setCollateralValue(fundsHandoff.salePrice);
-          }
-          restoredFromFunds = true;
-        }
-        if (
-          fundsHandoff.regionCode &&
-          resolveHousingRegion(fundsHandoff.regionCode)
-        ) {
-          setRegionCode(fundsHandoff.regionCode);
-          restoredFromFunds = true;
-        }
-      }
-
-      let restoredFromLoan = false;
-      const loanHandoff = readHandoff('zento:loan-handoff:v1');
-      if (loanHandoff) {
-        if (loanHandoff.annualIncome > 0) {
-          setAnnualIncome(loanHandoff.annualIncome);
-          restoredFromLoan = true;
-        }
-        if (loanHandoff.existingLoans.length > 0) {
-          setExistingLoans(loanHandoff.existingLoans);
-          restoredFromLoan = true;
-        }
-      }
-
-      if (restoredFromFunds) {
-        entrySourceRef.current = 'home-hero';
-      } else if (restoredFromLoan) {
-        entrySourceRef.current = 'handoff';
-      }
-
-      stripSensitiveParamsFromCurrentUrl(['salePrice', 'collateralValue']);
-    });
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const sidoCode = findSidoCodeForDistrict(regionCode);
-  const selectedSido =
-    REGION_OPTIONS.find(option => option.code === sidoCode) ??
-    REGION_OPTIONS[0];
-  const selectedDistrict = selectedSido?.districts.find(
-    district => district.code === regionCode
-  );
-  const resolvedRegion = resolveHousingRegion(regionCode);
-  const autoLtv = useMemo(() => {
-    if (!resolvedRegion) {
-      return { ratio: 0.7, label: '기본 70%' };
-    }
-    return resolveLtvRatio({
-      region: resolvedRegion,
-      ownedHouseCount,
-      isFirstTime: ownedHouseCount === 0 && isFirstTime,
-    });
-  }, [isFirstTime, ownedHouseCount, resolvedRegion]);
-
-  const handleLoanPresetChange = (nextPreset: MortgageLoanPreset) => {
-    setLoanPreset(nextPreset);
-    if (nextPreset === 'policy') {
-      setCustomLtvPercent(MORTGAGE_LIMIT_POLICY.policyLoanDefaultLtvPercent);
-      setIncomeCriterion('dti');
-      setDtiLimitPercent(MORTGAGE_LIMIT_POLICY.policyLoanDefaultDtiPercent);
-      setApplyPriceCap(false);
-      return;
-    }
-
-    setCustomLtvPercent(null);
-    setIncomeCriterion('dsr');
-    setDtiLimitPercent(MORTGAGE_LIMIT_POLICY.dtiLimitPercent);
-    setApplyPriceCap(true);
-  };
-
-  const handleIncomeCriterionChange = (
-    nextCriterion: MortgageIncomeCriterion
-  ) => {
-    setIncomeCriterion(nextCriterion);
-    if (nextCriterion === 'dti') {
-      setDtiLimitPercent(prev =>
-        prev === MORTGAGE_LIMIT_POLICY.dtiLimitPercent
-          ? MORTGAGE_LIMIT_POLICY.policyLoanDefaultDtiPercent
-          : prev
-      );
-      setApplyPriceCap(false);
-    } else {
-      setDtiLimitPercent(MORTGAGE_LIMIT_POLICY.dtiLimitPercent);
-      setApplyPriceCap(true);
-    }
-  };
-
-  const handleSalePriceChange = (nextSalePrice: number) => {
-    setSalePrice(nextSalePrice);
-    if (!isCollateralManualRef.current) {
-      setCollateralValue(nextSalePrice);
-    }
-  };
-
-  const handleCollateralChange = (nextCollateral: number) => {
-    isCollateralManualRef.current = true;
-    setIsCollateralManual(true);
-    setCollateralValue(nextCollateral);
-  };
-
-  const handleSidoChange = (nextSidoCode: string) => {
-    const nextSido = REGION_OPTIONS.find(
-      option => option.code === nextSidoCode
-    );
-    const firstDistrictCode = nextSido?.districts[0]?.code;
-    if (firstDistrictCode) {
-      setRegionCode(firstDistrictCode);
-    }
-  };
-
-  const handleAddExistingLoan = () => {
-    const nextIndex = existingLoans.length + 1;
-    setExistingLoans(prev => [
-      ...prev,
-      {
-        id: `existing-${nextIndex}`,
-        name: `보유 대출 ${nextIndex}`,
-        loanType: 'credit',
-        balance: 0,
-        annualRate: 4.5,
-        termMonths: 60,
-        repaymentMethod: 'equal-payment',
-        rateType: 'variable',
-        regionType: 'none',
-      },
-    ]);
-  };
-
-  const handleUpdateExistingLoan = (loanId: string, nextLoan: DsrLoanInput) => {
-    setExistingLoans(prev =>
-      prev.map(loan => (loan.id === loanId ? nextLoan : loan))
-    );
-  };
-
-  const handleRemoveExistingLoan = (loanId: string) => {
-    setExistingLoans(prev =>
-      prev
-        .filter(loan => loan.id !== loanId)
-        .map((loan, index) => ({
-          ...loan,
-          id: `existing-${index + 1}`,
-          name: `보유 대출 ${index + 1}`,
-        }))
-    );
-  };
-
-  const handleReset = () => {
+  const resetLocalState = useCallback(() => {
     setSalePrice(0);
     setCollateralValue(0);
     isCollateralManualRef.current = false;
@@ -390,7 +295,1068 @@ export function MortgageLimitCalculatorForm({
     setSeniorDebt(0);
     setHasDefenseFundInsurance(false);
     setUseDti(false);
+    setAutoFilledFields({});
+    setSuggestions({});
+  }, [defaultRate]);
+
+  useEffect(() => {
+    const syncOnGenerationChange = (nextSession: CalculatorSessionState) => {
+      if (nextSession.generation !== generationRef.current) {
+        generationRef.current = nextSession.generation;
+        setSessionGeneration(nextSession.generation);
+        resetLocalState();
+        stripSensitiveParamsFromCurrentUrl(['salePrice', 'collateralValue']);
+      }
+    };
+
+    const unsubscribe = subscribeCalculatorSession(syncOnGenerationChange);
+    const onPageShow = () => {
+      syncOnGenerationChange(readCalculatorSession());
+    };
+    window.addEventListener('pageshow', onPageShow);
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, [resetLocalState]);
+
+  // 같은 탭에서 홈 히어로·DSR 계산기·공유 세션이 넘긴 금액·소재지·금리·만기를 복원하고, URL의 개인 금액 쿼리를 제거합니다.
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active || didHydrateRef.current) return;
+      didHydrateRef.current = true;
+
+      const initialSession = readCalculatorSession();
+      generationRef.current = initialSession.generation;
+      setSessionGeneration(initialSession.generation);
+
+      const draftValues =
+        initialSession.drafts[getDraftKey(TOOL_ID, 'default')]?.values ?? {};
+
+      let nextSalePrice = initialSalePrice;
+      let nextCollateral = initialCollateral ?? initialSalePrice;
+      let nextIsCollateralManual =
+        initialCollateral !== null && initialCollateral !== initialSalePrice;
+      let nextRegionCode = initialRegionCode;
+      let nextOwnedHouseCount = initialOwnedHouseCount;
+      let nextIsFirstTime =
+        initialOwnedHouseCount === 0 ? initialFirstTime : false;
+      let nextAnnualIncome = 0;
+      let nextExistingLoans: DsrLoanInput[] = [];
+      let nextOverdraftLimit = 0;
+      let nextNewLoanRate = defaultRate;
+      let nextRateType: DsrRateType = 'variable';
+      let nextIntroductoryPeriodMonths = 60;
+      let nextTermMonths: number = MORTGAGE_LIMIT_POLICY.defaultTermMonths;
+      let nextRepaymentMethod: MortgageLimitRepaymentMethod = 'equal-payment';
+      let nextLoanPreset: MortgageLoanPreset = 'bank';
+      let nextCustomLtvPercent: number | null = null;
+      let nextIncomeCriterion: MortgageIncomeCriterion = 'dsr';
+      let nextDtiLimitPercent: number = MORTGAGE_LIMIT_POLICY.dtiLimitPercent;
+      let nextApplyPriceCap = true;
+      let nextSeniorDebt = 0;
+      let nextHasDefenseFundInsurance = false;
+      let nextUseDti = false;
+
+      if (typeof draftValues.collateralValue === 'number') {
+        nextCollateral = draftValues.collateralValue;
+      }
+      if (typeof draftValues.isCollateralManual === 'boolean') {
+        nextIsCollateralManual = draftValues.isCollateralManual;
+      }
+      if (
+        typeof draftValues.ownedHouseCount === 'number' &&
+        initialOwnedHouseCount === 0
+      ) {
+        nextOwnedHouseCount = Math.min(
+          2,
+          Math.max(0, Math.round(draftValues.ownedHouseCount))
+        );
+      }
+      if (typeof draftValues.isFirstTime === 'boolean' && !initialFirstTime) {
+        nextIsFirstTime =
+          nextOwnedHouseCount === 0 ? draftValues.isFirstTime : false;
+      }
+      if (typeof draftValues.overdraftLimit === 'number') {
+        nextOverdraftLimit = Math.max(0, Math.round(draftValues.overdraftLimit));
+      }
+      if (
+        draftValues.rateType === 'fixed' ||
+        draftValues.rateType === 'variable' ||
+        draftValues.rateType === 'mixed' ||
+        draftValues.rateType === 'periodic'
+      ) {
+        nextRateType = draftValues.rateType;
+      }
+      if (typeof draftValues.introductoryPeriodMonths === 'number') {
+        nextIntroductoryPeriodMonths = Math.max(
+          1,
+          Math.round(draftValues.introductoryPeriodMonths)
+        );
+      }
+      if (
+        draftValues.loanPreset === 'bank' ||
+        draftValues.loanPreset === 'policy'
+      ) {
+        nextLoanPreset = draftValues.loanPreset;
+      }
+      if (typeof draftValues.customLtvPercent === 'number') {
+        nextCustomLtvPercent = draftValues.customLtvPercent;
+      } else if (draftValues.customLtvPercent === false) {
+        nextCustomLtvPercent = null;
+      }
+      if (
+        draftValues.incomeCriterion === 'dsr' ||
+        draftValues.incomeCriterion === 'dti'
+      ) {
+        nextIncomeCriterion = draftValues.incomeCriterion;
+      }
+      if (typeof draftValues.dtiLimitPercent === 'number') {
+        nextDtiLimitPercent = Math.min(
+          100,
+          Math.max(1, Math.round(draftValues.dtiLimitPercent))
+        );
+      }
+      if (typeof draftValues.applyPriceCap === 'boolean') {
+        nextApplyPriceCap = draftValues.applyPriceCap;
+      }
+      if (typeof draftValues.seniorDebt === 'number') {
+        nextSeniorDebt = Math.max(0, Math.round(draftValues.seniorDebt));
+      }
+      if (typeof draftValues.hasDefenseFundInsurance === 'boolean') {
+        nextHasDefenseFundInsurance = draftValues.hasDefenseFundInsurance;
+      }
+      if (typeof draftValues.useDti === 'boolean') {
+        nextUseDti = draftValues.useDti;
+      }
+      if (typeof draftValues.existingLoansJson === 'string') {
+        try {
+          const parsedLoans: unknown = JSON.parse(draftValues.existingLoansJson);
+          if (Array.isArray(parsedLoans)) {
+            nextExistingLoans = parsedLoans;
+          }
+        } catch {
+          // 손상된 초안 목록 무시
+        }
+      }
+
+      const nextAutoFilled: MortgageAutoFilledFields = {};
+      const nextSuggestions: MortgageSuggestionsState = {};
+      let nextSession: CalculatorSessionState = initialSession;
+      let sessionChanged = false;
+
+      let restoredFromFunds = false;
+      const fundsHandoff = consumeHandoff('zento:funds-handoff:v1');
+      if (fundsHandoff) {
+        if (
+          fundsHandoff.salePrice !== undefined &&
+          fundsHandoff.salePrice > 0
+        ) {
+          nextSalePrice = fundsHandoff.salePrice;
+          if (!nextIsCollateralManual) {
+            nextCollateral = fundsHandoff.salePrice;
+          }
+          restoredFromFunds = true;
+        }
+        if (
+          fundsHandoff.regionCode &&
+          resolveHousingRegion(fundsHandoff.regionCode)
+        ) {
+          nextRegionCode = fundsHandoff.regionCode;
+          restoredFromFunds = true;
+        }
+      }
+
+      let restoredFromLoan = false;
+      const loanHandoff = readHandoff('zento:loan-handoff:v1');
+      if (loanHandoff) {
+        if (loanHandoff.annualIncome > 0) {
+          nextAnnualIncome = loanHandoff.annualIncome;
+          restoredFromLoan = true;
+        }
+        if (loanHandoff.existingLoans.length > 0) {
+          nextExistingLoans = loanHandoff.existingLoans;
+          restoredFromLoan = true;
+        }
+      }
+
+      const hasExplicitSalePriceParam = initialSalePrice > 0;
+      if (!hasExplicitSalePriceParam && !(fundsHandoff?.salePrice && fundsHandoff.salePrice > 0)) {
+        const salePriceRes = resolveFieldHydration(nextSession, {
+          toolId: TOOL_ID,
+          mode: 'default',
+          fieldName: 'salePrice',
+          sharedKey: 'purchase.priceWon',
+          policy: 'auto',
+        });
+        if (
+          salePriceRes.action === 'keep-draft' &&
+          typeof salePriceRes.draftValue === 'number'
+        ) {
+          nextSalePrice = salePriceRes.draftValue;
+          if (!nextIsCollateralManual) {
+            nextCollateral = salePriceRes.draftValue;
+          }
+          if (
+            salePriceRes.draftProvenance === 'auto-filled' &&
+            salePriceRes.draftSourceTool
+          ) {
+            nextAutoFilled.salePrice = salePriceRes.draftSourceTool;
+          }
+          if (salePriceRes.suggestion) {
+            nextSuggestions.salePrice = salePriceRes.suggestion;
+          }
+        } else if (
+          salePriceRes.action === 'auto-fill' &&
+          salePriceRes.sharedEntry &&
+          typeof salePriceRes.sharedEntry.value === 'number' &&
+          salePriceRes.sharedEntry.value > 0
+        ) {
+          nextSalePrice = Math.round(salePriceRes.sharedEntry.value);
+          if (!nextIsCollateralManual) {
+            nextCollateral = nextSalePrice;
+          }
+          nextAutoFilled.salePrice = salePriceRes.sharedEntry.sourceTool;
+          nextSession = recordAutoFilledField(nextSession, {
+            toolId: TOOL_ID,
+            mode: 'default',
+            fieldName: 'salePrice',
+            value: nextSalePrice,
+            sourceTool: salePriceRes.sharedEntry.sourceTool,
+            appliedSeq: salePriceRes.sharedEntry.seq,
+          });
+          sessionChanged = true;
+        } else if (salePriceRes.suggestion) {
+          nextSuggestions.salePrice = salePriceRes.suggestion;
+        }
+      }
+
+      const hasExplicitRegionParam =
+        Boolean(searchParams.get('regionCode')) &&
+        Boolean(resolveHousingRegion(searchParams.get('regionCode') ?? ''));
+      if (
+        !hasExplicitRegionParam &&
+        !(fundsHandoff?.regionCode && resolveHousingRegion(fundsHandoff.regionCode))
+      ) {
+        const regionRes = resolveFieldHydration(nextSession, {
+          toolId: TOOL_ID,
+          mode: 'default',
+          fieldName: 'regionCode',
+          sharedKey: 'purchase.regionCode',
+          policy: 'auto',
+        });
+        if (
+          regionRes.action === 'keep-draft' &&
+          typeof regionRes.draftValue === 'string' &&
+          resolveHousingRegion(regionRes.draftValue)
+        ) {
+          nextRegionCode = regionRes.draftValue;
+          if (
+            regionRes.draftProvenance === 'auto-filled' &&
+            regionRes.draftSourceTool
+          ) {
+            nextAutoFilled.regionCode = regionRes.draftSourceTool;
+          }
+          if (regionRes.suggestion) {
+            nextSuggestions.regionCode = regionRes.suggestion;
+          }
+        } else if (
+          regionRes.action === 'auto-fill' &&
+          regionRes.sharedEntry &&
+          typeof regionRes.sharedEntry.value === 'string' &&
+          resolveHousingRegion(regionRes.sharedEntry.value)
+        ) {
+          nextRegionCode = regionRes.sharedEntry.value;
+          nextAutoFilled.regionCode = regionRes.sharedEntry.sourceTool;
+          nextSession = recordAutoFilledField(nextSession, {
+            toolId: TOOL_ID,
+            mode: 'default',
+            fieldName: 'regionCode',
+            value: nextRegionCode,
+            sourceTool: regionRes.sharedEntry.sourceTool,
+            appliedSeq: regionRes.sharedEntry.seq,
+          });
+          sessionChanged = true;
+        } else if (regionRes.suggestion) {
+          nextSuggestions.regionCode = regionRes.suggestion;
+        }
+      }
+
+      if (!restoredFromLoan) {
+        const incomeRes = resolveFieldHydration(nextSession, {
+          toolId: TOOL_ID,
+          mode: 'default',
+          fieldName: 'annualIncome',
+          sharedKey: 'loan.dsr.annualIncomeWon',
+          policy: 'suggest',
+        });
+        if (
+          incomeRes.action === 'keep-draft' &&
+          typeof incomeRes.draftValue === 'number'
+        ) {
+          nextAnnualIncome = Math.max(0, Math.round(incomeRes.draftValue));
+          if (incomeRes.suggestion) {
+            nextSuggestions.annualIncome = incomeRes.suggestion;
+          }
+        } else if (incomeRes.suggestion) {
+          nextSuggestions.annualIncome = incomeRes.suggestion;
+        }
+      }
+
+      const rateRes = resolveFieldHydration(nextSession, {
+        toolId: TOOL_ID,
+        mode: 'default',
+        fieldName: 'newLoanRate',
+        sharedKey: 'loan.newMortgage.annualRate',
+        policy: 'auto',
+      });
+      if (
+        rateRes.action === 'keep-draft' &&
+        typeof rateRes.draftValue === 'number'
+      ) {
+        nextNewLoanRate = rateRes.draftValue;
+        if (
+          rateRes.draftProvenance === 'auto-filled' &&
+          rateRes.draftSourceTool
+        ) {
+          nextAutoFilled.newLoanRate = rateRes.draftSourceTool;
+        }
+        if (rateRes.suggestion) {
+          nextSuggestions.newLoanRate = rateRes.suggestion;
+        }
+      } else if (
+        rateRes.action === 'auto-fill' &&
+        rateRes.sharedEntry &&
+        typeof rateRes.sharedEntry.value === 'number' &&
+        rateRes.sharedEntry.value >= 0 &&
+        rateRes.sharedEntry.value <= 30
+      ) {
+        nextNewLoanRate = rateRes.sharedEntry.value;
+        nextAutoFilled.newLoanRate = rateRes.sharedEntry.sourceTool;
+        nextSession = recordAutoFilledField(nextSession, {
+          toolId: TOOL_ID,
+          mode: 'default',
+          fieldName: 'newLoanRate',
+          value: nextNewLoanRate,
+          sourceTool: rateRes.sharedEntry.sourceTool,
+          appliedSeq: rateRes.sharedEntry.seq,
+        });
+        sessionChanged = true;
+      } else if (rateRes.suggestion) {
+        nextSuggestions.newLoanRate = rateRes.suggestion;
+      }
+
+      const termRes = resolveFieldHydration(nextSession, {
+        toolId: TOOL_ID,
+        mode: 'default',
+        fieldName: 'termMonths',
+        sharedKey: 'loan.newMortgage.termMonths',
+        policy: 'auto',
+      });
+      if (
+        termRes.action === 'keep-draft' &&
+        typeof termRes.draftValue === 'number'
+      ) {
+        nextTermMonths = Math.min(600, Math.max(12, Math.round(termRes.draftValue)));
+        if (
+          termRes.draftProvenance === 'auto-filled' &&
+          termRes.draftSourceTool
+        ) {
+          nextAutoFilled.termMonths = termRes.draftSourceTool;
+        }
+        if (termRes.suggestion) {
+          nextSuggestions.termMonths = termRes.suggestion;
+        }
+      } else if (
+        termRes.action === 'auto-fill' &&
+        termRes.sharedEntry &&
+        typeof termRes.sharedEntry.value === 'number' &&
+        termRes.sharedEntry.value >= 12 &&
+        termRes.sharedEntry.value <= 600
+      ) {
+        nextTermMonths = Math.round(termRes.sharedEntry.value);
+        nextAutoFilled.termMonths = termRes.sharedEntry.sourceTool;
+        nextSession = recordAutoFilledField(nextSession, {
+          toolId: TOOL_ID,
+          mode: 'default',
+          fieldName: 'termMonths',
+          value: nextTermMonths,
+          sourceTool: termRes.sharedEntry.sourceTool,
+          appliedSeq: termRes.sharedEntry.seq,
+        });
+        sessionChanged = true;
+      } else if (termRes.suggestion) {
+        nextSuggestions.termMonths = termRes.suggestion;
+      }
+
+      const methodRes = resolveFieldHydration(nextSession, {
+        toolId: TOOL_ID,
+        mode: 'default',
+        fieldName: 'repaymentMethod',
+        sharedKey: 'loan.newMortgage.repaymentMethod',
+        policy: 'auto',
+      });
+      if (
+        methodRes.action === 'keep-draft' &&
+        (methodRes.draftValue === 'equal-payment' ||
+          methodRes.draftValue === 'equal-principal')
+      ) {
+        nextRepaymentMethod = methodRes.draftValue;
+        if (
+          methodRes.draftProvenance === 'auto-filled' &&
+          methodRes.draftSourceTool
+        ) {
+          nextAutoFilled.repaymentMethod = methodRes.draftSourceTool;
+        }
+        if (methodRes.suggestion) {
+          nextSuggestions.repaymentMethod = methodRes.suggestion;
+        }
+      } else if (
+        methodRes.action === 'auto-fill' &&
+        methodRes.sharedEntry &&
+        (methodRes.sharedEntry.value === 'equal-payment' ||
+          methodRes.sharedEntry.value === 'equal-principal')
+      ) {
+        nextRepaymentMethod = methodRes.sharedEntry.value;
+        nextAutoFilled.repaymentMethod = methodRes.sharedEntry.sourceTool;
+        nextSession = recordAutoFilledField(nextSession, {
+          toolId: TOOL_ID,
+          mode: 'default',
+          fieldName: 'repaymentMethod',
+          value: nextRepaymentMethod,
+          sourceTool: methodRes.sharedEntry.sourceTool,
+          appliedSeq: methodRes.sharedEntry.seq,
+        });
+        sessionChanged = true;
+      } else if (
+        methodRes.suggestion &&
+        (methodRes.suggestion.value === 'equal-payment' ||
+          methodRes.suggestion.value === 'equal-principal')
+      ) {
+        nextSuggestions.repaymentMethod = methodRes.suggestion;
+      }
+
+      if (sessionChanged) {
+        updateCalculatorSession(() => nextSession, initialSession.generation);
+      }
+
+      const hasAnyDraftOrShared =
+        Object.keys(draftValues).length > 0 ||
+        restoredFromFunds ||
+        restoredFromLoan ||
+        Object.keys(nextAutoFilled).length > 0;
+
+      if (hasAnyDraftOrShared) {
+        if (
+          restoredFromFunds ||
+          nextAutoFilled.salePrice ||
+          typeof draftValues.salePrice === 'number'
+        ) {
+          setSalePrice(nextSalePrice);
+        }
+        if (
+          typeof draftValues.collateralValue === 'number' ||
+          restoredFromFunds ||
+          nextAutoFilled.salePrice
+        ) {
+          setCollateralValue(nextCollateral);
+        }
+        if (typeof draftValues.isCollateralManual === 'boolean') {
+          isCollateralManualRef.current = nextIsCollateralManual;
+          setIsCollateralManual(nextIsCollateralManual);
+        }
+        if (
+          restoredFromFunds ||
+          nextAutoFilled.regionCode ||
+          typeof draftValues.regionCode === 'string'
+        ) {
+          setRegionCode(nextRegionCode);
+        }
+        if (typeof draftValues.ownedHouseCount === 'number') {
+          setOwnedHouseCount(nextOwnedHouseCount);
+        }
+        if (typeof draftValues.isFirstTime === 'boolean') {
+          setIsFirstTime(nextIsFirstTime);
+        }
+        if (
+          restoredFromLoan ||
+          typeof draftValues.annualIncome === 'number'
+        ) {
+          setAnnualIncome(nextAnnualIncome);
+        }
+        if (
+          restoredFromLoan ||
+          typeof draftValues.existingLoansJson === 'string'
+        ) {
+          setExistingLoans(nextExistingLoans);
+        }
+        if (typeof draftValues.overdraftLimit === 'number') {
+          setOverdraftLimit(nextOverdraftLimit);
+        }
+        if (
+          nextAutoFilled.newLoanRate ||
+          typeof draftValues.newLoanRate === 'number'
+        ) {
+          setNewLoanRate(nextNewLoanRate);
+        }
+        if (
+          draftValues.rateType === 'fixed' ||
+          draftValues.rateType === 'variable' ||
+          draftValues.rateType === 'mixed' ||
+          draftValues.rateType === 'periodic'
+        ) {
+          setRateType(nextRateType);
+        }
+        if (typeof draftValues.introductoryPeriodMonths === 'number') {
+          setIntroductoryPeriodMonths(nextIntroductoryPeriodMonths);
+        }
+        if (
+          nextAutoFilled.termMonths ||
+          typeof draftValues.termMonths === 'number'
+        ) {
+          setTermMonths(nextTermMonths);
+        }
+        if (
+          nextAutoFilled.repaymentMethod ||
+          typeof draftValues.repaymentMethod === 'string'
+        ) {
+          setRepaymentMethod(nextRepaymentMethod);
+        }
+        if (
+          draftValues.loanPreset === 'bank' ||
+          draftValues.loanPreset === 'policy'
+        ) {
+          setLoanPreset(nextLoanPreset);
+        }
+        if (
+          typeof draftValues.customLtvPercent === 'number' ||
+          draftValues.customLtvPercent === false
+        ) {
+          setCustomLtvPercent(nextCustomLtvPercent);
+        }
+        if (
+          draftValues.incomeCriterion === 'dsr' ||
+          draftValues.incomeCriterion === 'dti'
+        ) {
+          setIncomeCriterion(nextIncomeCriterion);
+        }
+        if (typeof draftValues.dtiLimitPercent === 'number') {
+          setDtiLimitPercent(nextDtiLimitPercent);
+        }
+        if (typeof draftValues.applyPriceCap === 'boolean') {
+          setApplyPriceCap(nextApplyPriceCap);
+        }
+        if (typeof draftValues.seniorDebt === 'number') {
+          setSeniorDebt(nextSeniorDebt);
+        }
+        if (typeof draftValues.hasDefenseFundInsurance === 'boolean') {
+          setHasDefenseFundInsurance(nextHasDefenseFundInsurance);
+        }
+        if (typeof draftValues.useDti === 'boolean') {
+          setUseDti(nextUseDti);
+        }
+      }
+
+      if (Object.keys(nextAutoFilled).length > 0) {
+        setAutoFilledFields(nextAutoFilled);
+      }
+      if (Object.keys(nextSuggestions).length > 0) {
+        setSuggestions(nextSuggestions);
+      }
+
+      if (restoredFromFunds) {
+        entrySourceRef.current = 'home-hero';
+      } else if (restoredFromLoan) {
+        entrySourceRef.current = 'handoff';
+      }
+
+      stripSensitiveParamsFromCurrentUrl(['salePrice', 'collateralValue']);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    defaultRate,
+    initialCollateral,
+    initialFirstTime,
+    initialOwnedHouseCount,
+    initialRegionCode,
+    initialSalePrice,
+    searchParams,
+  ]);
+
+  const sidoCode = findSidoCodeForDistrict(regionCode);
+  const selectedSido =
+    REGION_OPTIONS.find(option => option.code === sidoCode) ??
+    REGION_OPTIONS[0];
+  const selectedDistrict = selectedSido?.districts.find(
+    district => district.code === regionCode
+  );
+  const resolvedRegion = resolveHousingRegion(regionCode);
+  const autoLtv = useMemo(() => {
+    if (!resolvedRegion) {
+      return { ratio: 0.7, label: '기본 70%' };
+    }
+    return resolveLtvRatio({
+      region: resolvedRegion,
+      ownedHouseCount,
+      isFirstTime: ownedHouseCount === 0 && isFirstTime,
+    });
+  }, [isFirstTime, ownedHouseCount, resolvedRegion]);
+
+  const handleLoanPresetChange = (nextPreset: MortgageLoanPreset) => {
+    setLoanPreset(nextPreset);
+    commitFieldToSession('loanPreset', nextPreset);
+    if (nextPreset === 'policy') {
+      setCustomLtvPercent(MORTGAGE_LIMIT_POLICY.policyLoanDefaultLtvPercent);
+      setIncomeCriterion('dti');
+      setDtiLimitPercent(MORTGAGE_LIMIT_POLICY.policyLoanDefaultDtiPercent);
+      setApplyPriceCap(false);
+      commitFieldToSession(
+        'customLtvPercent',
+        MORTGAGE_LIMIT_POLICY.policyLoanDefaultLtvPercent
+      );
+      commitFieldToSession('incomeCriterion', 'dti');
+      commitFieldToSession(
+        'dtiLimitPercent',
+        MORTGAGE_LIMIT_POLICY.policyLoanDefaultDtiPercent
+      );
+      commitFieldToSession('applyPriceCap', false);
+      return;
+    }
+
+    setCustomLtvPercent(null);
+    setIncomeCriterion('dsr');
+    setDtiLimitPercent(MORTGAGE_LIMIT_POLICY.dtiLimitPercent);
+    setApplyPriceCap(true);
+    commitFieldToSession('customLtvPercent', false);
+    commitFieldToSession('incomeCriterion', 'dsr');
+    commitFieldToSession(
+      'dtiLimitPercent',
+      MORTGAGE_LIMIT_POLICY.dtiLimitPercent
+    );
+    commitFieldToSession('applyPriceCap', true);
   };
+
+  const handleIncomeCriterionChange = (
+    nextCriterion: MortgageIncomeCriterion
+  ) => {
+    setIncomeCriterion(nextCriterion);
+    commitFieldToSession('incomeCriterion', nextCriterion);
+    if (nextCriterion === 'dti') {
+      const nextDti =
+        dtiLimitPercent === MORTGAGE_LIMIT_POLICY.dtiLimitPercent
+          ? MORTGAGE_LIMIT_POLICY.policyLoanDefaultDtiPercent
+          : dtiLimitPercent;
+      setDtiLimitPercent(nextDti);
+      setApplyPriceCap(false);
+      commitFieldToSession('dtiLimitPercent', nextDti);
+      commitFieldToSession('applyPriceCap', false);
+    } else {
+      setDtiLimitPercent(MORTGAGE_LIMIT_POLICY.dtiLimitPercent);
+      setApplyPriceCap(true);
+      commitFieldToSession(
+        'dtiLimitPercent',
+        MORTGAGE_LIMIT_POLICY.dtiLimitPercent
+      );
+      commitFieldToSession('applyPriceCap', true);
+    }
+  };
+
+  const commitFieldToSession = useCallback(
+    (
+      fieldName: string,
+      value: string | number | boolean,
+      sharedKey?: SharedFieldKey,
+      sharedValue?: string | number | boolean | null
+    ) => {
+      updateCalculatorSession(current => {
+        if (sharedKey && sharedValue === null) {
+          return clearToolField(current, {
+            toolId: TOOL_ID,
+            mode: 'default',
+            fieldName,
+            emptyValue: 0,
+            sharedKey,
+          });
+        }
+        return commitToolField(current, {
+          toolId: TOOL_ID,
+          mode: 'default',
+          fieldName,
+          value,
+          sharedKey,
+          sharedValue: sharedValue ?? undefined,
+        });
+      }, generationRef.current);
+    },
+    []
+  );
+
+  const handleSalePriceChange = (nextSalePrice: number) => {
+    const normalized = Number.isFinite(nextSalePrice)
+      ? Math.max(0, Math.round(nextSalePrice))
+      : 0;
+    setSalePrice(normalized);
+    if (!isCollateralManualRef.current) {
+      setCollateralValue(normalized);
+      commitFieldToSession('collateralValue', normalized);
+    }
+    setAutoFilledFields(prev => ({ ...prev, salePrice: undefined }));
+    setSuggestions(prev => ({ ...prev, salePrice: undefined }));
+    commitFieldToSession(
+      'salePrice',
+      normalized,
+      'purchase.priceWon',
+      normalized > 0 ? normalized : null
+    );
+  };
+
+  const handleCollateralChange = (nextCollateral: number) => {
+    const normalized = Number.isFinite(nextCollateral)
+      ? Math.max(0, Math.round(nextCollateral))
+      : 0;
+    isCollateralManualRef.current = true;
+    setIsCollateralManual(true);
+    setCollateralValue(normalized);
+    commitFieldToSession('isCollateralManual', true);
+    commitFieldToSession('collateralValue', normalized);
+  };
+
+  const handleRegionCodeChange = (nextRegionCode: string) => {
+    setRegionCode(nextRegionCode);
+    setAutoFilledFields(prev => ({ ...prev, regionCode: undefined }));
+    setSuggestions(prev => ({ ...prev, regionCode: undefined }));
+    if (resolveHousingRegion(nextRegionCode)) {
+      commitFieldToSession(
+        'regionCode',
+        nextRegionCode,
+        'purchase.regionCode',
+        nextRegionCode
+      );
+    }
+  };
+
+  const handleSidoChange = (nextSidoCode: string) => {
+    const nextSido = REGION_OPTIONS.find(
+      option => option.code === nextSidoCode
+    );
+    const firstDistrictCode = nextSido?.districts[0]?.code;
+    if (firstDistrictCode) {
+      handleRegionCodeChange(firstDistrictCode);
+    }
+  };
+
+  const handleAnnualIncomeChange = (nextIncome: number) => {
+    const normalized = Number.isFinite(nextIncome)
+      ? Math.max(0, Math.round(nextIncome))
+      : 0;
+    setAnnualIncome(normalized);
+    setSuggestions(prev => ({ ...prev, annualIncome: undefined }));
+    commitFieldToSession(
+      'annualIncome',
+      normalized,
+      'loan.dsr.annualIncomeWon',
+      normalized > 0 ? normalized : null
+    );
+  };
+
+  const handleNewLoanRateChange = (nextRate: number) => {
+    setNewLoanRate(nextRate);
+    setAutoFilledFields(prev => ({ ...prev, newLoanRate: undefined }));
+    setSuggestions(prev => ({ ...prev, newLoanRate: undefined }));
+    if (Number.isFinite(nextRate) && nextRate >= 0 && nextRate <= 30) {
+      commitFieldToSession(
+        'newLoanRate',
+        nextRate,
+        'loan.newMortgage.annualRate',
+        nextRate
+      );
+    }
+  };
+
+  const handleTermMonthsChange = (nextTerm: number) => {
+    const normalized = Number.isFinite(nextTerm)
+      ? Math.max(12, Math.min(600, Math.round(nextTerm)))
+      : 12;
+    setTermMonths(normalized);
+    setAutoFilledFields(prev => ({ ...prev, termMonths: undefined }));
+    setSuggestions(prev => ({ ...prev, termMonths: undefined }));
+    commitFieldToSession(
+      'termMonths',
+      normalized,
+      'loan.newMortgage.termMonths',
+      normalized
+    );
+  };
+
+  const handleRepaymentMethodChange = (
+    nextMethod: MortgageLimitRepaymentMethod
+  ) => {
+    setRepaymentMethod(nextMethod);
+    setAutoFilledFields(prev => ({ ...prev, repaymentMethod: undefined }));
+    setSuggestions(prev => ({ ...prev, repaymentMethod: undefined }));
+    commitFieldToSession(
+      'repaymentMethod',
+      nextMethod,
+      'loan.newMortgage.repaymentMethod',
+      nextMethod
+    );
+  };
+
+  const handleAddExistingLoan = () => {
+    const nextIndex = existingLoans.length + 1;
+    const nextList: DsrLoanInput[] = [
+      ...existingLoans,
+      {
+        id: `existing-${nextIndex}`,
+        name: `보유 대출 ${nextIndex}`,
+        loanType: 'credit',
+        balance: 0,
+        annualRate: 4.5,
+        termMonths: 60,
+        repaymentMethod: 'equal-payment',
+        rateType: 'variable',
+        regionType: 'none',
+      },
+    ];
+    setExistingLoans(nextList);
+    commitFieldToSession('existingLoansJson', JSON.stringify(nextList));
+  };
+
+  const handleUpdateExistingLoan = (loanId: string, nextLoan: DsrLoanInput) => {
+    const nextList = existingLoans.map(loan =>
+      loan.id === loanId ? nextLoan : loan
+    );
+    setExistingLoans(nextList);
+    commitFieldToSession('existingLoansJson', JSON.stringify(nextList));
+  };
+
+  const handleRemoveExistingLoan = (loanId: string) => {
+    const nextList = existingLoans
+      .filter(loan => loan.id !== loanId)
+      .map((loan, index) => ({
+        ...loan,
+        id: `existing-${index + 1}`,
+        name: `보유 대출 ${index + 1}`,
+      }));
+    setExistingLoans(nextList);
+    commitFieldToSession('existingLoansJson', JSON.stringify(nextList));
+  };
+
+  const handleResetCurrent = () => {
+    resetLocalState();
+    updateCalculatorSession(
+      current => resetSingleTool(current, { toolId: TOOL_ID }),
+      generationRef.current
+    );
+  };
+
+  const handleResetAll = () => {
+    const latestSession = readCalculatorSession();
+    generationRef.current = latestSession.generation;
+    setSessionGeneration(latestSession.generation);
+    resetLocalState();
+  };
+
+  const applySuggestionItem = useCallback(
+    (
+      key: keyof MortgageSuggestionsState,
+      suggestion: FieldSuggestion,
+      fieldName: string
+    ) => {
+      if (key === 'salePrice' && typeof suggestion.value === 'number') {
+        const val = Math.round(suggestion.value);
+        setSalePrice(val);
+        if (!isCollateralManual) {
+          setCollateralValue(val);
+        }
+        setAutoFilledFields(prev => ({
+          ...prev,
+          salePrice: suggestion.sourceTool,
+        }));
+      } else if (
+        key === 'regionCode' &&
+        typeof suggestion.value === 'string' &&
+        resolveHousingRegion(suggestion.value)
+      ) {
+        setRegionCode(suggestion.value);
+        setAutoFilledFields(prev => ({
+          ...prev,
+          regionCode: suggestion.sourceTool,
+        }));
+      } else if (
+        key === 'annualIncome' &&
+        typeof suggestion.value === 'number'
+      ) {
+        setAnnualIncome(Math.round(suggestion.value));
+      } else if (
+        key === 'newLoanRate' &&
+        typeof suggestion.value === 'number'
+      ) {
+        setNewLoanRate(suggestion.value);
+        setAutoFilledFields(prev => ({
+          ...prev,
+          newLoanRate: suggestion.sourceTool,
+        }));
+      } else if (key === 'termMonths' && typeof suggestion.value === 'number') {
+        setTermMonths(Math.round(suggestion.value));
+        setAutoFilledFields(prev => ({
+          ...prev,
+          termMonths: suggestion.sourceTool,
+        }));
+      } else if (
+        key === 'repaymentMethod' &&
+        (suggestion.value === 'equal-payment' ||
+          suggestion.value === 'equal-principal')
+      ) {
+        setRepaymentMethod(suggestion.value);
+        setAutoFilledFields(prev => ({
+          ...prev,
+          repaymentMethod: suggestion.sourceTool,
+        }));
+      }
+
+      updateCalculatorSession(
+        current =>
+          applySuggestedField(current, {
+            toolId: TOOL_ID,
+            mode: 'default',
+            fieldName,
+            value: suggestion.value,
+            sourceTool: suggestion.sourceTool,
+            appliedSeq: suggestion.seq,
+          }),
+        sessionGeneration
+      );
+      setSuggestions(prev => ({ ...prev, [key]: undefined }));
+    },
+    [isCollateralManual, sessionGeneration]
+  );
+
+  const dismissSuggestionItem = useCallback(
+    (
+      key: keyof MortgageSuggestionsState,
+      suggestion: FieldSuggestion,
+      fieldName: string
+    ) => {
+      updateCalculatorSession(
+        current =>
+          dismissSuggestion(current, {
+            toolId: TOOL_ID,
+            mode: 'default',
+            fieldName,
+            dismissedSeq: suggestion.seq,
+          }),
+        sessionGeneration
+      );
+      setSuggestions(prev => ({ ...prev, [key]: undefined }));
+    },
+    [sessionGeneration]
+  );
+
+  const suggestionItems = useMemo<SuggestionGroupItem[]>(() => {
+    const items: SuggestionGroupItem[] = [];
+
+    if (
+      suggestions.salePrice &&
+      typeof suggestions.salePrice.value === 'number'
+    ) {
+      const s = suggestions.salePrice;
+      items.push({
+        id: 'mortgage-sale-price',
+        sourceTool: s.sourceTool,
+        summaryText: `매매가 ${formatCurrencyToKoreanUnits(s.value as number)}이 있어요.`,
+        actionLabel: '매매가 적용',
+        onApply: () => applySuggestionItem('salePrice', s, 'salePrice'),
+        onDismiss: () => dismissSuggestionItem('salePrice', s, 'salePrice'),
+      });
+    }
+
+    if (
+      suggestions.regionCode &&
+      typeof suggestions.regionCode.value === 'string'
+    ) {
+      const s = suggestions.regionCode;
+      items.push({
+        id: 'mortgage-region-code',
+        sourceTool: s.sourceTool,
+        summaryText: `소재지 ${getDistrictDisplayLabel(s.value as string)}가 있어요.`,
+        actionLabel: '지역 적용',
+        onApply: () => applySuggestionItem('regionCode', s, 'regionCode'),
+        onDismiss: () => dismissSuggestionItem('regionCode', s, 'regionCode'),
+      });
+    }
+
+    if (
+      suggestions.annualIncome &&
+      typeof suggestions.annualIncome.value === 'number'
+    ) {
+      const s = suggestions.annualIncome;
+      items.push({
+        id: 'mortgage-annual-income',
+        sourceTool: s.sourceTool,
+        summaryText: `연소득 ${formatCurrencyToKoreanUnits(s.value as number)}이 있어요 (부부 합산 기준이 다르면 적용 후 수정하세요).`,
+        actionLabel: '연소득 적용',
+        onApply: () => applySuggestionItem('annualIncome', s, 'annualIncome'),
+        onDismiss: () =>
+          dismissSuggestionItem('annualIncome', s, 'annualIncome'),
+      });
+    }
+
+    if (
+      suggestions.newLoanRate &&
+      typeof suggestions.newLoanRate.value === 'number'
+    ) {
+      const s = suggestions.newLoanRate;
+      items.push({
+        id: 'mortgage-loan-rate',
+        sourceTool: s.sourceTool,
+        summaryText: `신규 주담대 금리 연 ${s.value}%를 가져올 수 있어요.`,
+        actionLabel: '금리 적용',
+        onApply: () => applySuggestionItem('newLoanRate', s, 'newLoanRate'),
+        onDismiss: () => dismissSuggestionItem('newLoanRate', s, 'newLoanRate'),
+      });
+    }
+
+    if (
+      suggestions.termMonths &&
+      typeof suggestions.termMonths.value === 'number'
+    ) {
+      const s = suggestions.termMonths;
+      items.push({
+        id: 'mortgage-loan-term',
+        sourceTool: s.sourceTool,
+        summaryText: `대출 기간 ${s.value}개월을 가져올 수 있어요.`,
+        actionLabel: '기간 적용',
+        onApply: () => applySuggestionItem('termMonths', s, 'termMonths'),
+        onDismiss: () => dismissSuggestionItem('termMonths', s, 'termMonths'),
+      });
+    }
+
+    if (
+      suggestions.repaymentMethod &&
+      (suggestions.repaymentMethod.value === 'equal-payment' ||
+        suggestions.repaymentMethod.value === 'equal-principal')
+    ) {
+      const s = suggestions.repaymentMethod;
+      items.push({
+        id: 'mortgage-repayment-method',
+        sourceTool: s.sourceTool,
+        summaryText: `상환 방식(${formatRepaymentMethodLabel(s.value as MortgageLimitRepaymentMethod)})을 가져올 수 있어요.`,
+        actionLabel: '방식 적용',
+        onApply: () =>
+          applySuggestionItem('repaymentMethod', s, 'repaymentMethod'),
+        onDismiss: () =>
+          dismissSuggestionItem('repaymentMethod', s, 'repaymentMethod'),
+      });
+    }
+
+    return items;
+  }, [applySuggestionItem, dismissSuggestionItem, suggestions]);
 
   const asOfDate = useMemo(() => getKstIsoDate(), []);
 
@@ -463,6 +1429,18 @@ export function MortgageLimitCalculatorForm({
   return (
     <TooltipProvider delayDuration={0} skipDelayDuration={0}>
       <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <CalculatorResetMenu
+            onResetCurrent={handleResetCurrent}
+            onResetAll={handleResetAll}
+            scopeLabel="주담대 한도 계산기"
+          />
+        </div>
+
+        {suggestionItems.length > 0 ? (
+          <SharedSuggestionBanner items={suggestionItems} />
+        ) : null}
+
         <div className="space-y-3 rounded-xl border border-hairline-soft bg-cream-soft/75 p-4 text-sm text-foreground">
           <div className="space-y-2">
             <Label className="text-xs font-semibold text-muted-foreground">
@@ -548,6 +1526,10 @@ export function MortgageLimitCalculatorForm({
                 },
               ]}
             />
+            <AutoFillProvenanceHint
+              sourceTool={autoFilledFields.salePrice}
+              fieldLabel="매매가"
+            />
 
             <div className="space-y-2 rounded-xl border border-hairline-soft bg-surface/65 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -564,6 +1546,8 @@ export function MortgageLimitCalculatorForm({
                       isCollateralManualRef.current = false;
                       setIsCollateralManual(false);
                       setCollateralValue(salePrice);
+                      commitFieldToSession('isCollateralManual', false);
+                      commitFieldToSession('collateralValue', salePrice);
                     }}
                   >
                     매매가와 같게
@@ -640,7 +1624,10 @@ export function MortgageLimitCalculatorForm({
                 >
                   시·군·구
                 </Label>
-                <Select value={regionCode} onValueChange={setRegionCode}>
+                <Select
+                  value={regionCode}
+                  onValueChange={handleRegionCodeChange}
+                >
                   <SelectTrigger
                     id="mortgage-region-district"
                     className="h-10 w-full"
@@ -657,6 +1644,10 @@ export function MortgageLimitCalculatorForm({
                 </Select>
               </div>
             </div>
+            <AutoFillProvenanceHint
+              sourceTool={autoFilledFields.regionCode}
+              fieldLabel="소재지"
+            />
 
             {resolvedRegion ? (
               <div
@@ -815,7 +1806,9 @@ export function MortgageLimitCalculatorForm({
               id="mortgage-annual-income"
               label="연소득 (세전 · 부부 합산 시 합산액)"
               value={formatNumberWithCommas(annualIncome)}
-              onChange={raw => setAnnualIncome(parseFormattedNumber(raw))}
+              onChange={raw =>
+                handleAnnualIncomeChange(parseFormattedNumber(raw))
+              }
               placeholder="연소득을 입력하세요"
               unitText="원"
               summaryText={
@@ -828,22 +1821,25 @@ export function MortgageLimitCalculatorForm({
                 {
                   label: '+500만',
                   amount: 5_000_000,
-                  onSelect: () => setAnnualIncome(annualIncome + 5_000_000),
+                  onSelect: () =>
+                    handleAnnualIncomeChange(annualIncome + 5_000_000),
                 },
                 {
                   label: '+1천만',
                   amount: 10_000_000,
-                  onSelect: () => setAnnualIncome(annualIncome + 10_000_000),
+                  onSelect: () =>
+                    handleAnnualIncomeChange(annualIncome + 10_000_000),
                 },
                 {
                   label: '+5천만',
                   amount: 50_000_000,
-                  onSelect: () => setAnnualIncome(annualIncome + 50_000_000),
+                  onSelect: () =>
+                    handleAnnualIncomeChange(annualIncome + 50_000_000),
                 },
                 {
                   label: '지우기',
                   amount: 0,
-                  onSelect: () => setAnnualIncome(0),
+                  onSelect: () => handleAnnualIncomeChange(0),
                 },
               ]}
             />
@@ -852,7 +1848,11 @@ export function MortgageLimitCalculatorForm({
               id="mortgage-overdraft-limit"
               label="마이너스통장 한도"
               value={formatNumberWithCommas(overdraftLimit)}
-              onChange={raw => setOverdraftLimit(parseFormattedNumber(raw))}
+              onChange={raw => {
+                const next = parseFormattedNumber(raw);
+                setOverdraftLimit(next);
+                commitFieldToSession('overdraftLimit', next);
+              }}
               placeholder="0"
               unitText="원"
               summaryText={
@@ -865,25 +1865,37 @@ export function MortgageLimitCalculatorForm({
                 {
                   label: '+1천만',
                   amount: 10_000_000,
-                  onSelect: () =>
-                    setOverdraftLimit(overdraftLimit + 10_000_000),
+                  onSelect: () => {
+                    const next = overdraftLimit + 10_000_000;
+                    setOverdraftLimit(next);
+                    commitFieldToSession('overdraftLimit', next);
+                  },
                 },
                 {
                   label: '+3천만',
                   amount: 30_000_000,
-                  onSelect: () =>
-                    setOverdraftLimit(overdraftLimit + 30_000_000),
+                  onSelect: () => {
+                    const next = overdraftLimit + 30_000_000;
+                    setOverdraftLimit(next);
+                    commitFieldToSession('overdraftLimit', next);
+                  },
                 },
                 {
                   label: '+5천만',
                   amount: 50_000_000,
-                  onSelect: () =>
-                    setOverdraftLimit(overdraftLimit + 50_000_000),
+                  onSelect: () => {
+                    const next = overdraftLimit + 50_000_000;
+                    setOverdraftLimit(next);
+                    commitFieldToSession('overdraftLimit', next);
+                  },
                 },
                 {
                   label: '지우기',
                   amount: 0,
-                  onSelect: () => setOverdraftLimit(0),
+                  onSelect: () => {
+                    setOverdraftLimit(0);
+                    commitFieldToSession('overdraftLimit', 0);
+                  },
                 },
               ]}
             />
@@ -1043,7 +2055,9 @@ export function MortgageLimitCalculatorForm({
                     step="0.01"
                     value={newLoanRate}
                     onChange={event =>
-                      setNewLoanRate(event.currentTarget.valueAsNumber)
+                      handleNewLoanRateChange(
+                        event.currentTarget.valueAsNumber
+                      )
                     }
                     className="h-10"
                   />
@@ -1139,7 +2153,7 @@ export function MortgageLimitCalculatorForm({
                       max={600}
                       value={termMonths}
                       onChange={event =>
-                        setTermMonths(
+                        handleTermMonthsChange(
                           Math.max(12, event.currentTarget.valueAsNumber)
                         )
                       }
@@ -1161,7 +2175,7 @@ export function MortgageLimitCalculatorForm({
                         }
                         size="xs"
                         className="h-auto min-h-8 py-1.5"
-                        onClick={() => setTermMonths(preset.months)}
+                        onClick={() => handleTermMonthsChange(preset.months)}
                       >
                         {preset.label}
                       </Button>
@@ -1176,10 +2190,18 @@ export function MortgageLimitCalculatorForm({
                   label="상환 방식"
                   value={repaymentMethod}
                   options={REPAYMENT_METHOD_OPTIONS}
-                  onChange={setRepaymentMethod}
+                  onChange={handleRepaymentMethodChange}
                 />
               </div>
             </div>
+            <AutoFillProvenanceHint
+              sourceTool={
+                autoFilledFields.newLoanRate ??
+                autoFilledFields.termMonths ??
+                autoFilledFields.repaymentMethod
+              }
+              fieldLabel="새 주담대 금리·만기·상환 방식"
+            />
           </CardContent>
         </Card>
 
@@ -1318,7 +2340,7 @@ export function MortgageLimitCalculatorForm({
         </Collapsible>
 
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button type="button" variant="outline" onClick={handleReset}>
+          <Button type="button" variant="outline" onClick={handleResetCurrent}>
             <RotateCcw className="h-4 w-4" />
             입력 초기화
           </Button>

@@ -71,6 +71,14 @@ export interface DsrShareUrlState {
 
 const RELATIVE_PLACEHOLDER_ORIGIN = 'https://zento.invalid';
 
+export const DSR_SHARE_QUERY_KEYS = [
+  'share',
+  'income',
+  'existingLoans',
+  'newLoan',
+  'calculated',
+] as const;
+
 export function buildDsrShareUrl(
   originAndPath: string,
   state: DsrShareUrlState
@@ -85,6 +93,7 @@ export function buildDsrShareUrl(
     ? Math.max(0, Math.round(state.income))
     : 0;
 
+  url.searchParams.set('share', '1');
   url.searchParams.set(
     'income',
     DSR_QUERY_PARSERS.income.serialize(normalizedIncome)

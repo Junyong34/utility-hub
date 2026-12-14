@@ -337,3 +337,151 @@ test.describe('Phase 3 확장 흐름 (중개보수·평수·임대수익률)', (
     await expect(page.getByTestId('auto-fill-provenance')).toHaveCount(0);
   });
 });
+
+test.describe('Phase 4 대출 흐름 (DSR·주담대 한도·대출 계산기)', () => {
+  test('DSR 신규 주담대 조건은 주담대 한도로 자동 연결되고, 연소득은 직접 방문 시 제안되며, 사용자 담보 시가는 매매가로 덮이지 않는다', async ({
+    page,
+  }) => {
+    await page.goto('/tools/dsr-calculator');
+
+    await page.getByPlaceholder('연소득을 입력하세요').fill('80000000');
+    await expect(page.getByPlaceholder('연소득을 입력하세요')).toHaveValue(
+      '80,000,000'
+    );
+
+    await page.getByLabel('실제 금리', { exact: true }).fill('3.9');
+    await expect(page.getByLabel('실제 금리', { exact: true })).toHaveValue(
+      '3.9'
+    );
+
+    await page.getByLabel('남은 만기', { exact: true }).fill('359');
+    await expect(page.getByLabel('남은 만기', { exact: true })).toHaveValue(
+      '359'
+    );
+
+    // 주담대 한도 계산기 직접 방문 -> 금리/만기 자동 적용, 연소득 제안
+    await page.goto('/tools/mortgage-limit-calculator');
+    await expect(page.locator('#mortgage-new-rate')).toHaveValue('3.9');
+    await expect(page.locator('#mortgage-term-months')).toHaveValue('359');
+
+    const suggestion = page.getByTestId('shared-suggestion-banner');
+    await expect(suggestion).toBeVisible();
+    await expect(suggestion).toContainText('연소득 8,000만원');
+    await suggestion.getByRole('button', { name: '연소득 적용' }).click();
+    await expect(
+      page.getByLabel('연소득 (세전 · 부부 합산 시 합산액)', { exact: true })
+    ).toHaveValue('80,000,000');
+
+    // 사용자가 담보 시가를 직접 수정한 후 매매가를 바꿔도 담보 시가는 유지된다.
+    await page
+      .getByLabel('담보 시가 (KB 시세 등)', { exact: true })
+      .fill('800000000');
+    await expect(
+      page.getByLabel('담보 시가 (KB 시세 등)', { exact: true })
+    ).toHaveValue('800,000,000');
+
+    await page.getByLabel('매매가', { exact: true }).fill('900000000');
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '900,000,000'
+    );
+    await expect(
+      page.getByLabel('담보 시가 (KB 시세 등)', { exact: true })
+    ).toHaveValue('800,000,000');
+  });
+
+  test('DSR 공유 미리보기는 기존 초안을 덮지 않고 내 조건으로 돌아가기를 지원한다', async ({
+    page,
+  }) => {
+    await page.goto('/tools/dsr-calculator');
+    await page.getByPlaceholder('연소득을 입력하세요').fill('70000000');
+    await expect(page.getByPlaceholder('연소득을 입력하세요')).toHaveValue(
+      '70,000,000'
+    );
+
+    await page.goto(
+      '/tools/dsr-calculator?share=1&income=120000000&calculated=true'
+    );
+    await expect(page.getByTestId('share-preview-banner')).toBeVisible();
+    await expect(page.getByPlaceholder('연소득을 입력하세요')).toHaveValue(
+      '120,000,000'
+    );
+
+    const stripped = new URL(page.url());
+    expect(stripped.searchParams.has('share')).toBe(false);
+    expect(stripped.searchParams.has('income')).toBe(false);
+
+    await page.getByRole('button', { name: '내 조건으로 돌아가기' }).click();
+    await expect(page.getByTestId('share-preview-banner')).toHaveCount(0);
+    await expect(page.getByPlaceholder('연소득을 입력하세요')).toHaveValue(
+      '70,000,000'
+    );
+  });
+
+  test('대출 계산기는 주소창에 원금을 남기지 않고 359개월을 연으로 반올림하지 않으며 탭별 초기화를 분리한다', async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+
+    // DSR에서 359개월 입력
+    await page.goto('/tools/dsr-calculator');
+    await page.getByLabel('남은 만기', { exact: true }).fill('359');
+    await expect(page.getByLabel('남은 만기', { exact: true })).toHaveValue(
+      '359'
+    );
+
+    // 중도상환 탭에 금액 입력해 두기
+    await page.goto('/tools/loan-calculator');
+    await page.getByRole('tab', { name: '중도상환 수수료' }).click();
+    await page.getByPlaceholder('상환 금액을 입력하세요').fill('50000000');
+    await expect(page.getByPlaceholder('상환 금액을 입력하세요')).toHaveValue(
+      '50,000,000'
+    );
+
+    // 대출 계산기 탭으로 전환 후 359개월 제안 적용 -> 월 단위 359 그대로 적용
+    await page.getByRole('tab', { name: '대출 계산기' }).click();
+    const suggestion = page.getByTestId('shared-suggestion-banner');
+    await expect(suggestion).toContainText('359개월');
+    await suggestion.getByRole('button', { name: '기간 적용' }).click();
+    await expect(page.getByLabel('월', { exact: true })).toHaveAttribute(
+      'data-state',
+      'on'
+    );
+    await expect(page.getByPlaceholder('상환 기간을 입력하세요')).toHaveValue(
+      '359'
+    );
+
+    // 원금·금리 입력 후 계산 -> 주소창에 principal 미노출, 공유 URL엔 share=1 포함
+    await page.getByPlaceholder('대출 원금을 입력하세요').fill('200000000');
+    await page.getByPlaceholder('이자율을 입력하세요').fill('4.1');
+    await page.getByRole('button', { name: '계산하기' }).click();
+    await page
+      .getByRole('dialog', { name: '상환 계획 상세' })
+      .getByRole('button', { name: '닫기' })
+      .click();
+
+    const currentUrl = new URL(page.url());
+    expect(currentUrl.searchParams.has('principal')).toBe(false);
+    expect(currentUrl.searchParams.has('rate')).toBe(false);
+
+    await page.getByRole('button', { name: '계산 결과 링크 복사' }).click();
+    const copiedShareUrl = await page.evaluate(() =>
+      navigator.clipboard.readText()
+    );
+    const parsedShareUrl = new URL(copiedShareUrl);
+    expect(parsedShareUrl.searchParams.get('share')).toBe('1');
+    expect(parsedShareUrl.searchParams.get('principal')).toBe('200000000');
+
+    // 대출 계산기 탭만 초기화 -> 중도상환 탭의 5천만원은 유지
+    await page.getByRole('button', { name: '초기화 메뉴' }).click();
+    await page.getByRole('menuitem', { name: '대출 계산기 탭만 초기화' }).click();
+    await expect(page.getByPlaceholder('대출 원금을 입력하세요')).toHaveValue(
+      '0'
+    );
+
+    await page.getByRole('tab', { name: '중도상환 수수료' }).click();
+    await expect(page.getByPlaceholder('상환 금액을 입력하세요')).toHaveValue(
+      '50,000,000'
+    );
+  });
+});

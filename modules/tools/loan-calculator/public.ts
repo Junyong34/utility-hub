@@ -17,9 +17,15 @@ export {
 } from './domain/prepayment-fee.ts';
 export type { PrepaymentFeeResult } from './domain/prepayment-fee.ts';
 export {
+  LOAN_CALCULATOR_PARAM_KEYS,
   LOAN_QUERY_PARSERS,
+  LOAN_SHARE_QUERY_KEYS,
+  PREPAYMENT_CALCULATOR_PARAM_KEYS,
   PREPAYMENT_QUERY_PARSERS,
+  PREPAYMENT_SHARE_QUERY_KEYS,
   TAB_QUERY_PARSER,
+  buildLoanShareUrl,
+  buildPrepaymentShareUrl,
 } from './domain/query-parsers.ts';
 export type {
   LoanQueryState,

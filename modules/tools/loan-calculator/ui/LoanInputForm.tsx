@@ -164,7 +164,7 @@ export function LoanInputForm({
               <div className="space-y-3">
                 <ToggleGroup
                   type="single"
-                  value={termMode ?? undefined}
+                  value={termMode ?? ''}
                   onValueChange={value => {
                     if (value) onTermModeChange(value as 'year' | 'month');
                   }}

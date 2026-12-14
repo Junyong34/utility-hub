@@ -7,6 +7,12 @@ import {
   Info,
   Plus,
 } from 'lucide-react';
+import {
+  AutoFillProvenanceHint,
+  CalculatorResetMenu,
+  SharePreviewBanner,
+  SharedSuggestionBanner,
+} from '@/modules/calculator-session/client';
 import { trackGaEvent } from '@/shared/client/analytics';
 import { AmountInputField } from '@/shared/ui/AmountInputField';
 import { Button } from '@/shared/ui/button';
@@ -55,6 +61,9 @@ export function DsrCalculatorForm({
     hasCalculated,
     canCalculate,
     summary,
+    isSharePreview,
+    suggestionItems,
+    mortgageAutoFillSource,
     setAnnualIncome,
     setPolicyVersion,
     setNewLoan,
@@ -63,6 +72,9 @@ export function DsrCalculatorForm({
     updateExistingLoan,
     removeExistingLoan,
     reset,
+    resetAll,
+    returnToMine,
+    applySharePreview,
   } = useDsrCalculator();
   const selectedPolicy =
     DSR_POLICY_OPTIONS.find(option => option.value === policyVersion) ??
@@ -83,6 +95,25 @@ export function DsrCalculatorForm({
   return (
     <TooltipProvider delayDuration={0} skipDelayDuration={0}>
       <div className="space-y-8">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <CalculatorResetMenu
+            onResetCurrent={reset}
+            onResetAll={resetAll}
+            scopeLabel="DSR 계산기"
+          />
+        </div>
+
+        {isSharePreview ? (
+          <SharePreviewBanner
+            onReturnToMine={returnToMine}
+            onApplyShared={applySharePreview}
+          />
+        ) : null}
+
+        {!isSharePreview && suggestionItems.length > 0 ? (
+          <SharedSuggestionBanner items={suggestionItems} />
+        ) : null}
+
         <Card className="border-primary/20 bg-primary/5">
           <CardHeader className="border-b border-primary/10">
             <CardTitle className="flex items-center gap-2 text-lg">
@@ -275,6 +306,14 @@ export function DsrCalculatorForm({
               희망 대출 금액을 입력하면 현재 금리 기준 DSR과 스트레스 DSR을
               비교하고, 가능한 최대 신규 대출 한도도 함께 계산합니다.
             </p>
+            {mortgageAutoFillSource ? (
+              <div className="mt-2">
+                <AutoFillProvenanceHint
+                  sourceTool={mortgageAutoFillSource}
+                  fieldLabel="신규 주담대 금리·만기·상환 방식"
+                />
+              </div>
+            ) : null}
           </div>
 
           <LoanEditorCard
