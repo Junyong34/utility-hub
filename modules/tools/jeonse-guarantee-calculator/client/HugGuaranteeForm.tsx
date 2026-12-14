@@ -1,14 +1,45 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
 import { useRouter } from 'next/navigation';
+import {
+  CalculatorResetMenu,
+  SharedSuggestionBanner,
+  readCalculatorSession,
+  subscribeCalculatorSession,
+  updateCalculatorSession,
+  type SuggestionGroupItem,
+} from '@/modules/calculator-session/client';
+import {
+  applySuggestedField,
+  clearToolField,
+  commitToolField,
+  dismissSuggestion,
+  getDraftKey,
+  resetSingleTool,
+  resolveFieldHydration,
+  type CalculatorSessionState,
+  type CalculatorToolId,
+  type FieldSuggestion,
+  type SharedFieldKey,
+} from '@/modules/calculator-session/public';
 import {
   listRegionOptions,
   resolveHousingRegion,
 } from '@/modules/housing-region/public';
 import { writeHandoff } from '@/shared/client/session-handoff';
 import { useHydrated } from '@/shared/client/use-hydrated';
-import { parseWonAmount } from '@/shared/domain/money-formatting';
+import {
+  formatCurrencyToKoreanUnits,
+  parseWonAmount,
+} from '@/shared/domain/money-formatting';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
 import {
@@ -21,7 +52,7 @@ import {
 } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 import { FormSelect, type FormSelectOption } from '@/shared/ui/select';
-import { WonInput } from '@/shared/ui/won-input';
+import { formatAndValidateWonInput, WonInput } from '@/shared/ui/won-input';
 import {
   evaluateHugGuarantee,
   HUG_SOCIAL_DISCOUNTS,
@@ -31,7 +62,34 @@ import {
 } from '../public.ts';
 import { HugGuaranteeResultView } from '../ui.ts';
 
+const TOOL_ID: CalculatorToolId = 'jeonse-guarantee-calculator';
 const REGIONS = listRegionOptions();
+const MAX_WON = 999_999_999_999;
+
+const TEXT_INPUT_FIELDS = [
+  'deposit',
+  'monthly-rent',
+  'senior-lien',
+  'valuation',
+  'priority-tenants',
+  'additional-tenants',
+  'application-date',
+  'start-date',
+  'end-date',
+  'balance-date',
+  'move-in-date',
+  'signed-date',
+] as const;
+
+const WON_INPUT_SET = new Set<string>([
+  'deposit',
+  'monthly-rent',
+  'senior-lien',
+  'valuation',
+  'priority-tenants',
+  'additional-tenants',
+]);
+
 const HOUSING_TYPES = [
   ['apartment', '아파트'],
   ['multi-unit', '연립·다세대주택'],
@@ -48,7 +106,6 @@ interface SelectFieldProps {
   options: readonly FormSelectOption[];
   placeholder?: string;
   onChange?: (value: string) => void;
-  defaultValue?: string;
   value?: string;
   description?: string;
 }
@@ -59,7 +116,6 @@ function SelectField({
   options,
   placeholder,
   onChange,
-  defaultValue,
   value,
   description,
 }: SelectFieldProps) {
@@ -73,7 +129,6 @@ function SelectField({
         options={options}
         placeholder={placeholder}
         onValueChange={onChange}
-        defaultValue={defaultValue}
         value={value}
         ariaDescribedBy={description ? `${name}-description` : undefined}
         triggerClassName="text-base md:text-sm"
@@ -114,7 +169,7 @@ function InputField({
     <Field className="min-w-0">
       <FieldLabel htmlFor={name}>{label}</FieldLabel>
       {type === 'won' ? (
-        <WonInput {...inputProps} min={min} max={999_999_999_999} />
+        <WonInput {...inputProps} min={min} max={MAX_WON} />
       ) : (
         <Input {...inputProps} type="date" />
       )}
@@ -132,21 +187,332 @@ function fieldText(data: FormData, name: string): string {
   return typeof value === 'string' ? value : '';
 }
 
+function findSidoForDistrict(districtCode: string): string {
+  return (
+    REGIONS.find(region =>
+      region.districts.some(d => d.code === districtCode)
+    )?.code ?? ''
+  );
+}
+
+function getDistrictDisplayLabel(districtCode: string): string {
+  for (const sido of REGIONS) {
+    const found = sido.districts.find(d => d.code === districtCode);
+    if (found) return `${sido.name} ${found.name}`;
+  }
+  return districtCode;
+}
+
+function setFormWonOrDateValue(
+  form: HTMLFormElement,
+  name: string,
+  value: string,
+  min = 0
+): void {
+  const el = form.elements.namedItem(name);
+  if (!(el instanceof HTMLInputElement)) return;
+  el.value = value;
+  if (WON_INPUT_SET.has(name)) {
+    formatAndValidateWonInput(el, { min, max: MAX_WON });
+  }
+}
+
+interface HugSuggestionsState {
+  regionCode?: FieldSuggestion<'lease.regionCode'>;
+  deposit?:
+    | FieldSuggestion<'lease.jeonseDepositWon'>
+    | FieldSuggestion<'lease.monthlyDepositWon'>;
+  monthlyRent?: FieldSuggestion<'lease.monthlyRentWon'>;
+  balanceDate?: FieldSuggestion<'lease.balanceDate'>;
+}
+
 export function HugGuaranteeForm() {
   const router = useRouter();
   const hydrated = useHydrated();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [formResetKey, setFormResetKey] = useState(0);
   const [sido, setSido] = useState('');
   const [district, setDistrict] = useState('');
   const [housing, setHousing] = useState('');
+  const [valuationType, setValuationType] = useState('market');
   const [contractType, setContractType] = useState('new');
   const [discountType, setDiscountType] = useState('none');
   const [result, setResult] = useState<HugGuaranteeResult | null>(null);
   const [handoffFailed, setHandoffFailed] = useState(false);
+  const [suggestions, setSuggestions] = useState<HugSuggestionsState>({});
+  const [sessionGeneration, setSessionGeneration] = useState(0);
+
+  const didHydrateRef = useRef(false);
+  const generationRef = useRef(0);
+
   const districts =
     REGIONS.find(region => region.code === sido)?.districts ?? [];
   const selectedDiscount = HUG_SOCIAL_DISCOUNTS.find(
     discount => discount.id === discountType
   );
+
+  const clearAllLocalState = useCallback(() => {
+    setSido('');
+    setDistrict('');
+    setHousing('');
+    setValuationType('market');
+    setContractType('new');
+    setDiscountType('none');
+    setResult(null);
+    setHandoffFailed(false);
+    setSuggestions({});
+    setFormResetKey(prev => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    const syncOnGenerationChange = (nextSession: CalculatorSessionState) => {
+      if (nextSession.generation !== generationRef.current) {
+        generationRef.current = nextSession.generation;
+        setSessionGeneration(nextSession.generation);
+        clearAllLocalState();
+      }
+    };
+
+    const unsubscribe = subscribeCalculatorSession(syncOnGenerationChange);
+    const onPageShow = () => {
+      syncOnGenerationChange(readCalculatorSession());
+    };
+    window.addEventListener('pageshow', onPageShow);
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, [clearAllLocalState]);
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active || didHydrateRef.current || typeof window === 'undefined') {
+        return;
+      }
+      didHydrateRef.current = true;
+
+      const initialSession = readCalculatorSession();
+      generationRef.current = initialSession.generation;
+      setSessionGeneration(initialSession.generation);
+
+      const draftValues =
+        initialSession.drafts[getDraftKey(TOOL_ID, 'default')]?.values ?? {};
+      const form = formRef.current;
+
+      if (typeof draftValues.sido === 'string') setSido(draftValues.sido);
+      if (typeof draftValues.district === 'string') {
+        if (!draftValues.sido) {
+          const derived = findSidoForDistrict(draftValues.district);
+          if (derived) setSido(derived);
+        }
+        setDistrict(draftValues.district);
+      }
+      if (typeof draftValues.housing === 'string') {
+        setHousing(draftValues.housing);
+      }
+      if (
+        draftValues.valuationType === 'market' ||
+        draftValues.valuationType === 'assessed'
+      ) {
+        setValuationType(draftValues.valuationType);
+      }
+      if (
+        draftValues.contractType === 'new' ||
+        draftValues.contractType === 'renewal-increase' ||
+        draftValues.contractType === 'renewal-unchanged'
+      ) {
+        setContractType(draftValues.contractType);
+      }
+      if (typeof draftValues.discountType === 'string') {
+        setDiscountType(draftValues.discountType);
+      }
+
+      if (form) {
+        for (const name of TEXT_INPUT_FIELDS) {
+          const val = draftValues[name];
+          if (typeof val === 'string' && val !== '') {
+            setFormWonOrDateValue(
+              form,
+              name,
+              val,
+              name === 'deposit' || name === 'valuation' ? 1 : 0
+            );
+          }
+        }
+        if (typeof draftValues['verified-contracts'] === 'boolean') {
+          const checkbox = form.elements.namedItem('verified-contracts');
+          if (checkbox instanceof HTMLInputElement) {
+            checkbox.checked = draftValues['verified-contracts'];
+          }
+        }
+      }
+
+      const nextSuggestions: HugSuggestionsState = {};
+      const regionRes = resolveFieldHydration(initialSession, {
+        toolId: TOOL_ID,
+        fieldName: 'district',
+        sharedKey: 'lease.regionCode',
+        policy: 'suggest',
+      });
+      if (regionRes.suggestion) {
+        nextSuggestions.regionCode = regionRes.suggestion;
+      }
+
+      const jeonseRes = resolveFieldHydration(initialSession, {
+        toolId: TOOL_ID,
+        fieldName: 'deposit',
+        sharedKey: 'lease.jeonseDepositWon',
+        policy: 'suggest',
+      });
+      const monthlyDepositRes = resolveFieldHydration(initialSession, {
+        toolId: TOOL_ID,
+        fieldName: 'deposit',
+        sharedKey: 'lease.monthlyDepositWon',
+        policy: 'suggest',
+      });
+      if (jeonseRes.suggestion && monthlyDepositRes.suggestion) {
+        nextSuggestions.deposit =
+          jeonseRes.suggestion.seq >= monthlyDepositRes.suggestion.seq
+            ? jeonseRes.suggestion
+            : monthlyDepositRes.suggestion;
+      } else if (jeonseRes.suggestion) {
+        nextSuggestions.deposit = jeonseRes.suggestion;
+      } else if (monthlyDepositRes.suggestion) {
+        nextSuggestions.deposit = monthlyDepositRes.suggestion;
+      }
+
+      const monthlyRentRes = resolveFieldHydration(initialSession, {
+        toolId: TOOL_ID,
+        fieldName: 'monthly-rent',
+        sharedKey: 'lease.monthlyRentWon',
+        policy: 'suggest',
+      });
+      if (monthlyRentRes.suggestion) {
+        nextSuggestions.monthlyRent = monthlyRentRes.suggestion;
+      }
+
+      const resolvedContractType =
+        typeof draftValues.contractType === 'string'
+          ? draftValues.contractType
+          : 'new';
+      if (resolvedContractType === 'new') {
+        const balanceDateRes = resolveFieldHydration(initialSession, {
+          toolId: TOOL_ID,
+          fieldName: 'balance-date',
+          sharedKey: 'lease.balanceDate',
+          policy: 'suggest',
+        });
+        if (balanceDateRes.suggestion) {
+          nextSuggestions.balanceDate = balanceDateRes.suggestion;
+        }
+      }
+
+      setSuggestions(nextSuggestions);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const persistFormInputsToDraft = useCallback(() => {
+    const form = formRef.current;
+    if (!form) return;
+
+    const depositEl = form.elements.namedItem('deposit');
+    const rentEl = form.elements.namedItem('monthly-rent');
+    const depositVal =
+      depositEl instanceof HTMLInputElement
+        ? parseWonAmount(depositEl.value)
+        : null;
+    const rentVal =
+      rentEl instanceof HTMLInputElement ? parseWonAmount(rentEl.value) : null;
+
+    updateCalculatorSession(current => {
+      let next = current;
+      for (const name of TEXT_INPUT_FIELDS) {
+        const el = form.elements.namedItem(name);
+        if (!(el instanceof HTMLInputElement)) continue;
+
+        let sharedKey: SharedFieldKey | undefined;
+        let sharedValue: string | number | undefined;
+        if (name === 'deposit' && depositVal !== null && depositVal > 0) {
+          sharedKey =
+            rentVal !== null && rentVal > 0
+              ? 'lease.monthlyDepositWon'
+              : 'lease.jeonseDepositWon';
+          sharedValue = depositVal;
+        } else if (
+          name === 'monthly-rent' &&
+          rentVal !== null &&
+          rentVal >= 0
+        ) {
+          sharedKey = 'lease.monthlyRentWon';
+          sharedValue = rentVal;
+        } else if (
+          name === 'balance-date' &&
+          contractType === 'new' &&
+          el.value !== ''
+        ) {
+          sharedKey = 'lease.balanceDate';
+          sharedValue = el.value;
+        }
+
+        if (el.value === '') {
+          next = clearToolField(next, {
+            toolId: TOOL_ID,
+            fieldName: name,
+            emptyValue: '',
+            sharedKey,
+          });
+        } else {
+          next = commitToolField(next, {
+            toolId: TOOL_ID,
+            fieldName: name,
+            value: el.value,
+            sharedKey,
+            sharedValue,
+          });
+        }
+      }
+
+      const checkbox = form.elements.namedItem('verified-contracts');
+      if (checkbox instanceof HTMLInputElement) {
+        next = commitToolField(next, {
+          toolId: TOOL_ID,
+          fieldName: 'verified-contracts',
+          value: checkbox.checked,
+        });
+      }
+      return next;
+    }, generationRef.current);
+  }, [contractType]);
+
+  const handleSelectCommit = (
+    fieldName: string,
+    value: string,
+    sharedKey?: SharedFieldKey
+  ) => {
+    updateCalculatorSession(current => {
+      if (!value) {
+        return clearToolField(current, {
+          toolId: TOOL_ID,
+          fieldName,
+          emptyValue: '',
+          sharedKey,
+        });
+      }
+      return commitToolField(current, {
+        toolId: TOOL_ID,
+        fieldName,
+        value,
+        sharedKey,
+        sharedValue: sharedKey ? value : undefined,
+      });
+    }, generationRef.current);
+  };
 
   function calculate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -212,19 +578,190 @@ export function HugGuaranteeForm() {
     else setHandoffFailed(true);
   }
 
+  const handleResetCurrent = () => {
+    clearAllLocalState();
+    updateCalculatorSession(
+      current => resetSingleTool(current, { toolId: TOOL_ID }),
+      generationRef.current
+    );
+  };
+
+  const handleResetAll = () => {
+    const latestSession = readCalculatorSession();
+    generationRef.current = latestSession.generation;
+    setSessionGeneration(latestSession.generation);
+    clearAllLocalState();
+  };
+
+  const applySuggestionItem = useCallback(
+    (
+      key: keyof HugSuggestionsState,
+      suggestion: FieldSuggestion,
+      fieldName: string
+    ) => {
+      if (key === 'regionCode' && typeof suggestion.value === 'string') {
+        if (resolveHousingRegion(suggestion.value)) {
+          const derivedSido = findSidoForDistrict(suggestion.value);
+          if (derivedSido) setSido(derivedSido);
+          setDistrict(suggestion.value);
+        }
+      } else if (key === 'deposit' && typeof suggestion.value === 'number') {
+        const el = document.getElementById('deposit');
+        if (el instanceof HTMLInputElement) {
+          el.value = String(suggestion.value);
+          formatAndValidateWonInput(el, { min: 1, max: MAX_WON });
+        }
+      } else if (
+        key === 'monthlyRent' &&
+        typeof suggestion.value === 'number'
+      ) {
+        const el = document.getElementById('monthly-rent');
+        if (el instanceof HTMLInputElement) {
+          el.value = String(suggestion.value);
+          formatAndValidateWonInput(el, { min: 0, max: MAX_WON });
+        }
+      } else if (
+        key === 'balanceDate' &&
+        typeof suggestion.value === 'string'
+      ) {
+        const el = document.getElementById('balance-date');
+        if (el instanceof HTMLInputElement) {
+          el.value = suggestion.value;
+        }
+      }
+
+      setResult(null);
+      updateCalculatorSession(
+        current =>
+          applySuggestedField(current, {
+            toolId: TOOL_ID,
+            fieldName,
+            value:
+              typeof suggestion.value === 'number'
+                ? formatCurrencyToKoreanUnits(suggestion.value)
+                : suggestion.value,
+            sourceTool: suggestion.sourceTool,
+            appliedSeq: suggestion.seq,
+          }),
+        sessionGeneration
+      );
+      setSuggestions(prev => ({ ...prev, [key]: undefined }));
+    },
+    [sessionGeneration]
+  );
+
+  const dismissSuggestionItem = useCallback(
+    (
+      key: keyof HugSuggestionsState,
+      suggestion: FieldSuggestion,
+      fieldName: string
+    ) => {
+      updateCalculatorSession(
+        current =>
+          dismissSuggestion(current, {
+            toolId: TOOL_ID,
+            fieldName,
+            dismissedSeq: suggestion.seq,
+          }),
+        sessionGeneration
+      );
+      setSuggestions(prev => ({ ...prev, [key]: undefined }));
+    },
+    [sessionGeneration]
+  );
+
+  const suggestionItems = useMemo<SuggestionGroupItem[]>(() => {
+    const items: SuggestionGroupItem[] = [];
+
+    if (
+      suggestions.regionCode &&
+      typeof suggestions.regionCode.value === 'string'
+    ) {
+      const s = suggestions.regionCode;
+      items.push({
+        id: 'hug-region',
+        sourceTool: s.sourceTool,
+        summaryText: `임차 주택 소재지 ${getDistrictDisplayLabel(s.value)}가 있어요.`,
+        actionLabel: '지역 적용',
+        onApply: () => applySuggestionItem('regionCode', s, 'district'),
+        onDismiss: () => dismissSuggestionItem('regionCode', s, 'district'),
+      });
+    }
+
+    if (suggestions.deposit && typeof suggestions.deposit.value === 'number') {
+      const s = suggestions.deposit;
+      items.push({
+        id: 'hug-deposit',
+        sourceTool: s.sourceTool,
+        summaryText: `보증금 ${formatCurrencyToKoreanUnits(s.value)}이 있어요.`,
+        actionLabel: '보증금 적용',
+        onApply: () => applySuggestionItem('deposit', s, 'deposit'),
+        onDismiss: () => dismissSuggestionItem('deposit', s, 'deposit'),
+      });
+    }
+
+    if (
+      suggestions.monthlyRent &&
+      typeof suggestions.monthlyRent.value === 'number'
+    ) {
+      const s = suggestions.monthlyRent;
+      items.push({
+        id: 'hug-monthly-rent',
+        sourceTool: s.sourceTool,
+        summaryText: `월세 ${formatCurrencyToKoreanUnits(s.value)}이 있어요.`,
+        actionLabel: '월세 적용',
+        onApply: () => applySuggestionItem('monthlyRent', s, 'monthly-rent'),
+        onDismiss: () => dismissSuggestionItem('monthlyRent', s, 'monthly-rent'),
+      });
+    }
+
+    if (
+      suggestions.balanceDate &&
+      typeof suggestions.balanceDate.value === 'string' &&
+      contractType === 'new'
+    ) {
+      const s = suggestions.balanceDate;
+      items.push({
+        id: 'hug-balance-date',
+        sourceTool: s.sourceTool,
+        summaryText: `신규 계약 잔금지급일 ${s.value}이 있어요.`,
+        actionLabel: '날짜 적용',
+        onApply: () => applySuggestionItem('balanceDate', s, 'balance-date'),
+        onDismiss: () => dismissSuggestionItem('balanceDate', s, 'balance-date'),
+      });
+    }
+
+    return items;
+  }, [applySuggestionItem, contractType, dismissSuggestionItem, suggestions]);
+
   const deadline =
     result?.kind === 'evaluated' ? result.applicationDeadline : null;
 
   return (
     <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <CalculatorResetMenu
+          onResetCurrent={handleResetCurrent}
+          onResetAll={handleResetAll}
+          scopeLabel="전세보증보험 계산기"
+        />
+      </div>
+
+      {suggestionItems.length > 0 ? (
+        <SharedSuggestionBanner items={suggestionItems} />
+      ) : null}
+
       <Card>
         <CardContent>
           <form
+            key={formResetKey}
+            ref={formRef}
             method="dialog"
             onSubmit={calculate}
             onChange={() => {
               setResult(null);
               setHandoffFailed(false);
+              persistFormInputsToDraft();
             }}
           >
             <fieldset
@@ -249,6 +786,8 @@ export function HugGuaranteeForm() {
                     onChange={value => {
                       setSido(value);
                       setDistrict('');
+                      handleSelectCommit('sido', value);
+                      handleSelectCommit('district', '', 'lease.regionCode');
                     }}
                   />
                   <SelectField
@@ -260,14 +799,30 @@ export function HugGuaranteeForm() {
                       value: option.code,
                       label: option.name,
                     }))}
-                    onChange={setDistrict}
+                    onChange={value => {
+                      setDistrict(value);
+                      setSuggestions(prev => ({
+                        ...prev,
+                        regionCode: undefined,
+                      }));
+                      handleSelectCommit(
+                        'district',
+                        value,
+                        resolveHousingRegion(value)
+                          ? 'lease.regionCode'
+                          : undefined
+                      );
+                    }}
                   />
                   <SelectField
                     name="housing-type"
                     label="주택 유형"
                     placeholder="주택 유형 선택"
-                    onChange={setHousing}
-                    defaultValue=""
+                    onChange={value => {
+                      setHousing(value);
+                      handleSelectCommit('housing', value);
+                    }}
+                    value={housing}
                     options={HOUSING_TYPES.map(([key, label]) => ({
                       value: key,
                       label,
@@ -289,7 +844,11 @@ export function HugGuaranteeForm() {
                   <SelectField
                     name="valuation-type"
                     label="주택가격 기준"
-                    defaultValue="market"
+                    value={valuationType}
+                    onChange={value => {
+                      setValuationType(value);
+                      handleSelectCommit('valuationType', value);
+                    }}
                     options={[
                       { value: 'market', label: 'HUG가 인정하는 시세' },
                       {
@@ -336,8 +895,11 @@ export function HugGuaranteeForm() {
                   <SelectField
                     name="contract-type"
                     label="보증 신청 유형"
-                    onChange={setContractType}
-                    defaultValue="new"
+                    onChange={value => {
+                      setContractType(value);
+                      handleSelectCommit('contractType', value);
+                    }}
+                    value={contractType}
                     options={[
                       { value: 'new', label: '신규 보증' },
                       { value: 'renewal-increase', label: '보증금 증액 갱신' },
@@ -396,7 +958,10 @@ export function HugGuaranteeForm() {
                   name="discount"
                   label="사회배려 할인 (선택)"
                   value={discountType}
-                  onChange={setDiscountType}
+                  onChange={value => {
+                    setDiscountType(value);
+                    handleSelectCommit('discountType', value);
+                  }}
                   options={[
                     { value: 'none', label: '적용 안 함' },
                     ...HUG_SOCIAL_DISCOUNTS.map(discount => ({

@@ -485,3 +485,137 @@ test.describe('Phase 4 대출 흐름 (DSR·주담대 한도·대출 계산기)',
     );
   });
 });
+
+test.describe('Phase 5 임대차·정책대출 흐름', () => {
+  test('전월세 전환율 기본값은 전파되지 않고, 중개보수 임대차 조건과 양방향 연결되며 조정액은 제외된다', async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+
+    // 전환율 기본 3억·1억·50만은 중개보수로 전파되지 않는다.
+    await page.goto('/tools/rent-conversion-calculator');
+    await expect(page.locator('#rent-conversion-jeonse')).toHaveValue(
+      '300,000,000'
+    );
+
+    await page.goto('/tools/brokerage-fee-calculator');
+    await page.getByRole('radio', { name: '전세', exact: true }).click();
+    await expect(
+      page.getByRole('textbox', { name: '전세 보증금', exact: true })
+    ).toHaveValue('');
+
+    // 중개보수 전세 4.5억 -> 전환율 전세 보증금 자동 입력
+    await page
+      .getByRole('textbox', { name: '전세 보증금', exact: true })
+      .fill('450000000');
+    await expect(
+      page.getByRole('textbox', { name: '전세 보증금', exact: true })
+    ).toHaveValue('450,000,000');
+
+    // 중개보수 월세 보증금 5천만 / 월세 150만
+    await page.getByRole('radio', { name: '월세', exact: true }).click();
+    await page
+      .getByRole('textbox', { name: '보증금', exact: true })
+      .fill('50000000');
+    await page
+      .getByRole('textbox', { name: '월세', exact: true })
+      .fill('1500000');
+    await expect(
+      page.getByRole('textbox', { name: '월세', exact: true })
+    ).toHaveValue('1,500,000');
+
+    await page.goto('/tools/rent-conversion-calculator');
+    await expect(page.locator('#rent-conversion-jeonse')).toHaveValue(
+      '450,000,000'
+    );
+    await expect(page.getByTestId('auto-fill-provenance')).toContainText(
+      '중개보수 계산기'
+    );
+
+    // 월세->전세 모드에서 보증금·월세 자동 입력 + 주소창 미노출 + share=1 링크 복사
+    await page.getByRole('radio', { name: '월세→전세', exact: true }).click();
+    await expect(page.locator('#rent-conversion-deposit')).toHaveValue(
+      '50,000,000'
+    );
+    await expect(page.locator('#rent-conversion-rent')).toHaveValue(
+      '1,500,000'
+    );
+
+    const liveUrl = new URL(page.url());
+    expect(liveUrl.searchParams.has('jeonse')).toBe(false);
+    expect(liveUrl.searchParams.has('deposit')).toBe(false);
+    expect(liveUrl.searchParams.has('rent')).toBe(false);
+
+    await page.getByRole('button', { name: '결과 링크 복사' }).click();
+    const shared = new URL(
+      await page.evaluate(() => navigator.clipboard.readText())
+    );
+    expect(shared.searchParams.get('share')).toBe('1');
+    expect(shared.searchParams.get('deposit')).toBe('50000000');
+
+    // 공유 링크 미리보기 격리
+    await page.goto(
+      '/tools/rent-conversion-calculator?share=1&mode=to-rent&jeonse=800000000'
+    );
+    await expect(page.getByTestId('share-preview-banner')).toBeVisible();
+    await expect(page.locator('#rent-conversion-jeonse')).toHaveValue(
+      '800,000,000'
+    );
+    await page.getByRole('button', { name: '내 조건으로 돌아가기' }).click();
+    await expect(page.locator('#rent-conversion-deposit')).toHaveValue(
+      '50,000,000'
+    );
+    await page.getByRole('radio', { name: '전세→월세', exact: true }).click();
+    await expect(page.locator('#rent-conversion-jeonse')).toHaveValue(
+      '450,000,000'
+    );
+  });
+
+  test('구입 정책대출과 전세 정책대출은 가구 소득·순자산·나이를 자동 연결하고, 월세 세액공제 총급여는 DSR 연소득과 분리된다', async ({
+    page,
+  }) => {
+    await page.goto('/tools/purchase-policy-loan-eligibility');
+    await page.getByLabel('신청인 만 나이').fill('32');
+    await page.getByLabel('미성년 자녀 수').fill('1');
+    await page.getByLabel('부부합산 연소득 (원)').fill('55000000');
+    await page.getByLabel('부부합산 순자산 (원)').fill('340000000');
+    await expect(page.getByLabel('부부합산 순자산 (원)')).toHaveValue(
+      '340,000,000'
+    );
+
+    await page.goto('/tools/jeonse-policy-loan-eligibility');
+    await expect(page.getByLabel('신청인 만 나이')).toHaveValue('32');
+    await expect(page.getByLabel('미성년 자녀 수')).toHaveValue('1');
+    await expect(page.getByLabel('부부합산 연소득 (원)')).toHaveValue(
+      '55,000,000'
+    );
+    await expect(page.getByLabel('부부합산 순자산 (원)')).toHaveValue(
+      '340,000,000'
+    );
+
+    // 월세 세액공제 총급여는 DSR 연소득과 섞이지 않고, 월세만 제안된다.
+    await page.goto('/tools/rent-tax-credit-calculator');
+    await page.getByLabel('총급여 (원)', { exact: true }).fill('45000000');
+    await page.getByLabel('월세 (원)', { exact: true }).fill('700000');
+    await expect(page.getByLabel('월세 (원)', { exact: true })).toHaveValue(
+      '700,000'
+    );
+
+    await page.goto('/tools/dsr-calculator');
+    await expect(page.getByPlaceholder('연소득을 입력하세요')).toHaveValue('0');
+    await page.getByPlaceholder('연소득을 입력하세요').fill('90000000');
+    await expect(page.getByPlaceholder('연소득을 입력하세요')).toHaveValue(
+      '90,000,000'
+    );
+
+    // 전세보증보험 계산기로 이동하면 월세 70만원 제안 배너가 표시되고 적용 가능하다.
+    await page.goto('/tools/jeonse-guarantee-calculator');
+    const hugSuggestion = page.getByTestId('shared-suggestion-banner');
+    await expect(hugSuggestion).toContainText('월세 70만원');
+    await hugSuggestion.getByRole('button', { name: '월세 적용' }).click();
+    await expect(
+      page.getByLabel('월세 (원, 선택)', { exact: true })
+    ).toHaveValue('700,000');
+  });
+});

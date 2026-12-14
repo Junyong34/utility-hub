@@ -3,6 +3,12 @@
 import Link from 'next/link';
 import { ArrowRight, RotateCcw } from 'lucide-react';
 import {
+  AutoFillProvenanceHint,
+  CalculatorResetMenu,
+  SharePreviewBanner,
+  SharedSuggestionBanner,
+} from '@/modules/calculator-session/client';
+import {
   formatCurrencyToKoreanUnits,
   formatNumberWithCommas,
 } from '@/shared/domain/money-formatting';
@@ -108,7 +114,19 @@ interface RentConversionFormProps {
 export function RentConversionForm({
   brokerageCalculatorHref,
 }: RentConversionFormProps) {
-  const { query, result, update, reset } = useRentConversion();
+  const {
+    query,
+    result,
+    isSharePreview,
+    autoFilledFields,
+    suggestionItems,
+    shareUrl,
+    update,
+    reset,
+    resetAll,
+    returnToMine,
+    applySharePreview,
+  } = useRentConversion();
   const errorFor = (field: RentConversionField) =>
     result.status === 'invalid' && result.field === field
       ? result.message
@@ -117,6 +135,25 @@ export function RentConversionForm({
 
   return (
     <div className="space-y-8">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <CalculatorResetMenu
+          onResetCurrent={reset}
+          onResetAll={resetAll}
+          scopeLabel="전월세 전환율 계산기"
+        />
+      </div>
+
+      {isSharePreview ? (
+        <SharePreviewBanner
+          onReturnToMine={returnToMine}
+          onApplyShared={applySharePreview}
+        />
+      ) : null}
+
+      {!isSharePreview && suggestionItems.length > 0 ? (
+        <SharedSuggestionBanner items={suggestionItems} />
+      ) : null}
+
       <Card>
         <CardContent className="space-y-6">
           <SegmentedControl
@@ -136,6 +173,12 @@ export function RentConversionForm({
                 error={errorFor('jeonse')}
                 onChange={jeonse => update({ jeonse })}
               />
+              {!isSharePreview ? (
+                <AutoFillProvenanceHint
+                  sourceTool={autoFilledFields.jeonse}
+                  fieldLabel="전세 보증금"
+                />
+              ) : null}
               <AmountField
                 id="rent-conversion-keep"
                 label="남길 보증금"
@@ -154,6 +197,12 @@ export function RentConversionForm({
                 steps={DEPOSIT_STEPS}
                 onChange={deposit => update({ deposit })}
               />
+              {!isSharePreview ? (
+                <AutoFillProvenanceHint
+                  sourceTool={autoFilledFields.deposit}
+                  fieldLabel="보증금"
+                />
+              ) : null}
               <AmountField
                 id="rent-conversion-rent"
                 label="지금 월세"
@@ -162,6 +211,12 @@ export function RentConversionForm({
                 error={errorFor('rent')}
                 onChange={rent => update({ rent })}
               />
+              {!isSharePreview ? (
+                <AutoFillProvenanceHint
+                  sourceTool={autoFilledFields.rent}
+                  fieldLabel="월세"
+                />
+              ) : null}
             </>
           )}
 
@@ -231,7 +286,7 @@ export function RentConversionForm({
           <RentConversionResultView result={result} />
 
           <div className="flex flex-wrap gap-2">
-            <ShareButton />
+            <ShareButton url={shareUrl} />
             <Button type="button" variant="outline" onClick={reset}>
               <RotateCcw aria-hidden="true" className="size-4" />
               초기화

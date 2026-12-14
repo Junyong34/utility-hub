@@ -1,8 +1,41 @@
 'use client';
 
-import { useRef, useState, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
+import {
+  AutoFillProvenanceHint,
+  CalculatorResetMenu,
+  SharedSuggestionBanner,
+  readCalculatorSession,
+  subscribeCalculatorSession,
+  updateCalculatorSession,
+  type SuggestionGroupItem,
+} from '@/modules/calculator-session/client';
+import {
+  applySuggestedField,
+  clearToolField,
+  commitToolField,
+  dismissSuggestion,
+  getDraftKey,
+  recordAutoFilledField,
+  resetSingleTool,
+  resolveFieldHydration,
+  type CalculatorSessionState,
+  type CalculatorToolId,
+  type FieldSuggestion,
+  type SharedFieldKey,
+} from '@/modules/calculator-session/public';
 import { useHydrated } from '@/shared/client/use-hydrated';
-import { parseWonAmount } from '@/shared/domain/money-formatting';
+import {
+  formatCurrencyToKoreanUnits,
+  parseWonAmount,
+} from '@/shared/domain/money-formatting';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
 import {
@@ -15,7 +48,7 @@ import {
 } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 import { FormSelect } from '@/shared/ui/select';
-import { WonInput } from '@/shared/ui/won-input';
+import { formatAndValidateWonInput, WonInput } from '@/shared/ui/won-input';
 import {
   evaluatePurchasePolicyLoans,
   type PurchaseEligibilityReport,
@@ -25,6 +58,40 @@ import {
   PurchasePolicyLoanResults,
   type PurchaseRelatedTool,
 } from '../ui/PurchasePolicyLoanResults';
+
+const TOOL_ID: CalculatorToolId = 'purchase-policy-loan-eligibility';
+const MAX_WON = 999_999_999_999;
+
+const INPUT_FIELD_NAMES = [
+  'application-date',
+  'applicant-age',
+  'children',
+  'annual-income',
+  'applicant-income',
+  'net-assets',
+  'household-homes',
+  'couple-homes',
+  'floor-area',
+  'assessed-price',
+  'hf-highest-price',
+] as const;
+
+const WON_FIELD_SET = new Set<string>([
+  'annual-income',
+  'applicant-income',
+  'net-assets',
+  'assessed-price',
+  'hf-highest-price',
+]);
+
+const SELECT_FIELD_NAMES = [
+  'head-type',
+  'marital-status',
+  'first-home',
+  'newborn',
+  'existing-loans',
+  'property-location',
+] as const;
 
 const maritalOptions = [
   ['unmarried', '미혼'],
@@ -74,6 +141,23 @@ function readNumber(data: FormData, name: string): number | null {
   return Number.isFinite(number) ? number : null;
 }
 
+function getMaritalLabel(code: string): string {
+  return maritalOptions.find(([key]) => key === code)?.[1] ?? code;
+}
+
+function setFormInputValue(
+  form: HTMLFormElement,
+  name: string,
+  value: string
+): void {
+  const el = form.elements.namedItem(name);
+  if (!(el instanceof HTMLInputElement)) return;
+  el.value = value;
+  if (WON_FIELD_SET.has(name)) {
+    formatAndValidateWonInput(el, { min: 0, max: MAX_WON });
+  }
+}
+
 interface FormFieldProps {
   name: string;
   label: string;
@@ -85,16 +169,24 @@ function ChoiceField({
   label,
   hint,
   options,
-}: FormFieldProps & { options: readonly Choice[] }) {
+  value,
+  onChange,
+}: FormFieldProps & {
+  options: readonly Choice[];
+  value?: string;
+  onChange?: (value: string) => void;
+}) {
   return (
     <Field className="min-w-0">
       <FieldLabel htmlFor={name}>{label}</FieldLabel>
       <FormSelect
         id={name}
         name={name}
+        value={value}
+        onValueChange={onChange}
         placeholder="선택 안 함"
         emptyOptionLabel="선택 안 함"
-        options={options.map(([value, text]) => ({ value, label: text }))}
+        options={options.map(([val, text]) => ({ value: val, label: text }))}
         ariaDescribedBy={hint ? `${name}-hint` : undefined}
         triggerClassName="text-base md:text-sm"
       />
@@ -137,6 +229,40 @@ function NumberField({
   );
 }
 
+type PurchaseAutoFillKey =
+  | 'annualIncome'
+  | 'applicantIncome'
+  | 'netAssets'
+  | 'age'
+  | 'marital'
+  | 'children';
+
+type PurchaseAutoFilledFields = Partial<
+  Record<PurchaseAutoFillKey, CalculatorToolId>
+>;
+
+interface PurchaseSuggestionsState {
+  annualIncome?: FieldSuggestion;
+  applicantIncome?: FieldSuggestion;
+  netAssets?: FieldSuggestion;
+  age?: FieldSuggestion<'policyLoan.applicantAge'>;
+  marital?: FieldSuggestion<'policyLoan.maritalStatus'>;
+  children?: FieldSuggestion<'policyLoan.childrenCount'>;
+}
+
+function hasSameCriterionDate(
+  session: CalculatorSessionState,
+  sourceTool: CalculatorToolId,
+  currentAppDate: string
+): boolean {
+  const sourceDraft = session.drafts[getDraftKey(sourceTool, 'default')]?.values;
+  const sourceDate = sourceDraft?.['application-date'];
+  if (typeof sourceDate === 'string' && sourceDate !== '') {
+    return sourceDate === currentAppDate;
+  }
+  return currentAppDate === PURCHASE_POLICY.checkedAt;
+}
+
 export function PurchasePolicyLoanForm({
   relatedTools,
 }: {
@@ -144,7 +270,401 @@ export function PurchasePolicyLoanForm({
 }) {
   const hydrated = useHydrated();
   const [report, setReport] = useState<PurchaseEligibilityReport | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const resultsRef = useRef<HTMLElement>(null);
+  const [formResetKey, setFormResetKey] = useState(0);
+  const [selectValues, setSelectValues] = useState<Record<string, string>>({});
+  const [autoFilledFields, setAutoFilledFields] =
+    useState<PurchaseAutoFilledFields>({});
+  const [suggestions, setSuggestions] = useState<PurchaseSuggestionsState>({});
+  const [sessionGeneration, setSessionGeneration] = useState(0);
+
+  const didHydrateRef = useRef(false);
+  const generationRef = useRef(0);
+
+  const clearAllLocalState = useCallback(() => {
+    setSelectValues({});
+    setReport(null);
+    setAutoFilledFields({});
+    setSuggestions({});
+    setFormResetKey(prev => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    const syncOnGenerationChange = (nextSession: CalculatorSessionState) => {
+      if (nextSession.generation !== generationRef.current) {
+        generationRef.current = nextSession.generation;
+        setSessionGeneration(nextSession.generation);
+        clearAllLocalState();
+      }
+    };
+
+    const unsubscribe = subscribeCalculatorSession(syncOnGenerationChange);
+    const onPageShow = () => {
+      syncOnGenerationChange(readCalculatorSession());
+    };
+    window.addEventListener('pageshow', onPageShow);
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, [clearAllLocalState]);
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active || didHydrateRef.current || typeof window === 'undefined') {
+        return;
+      }
+      didHydrateRef.current = true;
+
+      const initialSession = readCalculatorSession();
+      generationRef.current = initialSession.generation;
+      setSessionGeneration(initialSession.generation);
+
+      const draftValues =
+        initialSession.drafts[getDraftKey(TOOL_ID, 'default')]?.values ?? {};
+      const form = formRef.current;
+
+      const nextSelectValues: Record<string, string> = {};
+      for (const selectName of SELECT_FIELD_NAMES) {
+        const val = draftValues[selectName];
+        if (typeof val === 'string') {
+          nextSelectValues[selectName] = val;
+        }
+      }
+
+      if (form) {
+        for (const name of INPUT_FIELD_NAMES) {
+          const val = draftValues[name];
+          if (typeof val === 'string' && val !== '') {
+            setFormInputValue(form, name, val);
+          }
+        }
+      }
+
+      const currentAppDate =
+        typeof draftValues['application-date'] === 'string' &&
+        draftValues['application-date'] !== ''
+          ? draftValues['application-date']
+          : PURCHASE_POLICY.checkedAt;
+
+      const nextAutoFilled: PurchaseAutoFilledFields = {};
+      const nextSuggestions: PurchaseSuggestionsState = {};
+      let nextSession: CalculatorSessionState = initialSession;
+      let sessionChanged = false;
+
+      const wonSharedBindings: Array<{
+        key: 'annualIncome' | 'applicantIncome' | 'netAssets';
+        fieldName: string;
+        sharedKey:
+          | 'policyLoan.householdIncomeWon'
+          | 'policyLoan.applicantIncomeWon'
+          | 'policyLoan.netAssetsWon';
+      }> = [
+        {
+          key: 'annualIncome',
+          fieldName: 'annual-income',
+          sharedKey: 'policyLoan.householdIncomeWon',
+        },
+        {
+          key: 'applicantIncome',
+          fieldName: 'applicant-income',
+          sharedKey: 'policyLoan.applicantIncomeWon',
+        },
+        {
+          key: 'netAssets',
+          fieldName: 'net-assets',
+          sharedKey: 'policyLoan.netAssetsWon',
+        },
+      ];
+
+      for (const binding of wonSharedBindings) {
+        const res = resolveFieldHydration(nextSession, {
+          toolId: TOOL_ID,
+          fieldName: binding.fieldName,
+          sharedKey: binding.sharedKey,
+          policy: 'auto',
+        });
+        if (res.action === 'keep-draft') {
+          if (res.draftProvenance === 'auto-filled' && res.draftSourceTool) {
+            nextAutoFilled[binding.key] = res.draftSourceTool;
+          }
+          if (res.suggestion) {
+            nextSuggestions[binding.key] = res.suggestion;
+          }
+        } else if (
+          res.action === 'auto-fill' &&
+          res.sharedEntry &&
+          typeof res.sharedEntry.value === 'number'
+        ) {
+          const textVal = String(Math.round(res.sharedEntry.value));
+          if (form) {
+            setFormInputValue(form, binding.fieldName, textVal);
+          }
+          const formatted =
+            form?.elements.namedItem(binding.fieldName) instanceof
+            HTMLInputElement
+              ? (form.elements.namedItem(binding.fieldName) as HTMLInputElement)
+                  .value
+              : textVal;
+          nextAutoFilled[binding.key] = res.sharedEntry.sourceTool;
+          nextSession = recordAutoFilledField(nextSession, {
+            toolId: TOOL_ID,
+            fieldName: binding.fieldName,
+            value: formatted,
+            sourceTool: res.sharedEntry.sourceTool,
+            appliedSeq: res.sharedEntry.seq,
+          });
+          sessionChanged = true;
+        } else if (res.suggestion) {
+          nextSuggestions[binding.key] = res.suggestion;
+        }
+      }
+
+      const ageShared = nextSession.shared['policyLoan.applicantAge'];
+      const agePolicy =
+        ageShared &&
+        hasSameCriterionDate(nextSession, ageShared.sourceTool, currentAppDate)
+          ? 'auto'
+          : 'suggest';
+      const ageRes = resolveFieldHydration(nextSession, {
+        toolId: TOOL_ID,
+        fieldName: 'applicant-age',
+        sharedKey: 'policyLoan.applicantAge',
+        policy: agePolicy,
+      });
+      if (ageRes.action === 'keep-draft') {
+        if (
+          ageRes.draftProvenance === 'auto-filled' &&
+          ageRes.draftSourceTool
+        ) {
+          nextAutoFilled.age = ageRes.draftSourceTool;
+        }
+        if (ageRes.suggestion) {
+          nextSuggestions.age = ageRes.suggestion;
+        }
+      } else if (
+        ageRes.action === 'auto-fill' &&
+        ageRes.sharedEntry &&
+        typeof ageRes.sharedEntry.value === 'number'
+      ) {
+        const val = String(Math.round(ageRes.sharedEntry.value));
+        if (form) setFormInputValue(form, 'applicant-age', val);
+        nextAutoFilled.age = ageRes.sharedEntry.sourceTool;
+        nextSession = recordAutoFilledField(nextSession, {
+          toolId: TOOL_ID,
+          fieldName: 'applicant-age',
+          value: val,
+          sourceTool: ageRes.sharedEntry.sourceTool,
+          appliedSeq: ageRes.sharedEntry.seq,
+        });
+        sessionChanged = true;
+      } else if (ageRes.suggestion) {
+        nextSuggestions.age = ageRes.suggestion;
+      }
+
+      const maritalShared = nextSession.shared['policyLoan.maritalStatus'];
+      const maritalPolicy =
+        maritalShared &&
+        hasSameCriterionDate(
+          nextSession,
+          maritalShared.sourceTool,
+          currentAppDate
+        )
+          ? 'auto'
+          : 'suggest';
+      const maritalRes = resolveFieldHydration(nextSession, {
+        toolId: TOOL_ID,
+        fieldName: 'marital-status',
+        sharedKey: 'policyLoan.maritalStatus',
+        policy: maritalPolicy,
+      });
+      if (maritalRes.action === 'keep-draft') {
+        if (
+          maritalRes.draftProvenance === 'auto-filled' &&
+          maritalRes.draftSourceTool
+        ) {
+          nextAutoFilled.marital = maritalRes.draftSourceTool;
+        }
+        if (maritalRes.suggestion) {
+          nextSuggestions.marital = maritalRes.suggestion;
+        }
+      } else if (
+        maritalRes.action === 'auto-fill' &&
+        maritalRes.sharedEntry &&
+        typeof maritalRes.sharedEntry.value === 'string' &&
+        maritalOptions.some(([k]) => k === maritalRes.sharedEntry!.value)
+      ) {
+        const val = maritalRes.sharedEntry.value;
+        nextSelectValues['marital-status'] = val;
+        nextAutoFilled.marital = maritalRes.sharedEntry.sourceTool;
+        nextSession = recordAutoFilledField(nextSession, {
+          toolId: TOOL_ID,
+          fieldName: 'marital-status',
+          value: val,
+          sourceTool: maritalRes.sharedEntry.sourceTool,
+          appliedSeq: maritalRes.sharedEntry.seq,
+        });
+        sessionChanged = true;
+      } else if (maritalRes.suggestion) {
+        nextSuggestions.marital = maritalRes.suggestion;
+      }
+
+      const childShared = nextSession.shared['policyLoan.childrenCount'];
+      const childPolicy =
+        childShared &&
+        hasSameCriterionDate(
+          nextSession,
+          childShared.sourceTool,
+          currentAppDate
+        )
+          ? 'auto'
+          : 'suggest';
+      const childRes = resolveFieldHydration(nextSession, {
+        toolId: TOOL_ID,
+        fieldName: 'children',
+        sharedKey: 'policyLoan.childrenCount',
+        policy: childPolicy,
+      });
+      if (childRes.action === 'keep-draft') {
+        if (
+          childRes.draftProvenance === 'auto-filled' &&
+          childRes.draftSourceTool
+        ) {
+          nextAutoFilled.children = childRes.draftSourceTool;
+        }
+        if (childRes.suggestion) {
+          nextSuggestions.children = childRes.suggestion;
+        }
+      } else if (
+        childRes.action === 'auto-fill' &&
+        childRes.sharedEntry &&
+        typeof childRes.sharedEntry.value === 'number'
+      ) {
+        const val = String(Math.round(childRes.sharedEntry.value));
+        if (form) setFormInputValue(form, 'children', val);
+        nextAutoFilled.children = childRes.sharedEntry.sourceTool;
+        nextSession = recordAutoFilledField(nextSession, {
+          toolId: TOOL_ID,
+          fieldName: 'children',
+          value: val,
+          sourceTool: childRes.sharedEntry.sourceTool,
+          appliedSeq: childRes.sharedEntry.seq,
+        });
+        sessionChanged = true;
+      } else if (childRes.suggestion) {
+        nextSuggestions.children = childRes.suggestion;
+      }
+
+      if (sessionChanged) {
+        updateCalculatorSession(() => nextSession, initialSession.generation);
+      }
+
+      setSelectValues(nextSelectValues);
+      setAutoFilledFields(nextAutoFilled);
+      setSuggestions(nextSuggestions);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const persistInputsToDraft = useCallback(() => {
+    const form = formRef.current;
+    if (!form) return;
+
+    updateCalculatorSession(current => {
+      let next = current;
+      for (const name of INPUT_FIELD_NAMES) {
+        const el = form.elements.namedItem(name);
+        if (!(el instanceof HTMLInputElement)) continue;
+
+        let sharedKey: SharedFieldKey | undefined;
+        let sharedValue: number | undefined;
+        if (name === 'annual-income') {
+          const parsed = parseWonAmount(el.value);
+          if (parsed !== null && parsed >= 0) {
+            sharedKey = 'policyLoan.householdIncomeWon';
+            sharedValue = parsed;
+          }
+        } else if (name === 'applicant-income') {
+          const parsed = parseWonAmount(el.value);
+          if (parsed !== null && parsed >= 0) {
+            sharedKey = 'policyLoan.applicantIncomeWon';
+            sharedValue = parsed;
+          }
+        } else if (name === 'net-assets') {
+          const parsed = parseWonAmount(el.value);
+          if (parsed !== null && parsed >= 0) {
+            sharedKey = 'policyLoan.netAssetsWon';
+            sharedValue = parsed;
+          }
+        } else if (name === 'applicant-age' && el.value !== '') {
+          const parsed = Number(el.value);
+          if (Number.isFinite(parsed) && parsed >= 0) {
+            sharedKey = 'policyLoan.applicantAge';
+            sharedValue = Math.round(parsed);
+          }
+        } else if (name === 'children' && el.value !== '') {
+          const parsed = Number(el.value);
+          if (Number.isFinite(parsed) && parsed >= 0) {
+            sharedKey = 'policyLoan.childrenCount';
+            sharedValue = Math.round(parsed);
+          }
+        }
+
+        if (el.value === '') {
+          next = clearToolField(next, {
+            toolId: TOOL_ID,
+            fieldName: name,
+            emptyValue: '',
+            sharedKey,
+          });
+        } else {
+          next = commitToolField(next, {
+            toolId: TOOL_ID,
+            fieldName: name,
+            value: el.value,
+            sharedKey,
+            sharedValue,
+          });
+        }
+      }
+      return next;
+    }, generationRef.current);
+  }, []);
+
+  const handleSelectChange = (
+    name: string,
+    value: string,
+    sharedKey?: SharedFieldKey
+  ) => {
+    setSelectValues(prev => ({ ...prev, [name]: value }));
+    if (name === 'marital-status') {
+      setAutoFilledFields(prev => ({ ...prev, marital: undefined }));
+      setSuggestions(prev => ({ ...prev, marital: undefined }));
+    }
+    updateCalculatorSession(current => {
+      if (!value) {
+        return clearToolField(current, {
+          toolId: TOOL_ID,
+          fieldName: name,
+          emptyValue: '',
+          sharedKey,
+        });
+      }
+      return commitToolField(current, {
+        toolId: TOOL_ID,
+        fieldName: name,
+        value,
+        sharedKey,
+        sharedValue: sharedKey ? value : undefined,
+      });
+    }, generationRef.current);
+  };
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -182,14 +702,215 @@ export function PurchasePolicyLoanForm({
     resultsRef.current?.focus();
   }
 
+  const handleResetCurrent = () => {
+    clearAllLocalState();
+    updateCalculatorSession(
+      current => resetSingleTool(current, { toolId: TOOL_ID }),
+      generationRef.current
+    );
+  };
+
+  const handleResetAll = () => {
+    const latestSession = readCalculatorSession();
+    generationRef.current = latestSession.generation;
+    setSessionGeneration(latestSession.generation);
+    clearAllLocalState();
+  };
+
+  const applySuggestionItem = useCallback(
+    (
+      key: keyof PurchaseSuggestionsState,
+      suggestion: FieldSuggestion,
+      fieldName: string
+    ) => {
+      let storedValue: string = String(suggestion.value);
+
+      if (key === 'marital' && typeof suggestion.value === 'string') {
+        setSelectValues(prev => ({ ...prev, 'marital-status': storedValue }));
+        setAutoFilledFields(prev => ({
+          ...prev,
+          marital: suggestion.sourceTool,
+        }));
+      } else if (typeof suggestion.value === 'number') {
+        const el = document.getElementById(fieldName);
+        if (el instanceof HTMLInputElement) {
+          el.value = String(Math.round(suggestion.value));
+          if (WON_FIELD_SET.has(fieldName)) {
+            formatAndValidateWonInput(el, { min: 0, max: MAX_WON });
+          }
+          storedValue = el.value;
+        }
+        setAutoFilledFields(prev => ({
+          ...prev,
+          [key]: suggestion.sourceTool,
+        }));
+      }
+
+      setReport(null);
+      updateCalculatorSession(
+        current =>
+          applySuggestedField(current, {
+            toolId: TOOL_ID,
+            fieldName,
+            value: storedValue,
+            sourceTool: suggestion.sourceTool,
+            appliedSeq: suggestion.seq,
+          }),
+        sessionGeneration
+      );
+      setSuggestions(prev => ({ ...prev, [key]: undefined }));
+    },
+    [sessionGeneration]
+  );
+
+  const dismissSuggestionItem = useCallback(
+    (
+      key: keyof PurchaseSuggestionsState,
+      suggestion: FieldSuggestion,
+      fieldName: string
+    ) => {
+      updateCalculatorSession(
+        current =>
+          dismissSuggestion(current, {
+            toolId: TOOL_ID,
+            fieldName,
+            dismissedSeq: suggestion.seq,
+          }),
+        sessionGeneration
+      );
+      setSuggestions(prev => ({ ...prev, [key]: undefined }));
+    },
+    [sessionGeneration]
+  );
+
+  const suggestionItems = useMemo<SuggestionGroupItem[]>(() => {
+    const items: SuggestionGroupItem[] = [];
+
+    if (
+      suggestions.annualIncome &&
+      typeof suggestions.annualIncome.value === 'number'
+    ) {
+      const s = suggestions.annualIncome;
+      const amount = s.value as number;
+      items.push({
+        id: 'purchase-annual-income',
+        sourceTool: s.sourceTool,
+        summaryText: `부부합산 연소득 ${formatCurrencyToKoreanUnits(amount)}이 있어요.`,
+        actionLabel: '적용',
+        onApply: () => applySuggestionItem('annualIncome', s, 'annual-income'),
+        onDismiss: () =>
+          dismissSuggestionItem('annualIncome', s, 'annual-income'),
+      });
+    }
+
+    if (
+      suggestions.applicantIncome &&
+      typeof suggestions.applicantIncome.value === 'number'
+    ) {
+      const s = suggestions.applicantIncome;
+      const amount = s.value as number;
+      items.push({
+        id: 'purchase-applicant-income',
+        sourceTool: s.sourceTool,
+        summaryText: `신청인 연소득 ${formatCurrencyToKoreanUnits(amount)}이 있어요.`,
+        actionLabel: '적용',
+        onApply: () =>
+          applySuggestionItem('applicantIncome', s, 'applicant-income'),
+        onDismiss: () =>
+          dismissSuggestionItem('applicantIncome', s, 'applicant-income'),
+      });
+    }
+
+    if (
+      suggestions.netAssets &&
+      typeof suggestions.netAssets.value === 'number'
+    ) {
+      const s = suggestions.netAssets;
+      const amount = s.value as number;
+      items.push({
+        id: 'purchase-net-assets',
+        sourceTool: s.sourceTool,
+        summaryText: `부부합산 순자산 ${formatCurrencyToKoreanUnits(amount)}이 있어요.`,
+        actionLabel: '적용',
+        onApply: () => applySuggestionItem('netAssets', s, 'net-assets'),
+        onDismiss: () => dismissSuggestionItem('netAssets', s, 'net-assets'),
+      });
+    }
+
+    if (suggestions.age && typeof suggestions.age.value === 'number') {
+      const s = suggestions.age;
+      items.push({
+        id: 'purchase-age',
+        sourceTool: s.sourceTool,
+        summaryText: `신청인 만 나이 ${s.value}세(신청 기준일 확인 필요)가 있어요.`,
+        actionLabel: '적용',
+        onApply: () => applySuggestionItem('age', s, 'applicant-age'),
+        onDismiss: () => dismissSuggestionItem('age', s, 'applicant-age'),
+      });
+    }
+
+    if (suggestions.marital && typeof suggestions.marital.value === 'string') {
+      const s = suggestions.marital;
+      items.push({
+        id: 'purchase-marital',
+        sourceTool: s.sourceTool,
+        summaryText: `혼인 상태(${getMaritalLabel(s.value)})가 있어요.`,
+        actionLabel: '적용',
+        onApply: () => applySuggestionItem('marital', s, 'marital-status'),
+        onDismiss: () => dismissSuggestionItem('marital', s, 'marital-status'),
+      });
+    }
+
+    if (
+      suggestions.children &&
+      typeof suggestions.children.value === 'number'
+    ) {
+      const s = suggestions.children;
+      items.push({
+        id: 'purchase-children',
+        sourceTool: s.sourceTool,
+        summaryText: `미성년 자녀 수 ${s.value}명이 있어요.`,
+        actionLabel: '적용',
+        onApply: () => applySuggestionItem('children', s, 'children'),
+        onDismiss: () => dismissSuggestionItem('children', s, 'children'),
+      });
+    }
+
+    return items;
+  }, [applySuggestionItem, dismissSuggestionItem, suggestions]);
+
+  const sharedHouseholdSource =
+    autoFilledFields.annualIncome ??
+    autoFilledFields.applicantIncome ??
+    autoFilledFields.netAssets;
+  const sharedApplicantSource =
+    autoFilledFields.age ?? autoFilledFields.marital ?? autoFilledFields.children;
+
   return (
     <div className="flex flex-col gap-8">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <CalculatorResetMenu
+          onResetCurrent={handleResetCurrent}
+          onResetAll={handleResetAll}
+          scopeLabel="주택구입 정책대출 확인"
+        />
+      </div>
+
+      {suggestionItems.length > 0 ? (
+        <SharedSuggestionBanner items={suggestionItems} />
+      ) : null}
+
       <Card>
         <CardContent>
           <form
+            key={formResetKey}
+            ref={formRef}
             method="dialog"
             onSubmit={submit}
-            onChange={() => setReport(null)}
+            onChange={() => {
+              setReport(null);
+              persistInputsToDraft();
+            }}
           >
             <fieldset
               aria-label="주택구입 조건 입력"
@@ -210,28 +931,48 @@ export function PurchasePolicyLoanForm({
                 <FieldLegend className="text-base font-semibold">
                   신청인과 가구
                 </FieldLegend>
+                {sharedApplicantSource ? (
+                  <AutoFillProvenanceHint
+                    sourceTool={sharedApplicantSource}
+                    fieldLabel="신청인 나이·혼인·자녀 정보"
+                  />
+                ) : null}
                 <FieldGroup className="grid min-w-0 gap-4 calculator-fields">
                   <NumberField name="applicant-age" label="신청인 만 나이" />
                   <ChoiceField
                     name="head-type"
                     label="신청인 세대주 유형"
+                    value={selectValues['head-type'] ?? ''}
+                    onChange={value => handleSelectChange('head-type', value)}
                     options={headOptions}
                     hint="미혼이며 직계존속·미성년 형제자매와 합가한 지 6개월 미만이면 단독세대주 제한이 적용될 수 있어요."
                   />
                   <ChoiceField
                     name="marital-status"
                     label="혼인 상태"
+                    value={selectValues['marital-status'] ?? ''}
+                    onChange={value =>
+                      handleSelectChange(
+                        'marital-status',
+                        value,
+                        'policyLoan.maritalStatus'
+                      )
+                    }
                     options={maritalOptions}
                   />
                   <NumberField name="children" label="미성년 자녀 수" />
                   <ChoiceField
                     name="first-home"
                     label="생애최초 주택구입"
+                    value={selectValues['first-home'] ?? ''}
+                    onChange={value => handleSelectChange('first-home', value)}
                     options={yesNoOptions}
                   />
                   <ChoiceField
                     name="newborn"
                     label="출산·입양 조건"
+                    value={selectValues.newborn ?? ''}
+                    onChange={value => handleSelectChange('newborn', value)}
                     options={newbornOptions}
                     hint="접수일 기준 2년 이내 출산·입양에 해당하면 선택하세요. 입양아는 접수일에 만 2세 미만이어야 해요."
                   />
@@ -241,6 +982,12 @@ export function PurchasePolicyLoanForm({
                 <FieldLegend className="text-base font-semibold">
                   소득과 주택 보유
                 </FieldLegend>
+                {sharedHouseholdSource ? (
+                  <AutoFillProvenanceHint
+                    sourceTool={sharedHouseholdSource}
+                    fieldLabel="가구 소득·순자산"
+                  />
+                ) : null}
                 <FieldGroup className="grid min-w-0 gap-4 calculator-fields">
                   <NumberField
                     name="annual-income"
@@ -263,6 +1010,10 @@ export function PurchasePolicyLoanForm({
                   <ChoiceField
                     name="existing-loans"
                     label="기존 기금 대출·주택담보대출"
+                    value={selectValues['existing-loans'] ?? ''}
+                    onChange={value =>
+                      handleSelectChange('existing-loans', value)
+                    }
                     options={debtOptions}
                     hint="세대원의 기금 대출이나 신청인·배우자의 다른 주택 담보대출을 확인하세요. 실행일까지 상환할 기금 전세대출이나 해지할 동일 주택 HF 보증은 두 번째 항목이에요."
                   />
@@ -286,6 +1037,10 @@ export function PurchasePolicyLoanForm({
                   <ChoiceField
                     name="property-location"
                     label="소재지 구분"
+                    value={selectValues['property-location'] ?? ''}
+                    onChange={value =>
+                      handleSelectChange('property-location', value)
+                    }
                     options={locationOptions}
                   />
                   <NumberField

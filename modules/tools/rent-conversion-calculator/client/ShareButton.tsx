@@ -5,7 +5,7 @@ import { Check, Link2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { copyTextToClipboard } from '@/shared/client/clipboard';
 
-export function ShareButton() {
+export function ShareButton({ url }: { url?: string }) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -17,8 +17,13 @@ export function ShareButton() {
   }, [copied]);
 
   const handleShare = async () => {
+    const shareUrl = url
+      ? url.startsWith('/') && typeof window !== 'undefined'
+        ? `${window.location.origin}${url}`
+        : url
+      : window.location.href;
     try {
-      await copyTextToClipboard(window.location.href);
+      await copyTextToClipboard(shareUrl);
       setCopied(true);
     } catch (error) {
       console.error('Failed to copy URL:', error);
