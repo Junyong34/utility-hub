@@ -1,12 +1,34 @@
 'use client';
 
-import { useState, type FormEvent, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
+import {
+  CalculatorResetMenu,
+  readCalculatorSession,
+  subscribeCalculatorSession,
+  updateCalculatorSession,
+} from '@/modules/calculator-session/client';
+import {
+  clearToolField,
+  commitToolField,
+  getDraftKey,
+  resetSingleTool,
+  type CalculatorSessionState,
+  type CalculatorToolId,
+} from '@/modules/calculator-session/public';
 import { useHydrated } from '@/shared/client/use-hydrated';
 import { parseWonAmount } from '@/shared/domain/money-formatting';
 import { Button } from '@/shared/ui/button';
-import { Card, CardContent } from '@/shared/ui/card';
-import { FieldSet, FieldLegend } from '@/shared/ui/field';
 import { Choice, DateField, WonField } from '@/shared/ui/calculator-fields';
+import { Card, CardContent } from '@/shared/ui/card';
+import { FieldLegend, FieldSet } from '@/shared/ui/field';
+import { formatAndValidateWonInput } from '@/shared/ui/won-input';
 import {
   calculateGiftTax,
   isAncestor,
@@ -16,6 +38,7 @@ import {
 } from '../public.ts';
 import { GiftTaxResultView } from '../ui.ts';
 
+const TOOL_ID: CalculatorToolId = 'gift-tax-calculator';
 const grid = 'grid min-w-0 gap-4 calculator-fields';
 const relationships = [
   ['parent', '부모'],
@@ -27,7 +50,17 @@ const relationships = [
   ['other', '그 외'],
 ] as const satisfies readonly (readonly [GiftRelationship, string])[];
 
-function HistoryRow({ index, ancestor }: { index: number; ancestor: boolean }) {
+function HistoryRow({
+  index,
+  ancestor,
+  sourceValue,
+  onSourceChange,
+}: {
+  index: number;
+  ancestor: boolean;
+  sourceValue?: string;
+  onSourceChange: (value: string) => void;
+}) {
   const prefix = 'prior-' + index + '-';
   return (
     <FieldSet className="min-w-0 rounded-lg border border-hairline-soft p-4">
@@ -38,6 +71,8 @@ function HistoryRow({ index, ancestor }: { index: number; ancestor: boolean }) {
           required
           name={prefix + 'source'}
           label="누가 줬나요?"
+          value={sourceValue}
+          onSelect={onSourceChange}
           options={[
             ['same', '이번과 같은 사람'],
             ...(ancestor ? [['spouse', '이번 증여자의 배우자'] as const] : []),
@@ -78,8 +113,141 @@ export function GiftTaxForm({ children }: { children: ReactNode }) {
     null
   );
   const [count, setCount] = useState(0);
+  const [selectValues, setSelectValues] = useState<Record<string, string>>({});
   const [result, setResult] = useState<GiftTaxResult | null>(null);
+  const [formResetKey, setFormResetKey] = useState(0);
+
+  const formRef = useRef<HTMLFormElement>(null);
+  const didHydrateRef = useRef(false);
+  const generationRef = useRef(0);
+
   const ancestor = relationship !== null && isAncestor(relationship);
+
+  const clearAllLocalState = useCallback(() => {
+    setRelationship(null);
+    setCount(0);
+    setSelectValues({});
+    setResult(null);
+    setFormResetKey(prev => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    const syncOnGenerationChange = (nextSession: CalculatorSessionState) => {
+      if (nextSession.generation !== generationRef.current) {
+        generationRef.current = nextSession.generation;
+        clearAllLocalState();
+      }
+    };
+
+    const unsubscribe = subscribeCalculatorSession(syncOnGenerationChange);
+    const onPageShow = () => {
+      syncOnGenerationChange(readCalculatorSession());
+    };
+    window.addEventListener('pageshow', onPageShow);
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, [clearAllLocalState]);
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active || didHydrateRef.current || typeof window === 'undefined') {
+        return;
+      }
+      didHydrateRef.current = true;
+
+      const initialSession = readCalculatorSession();
+      generationRef.current = initialSession.generation;
+
+      const draftValues =
+        initialSession.drafts[getDraftKey(TOOL_ID, 'default')]?.values ?? {};
+      const nextSelects: Record<string, string> = {};
+      for (const [key, val] of Object.entries(draftValues)) {
+        if (key.startsWith('sel:') && typeof val === 'string') {
+          nextSelects[key.slice(4)] = val;
+        }
+      }
+      if (typeof draftValues.relationship === 'string') {
+        const matched =
+          relationships.find(([id]) => id === draftValues.relationship)?.[0] ??
+          null;
+        setRelationship(matched);
+      }
+      if (
+        typeof draftValues.historyCount === 'number' &&
+        Number.isFinite(draftValues.historyCount) &&
+        draftValues.historyCount > 0
+      ) {
+        setCount(Math.round(draftValues.historyCount));
+      }
+      setSelectValues(nextSelects);
+
+      window.requestAnimationFrame(() => {
+        const form = formRef.current;
+        if (!form) return;
+        for (const [key, val] of Object.entries(draftValues)) {
+          if (!key.startsWith('inp:') || typeof val !== 'string' || val === '') {
+            continue;
+          }
+          const fieldName = key.slice(4);
+          const el = form.elements.namedItem(fieldName);
+          if (el instanceof HTMLInputElement) {
+            el.value = val;
+            if (el.inputMode === 'numeric') {
+              formatAndValidateWonInput(el, { min: 0, max: 999_999_999_999 });
+            }
+          }
+        }
+      });
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const persistInputsToDraft = useCallback(() => {
+    const form = formRef.current;
+    if (!form) return;
+
+    updateCalculatorSession(current => {
+      let next = current;
+      for (const el of Array.from(form.elements)) {
+        if (!(el instanceof HTMLInputElement) || !el.name) continue;
+        const fieldKey = `inp:${el.name}`;
+        if (el.value === '') {
+          next = clearToolField(next, {
+            toolId: TOOL_ID,
+            fieldName: fieldKey,
+            emptyValue: '',
+          });
+        } else {
+          next = commitToolField(next, {
+            toolId: TOOL_ID,
+            fieldName: fieldKey,
+            value: el.value,
+          });
+        }
+      }
+      return next;
+    }, generationRef.current);
+  }, []);
+
+  const commitMetaField = (fieldName: string, value: string | number) => {
+    updateCalculatorSession(
+      current =>
+        commitToolField(current, {
+          toolId: TOOL_ID,
+          fieldName,
+          value,
+        }),
+      generationRef.current
+    );
+  };
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!relationship) return;
@@ -112,15 +280,42 @@ export function GiftTaxForm({ children }: { children: ReactNode }) {
     );
   }
 
+  const handleResetCurrent = () => {
+    clearAllLocalState();
+    updateCalculatorSession(
+      current => resetSingleTool(current, { toolId: TOOL_ID }),
+      generationRef.current
+    );
+  };
+
+  const handleResetAll = () => {
+    const latestSession = readCalculatorSession();
+    generationRef.current = latestSession.generation;
+    clearAllLocalState();
+  };
+
   return (
     <div className="flex min-w-0 flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <CalculatorResetMenu
+          onResetCurrent={handleResetCurrent}
+          onResetAll={handleResetAll}
+          scopeLabel="증여세 계산기"
+        />
+      </div>
+
       <Card>
         <CardContent>
           <form
+            key={formResetKey}
+            ref={formRef}
             method="dialog"
             autoComplete="off"
             onSubmit={submit}
-            onChange={() => setResult(null)}
+            onChange={() => {
+              setResult(null);
+              persistInputsToDraft();
+            }}
           >
             <fieldset
               disabled={!hydrated}
@@ -137,12 +332,15 @@ export function GiftTaxForm({ children }: { children: ReactNode }) {
                   required
                   name="relationship"
                   label="증여한 사람"
+                  value={relationship ?? ''}
                   options={relationships}
                   onSelect={value => {
-                    setRelationship(
-                      relationships.find(([id]) => id === value)?.[0] ?? null
-                    );
+                    const matched =
+                      relationships.find(([id]) => id === value)?.[0] ?? null;
+                    setRelationship(matched);
                     setCount(0);
+                    commitMetaField('relationship', value);
+                    commitMetaField('historyCount', 0);
                   }}
                   hint="기타 친족은 4촌 이내 혈족·3촌 이내 인척입니다."
                 />
@@ -150,6 +348,11 @@ export function GiftTaxForm({ children }: { children: ReactNode }) {
                   required
                   name="age"
                   label="받는 사람의 연령"
+                  value={selectValues.age ?? ''}
+                  onSelect={value => {
+                    setSelectValues(prev => ({ ...prev, age: value }));
+                    commitMetaField('sel:age', value);
+                  }}
                   options={[
                     ['adult', '성년'],
                     ['minor', '미성년'],
@@ -172,6 +375,11 @@ export function GiftTaxForm({ children }: { children: ReactNode }) {
                     required
                     name="special"
                     label="혼인·출산 추가 공제 적용"
+                    value={selectValues.special ?? ''}
+                    onSelect={value => {
+                      setSelectValues(prev => ({ ...prev, special: value }));
+                      commitMetaField('sel:special', value);
+                    }}
                     hint="혼인신고일 전후 2년 이내 또는 자녀 출생일·입양신고일부터 2년 이내에 받은 경우 합산 1억 원 한도입니다."
                     options={[
                       ['no', '적용 안 함'],
@@ -198,7 +406,14 @@ export function GiftTaxForm({ children }: { children: ReactNode }) {
                   ]}
                   name="history"
                   label="이전 증여 내역이 있나요?"
-                  onSelect={value => setCount(value === 'yes' ? 1 : 0)}
+                  value={selectValues.history ?? ''}
+                  onSelect={value => {
+                    const nextCount = value === 'yes' ? 1 : 0;
+                    setCount(nextCount);
+                    setSelectValues(prev => ({ ...prev, history: value }));
+                    commitMetaField('sel:history', value);
+                    commitMetaField('historyCount', nextCount);
+                  }}
                   hint={
                     ancestor
                       ? '부모와 조부모 등 모든 직계존속이 공제 한도를 공유해요.'
@@ -217,6 +432,12 @@ export function GiftTaxForm({ children }: { children: ReactNode }) {
                         key={index}
                         index={index}
                         ancestor={ancestor}
+                        sourceValue={selectValues[`prior-${index}-source`] ?? ''}
+                        onSourceChange={val => {
+                          const name = `prior-${index}-source`;
+                          setSelectValues(prev => ({ ...prev, [name]: val }));
+                          commitMetaField(`sel:${name}`, val);
+                        }}
                       />
                     ))}
                     <div className="flex flex-wrap gap-2">
@@ -224,8 +445,10 @@ export function GiftTaxForm({ children }: { children: ReactNode }) {
                         type="button"
                         variant="outline"
                         onClick={() => {
-                          setCount(count + 1);
+                          const next = count + 1;
+                          setCount(next);
                           setResult(null);
+                          commitMetaField('historyCount', next);
                         }}
                       >
                         이전 증여 추가
@@ -235,8 +458,10 @@ export function GiftTaxForm({ children }: { children: ReactNode }) {
                           type="button"
                           variant="outline"
                           onClick={() => {
-                            setCount(count - 1);
+                            const next = count - 1;
+                            setCount(next);
                             setResult(null);
+                            commitMetaField('historyCount', next);
                           }}
                         >
                           마지막 건 삭제

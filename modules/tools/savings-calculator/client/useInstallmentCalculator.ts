@@ -1,41 +1,464 @@
-import { useMemo, useState } from 'react';
-import { useQueryStates } from 'nuqs';
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  calculateInstallment,
-  INSTALLMENT_QUERY_PARSERS,
-  type InterestType,
-  type TaxType,
-} from '../public.ts';
+  readCalculatorSession,
+  subscribeCalculatorSession,
+  updateCalculatorSession,
+  type SuggestionGroupItem,
+} from '@/modules/calculator-session/client';
+import {
+  applySuggestedField,
+  clearToolField,
+  commitToolField,
+  dismissSuggestion,
+  getDraftKey,
+  monthsToExactYears,
+  recordAutoFilledField,
+  resetSingleTool,
+  resolveFieldHydration,
+  yearsToMonths,
+  type CalculatorSessionState,
+  type CalculatorToolId,
+  type FieldSuggestion,
+  type SharedFieldKey,
+} from '@/modules/calculator-session/public';
+import { stripSensitiveParamsFromCurrentUrl } from '@/shared/client/analytics';
 import {
   formatNumberWithCommas,
   parseFormattedNumber,
 } from '@/shared/domain/money-formatting';
+import {
+  INSTALLMENT_CALCULATOR_PARAM_KEYS,
+  INSTALLMENT_QUERY_PARSERS,
+  SAVINGS_SHARE_QUERY_KEYS,
+  buildInstallmentShareUrl,
+  calculateInstallment,
+  type InterestType,
+  type TaxType,
+} from '../public.ts';
+
+const TOOL_ID: CalculatorToolId = 'savings-calculator';
+const DEPOSIT_MODE = 'deposit';
+const INSTALLMENT_MODE = 'installment';
+
+interface InstallmentFormState {
+  monthly: number;
+  period: number;
+  periodMode?: 'year' | 'month';
+  rate: number;
+  interestType: InterestType;
+  taxType: TaxType;
+  customTaxRate: number;
+  hasCalculated: boolean;
+}
+
+const DEFAULT_INSTALLMENT_STATE: InstallmentFormState = {
+  monthly: 0,
+  period: 0,
+  periodMode: undefined,
+  rate: 0,
+  interestType: 'simple',
+  taxType: 'general',
+  customTaxRate: 9.5,
+  hasCalculated: false,
+};
+
+interface InstallmentSuggestionsState {
+  rate?: FieldSuggestion<'savings.annualRate'>;
+  periodMonths?: FieldSuggestion<'savings.periodMonths'>;
+  interestType?: FieldSuggestion<'savings.interestType'>;
+  taxType?: FieldSuggestion<'savings.taxType'>;
+  customTaxRate?: FieldSuggestion<'savings.customTaxRate'>;
+}
+
+function stripSavingsUrlParams(): void {
+  stripSensitiveParamsFromCurrentUrl([...SAVINGS_SHARE_QUERY_KEYS]);
+}
+
+function formatPeriodDisplay(months: number): string {
+  const exactYears = monthsToExactYears(months);
+  return exactYears !== null ? `${exactYears}년 (${months}개월)` : `${months}개월`;
+}
 
 export function useInstallmentCalculator() {
-  const [queryState, setQueryState] = useQueryStates(
-    INSTALLMENT_QUERY_PARSERS,
-    {
-      shallow: true,
-      history: 'push',
+  const [formState, setFormState] = useState<InstallmentFormState>(
+    DEFAULT_INSTALLMENT_STATE
+  );
+  const [showResults, setShowResults] = useState(false);
+  const [isSharePreview, setIsSharePreview] = useState(false);
+  const [previewState, setPreviewState] = useState<InstallmentFormState | null>(
+    null
+  );
+  const [suggestions, setSuggestions] = useState<InstallmentSuggestionsState>(
+    {}
+  );
+  const [sessionGeneration, setSessionGeneration] = useState(0);
+
+  const didHydrateRef = useRef(false);
+  const generationRef = useRef(0);
+
+  const hydrateNormalSession = useCallback(() => {
+    const initialSession = readCalculatorSession();
+    generationRef.current = initialSession.generation;
+    setSessionGeneration(initialSession.generation);
+
+    const draft =
+      initialSession.drafts[getDraftKey(TOOL_ID, INSTALLMENT_MODE)]?.values ??
+      {};
+    const nextState: InstallmentFormState = {
+      monthly:
+        typeof draft.monthly === 'number' &&
+        Number.isFinite(draft.monthly) &&
+        draft.monthly >= 0
+          ? Math.round(draft.monthly)
+          : 0,
+      period:
+        typeof draft.period === 'number' &&
+        Number.isFinite(draft.period) &&
+        draft.period >= 0
+          ? Math.round(draft.period)
+          : 0,
+      periodMode:
+        draft.periodMode === 'year' || draft.periodMode === 'month'
+          ? draft.periodMode
+          : undefined,
+      rate:
+        typeof draft.rate === 'number' &&
+        Number.isFinite(draft.rate) &&
+        draft.rate >= 0
+          ? draft.rate
+          : 0,
+      interestType:
+        draft.interestType === 'simple' || draft.interestType === 'compound'
+          ? draft.interestType
+          : 'simple',
+      taxType:
+        draft.taxType === 'general' ||
+        draft.taxType === 'tax-benefit' ||
+        draft.taxType === 'tax-free'
+          ? draft.taxType
+          : 'general',
+      customTaxRate:
+        typeof draft.customTaxRate === 'number' &&
+        Number.isFinite(draft.customTaxRate) &&
+        draft.customTaxRate >= 0
+          ? draft.customTaxRate
+          : 9.5,
+      hasCalculated: draft.hasCalculated === true,
+    };
+
+    let nextSession: CalculatorSessionState = initialSession;
+    let sessionChanged = false;
+    const nextSuggestions: InstallmentSuggestionsState = {};
+
+    const rateRes = resolveFieldHydration(nextSession, {
+      toolId: TOOL_ID,
+      mode: INSTALLMENT_MODE,
+      fieldName: 'rate',
+      sharedKey: 'savings.annualRate',
+      policy: 'auto',
+    });
+    if (rateRes.action === 'keep-draft') {
+      if (rateRes.suggestion) nextSuggestions.rate = rateRes.suggestion;
+    } else if (
+      rateRes.action === 'auto-fill' &&
+      rateRes.sharedEntry &&
+      typeof rateRes.sharedEntry.value === 'number'
+    ) {
+      nextState.rate = rateRes.sharedEntry.value;
+      nextSession = recordAutoFilledField(nextSession, {
+        toolId: TOOL_ID,
+        mode: INSTALLMENT_MODE,
+        fieldName: 'rate',
+        value: nextState.rate,
+        sourceTool: rateRes.sharedEntry.sourceTool,
+        appliedSeq: rateRes.sharedEntry.seq,
+      });
+      sessionChanged = true;
+    } else if (rateRes.suggestion) {
+      nextSuggestions.rate = rateRes.suggestion;
     }
-  );
 
-  const monthly = (queryState.monthly ?? 0).toString();
+    const periodRes = resolveFieldHydration(nextSession, {
+      toolId: TOOL_ID,
+      mode: INSTALLMENT_MODE,
+      fieldName: 'periodMonths',
+      sharedKey: 'savings.periodMonths',
+      policy: 'auto',
+    });
+    if (periodRes.action === 'keep-draft') {
+      if (periodRes.suggestion) {
+        nextSuggestions.periodMonths = periodRes.suggestion;
+      }
+    } else if (
+      periodRes.action === 'auto-fill' &&
+      periodRes.sharedEntry &&
+      typeof periodRes.sharedEntry.value === 'number' &&
+      periodRes.sharedEntry.value > 0
+    ) {
+      const months = Math.round(periodRes.sharedEntry.value);
+      const otherDraft =
+        nextSession.drafts[getDraftKey(TOOL_ID, DEPOSIT_MODE)]?.values ?? {};
+      const preferredMode =
+        otherDraft.periodMode === 'year' || otherDraft.periodMode === 'month'
+          ? otherDraft.periodMode
+          : null;
+      if (preferredMode === 'month') {
+        nextState.periodMode = 'month';
+        nextState.period = months;
+      } else {
+        const exactYears = monthsToExactYears(months);
+        nextState.periodMode = exactYears !== null ? 'year' : 'month';
+        nextState.period = exactYears !== null ? exactYears : months;
+      }
+      nextSession = recordAutoFilledField(nextSession, {
+        toolId: TOOL_ID,
+        mode: INSTALLMENT_MODE,
+        fieldName: 'periodMonths',
+        value: months,
+        sourceTool: periodRes.sharedEntry.sourceTool,
+        appliedSeq: periodRes.sharedEntry.seq,
+      });
+      nextSession = commitToolField(nextSession, {
+        toolId: TOOL_ID,
+        mode: INSTALLMENT_MODE,
+        fieldName: 'periodMode',
+        value: nextState.periodMode,
+      });
+      nextSession = commitToolField(nextSession, {
+        toolId: TOOL_ID,
+        mode: INSTALLMENT_MODE,
+        fieldName: 'period',
+        value: nextState.period,
+      });
+      sessionChanged = true;
+    } else if (periodRes.suggestion) {
+      nextSuggestions.periodMonths = periodRes.suggestion;
+    }
+
+    const interestRes = resolveFieldHydration(nextSession, {
+      toolId: TOOL_ID,
+      mode: INSTALLMENT_MODE,
+      fieldName: 'interestType',
+      sharedKey: 'savings.interestType',
+      policy: 'auto',
+    });
+    if (interestRes.action === 'keep-draft') {
+      if (interestRes.suggestion) {
+        nextSuggestions.interestType = interestRes.suggestion;
+      }
+    } else if (
+      interestRes.action === 'auto-fill' &&
+      interestRes.sharedEntry &&
+      (interestRes.sharedEntry.value === 'simple' ||
+        interestRes.sharedEntry.value === 'compound')
+    ) {
+      nextState.interestType = interestRes.sharedEntry.value;
+      nextSession = recordAutoFilledField(nextSession, {
+        toolId: TOOL_ID,
+        mode: INSTALLMENT_MODE,
+        fieldName: 'interestType',
+        value: nextState.interestType,
+        sourceTool: interestRes.sharedEntry.sourceTool,
+        appliedSeq: interestRes.sharedEntry.seq,
+      });
+      sessionChanged = true;
+    } else if (interestRes.suggestion) {
+      nextSuggestions.interestType = interestRes.suggestion;
+    }
+
+    const taxRes = resolveFieldHydration(nextSession, {
+      toolId: TOOL_ID,
+      mode: INSTALLMENT_MODE,
+      fieldName: 'taxType',
+      sharedKey: 'savings.taxType',
+      policy: 'auto',
+    });
+    if (taxRes.action === 'keep-draft') {
+      if (taxRes.suggestion) nextSuggestions.taxType = taxRes.suggestion;
+    } else if (
+      taxRes.action === 'auto-fill' &&
+      taxRes.sharedEntry &&
+      (taxRes.sharedEntry.value === 'general' ||
+        taxRes.sharedEntry.value === 'tax-benefit' ||
+        taxRes.sharedEntry.value === 'tax-free')
+    ) {
+      nextState.taxType = taxRes.sharedEntry.value;
+      nextSession = recordAutoFilledField(nextSession, {
+        toolId: TOOL_ID,
+        mode: INSTALLMENT_MODE,
+        fieldName: 'taxType',
+        value: nextState.taxType,
+        sourceTool: taxRes.sharedEntry.sourceTool,
+        appliedSeq: taxRes.sharedEntry.seq,
+      });
+      sessionChanged = true;
+    } else if (taxRes.suggestion) {
+      nextSuggestions.taxType = taxRes.suggestion;
+    }
+
+    const customTaxRes = resolveFieldHydration(nextSession, {
+      toolId: TOOL_ID,
+      mode: INSTALLMENT_MODE,
+      fieldName: 'customTaxRate',
+      sharedKey: 'savings.customTaxRate',
+      policy: 'auto',
+    });
+    if (customTaxRes.action === 'keep-draft') {
+      if (customTaxRes.suggestion) {
+        nextSuggestions.customTaxRate = customTaxRes.suggestion;
+      }
+    } else if (
+      customTaxRes.action === 'auto-fill' &&
+      customTaxRes.sharedEntry &&
+      typeof customTaxRes.sharedEntry.value === 'number'
+    ) {
+      nextState.customTaxRate = customTaxRes.sharedEntry.value;
+      nextSession = recordAutoFilledField(nextSession, {
+        toolId: TOOL_ID,
+        mode: INSTALLMENT_MODE,
+        fieldName: 'customTaxRate',
+        value: nextState.customTaxRate,
+        sourceTool: customTaxRes.sharedEntry.sourceTool,
+        appliedSeq: customTaxRes.sharedEntry.seq,
+      });
+      sessionChanged = true;
+    } else if (customTaxRes.suggestion) {
+      nextSuggestions.customTaxRate = customTaxRes.suggestion;
+    }
+
+    if (sessionChanged) {
+      updateCalculatorSession(() => nextSession, initialSession.generation);
+    }
+
+    setFormState(nextState);
+    setSuggestions(nextSuggestions);
+  }, []);
+
+  useEffect(() => {
+    const syncOnGenerationChange = (nextSession: CalculatorSessionState) => {
+      if (nextSession.generation !== generationRef.current) {
+        generationRef.current = nextSession.generation;
+        setSessionGeneration(nextSession.generation);
+        setIsSharePreview(false);
+        setPreviewState(null);
+        setFormState(DEFAULT_INSTALLMENT_STATE);
+        setShowResults(false);
+        setSuggestions({});
+        stripSavingsUrlParams();
+      }
+    };
+
+    const unsubscribe = subscribeCalculatorSession(syncOnGenerationChange);
+    const onPageShow = () => {
+      syncOnGenerationChange(readCalculatorSession());
+    };
+    window.addEventListener('pageshow', onPageShow);
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    let active = true;
+    queueMicrotask(() => {
+      if (!active || didHydrateRef.current) return;
+      didHydrateRef.current = true;
+
+      const initialSession = readCalculatorSession();
+      generationRef.current = initialSession.generation;
+      setSessionGeneration(initialSession.generation);
+
+      const params = new URLSearchParams(window.location.search);
+      const isInstallmentShare =
+        params.get('tab') === 'installment' ||
+        (params.has('monthly') && !params.has('amount'));
+      const hasAnyInstallmentParam = INSTALLMENT_CALCULATOR_PARAM_KEYS.some(
+        key => params.has(key)
+      );
+
+      if (
+        isInstallmentShare &&
+        (hasAnyInstallmentParam ||
+          (params.get('share') === '1' && params.get('tab') === 'installment'))
+      ) {
+        const parsedMonthly = INSTALLMENT_QUERY_PARSERS.monthly.parseServerSide(
+          params.get('monthly') ?? undefined
+        );
+        const parsedPeriod = INSTALLMENT_QUERY_PARSERS.period.parseServerSide(
+          params.get('period') ?? undefined
+        );
+        const parsedPeriodMode =
+          INSTALLMENT_QUERY_PARSERS.periodMode.parseServerSide(
+            params.get('periodMode') ?? undefined
+          );
+        const parsedRate = INSTALLMENT_QUERY_PARSERS.rate.parseServerSide(
+          params.get('rate') ?? undefined
+        );
+        const parsedInterestType =
+          INSTALLMENT_QUERY_PARSERS.interestType.parseServerSide(
+            params.get('interestType') ?? undefined
+          );
+        const parsedTaxType =
+          INSTALLMENT_QUERY_PARSERS.taxType.parseServerSide(
+            params.get('taxType') ?? undefined
+          );
+        const parsedCustomTaxRate =
+          INSTALLMENT_QUERY_PARSERS.customTaxRate.parseServerSide(
+            params.get('customTaxRate') ?? undefined
+          );
+
+        stripSavingsUrlParams();
+        setPreviewState({
+          monthly: Math.max(0, Math.round(parsedMonthly)),
+          period: Math.max(0, Math.round(parsedPeriod)),
+          periodMode: parsedPeriodMode ?? undefined,
+          rate: Math.max(0, parsedRate),
+          interestType: parsedInterestType,
+          taxType: parsedTaxType,
+          customTaxRate: Math.max(0, parsedCustomTaxRate),
+          hasCalculated:
+            parsedMonthly > 0 &&
+            parsedRate >= 0 &&
+            parsedPeriod > 0 &&
+            Boolean(parsedPeriodMode),
+        });
+        setIsSharePreview(true);
+        return;
+      }
+
+      hydrateNormalSession();
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [hydrateNormalSession]);
+
+  const activeState = isSharePreview && previewState ? previewState : formState;
+
+  const monthly = String(activeState.monthly);
   const monthlyDisplay = useMemo(
-    () => formatNumberWithCommas(queryState.monthly ?? 0),
-    [queryState.monthly]
+    () => formatNumberWithCommas(activeState.monthly),
+    [activeState.monthly]
   );
-  const rate = (queryState.rate ?? 0).toString();
-  const periodMode = queryState.periodMode;
-  const period = (queryState.period ?? 0).toString();
-  const interestType = queryState.interestType;
-  const taxType = queryState.taxType;
-  const customTaxRate = (queryState.customTaxRate ?? 9.5).toString();
+  const rate = String(activeState.rate);
+  const periodMode = activeState.periodMode;
+  const period = String(activeState.period);
+  const interestType = activeState.interestType;
+  const taxType = activeState.taxType;
+  const customTaxRate = String(activeState.customTaxRate);
+  const hasCalculated = activeState.hasCalculated;
 
-  const monthlyValue = queryState.monthly ?? 0;
-  const rateValue = queryState.rate ?? 0;
-  const periodValue = queryState.period ?? 0;
-  const customTaxRateValue = queryState.customTaxRate ?? 9.5;
+  const monthlyValue = activeState.monthly;
+  const rateValue = activeState.rate;
+  const periodValue = activeState.period;
+  const customTaxRateValue = activeState.customTaxRate;
 
   const canCalculate = useMemo(() => {
     if (!periodMode) return false;
@@ -47,7 +470,7 @@ export function useInstallmentCalculator() {
 
     const months =
       periodMode === 'year'
-        ? Math.round(periodValue * 12)
+        ? (yearsToMonths(periodValue) ?? Math.round(periodValue * 12))
         : Math.round(periodValue);
 
     return calculateInstallment(
@@ -70,79 +493,419 @@ export function useInstallmentCalculator() {
     customTaxRateValue,
   ]);
 
-  const [showResults, setShowResults] = useState(false);
-  const [hasCalculated, setHasCalculated] = useState(() => Boolean(result));
+  const commitField = useCallback(
+    (
+      fieldName: string,
+      value: string | number | boolean,
+      sharedKey?: SharedFieldKey,
+      sharedValue?: string | number | boolean | null
+    ) => {
+      if (isSharePreview) return;
+
+      updateCalculatorSession(current => {
+        if (sharedKey && sharedValue === null) {
+          return clearToolField(current, {
+            toolId: TOOL_ID,
+            mode: INSTALLMENT_MODE,
+            fieldName,
+            emptyValue: typeof value === 'number' ? 0 : '',
+            sharedKey,
+          });
+        }
+        return commitToolField(current, {
+          toolId: TOOL_ID,
+          mode: INSTALLMENT_MODE,
+          fieldName,
+          value,
+          sharedKey,
+          sharedValue: sharedValue ?? undefined,
+        });
+      }, generationRef.current);
+    },
+    [isSharePreview]
+  );
+
+  const patchState = useCallback(
+    (updater: (prev: InstallmentFormState) => InstallmentFormState) => {
+      if (isSharePreview) {
+        setPreviewState(prev => (prev ? updater(prev) : prev));
+        return;
+      }
+      setFormState(prev => updater(prev));
+    },
+    [isSharePreview]
+  );
 
   const handlePeriodModeChange = (newMode: 'year' | 'month') => {
     if (newMode === periodMode) return;
 
+    let nextPeriod = periodValue;
     if (periodMode && periodValue > 0) {
       if (newMode === 'month') {
-        setQueryState({
-          periodMode: newMode,
-          period: Math.round(periodValue * 12),
-        });
+        nextPeriod = yearsToMonths(periodValue) ?? Math.round(periodValue * 12);
       } else {
-        setQueryState({
-          periodMode: newMode,
-          period: Math.floor(periodValue / 12),
-        });
+        nextPeriod = Math.floor(periodValue / 12);
       }
-    } else {
-      setQueryState({ periodMode: newMode });
+    }
+
+    patchState(prev => ({
+      ...prev,
+      periodMode: newMode,
+      period: nextPeriod,
+    }));
+
+    if (!isSharePreview) {
+      commitField('periodMode', newMode);
+      commitField('period', nextPeriod);
+      if (nextPeriod > 0) {
+        const months =
+          newMode === 'year'
+            ? (yearsToMonths(nextPeriod) ?? Math.round(nextPeriod * 12))
+            : Math.round(nextPeriod);
+        commitField('periodMonths', months, 'savings.periodMonths', months);
+      }
     }
   };
 
-  const handleReset = () => {
-    setQueryState({
-      monthly: 0,
-      rate: 0,
-      period: 0,
-      periodMode: undefined,
-      interestType: 'simple',
-      taxType: 'general',
-      customTaxRate: 9.5,
-    });
+  const resetCurrentTool = () => {
+    setIsSharePreview(false);
+    setPreviewState(null);
+    setFormState(DEFAULT_INSTALLMENT_STATE);
     setShowResults(false);
-    setHasCalculated(false);
+    setSuggestions({});
+    updateCalculatorSession(current => {
+      const depositKey = getDraftKey(TOOL_ID, DEPOSIT_MODE);
+      const preservedDeposit = current.drafts[depositKey];
+      const reset = resetSingleTool(current, {
+        toolId: TOOL_ID,
+        modes: [INSTALLMENT_MODE],
+      });
+      if (!preservedDeposit) return reset;
+      return {
+        ...reset,
+        drafts: {
+          ...reset.drafts,
+          [depositKey]: preservedDeposit,
+        },
+      };
+    }, generationRef.current);
+  };
+
+  const resetAll = () => {
+    const latestSession = readCalculatorSession();
+    generationRef.current = latestSession.generation;
+    setSessionGeneration(latestSession.generation);
+    setIsSharePreview(false);
+    setPreviewState(null);
+    setFormState(DEFAULT_INSTALLMENT_STATE);
+    setShowResults(false);
+    setSuggestions({});
   };
 
   const handleMonthlyChange = (value: string) => {
-    const numValue = parseFormattedNumber(value);
-    setQueryState({ monthly: numValue });
+    const numValue = Math.max(0, parseFormattedNumber(value));
+    patchState(prev => ({ ...prev, monthly: numValue }));
+    commitField('monthly', numValue);
+  };
+
+  const handleRateChange = (value: string) => {
+    const parsed = Number(value);
+    const numValue = Number.isFinite(parsed)
+      ? Math.min(Math.max(parsed, 0), 100)
+      : 0;
+    patchState(prev => ({ ...prev, rate: numValue }));
+    setSuggestions(prev => ({ ...prev, rate: undefined }));
+    commitField('rate', numValue, 'savings.annualRate', numValue);
+  };
+
+  const handlePeriodChange = (value: string) => {
+    const parsed = Number(value);
+    const numValue = Number.isFinite(parsed)
+      ? Math.max(0, Math.round(parsed))
+      : 0;
+    patchState(prev => ({ ...prev, period: numValue }));
+    setSuggestions(prev => ({ ...prev, periodMonths: undefined }));
+    commitField('period', numValue);
+    if (periodMode && numValue > 0) {
+      const months =
+        periodMode === 'year'
+          ? (yearsToMonths(numValue) ?? Math.round(numValue * 12))
+          : Math.round(numValue);
+      commitField('periodMonths', months, 'savings.periodMonths', months);
+    }
   };
 
   const handleCalculate = () => {
     if (canCalculate && result) {
-      setHasCalculated(true);
+      patchState(prev => ({ ...prev, hasCalculated: true }));
+      commitField('hasCalculated', true);
       setShowResults(true);
     }
   };
 
   const addToMonthly = (add: number) => {
-    const current = monthlyValue || 0;
-    const newValue = Math.min(current + add, 100000000);
-    setQueryState({ monthly: newValue });
+    const newValue = Math.min((monthlyValue || 0) + add, 100000000);
+    patchState(prev => ({ ...prev, monthly: newValue }));
+    commitField('monthly', newValue);
   };
 
   const addToRate = (add: number) => {
-    const current = rateValue || 0;
-    const newValue = Math.min(Math.max(current + add, 0), 100);
-    setQueryState({ rate: Number(newValue.toFixed(2)) });
+    const newValue = Number(
+      Math.min(Math.max((rateValue || 0) + add, 0), 100).toFixed(2)
+    );
+    patchState(prev => ({ ...prev, rate: newValue }));
+    setSuggestions(prev => ({ ...prev, rate: undefined }));
+    commitField('rate', newValue, 'savings.annualRate', newValue);
   };
 
   const addToPeriod = (add: number) => {
     if (!periodMode) return;
-
-    const current = periodValue || 0;
-    if (periodMode === 'year') {
-      const newValue = Math.min(Math.max(current + add, 0), 50);
-      setQueryState({ period: newValue });
-    } else {
-      const newValue = Math.min(Math.max(current + add, 0), 600);
-      setQueryState({ period: newValue });
+    const newValue =
+      periodMode === 'year'
+        ? Math.min(Math.max((periodValue || 0) + add, 0), 50)
+        : Math.min(Math.max((periodValue || 0) + add, 0), 600);
+    patchState(prev => ({ ...prev, period: newValue }));
+    setSuggestions(prev => ({ ...prev, periodMonths: undefined }));
+    commitField('period', newValue);
+    if (newValue > 0) {
+      const months =
+        periodMode === 'year'
+          ? (yearsToMonths(newValue) ?? Math.round(newValue * 12))
+          : Math.round(newValue);
+      commitField('periodMonths', months, 'savings.periodMonths', months);
     }
   };
+
+  const returnToMine = () => {
+    setIsSharePreview(false);
+    setPreviewState(null);
+    setShowResults(false);
+    hydrateNormalSession();
+  };
+
+  const applySharePreview = () => {
+    if (!previewState) return;
+    const applied = { ...previewState };
+    setFormState(applied);
+    updateCalculatorSession(current => {
+      let next = commitToolField(current, {
+        toolId: TOOL_ID,
+        mode: INSTALLMENT_MODE,
+        fieldName: 'monthly',
+        value: applied.monthly,
+      });
+      next = commitToolField(next, {
+        toolId: TOOL_ID,
+        mode: INSTALLMENT_MODE,
+        fieldName: 'rate',
+        value: applied.rate,
+        sharedKey: 'savings.annualRate',
+        sharedValue: applied.rate,
+      });
+      if (applied.periodMode) {
+        next = commitToolField(next, {
+          toolId: TOOL_ID,
+          mode: INSTALLMENT_MODE,
+          fieldName: 'periodMode',
+          value: applied.periodMode,
+        });
+      }
+      next = commitToolField(next, {
+        toolId: TOOL_ID,
+        mode: INSTALLMENT_MODE,
+        fieldName: 'period',
+        value: applied.period,
+      });
+      if (applied.period > 0 && applied.periodMode) {
+        const months =
+          applied.periodMode === 'year'
+            ? (yearsToMonths(applied.period) ?? Math.round(applied.period * 12))
+            : Math.round(applied.period);
+        next = commitToolField(next, {
+          toolId: TOOL_ID,
+          mode: INSTALLMENT_MODE,
+          fieldName: 'periodMonths',
+          value: months,
+          sharedKey: 'savings.periodMonths',
+          sharedValue: months,
+        });
+      }
+      next = commitToolField(next, {
+        toolId: TOOL_ID,
+        mode: INSTALLMENT_MODE,
+        fieldName: 'interestType',
+        value: applied.interestType,
+        sharedKey: 'savings.interestType',
+        sharedValue: applied.interestType,
+      });
+      next = commitToolField(next, {
+        toolId: TOOL_ID,
+        mode: INSTALLMENT_MODE,
+        fieldName: 'taxType',
+        value: applied.taxType,
+        sharedKey: 'savings.taxType',
+        sharedValue: applied.taxType,
+      });
+      next = commitToolField(next, {
+        toolId: TOOL_ID,
+        mode: INSTALLMENT_MODE,
+        fieldName: 'customTaxRate',
+        value: applied.customTaxRate,
+        sharedKey: 'savings.customTaxRate',
+        sharedValue: applied.customTaxRate,
+      });
+      next = commitToolField(next, {
+        toolId: TOOL_ID,
+        mode: INSTALLMENT_MODE,
+        fieldName: 'hasCalculated',
+        value: applied.hasCalculated,
+      });
+      return next;
+    }, generationRef.current);
+
+    setIsSharePreview(false);
+    setPreviewState(null);
+    setSuggestions({});
+  };
+
+  const applySuggestionItem = useCallback(
+    (
+      key: keyof InstallmentSuggestionsState,
+      suggestion: FieldSuggestion,
+      fieldName: string
+    ) => {
+      if (key === 'rate' && typeof suggestion.value === 'number') {
+        const val = suggestion.value;
+        setFormState(prev => ({ ...prev, rate: val }));
+      } else if (
+        key === 'periodMonths' &&
+        typeof suggestion.value === 'number'
+      ) {
+        const months = Math.max(1, Math.round(suggestion.value));
+        const exactYears = monthsToExactYears(months);
+        const nextMode: 'year' | 'month' = exactYears !== null ? 'year' : 'month';
+        const nextPeriod = exactYears !== null ? exactYears : months;
+        setFormState(prev => ({
+          ...prev,
+          periodMode: nextMode,
+          period: nextPeriod,
+        }));
+      } else if (
+        key === 'interestType' &&
+        (suggestion.value === 'simple' || suggestion.value === 'compound')
+      ) {
+        const val = suggestion.value;
+        setFormState(prev => ({ ...prev, interestType: val }));
+      } else if (
+        key === 'taxType' &&
+        (suggestion.value === 'general' ||
+          suggestion.value === 'tax-benefit' ||
+          suggestion.value === 'tax-free')
+      ) {
+        const val = suggestion.value;
+        setFormState(prev => ({ ...prev, taxType: val }));
+      } else if (
+        key === 'customTaxRate' &&
+        typeof suggestion.value === 'number'
+      ) {
+        const val = suggestion.value;
+        setFormState(prev => ({ ...prev, customTaxRate: val }));
+      }
+
+      updateCalculatorSession(
+        current =>
+          applySuggestedField(current, {
+            toolId: TOOL_ID,
+            mode: INSTALLMENT_MODE,
+            fieldName,
+            value: suggestion.value,
+            sourceTool: suggestion.sourceTool,
+            appliedSeq: suggestion.seq,
+          }),
+        sessionGeneration
+      );
+      setSuggestions(prev => ({ ...prev, [key]: undefined }));
+    },
+    [sessionGeneration]
+  );
+
+  const dismissSuggestionItem = useCallback(
+    (
+      key: keyof InstallmentSuggestionsState,
+      suggestion: FieldSuggestion,
+      fieldName: string
+    ) => {
+      updateCalculatorSession(
+        current =>
+          dismissSuggestion(current, {
+            toolId: TOOL_ID,
+            mode: INSTALLMENT_MODE,
+            fieldName,
+            dismissedSeq: suggestion.seq,
+          }),
+        sessionGeneration
+      );
+      setSuggestions(prev => ({ ...prev, [key]: undefined }));
+    },
+    [sessionGeneration]
+  );
+
+  const suggestionItems = useMemo<SuggestionGroupItem[]>(() => {
+    if (isSharePreview) return [];
+    const items: SuggestionGroupItem[] = [];
+
+    if (suggestions.rate && typeof suggestions.rate.value === 'number') {
+      const s = suggestions.rate;
+      items.push({
+        id: 'installment-rate',
+        sourceTool: s.sourceTool,
+        summaryText: `예금 탭에서 비교 중인 이자율 연 ${s.value}%가 있어요.`,
+        actionLabel: '이자율 적용',
+        onApply: () => applySuggestionItem('rate', s, 'rate'),
+        onDismiss: () => dismissSuggestionItem('rate', s, 'rate'),
+      });
+    }
+
+    if (
+      suggestions.periodMonths &&
+      typeof suggestions.periodMonths.value === 'number'
+    ) {
+      const s = suggestions.periodMonths;
+      items.push({
+        id: 'installment-period',
+        sourceTool: s.sourceTool,
+        summaryText: `예금 탭의 기간 ${formatPeriodDisplay(s.value)}이 있어요.`,
+        actionLabel: '기간 적용',
+        onApply: () => applySuggestionItem('periodMonths', s, 'periodMonths'),
+        onDismiss: () =>
+          dismissSuggestionItem('periodMonths', s, 'periodMonths'),
+      });
+    }
+
+    return items;
+  }, [applySuggestionItem, dismissSuggestionItem, isSharePreview, suggestions]);
+
+  const shareUrl = useMemo(
+    () =>
+      buildInstallmentShareUrl('/tools/savings-calculator', {
+        monthly: monthlyValue,
+        period: periodValue,
+        periodMode,
+        rate: rateValue,
+        interestType,
+        taxType,
+        customTaxRate: customTaxRateValue,
+      }),
+    [
+      monthlyValue,
+      periodValue,
+      periodMode,
+      rateValue,
+      interestType,
+      taxType,
+      customTaxRateValue,
+    ]
+  );
 
   return {
     monthly,
@@ -157,16 +920,31 @@ export function useInstallmentCalculator() {
     hasCalculated,
     canCalculate,
     result,
-    setRate: (value: string) => setQueryState({ rate: Number(value) || 0 }),
-    setPeriod: (value: string) => setQueryState({ period: Number(value) || 0 }),
-    setInterestType: (value: InterestType) =>
-      setQueryState({ interestType: value }),
-    setTaxType: (value: TaxType) => setQueryState({ taxType: value }),
-    setCustomTaxRate: (value: string) =>
-      setQueryState({ customTaxRate: Number(value) || 0 }),
+    isSharePreview,
+    suggestionItems,
+    shareUrl,
+    setRate: handleRateChange,
+    setPeriod: handlePeriodChange,
+    setInterestType: (value: InterestType) => {
+      patchState(prev => ({ ...prev, interestType: value }));
+      commitField('interestType', value, 'savings.interestType', value);
+    },
+    setTaxType: (value: TaxType) => {
+      patchState(prev => ({ ...prev, taxType: value }));
+      commitField('taxType', value, 'savings.taxType', value);
+    },
+    setCustomTaxRate: (value: string) => {
+      const parsed = Number(value);
+      const next = Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
+      patchState(prev => ({ ...prev, customTaxRate: next }));
+      commitField('customTaxRate', next, 'savings.customTaxRate', next);
+    },
     setShowResults,
     handlePeriodModeChange,
-    handleReset,
+    handleReset: resetCurrentTool,
+    resetAll,
+    returnToMine,
+    applySharePreview,
     handleMonthlyChange,
     handleCalculate,
     addToMonthly,

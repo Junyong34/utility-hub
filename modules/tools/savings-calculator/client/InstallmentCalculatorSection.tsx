@@ -1,7 +1,12 @@
 'use client';
 
-import { TooltipProvider } from '@/shared/ui/tooltip';
+import {
+  CalculatorResetMenu,
+  SharePreviewBanner,
+  SharedSuggestionBanner,
+} from '@/modules/calculator-session/client';
 import { BottomSheet } from '@/shared/client/bottom-sheet';
+import { TooltipProvider } from '@/shared/ui/tooltip';
 import { InstallmentInputForm, InstallmentResultCard } from '../ui.ts';
 import { SavingsResultsView } from './SavingsResultsView.tsx';
 import { ShareButton } from './ShareButton.tsx';
@@ -21,6 +26,9 @@ export function InstallmentCalculatorSection() {
     hasCalculated,
     canCalculate,
     result,
+    isSharePreview,
+    suggestionItems,
+    shareUrl,
     setRate,
     setPeriod,
     setInterestType,
@@ -29,6 +37,9 @@ export function InstallmentCalculatorSection() {
     setShowResults,
     handlePeriodModeChange,
     handleReset,
+    resetAll,
+    returnToMine,
+    applySharePreview,
     handleMonthlyChange,
     handleCalculate,
     addToMonthly,
@@ -39,6 +50,25 @@ export function InstallmentCalculatorSection() {
   return (
     <TooltipProvider delayDuration={0} skipDelayDuration={0}>
       <section className="space-y-6">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <CalculatorResetMenu
+            onResetCurrent={handleReset}
+            onResetAll={resetAll}
+            scopeLabel="적금 탭"
+          />
+        </div>
+
+        {isSharePreview ? (
+          <SharePreviewBanner
+            onReturnToMine={returnToMine}
+            onApplyShared={applySharePreview}
+          />
+        ) : null}
+
+        {!isSharePreview && suggestionItems.length > 0 ? (
+          <SharedSuggestionBanner items={suggestionItems} />
+        ) : null}
+
         <div className="rounded-lg bg-indigo-50 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-800 p-4">
           <h2 className="text-sm font-semibold text-indigo-900 dark:text-indigo-100 mb-2">
             🏦 적금(정기적금)이란?
@@ -82,7 +112,12 @@ export function InstallmentCalculatorSection() {
             interestType={interestType}
             taxType={taxType}
             action={
-              <ShareButton variant="outline" size="sm" showLabel={false} />
+              <ShareButton
+                variant="outline"
+                size="sm"
+                showLabel={false}
+                url={shareUrl}
+              />
             }
           />
         )}

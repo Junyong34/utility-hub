@@ -173,7 +173,7 @@ export function DepositInputForm({
               <div className="space-y-3">
                 <ToggleGroup
                   type="single"
-                  value={periodMode ?? undefined}
+                  value={periodMode ?? ''}
                   onValueChange={value => {
                     if (value) onPeriodModeChange(value as 'year' | 'month');
                   }}

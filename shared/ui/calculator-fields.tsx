@@ -70,11 +70,13 @@ export function Choice({
   name,
   options,
   onSelect,
+  value,
   required = false,
   ...props
 }: FieldProps & {
   options: readonly (readonly [string, string])[];
   onSelect?: (value: string) => void;
+  value?: string;
 }) {
   const placeholder = required ? '선택하세요' : '확인 전';
 
@@ -83,10 +85,11 @@ export function Choice({
       <FormSelect
         id={name}
         name={name}
+        value={value}
         required={required}
         placeholder={placeholder}
         emptyOptionLabel={required ? undefined : placeholder}
-        options={options.map(([value, label]) => ({ value, label }))}
+        options={options.map(([val, label]) => ({ value: val, label }))}
         onValueChange={onSelect}
         ariaDescribedBy={props.hint ? name + '-hint' : undefined}
         triggerClassName="text-base md:text-sm"

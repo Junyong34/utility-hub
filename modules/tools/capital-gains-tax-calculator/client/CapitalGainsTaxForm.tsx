@@ -1,11 +1,38 @@
 'use client';
 
-import { useState, type ReactNode, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
+import {
+  CalculatorResetMenu,
+  SharedSuggestionBanner,
+  readCalculatorSession,
+  subscribeCalculatorSession,
+  updateCalculatorSession,
+  type SuggestionGroupItem,
+} from '@/modules/calculator-session/client';
+import {
+  applySuggestedField,
+  clearToolField,
+  commitToolField,
+  dismissSuggestion,
+  getDraftKey,
+  resetSingleTool,
+  resolveFieldHydration,
+  type CalculatorSessionState,
+  type CalculatorToolId,
+  type FieldSuggestion,
+  type SharedFieldKey,
+} from '@/modules/calculator-session/public';
 import { useHydrated } from '@/shared/client/use-hydrated';
 import { parseWonAmount } from '@/shared/domain/money-formatting';
 import { Button } from '@/shared/ui/button';
-import { Card, CardContent } from '@/shared/ui/card';
-import { Input } from '@/shared/ui/input';
 import {
   CalculatorField,
   Choice,
@@ -13,25 +40,190 @@ import {
   FieldSection,
   WonField,
 } from '@/shared/ui/calculator-fields';
+import { Card, CardContent } from '@/shared/ui/card';
+import { Input } from '@/shared/ui/input';
+import { formatAndValidateWonInput } from '@/shared/ui/won-input';
 import {
-  saleTypes,
   calculateCapitalGainsTax,
+  saleTypes,
   type CapitalGainsTaxInput,
   type CapitalGainsTaxResult,
 } from '../public.ts';
 import { CapitalGainsTaxResultView } from '../ui.ts';
 
+const TOOL_ID: CalculatorToolId = 'capital-gains-tax-calculator';
+
+const WON_FIELDS = new Set<string>(['purchase', 'price', 'expenses']);
+
 const regions = [
   ['yes', '조정대상지역'],
   ['no', '조정대상지역 외'],
 ] as const;
+
 export function CapitalGainsTaxForm({ children }: { children: ReactNode }) {
   const hydrated = useHydrated();
   const [type, setType] = useState('');
   const [homes, setHomes] = useState('');
   const [transition, setTransition] = useState(false);
   const [region, setRegion] = useState('');
+  const [selectValues, setSelectValues] = useState<Record<string, string>>({});
   const [result, setResult] = useState<CapitalGainsTaxResult | null>(null);
+  const [formResetKey, setFormResetKey] = useState(0);
+  const [contractSuggestion, setContractSuggestion] =
+    useState<FieldSuggestion<'tax.contractDate'> | null>(null);
+  const [sessionGeneration, setSessionGeneration] = useState(0);
+
+  const formRef = useRef<HTMLFormElement>(null);
+  const didHydrateRef = useRef(false);
+  const generationRef = useRef(0);
+
+  const clearAllLocalState = useCallback(() => {
+    setType('');
+    setHomes('');
+    setTransition(false);
+    setRegion('');
+    setSelectValues({});
+    setResult(null);
+    setContractSuggestion(null);
+    setFormResetKey(prev => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    const syncOnGenerationChange = (nextSession: CalculatorSessionState) => {
+      if (nextSession.generation !== generationRef.current) {
+        generationRef.current = nextSession.generation;
+        setSessionGeneration(nextSession.generation);
+        clearAllLocalState();
+      }
+    };
+
+    const unsubscribe = subscribeCalculatorSession(syncOnGenerationChange);
+    const onPageShow = () => {
+      syncOnGenerationChange(readCalculatorSession());
+    };
+    window.addEventListener('pageshow', onPageShow);
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, [clearAllLocalState]);
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active || didHydrateRef.current || typeof window === 'undefined') {
+        return;
+      }
+      didHydrateRef.current = true;
+
+      const initialSession = readCalculatorSession();
+      generationRef.current = initialSession.generation;
+      setSessionGeneration(initialSession.generation);
+
+      const draftValues =
+        initialSession.drafts[getDraftKey(TOOL_ID, 'default')]?.values ?? {};
+      const nextSelects: Record<string, string> = {};
+      for (const [key, val] of Object.entries(draftValues)) {
+        if (key.startsWith('sel:') && typeof val === 'string') {
+          nextSelects[key.slice(4)] = val;
+        }
+      }
+      if (typeof draftValues.type === 'string') setType(draftValues.type);
+      if (typeof draftValues.homes === 'string') setHomes(draftValues.homes);
+      if (typeof draftValues.region === 'string') {
+        setRegion(draftValues.region);
+      }
+      const restoredTransition = draftValues.transition === true;
+      setTransition(restoredTransition);
+      setSelectValues(nextSelects);
+
+      window.requestAnimationFrame(() => {
+        const form = formRef.current;
+        if (!form) return;
+        for (const [key, val] of Object.entries(draftValues)) {
+          if (!key.startsWith('inp:') || typeof val !== 'string' || val === '') {
+            continue;
+          }
+          const fieldName = key.slice(4);
+          const el = form.elements.namedItem(fieldName);
+          if (el instanceof HTMLInputElement) {
+            el.value = val;
+            if (WON_FIELDS.has(fieldName)) {
+              formatAndValidateWonInput(el, { min: 0, max: 999_999_999_999 });
+            }
+          }
+        }
+      });
+
+      const contractRes = resolveFieldHydration(initialSession, {
+        toolId: TOOL_ID,
+        fieldName: 'inp:contract',
+        sharedKey: 'tax.contractDate',
+        policy: 'suggest',
+      });
+      if (contractRes.suggestion) {
+        setContractSuggestion(contractRes.suggestion);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const persistInputsToDraft = useCallback(() => {
+    const form = formRef.current;
+    if (!form) return;
+
+    updateCalculatorSession(current => {
+      let next = current;
+      for (const el of Array.from(form.elements)) {
+        if (!(el instanceof HTMLInputElement) || !el.name) continue;
+        const fieldKey = `inp:${el.name}`;
+        let sharedKey: SharedFieldKey | undefined;
+        let sharedValue: string | undefined;
+        if (el.name === 'contract' && el.value !== '') {
+          sharedKey = 'tax.contractDate';
+          sharedValue = el.value;
+        }
+
+        if (el.value === '') {
+          next = clearToolField(next, {
+            toolId: TOOL_ID,
+            fieldName: fieldKey,
+            emptyValue: '',
+            sharedKey,
+          });
+        } else {
+          next = commitToolField(next, {
+            toolId: TOOL_ID,
+            fieldName: fieldKey,
+            value: el.value,
+            sharedKey,
+            sharedValue,
+          });
+        }
+      }
+      return next;
+    }, generationRef.current);
+  }, []);
+
+  const commitMetaField = (
+    fieldName: string,
+    value: string | number | boolean
+  ) => {
+    updateCalculatorSession(
+      current =>
+        commitToolField(current, {
+          toolId: TOOL_ID,
+          fieldName,
+          value,
+        }),
+      generationRef.current
+    );
+  };
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -62,15 +254,106 @@ export function CapitalGainsTaxForm({ children }: { children: ReactNode }) {
       })
     );
   }
+
+  const handleResetCurrent = () => {
+    clearAllLocalState();
+    updateCalculatorSession(
+      current => resetSingleTool(current, { toolId: TOOL_ID }),
+      generationRef.current
+    );
+  };
+
+  const handleResetAll = () => {
+    const latestSession = readCalculatorSession();
+    generationRef.current = latestSession.generation;
+    setSessionGeneration(latestSession.generation);
+    clearAllLocalState();
+  };
+
+  const applyContractSuggestion = useCallback(
+    (suggestion: FieldSuggestion<'tax.contractDate'>) => {
+      const el = document.getElementById('contract');
+      if (el instanceof HTMLInputElement) {
+        el.value = suggestion.value;
+      }
+      setResult(null);
+      updateCalculatorSession(
+        current =>
+          applySuggestedField(current, {
+            toolId: TOOL_ID,
+            fieldName: 'inp:contract',
+            value: suggestion.value,
+            sourceTool: suggestion.sourceTool,
+            appliedSeq: suggestion.seq,
+          }),
+        sessionGeneration
+      );
+      setContractSuggestion(null);
+    },
+    [sessionGeneration]
+  );
+
+  const dismissContractSuggestion = useCallback(
+    (suggestion: FieldSuggestion<'tax.contractDate'>) => {
+      updateCalculatorSession(
+        current =>
+          dismissSuggestion(current, {
+            toolId: TOOL_ID,
+            fieldName: 'inp:contract',
+            dismissedSeq: suggestion.seq,
+          }),
+        sessionGeneration
+      );
+      setContractSuggestion(null);
+    },
+    [sessionGeneration]
+  );
+
+  const suggestionItems = useMemo<SuggestionGroupItem[]>(() => {
+    if (!transition || !contractSuggestion) return [];
+    return [
+      {
+        id: 'cap-gains-contract-date',
+        sourceTool: contractSuggestion.sourceTool,
+        summaryText: `매매계약일 ${contractSuggestion.value}이 있어요.`,
+        actionLabel: '계약일 적용',
+        onApply: () => applyContractSuggestion(contractSuggestion),
+        onDismiss: () => dismissContractSuggestion(contractSuggestion),
+      },
+    ];
+  }, [
+    applyContractSuggestion,
+    contractSuggestion,
+    dismissContractSuggestion,
+    transition,
+  ]);
+
   return (
     <div className="flex min-w-0 flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <CalculatorResetMenu
+          onResetCurrent={handleResetCurrent}
+          onResetAll={handleResetAll}
+          scopeLabel="양도소득세 계산기"
+        />
+      </div>
+
+      {suggestionItems.length > 0 ? (
+        <SharedSuggestionBanner items={suggestionItems} />
+      ) : null}
+
       <Card>
         <CardContent>
           <form
+            key={formResetKey}
+            ref={formRef}
             method="dialog"
             autoComplete="off"
             onSubmit={submit}
-            onChange={() => setResult(null)}
+            onChange={() => {
+              setResult(null);
+              persistInputsToDraft();
+            }}
           >
             <fieldset
               disabled={!hydrated}
@@ -85,12 +368,17 @@ export function CapitalGainsTaxForm({ children }: { children: ReactNode }) {
                 required
                 name="sale-type"
                 label="거래 유형"
+                value={type}
                 options={saleTypes}
                 onSelect={value => {
                   setType(value);
                   setHomes('');
                   setTransition(false);
                   setRegion('');
+                  commitMetaField('type', value);
+                  commitMetaField('homes', '');
+                  commitMetaField('region', '');
+                  commitMetaField('transition', false);
                 }}
               />
               {type === 'ordinary' ? (
@@ -133,6 +421,7 @@ export function CapitalGainsTaxForm({ children }: { children: ReactNode }) {
                       required
                       name="homes"
                       label="세대 보유 주택 수"
+                      value={homes}
                       options={[
                         ['1', '1주택'],
                         ['2', '2주택'],
@@ -141,23 +430,40 @@ export function CapitalGainsTaxForm({ children }: { children: ReactNode }) {
                       hint="파는 주택을 포함한 양도 당시 세대 기준입니다."
                       onSelect={value => {
                         setHomes(value);
-                        if (Number(value) < 2) setTransition(false);
+                        commitMetaField('homes', value);
+                        if (Number(value) < 2) {
+                          setTransition(false);
+                          commitMetaField('transition', false);
+                        }
                       }}
                     />
                     <Choice
                       required
                       name="purchase-region"
                       label="취득 당시 조정대상지역"
+                      value={selectValues['purchase-region'] ?? ''}
+                      onSelect={value => {
+                        setSelectValues(prev => ({
+                          ...prev,
+                          'purchase-region': value,
+                        }));
+                        commitMetaField('sel:purchase-region', value);
+                      }}
                       options={regions}
                     />
                     <Choice
                       required
                       name="sale-region"
                       label="양도 당시 조정대상지역"
+                      value={region}
                       options={regions}
                       onSelect={value => {
                         setRegion(value);
-                        if (value !== 'yes') setTransition(false);
+                        commitMetaField('region', value);
+                        if (value !== 'yes') {
+                          setTransition(false);
+                          commitMetaField('transition', false);
+                        }
                       }}
                     />
                     {Number(homes) > 1 && region === 'yes' ? (
@@ -165,9 +471,17 @@ export function CapitalGainsTaxForm({ children }: { children: ReactNode }) {
                         required
                         name="exception"
                         label="다주택 중과 예외"
-                        onSelect={value =>
-                          setTransition(value === 'transition')
-                        }
+                        value={selectValues.exception ?? ''}
+                        onSelect={value => {
+                          const isTrans = value === 'transition';
+                          setTransition(isTrans);
+                          setSelectValues(prev => ({
+                            ...prev,
+                            exception: value,
+                          }));
+                          commitMetaField('sel:exception', value);
+                          commitMetaField('transition', isTrans);
+                        }}
                         options={[
                           ['none', '별도 예외 없음'],
                           ['transition', '경과조치 기한 확인'],
@@ -186,6 +500,11 @@ export function CapitalGainsTaxForm({ children }: { children: ReactNode }) {
                       <Choice
                         name="proof"
                         label="허가·계약 증빙"
+                        value={selectValues.proof ?? ''}
+                        onSelect={value => {
+                          setSelectValues(prev => ({ ...prev, proof: value }));
+                          commitMetaField('sel:proof', value);
+                        }}
                         required
                         options={[
                           ['standard', '허가 불필요 · 계약금 확인'],
@@ -198,6 +517,14 @@ export function CapitalGainsTaxForm({ children }: { children: ReactNode }) {
                         required
                         name="transition-zone"
                         label="경과조치 지역"
+                        value={selectValues['transition-zone'] ?? ''}
+                        onSelect={value => {
+                          setSelectValues(prev => ({
+                            ...prev,
+                            'transition-zone': value,
+                          }));
+                          commitMetaField('sel:transition-zone', value);
+                        }}
                         options={[
                           ['standard', '기본 지역 (4개월)'],
                           ['extended', '시행령 표 지역 (6개월)'],

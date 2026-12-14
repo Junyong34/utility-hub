@@ -1,10 +1,38 @@
 'use client';
-import { useState, type FormEvent, type ReactNode } from 'react';
+
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
+import {
+  CalculatorResetMenu,
+  SharedSuggestionBanner,
+  readCalculatorSession,
+  subscribeCalculatorSession,
+  updateCalculatorSession,
+  type SuggestionGroupItem,
+} from '@/modules/calculator-session/client';
+import {
+  applySuggestedField,
+  clearToolField,
+  commitToolField,
+  dismissSuggestion,
+  getDraftKey,
+  resetSingleTool,
+  resolveFieldHydration,
+  type CalculatorSessionState,
+  type CalculatorToolId,
+  type FieldSuggestion,
+  type SharedFieldKey,
+} from '@/modules/calculator-session/public';
 import { useHydrated } from '@/shared/client/use-hydrated';
 import { parseWonAmount } from '@/shared/domain/money-formatting';
 import { Button } from '@/shared/ui/button';
-import { FormSelect } from '@/shared/ui/select';
-import { Card, CardContent } from '@/shared/ui/card';
 import {
   CalculatorField,
   Choice,
@@ -12,16 +40,25 @@ import {
   FieldSection,
   WonField,
 } from '@/shared/ui/calculator-fields';
+import { Card, CardContent } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
+import { FormSelect } from '@/shared/ui/select';
+import { formatAndValidateWonInput } from '@/shared/ui/won-input';
 import { calculateHoldingTax, type HoldingTaxResult } from '../public';
 import { HoldingTaxResults } from '../ui/HoldingTaxResults';
+
+const TOOL_ID: CalculatorToolId = 'holding-tax-calculator';
 
 function PropertyFields({
   index,
   multiple,
+  urbanValue,
+  onUrbanChange,
 }: {
   index: number;
   multiple: boolean;
+  urbanValue?: string;
+  onUrbanChange: (value: string) => void;
 }) {
   const prefix = 'unit-' + index + '-';
   return (
@@ -35,6 +72,8 @@ function PropertyFields({
       <Choice
         name={prefix + 'urban'}
         label="도시지역분 적용"
+        value={urbanValue}
+        onSelect={onUrbanChange}
         required
         options={[
           ['yes', '적용'],
@@ -59,10 +98,181 @@ export function HoldingTaxForm({ children }: { children: ReactNode }) {
   const [owner, setOwner] = useState('');
   const [household, setHousehold] = useState('');
   const [count, setCount] = useState(1);
+  const [unitUrbanValues, setUnitUrbanValues] = useState<
+    Record<string, string>
+  >({});
   const [report, setReport] = useState<HoldingTaxResult | null>(null);
+  const [formResetKey, setFormResetKey] = useState(0);
+  const [detailsForceOpen, setDetailsForceOpen] = useState(false);
+  const [contractSuggestion, setContractSuggestion] =
+    useState<FieldSuggestion<'tax.contractDate'> | null>(null);
+  const [sessionGeneration, setSessionGeneration] = useState(0);
+
+  const formRef = useRef<HTMLFormElement>(null);
+  const didHydrateRef = useRef(false);
+  const generationRef = useRef(0);
+
   const calculate = year === '2026';
   const single = household === 'single';
   const blocked = calculate && owner === 'other';
+
+  const clearAllLocalState = useCallback(() => {
+    setYear('2026');
+    setOwner('');
+    setHousehold('');
+    setCount(1);
+    setUnitUrbanValues({});
+    setReport(null);
+    setDetailsForceOpen(false);
+    setContractSuggestion(null);
+    setFormResetKey(prev => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    const syncOnGenerationChange = (nextSession: CalculatorSessionState) => {
+      if (nextSession.generation !== generationRef.current) {
+        generationRef.current = nextSession.generation;
+        setSessionGeneration(nextSession.generation);
+        clearAllLocalState();
+      }
+    };
+
+    const unsubscribe = subscribeCalculatorSession(syncOnGenerationChange);
+    const onPageShow = () => {
+      syncOnGenerationChange(readCalculatorSession());
+    };
+    window.addEventListener('pageshow', onPageShow);
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, [clearAllLocalState]);
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active || didHydrateRef.current || typeof window === 'undefined') {
+        return;
+      }
+      didHydrateRef.current = true;
+
+      const initialSession = readCalculatorSession();
+      generationRef.current = initialSession.generation;
+      setSessionGeneration(initialSession.generation);
+
+      const draftValues =
+        initialSession.drafts[getDraftKey(TOOL_ID, 'default')]?.values ?? {};
+      if (draftValues.year === '2026' || draftValues.year === '2027') {
+        setYear(draftValues.year);
+      }
+      if (typeof draftValues.owner === 'string') setOwner(draftValues.owner);
+      if (typeof draftValues.household === 'string') {
+        setHousehold(draftValues.household);
+      }
+      if (
+        typeof draftValues.unitCount === 'number' &&
+        Number.isFinite(draftValues.unitCount) &&
+        draftValues.unitCount >= 1
+      ) {
+        setCount(Math.round(draftValues.unitCount));
+      }
+
+      const nextUrbans: Record<string, string> = {};
+      for (const [key, val] of Object.entries(draftValues)) {
+        if (key.startsWith('urban:') && typeof val === 'string') {
+          nextUrbans[key.slice(6)] = val;
+        }
+      }
+      setUnitUrbanValues(nextUrbans);
+
+      window.requestAnimationFrame(() => {
+        const form = formRef.current;
+        if (!form) return;
+        for (const [key, val] of Object.entries(draftValues)) {
+          if (!key.startsWith('inp:') || typeof val !== 'string' || val === '') {
+            continue;
+          }
+          const fieldName = key.slice(4);
+          const el = form.elements.namedItem(fieldName);
+          if (el instanceof HTMLInputElement) {
+            el.value = val;
+            if (
+              fieldName === 'priorTax' ||
+              fieldName.endsWith('-price') ||
+              fieldName.endsWith('-previous')
+            ) {
+              formatAndValidateWonInput(el, { min: 0, max: 999_999_999_999 });
+            }
+          }
+        }
+      });
+
+      const contractRes = resolveFieldHydration(initialSession, {
+        toolId: TOOL_ID,
+        fieldName: 'inp:contract',
+        sharedKey: 'tax.contractDate',
+        policy: 'suggest',
+      });
+      if (contractRes.suggestion) {
+        setContractSuggestion(contractRes.suggestion);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const persistInputsToDraft = useCallback(() => {
+    const form = formRef.current;
+    if (!form) return;
+
+    updateCalculatorSession(current => {
+      let next = current;
+      for (const el of Array.from(form.elements)) {
+        if (!(el instanceof HTMLInputElement) || !el.name) continue;
+        const fieldKey = `inp:${el.name}`;
+        let sharedKey: SharedFieldKey | undefined;
+        let sharedValue: string | undefined;
+        if (el.name === 'contract' && el.value !== '') {
+          sharedKey = 'tax.contractDate';
+          sharedValue = el.value;
+        }
+
+        if (el.value === '') {
+          next = clearToolField(next, {
+            toolId: TOOL_ID,
+            fieldName: fieldKey,
+            emptyValue: '',
+            sharedKey,
+          });
+        } else {
+          next = commitToolField(next, {
+            toolId: TOOL_ID,
+            fieldName: fieldKey,
+            value: el.value,
+            sharedKey,
+            sharedValue,
+          });
+        }
+      }
+      return next;
+    }, generationRef.current);
+  }, []);
+
+  const commitMetaField = (fieldName: string, value: string | number) => {
+    updateCalculatorSession(
+      current =>
+        commitToolField(current, {
+          toolId: TOOL_ID,
+          fieldName,
+          value,
+        }),
+      generationRef.current
+    );
+  };
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (blocked || (calculate && (!owner || !household))) return;
@@ -98,14 +308,105 @@ export function HoldingTaxForm({ children }: { children: ReactNode }) {
       })
     );
   }
+
+  const handleResetCurrent = () => {
+    clearAllLocalState();
+    updateCalculatorSession(
+      current => resetSingleTool(current, { toolId: TOOL_ID }),
+      generationRef.current
+    );
+  };
+
+  const handleResetAll = () => {
+    const latestSession = readCalculatorSession();
+    generationRef.current = latestSession.generation;
+    setSessionGeneration(latestSession.generation);
+    clearAllLocalState();
+  };
+
+  const applyContractSuggestion = useCallback(
+    (suggestion: FieldSuggestion<'tax.contractDate'>) => {
+      setDetailsForceOpen(true);
+      const el = document.getElementById('contract');
+      if (el instanceof HTMLInputElement) {
+        el.value = suggestion.value;
+      }
+      setReport(null);
+      updateCalculatorSession(
+        current =>
+          applySuggestedField(current, {
+            toolId: TOOL_ID,
+            fieldName: 'inp:contract',
+            value: suggestion.value,
+            sourceTool: suggestion.sourceTool,
+            appliedSeq: suggestion.seq,
+          }),
+        sessionGeneration
+      );
+      setContractSuggestion(null);
+    },
+    [sessionGeneration]
+  );
+
+  const dismissContractSuggestion = useCallback(
+    (suggestion: FieldSuggestion<'tax.contractDate'>) => {
+      updateCalculatorSession(
+        current =>
+          dismissSuggestion(current, {
+            toolId: TOOL_ID,
+            fieldName: 'inp:contract',
+            dismissedSeq: suggestion.seq,
+          }),
+        sessionGeneration
+      );
+      setContractSuggestion(null);
+    },
+    [sessionGeneration]
+  );
+
+  const suggestionItems = useMemo<SuggestionGroupItem[]>(() => {
+    if (!contractSuggestion) return [];
+    return [
+      {
+        id: 'holding-contract-date',
+        sourceTool: contractSuggestion.sourceTool,
+        summaryText: `매매계약일 ${contractSuggestion.value}이 있어요 (납세자 확인용 계약일 적용 여부를 확인하세요).`,
+        actionLabel: '계약일 적용',
+        onApply: () => applyContractSuggestion(contractSuggestion),
+        onDismiss: () => dismissContractSuggestion(contractSuggestion),
+      },
+    ];
+  }, [
+    applyContractSuggestion,
+    contractSuggestion,
+    dismissContractSuggestion,
+  ]);
+
   return (
     <div className="flex min-w-0 flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <CalculatorResetMenu
+          onResetCurrent={handleResetCurrent}
+          onResetAll={handleResetAll}
+          scopeLabel="보유세 계산기"
+        />
+      </div>
+
+      {suggestionItems.length > 0 ? (
+        <SharedSuggestionBanner items={suggestionItems} />
+      ) : null}
+
       <Card>
         <CardContent>
           <form
+            key={formResetKey}
+            ref={formRef}
             autoComplete="off"
             method="dialog"
-            onChange={() => setReport(null)}
+            onChange={() => {
+              setReport(null);
+              persistInputsToDraft();
+            }}
             onSubmit={submit}
           >
             <fieldset
@@ -131,6 +432,10 @@ export function HoldingTaxForm({ children }: { children: ReactNode }) {
                       setOwner('');
                       setHousehold('');
                       setCount(1);
+                      commitMetaField('year', nextYear);
+                      commitMetaField('owner', '');
+                      commitMetaField('household', '');
+                      commitMetaField('unitCount', 1);
                     }}
                     triggerClassName="text-base md:text-sm"
                   />
@@ -140,15 +445,19 @@ export function HoldingTaxForm({ children }: { children: ReactNode }) {
                     required
                     name="owner"
                     label="소유 형태"
+                    value={owner}
                     options={[
                       ['sole', '개인 단독명의'],
                       ['other', '공동명의·법인·특례'],
                     ]}
                     onSelect={v => {
                       setOwner(v);
+                      commitMetaField('owner', v);
                       if (v === 'other') {
                         setHousehold('');
                         setCount(1);
+                        commitMetaField('household', '');
+                        commitMetaField('unitCount', 1);
                       }
                     }}
                     hint="합산배제·감면 및 특례 주택은 별도 확인이 필요해요."
@@ -159,6 +468,7 @@ export function HoldingTaxForm({ children }: { children: ReactNode }) {
                     required
                     name="household"
                     label="세대 구분"
+                    value={household}
                     options={[
                       ['single', '1세대 1주택'],
                       ['general', '그 외 일반 과세'],
@@ -166,6 +476,8 @@ export function HoldingTaxForm({ children }: { children: ReactNode }) {
                     onSelect={v => {
                       setHousehold(v);
                       setCount(1);
+                      commitMetaField('household', v);
+                      commitMetaField('unitCount', 1);
                     }}
                     hint="세대 전체에 주택이 한 채이고 본인이 단독 소유하면 1세대 1주택을 선택하세요."
                   />
@@ -212,6 +524,15 @@ export function HoldingTaxForm({ children }: { children: ReactNode }) {
                           key={index}
                           index={index}
                           multiple={household === 'general'}
+                          urbanValue={unitUrbanValues[`unit-${index}-urban`] ?? ''}
+                          onUrbanChange={val => {
+                            const key = `unit-${index}-urban`;
+                            setUnitUrbanValues(prev => ({
+                              ...prev,
+                              [key]: val,
+                            }));
+                            commitMetaField(`urban:${key}`, val);
+                          }}
                         />
                       ))}
                       {household === 'general' && (
@@ -225,8 +546,10 @@ export function HoldingTaxForm({ children }: { children: ReactNode }) {
                               type="button"
                               variant="outline"
                               onClick={() => {
-                                setCount(count + 1);
+                                const next = count + 1;
+                                setCount(next);
                                 setReport(null);
+                                commitMetaField('unitCount', next);
                               }}
                             >
                               주택 추가
@@ -236,8 +559,10 @@ export function HoldingTaxForm({ children }: { children: ReactNode }) {
                                 type="button"
                                 variant="outline"
                                 onClick={() => {
-                                  setCount(count - 1);
+                                  const next = count - 1;
+                                  setCount(next);
                                   setReport(null);
+                                  commitMetaField('unitCount', next);
                                 }}
                               >
                                 마지막 주택 삭제
@@ -256,7 +581,7 @@ export function HoldingTaxForm({ children }: { children: ReactNode }) {
                   )}
                   <details
                     key={year}
-                    open={!calculate}
+                    open={!calculate || detailsForceOpen}
                     className="rounded-lg bg-surface p-4"
                   >
                     <summary className="cursor-pointer font-semibold">

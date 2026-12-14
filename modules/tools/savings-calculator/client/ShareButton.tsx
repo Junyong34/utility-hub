@@ -23,7 +23,11 @@ export function ShareButton({
   const [copied, setCopied] = useState(false);
 
   const handleShare = async () => {
-    const shareUrl = url || window.location.href;
+    const shareUrl = url
+      ? url.startsWith('/') && typeof window !== 'undefined'
+        ? `${window.location.origin}${url}`
+        : url
+      : window.location.href;
 
     try {
       await copyTextToClipboard(shareUrl);

@@ -14,8 +14,13 @@ export type {
   TaxType,
 } from './domain/savings-calculation.ts';
 export {
+  DEPOSIT_CALCULATOR_PARAM_KEYS,
   DEPOSIT_QUERY_PARSERS,
+  INSTALLMENT_CALCULATOR_PARAM_KEYS,
   INSTALLMENT_QUERY_PARSERS,
+  SAVINGS_SHARE_QUERY_KEYS,
+  buildDepositShareUrl,
+  buildInstallmentShareUrl,
 } from './domain/query-parsers.ts';
 export type {
   DepositQueryState,

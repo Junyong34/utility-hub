@@ -1,24 +1,61 @@
 'use client';
 
-import { useState, type FormEvent, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
+import {
+  CalculatorResetMenu,
+  readCalculatorSession,
+  subscribeCalculatorSession,
+  updateCalculatorSession,
+} from '@/modules/calculator-session/client';
+import {
+  clearToolField,
+  commitToolField,
+  getDraftKey,
+  resetSingleTool,
+  type CalculatorSessionState,
+  type CalculatorToolId,
+} from '@/modules/calculator-session/public';
 import { useHydrated } from '@/shared/client/use-hydrated';
 import { parseWonAmount } from '@/shared/domain/money-formatting';
 import { Button } from '@/shared/ui/button';
-import { Card, CardContent } from '@/shared/ui/card';
 import {
   CalculatorField,
-  WonField,
   Choice,
   DateField,
   FieldSection,
+  WonField,
 } from '@/shared/ui/calculator-fields';
+import { Card, CardContent } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
+import { formatAndValidateWonInput } from '@/shared/ui/won-input';
 import {
   calculateInheritanceTax,
   MAX_AMOUNT,
   type InheritanceReport,
 } from '../domain/calculation';
 import { InheritanceTaxResults } from '../ui/InheritanceTaxResults';
+
+const TOOL_ID: CalculatorToolId = 'inheritance-tax-calculator';
+
+const WON_FIELDS = new Set<string>([
+  'spouseAmount',
+  'estate',
+  'debt',
+  'funeral',
+  'burial',
+  'netFinancial',
+  'giftAmount',
+  'giftDeducted',
+  'giftTax',
+  'homeAmount',
+]);
 
 function Amount({
   name,
@@ -46,6 +83,122 @@ export function InheritanceTaxForm({ children }: { children: ReactNode }) {
   const [spouse, setSpouse] = useState('');
   const [gift, setGift] = useState('');
   const [home, setHome] = useState('');
+  const [formResetKey, setFormResetKey] = useState(0);
+
+  const formRef = useRef<HTMLFormElement>(null);
+  const didHydrateRef = useRef(false);
+  const generationRef = useRef(0);
+
+  const clearAllLocalState = useCallback(() => {
+    setScope('');
+    setSpouse('');
+    setGift('');
+    setHome('');
+    setReport(null);
+    setFormResetKey(prev => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    const syncOnGenerationChange = (nextSession: CalculatorSessionState) => {
+      if (nextSession.generation !== generationRef.current) {
+        generationRef.current = nextSession.generation;
+        clearAllLocalState();
+      }
+    };
+
+    const unsubscribe = subscribeCalculatorSession(syncOnGenerationChange);
+    const onPageShow = () => {
+      syncOnGenerationChange(readCalculatorSession());
+    };
+    window.addEventListener('pageshow', onPageShow);
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, [clearAllLocalState]);
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active || didHydrateRef.current || typeof window === 'undefined') {
+        return;
+      }
+      didHydrateRef.current = true;
+
+      const initialSession = readCalculatorSession();
+      generationRef.current = initialSession.generation;
+
+      const draftValues =
+        initialSession.drafts[getDraftKey(TOOL_ID, 'default')]?.values ?? {};
+      if (typeof draftValues.scope === 'string') setScope(draftValues.scope);
+      if (typeof draftValues.spouse === 'string') setSpouse(draftValues.spouse);
+      if (typeof draftValues.gift === 'string') setGift(draftValues.gift);
+      if (typeof draftValues.home === 'string') setHome(draftValues.home);
+
+      window.requestAnimationFrame(() => {
+        const form = formRef.current;
+        if (!form) return;
+        for (const [key, val] of Object.entries(draftValues)) {
+          if (!key.startsWith('inp:') || typeof val !== 'string' || val === '') {
+            continue;
+          }
+          const fieldName = key.slice(4);
+          const el = form.elements.namedItem(fieldName);
+          if (el instanceof HTMLInputElement) {
+            el.value = val;
+            if (WON_FIELDS.has(fieldName)) {
+              formatAndValidateWonInput(el, { min: 0, max: MAX_AMOUNT });
+            }
+          }
+        }
+      });
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const persistInputsToDraft = useCallback(() => {
+    const form = formRef.current;
+    if (!form) return;
+
+    updateCalculatorSession(current => {
+      let next = current;
+      for (const el of Array.from(form.elements)) {
+        if (!(el instanceof HTMLInputElement) || !el.name) continue;
+        const fieldKey = `inp:${el.name}`;
+        if (el.value === '') {
+          next = clearToolField(next, {
+            toolId: TOOL_ID,
+            fieldName: fieldKey,
+            emptyValue: '',
+          });
+        } else {
+          next = commitToolField(next, {
+            toolId: TOOL_ID,
+            fieldName: fieldKey,
+            value: el.value,
+          });
+        }
+      }
+      return next;
+    }, generationRef.current);
+  }, []);
+
+  const commitChoice = (name: string, value: string) => {
+    updateCalculatorSession(
+      current =>
+        commitToolField(current, {
+          toolId: TOOL_ID,
+          fieldName: name,
+          value,
+        }),
+      generationRef.current
+    );
+  };
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -73,6 +226,21 @@ export function InheritanceTaxForm({ children }: { children: ReactNode }) {
       })
     );
   }
+
+  const handleResetCurrent = () => {
+    clearAllLocalState();
+    updateCalculatorSession(
+      current => resetSingleTool(current, { toolId: TOOL_ID }),
+      generationRef.current
+    );
+  };
+
+  const handleResetAll = () => {
+    const latestSession = readCalculatorSession();
+    generationRef.current = latestSession.generation;
+    clearAllLocalState();
+  };
+
   const blocked =
     scope === 'other'
       ? '가업상속·해외 재산 등은 별도 평가와 공제가 필요해요. 세무 전문가에게 확인하세요.'
@@ -83,15 +251,29 @@ export function InheritanceTaxForm({ children }: { children: ReactNode }) {
           : home === 'unknown'
             ? '동거주택 공제 요건을 먼저 확인하세요. 함께 살았다는 사실만으로는 공제할 수 없어요.'
             : null;
+
   return (
-    <>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <CalculatorResetMenu
+          onResetCurrent={handleResetCurrent}
+          onResetAll={handleResetAll}
+          scopeLabel="상속세 계산기"
+        />
+      </div>
+
       <Card>
         <CardContent>
           <form
+            key={formResetKey}
+            ref={formRef}
             method="dialog"
             autoComplete="off"
             onSubmit={submit}
-            onChange={() => setReport(null)}
+            onChange={() => {
+              setReport(null);
+              persistInputsToDraft();
+            }}
           >
             <fieldset
               disabled={!hydrated}
@@ -106,11 +288,15 @@ export function InheritanceTaxForm({ children }: { children: ReactNode }) {
                   required
                   name="scope"
                   label="상속 범위"
+                  value={scope}
                   options={[
                     ['ordinary', '국내 일반 상속'],
                     ['other', '기타 또는 확인 전'],
                   ]}
-                  onSelect={setScope}
+                  onSelect={value => {
+                    setScope(value);
+                    commitChoice('scope', value);
+                  }}
                 />
                 <DateField name="date" label="상속개시일 (사망일)" />
                 <CalculatorField name="children" label="자녀 수 (명)">
@@ -128,12 +314,16 @@ export function InheritanceTaxForm({ children }: { children: ReactNode }) {
                   required
                   name="spouse"
                   label="배우자 유무와 상속 방식"
+                  value={spouse}
                   options={[
                     ['none', '배우자 없음'],
                     ['joint', '배우자 있음 · 자녀도 상속'],
                     ['sole', '배우자만 상속'],
                   ]}
-                  onSelect={setSpouse}
+                  onSelect={value => {
+                    setSpouse(value);
+                    commitChoice('spouse', value);
+                  }}
                 />
                 {spouse === 'joint' && (
                   <Amount
@@ -174,6 +364,7 @@ export function InheritanceTaxForm({ children }: { children: ReactNode }) {
                   required
                   name="gift"
                   label="10년 이내 상속인 사전증여 여부"
+                  value={gift}
                   hint="고인이 상속인에게 준 일반 증여 중 신고서로 공제액을 확인한 경우만 계산해요. 과세된 증여는 자녀 한 명이 단독 상속하고 일반 현금 증여 1건만 있을 때 선택하세요."
                   options={[
                     ['none', '없음'],
@@ -181,7 +372,10 @@ export function InheritanceTaxForm({ children }: { children: ReactNode }) {
                     ['single', '단독 자녀 · 과세 1건'],
                     ['other', '그 외 또는 확인 전'],
                   ]}
-                  onSelect={setGift}
+                  onSelect={value => {
+                    setGift(value);
+                    commitChoice('gift', value);
+                  }}
                 />
                 {(gift === 'single' || gift === 'exempt') && (
                   <Amount name="giftAmount" label="증여 당시 재산가액 합계" />
@@ -204,13 +398,17 @@ export function InheritanceTaxForm({ children }: { children: ReactNode }) {
                   required
                   name="home"
                   label="동거주택 공제"
+                  value={home}
                   hint="미성년 기간을 제외하고 10년 이상 동거하고 10년 이상 1세대 1주택 요건을 충족해야 해요. 무주택이거나 고인과 그 집을 공동 소유한 자녀가 상속받아야 해요."
                   options={[
                     ['none', '해당 없음'],
                     ['eligible', '요건 확인 완료'],
                     ['unknown', '확인 전'],
                   ]}
-                  onSelect={setHome}
+                  onSelect={value => {
+                    setHome(value);
+                    commitChoice('home', value);
+                  }}
                 />
                 {home === 'eligible' && (
                   <Amount
@@ -235,8 +433,8 @@ export function InheritanceTaxForm({ children }: { children: ReactNode }) {
       </Card>
       {report && (
         <section
-          aria-label="상속세 결과"
           tabIndex={-1}
+          aria-label="상속세 결과"
           ref={node => {
             node?.focus();
           }}
@@ -246,6 +444,6 @@ export function InheritanceTaxForm({ children }: { children: ReactNode }) {
           {children}
         </section>
       )}
-    </>
+    </div>
   );
 }

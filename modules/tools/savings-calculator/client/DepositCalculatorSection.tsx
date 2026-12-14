@@ -1,7 +1,12 @@
 'use client';
 
-import { TooltipProvider } from '@/shared/ui/tooltip';
+import {
+  CalculatorResetMenu,
+  SharePreviewBanner,
+  SharedSuggestionBanner,
+} from '@/modules/calculator-session/client';
 import { BottomSheet } from '@/shared/client/bottom-sheet';
+import { TooltipProvider } from '@/shared/ui/tooltip';
 import { DepositInputForm, DepositResultCard } from '../ui.ts';
 import { SavingsResultsView } from './SavingsResultsView.tsx';
 import { ShareButton } from './ShareButton.tsx';
@@ -21,6 +26,9 @@ export function DepositCalculatorSection() {
     hasCalculated,
     canCalculate,
     result,
+    isSharePreview,
+    suggestionItems,
+    shareUrl,
     setRate,
     setPeriod,
     setInterestType,
@@ -29,6 +37,9 @@ export function DepositCalculatorSection() {
     setShowResults,
     handlePeriodModeChange,
     handleReset,
+    resetAll,
+    returnToMine,
+    applySharePreview,
     handleAmountChange,
     handleCalculate,
     addToAmount,
@@ -39,6 +50,25 @@ export function DepositCalculatorSection() {
   return (
     <TooltipProvider delayDuration={0} skipDelayDuration={0}>
       <section className="space-y-6">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <CalculatorResetMenu
+            onResetCurrent={handleReset}
+            onResetAll={resetAll}
+            scopeLabel="예금 탭"
+          />
+        </div>
+
+        {isSharePreview ? (
+          <SharePreviewBanner
+            onReturnToMine={returnToMine}
+            onApplyShared={applySharePreview}
+          />
+        ) : null}
+
+        {!isSharePreview && suggestionItems.length > 0 ? (
+          <SharedSuggestionBanner items={suggestionItems} />
+        ) : null}
+
         <div className="rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 p-4">
           <h2 className="text-sm font-semibold text-blue-900 dark:text-blue-100 mb-2">
             💰 예금(정기예금)이란?
@@ -82,7 +112,12 @@ export function DepositCalculatorSection() {
             interestType={interestType}
             taxType={taxType}
             action={
-              <ShareButton variant="outline" size="sm" showLabel={false} />
+              <ShareButton
+                variant="outline"
+                size="sm"
+                showLabel={false}
+                url={shareUrl}
+              />
             }
           />
         )}

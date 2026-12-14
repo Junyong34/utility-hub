@@ -619,3 +619,143 @@ test.describe('Phase 5 임대차·정책대출 흐름', () => {
     ).toHaveValue('700,000');
   });
 });
+
+test.describe('Phase 6 청약·세금·예적금 흐름', () => {
+  test('청약 1순위와 가점은 같은 공고일의 공고일·세대주를 연결하고, 유주택 시 숨겨진 세대주를 강제로 켜지 않는다', async ({
+    page,
+  }) => {
+    await page.goto('/tools/subscription-priority-checker');
+    await page.getByLabel('입주자모집공고일').fill('2026-12-12');
+    await page.getByLabel('본인의 세대주 여부').click();
+    await page.locator('[role="option"][data-option-value="yes"]').click();
+
+    await page.goto('/tools/subscription-score-calculator');
+    await expect(page.getByLabel('입주자모집공고일')).toHaveValue(
+      '2026-12-12'
+    );
+    await expect(page.getByLabel('본인의 세대주 여부')).toContainText('예');
+    await expect(page.getByTestId('auto-fill-provenance').first()).toContainText(
+      '청약 1순위 확인'
+    );
+
+    // 유주택 선택 시 부양가족/세대주 영역이 숨겨진 상태를 유지한다.
+    await page.getByLabel('세대의 주택 보유').click();
+    await page.locator('[role="option"][data-option-value="owned"]').click();
+    await expect(page.getByLabel('본인의 세대주 여부')).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByLabel('본인의 세대주 여부')).toHaveCount(0);
+  });
+
+  test('증여세·상속세는 교차 전파 없이 독립 초안을 유지하고, 양도세·보유세는 매매계약일만 제안하며 매매가와 섞이지 않는다', async ({
+    page,
+  }) => {
+    await page.goto('/tools/gift-tax-calculator');
+    await page.getByLabel('증여한 사람').click();
+    await page.locator('[role="option"][data-option-value="parent"]').click();
+    await page.getByLabel('이번 증여액 (원)').fill('300000000');
+    await expect(page.getByLabel('이번 증여액 (원)')).toHaveValue(
+      '300,000,000'
+    );
+
+    // 상속세에 증여액이 전파되지 않는다.
+    await page.goto('/tools/inheritance-tax-calculator');
+    await page.getByLabel('상속 범위').click();
+    await page.locator('[role="option"][data-option-value="ordinary"]').click();
+    await expect(page.getByLabel('상속재산 총액 (원)')).toHaveValue('');
+
+    // 보유세에서 2027년 선택 -> 매매계약일 입력
+    await page.goto('/tools/holding-tax-calculator');
+    await page.getByLabel('과세 연도').click();
+    await page.locator('[role="option"][data-option-value="2027"]').click();
+    await page.getByLabel('매매계약일').fill('2026-04-15');
+    await expect(page.getByLabel('매매계약일')).toHaveValue('2026-04-15');
+
+    // 양도소득세에서 경과조치 섹션을 열면 계약일 제안이 나타난다.
+    await page.goto('/tools/capital-gains-tax-calculator');
+    await page.getByLabel('거래 유형').click();
+    await page.locator('[role="option"][data-option-value="ordinary"]').click();
+    await page.getByLabel('양도가액 (원)').fill('1200000000');
+    await page.getByLabel('세대 보유 주택 수').click();
+    await page.locator('[role="option"][data-option-value="2"]').click();
+    await page.getByLabel('양도 당시 조정대상지역').click();
+    await page.locator('[role="option"][data-option-value="yes"]').click();
+    await page
+      .getByRole('combobox', { name: '다주택 중과 예외', exact: true })
+      .click();
+    await page
+      .locator('[role="option"][data-option-value="transition"]')
+      .click();
+
+    const taxSuggestion = page.getByTestId('shared-suggestion-banner');
+    await expect(taxSuggestion).toContainText('2026-04-15');
+    await taxSuggestion.getByRole('button', { name: '계약일 적용' }).click();
+    await expect(page.getByLabel('매매계약일')).toHaveValue('2026-04-15');
+
+    // 양도가액(12억)은 매매 필요자금 매매가로 전파되지 않는다.
+    await page.goto('/tools/home-buying-funds-calculator');
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue('0');
+  });
+
+  test('예적금 계산기는 최초 비교 시 기간·이자율을 복사한 뒤 각 탭을 독립 보호하며, 주소창에 금액을 노출하지 않는다', async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/tools/savings-calculator');
+
+    await page.getByPlaceholder('예치금액을 입력하세요').fill('10000000');
+    await page.getByPlaceholder('이자율을 입력하세요').fill('3.5');
+    await page.getByLabel('월', { exact: true }).click();
+    await page.getByPlaceholder('기간을 입력하세요').fill('12');
+    await page.getByRole('button', { name: '계산하기' }).click();
+    await page
+      .getByRole('dialog', { name: '월별 이자 상세' })
+      .getByRole('button', { name: '닫기' })
+      .click();
+
+    // 적금 탭 최초 전환: 금리 3.5%·기간 12개월 자동 복사, 원금은 분리
+    await page.getByRole('tab', { name: '적금 계산기' }).click();
+    await expect(
+      page.getByPlaceholder('월 납입금액을 입력하세요')
+    ).toHaveValue('0');
+    await expect(page.getByPlaceholder('이자율을 입력하세요')).toHaveValue(
+      '3.5'
+    );
+    await expect(page.getByPlaceholder('기간을 입력하세요')).toHaveValue('12');
+
+    // 적금 탭 수정 후 예금 탭은 보호됨
+    await page.getByPlaceholder('월 납입금액을 입력하세요').fill('500000');
+    await page.getByPlaceholder('이자율을 입력하세요').fill('4.2');
+    await expect(page.getByPlaceholder('이자율을 입력하세요')).toHaveValue(
+      '4.2'
+    );
+
+    const urlNow = new URL(page.url());
+    expect(urlNow.searchParams.has('amount')).toBe(false);
+    expect(urlNow.searchParams.has('monthly')).toBe(false);
+
+    // 예금 탭은 기존 3.5% 유지 + share=1 링크 복사
+    await page.getByRole('tab', { name: '예금 계산기' }).click();
+    await expect(page.getByPlaceholder('이자율을 입력하세요')).toHaveValue(
+      '3.5'
+    );
+    await page.getByRole('button', { name: '계산 결과 링크 복사' }).click();
+    const shared = new URL(
+      await page.evaluate(() => navigator.clipboard.readText())
+    );
+    expect(shared.searchParams.get('share')).toBe('1');
+    expect(shared.searchParams.get('amount')).toBe('10000000');
+
+    // 예금 탭만 초기화 -> 적금 탭 입력 유지
+    await page.getByRole('button', { name: '초기화 메뉴' }).click();
+    await page.getByRole('menuitem', { name: '예금 탭만 초기화' }).click();
+    await expect(page.getByPlaceholder('예치금액을 입력하세요')).toHaveValue(
+      '0'
+    );
+
+    await page.getByRole('tab', { name: '적금 계산기' }).click();
+    await expect(
+      page.getByPlaceholder('월 납입금액을 입력하세요')
+    ).toHaveValue('500,000');
+  });
+});
