@@ -1746,7 +1746,10 @@ export function MortgageLimitCalculatorForm({
                   variant={customLtvPercent === null ? 'default' : 'outline'}
                   size="xs"
                   className="h-auto min-h-8 py-1.5"
-                  onClick={() => setCustomLtvPercent(null)}
+                  onClick={() => {
+                    setCustomLtvPercent(null);
+                    commitFieldToSession('customLtvPercent', false);
+                  }}
                 >
                   자동 ({Math.round(autoLtv.ratio * 100)}%)
                 </Button>
@@ -1759,7 +1762,10 @@ export function MortgageLimitCalculatorForm({
                     }
                     size="xs"
                     className="h-auto min-h-8 py-1.5"
-                    onClick={() => setCustomLtvPercent(preset)}
+                    onClick={() => {
+                      setCustomLtvPercent(preset);
+                      commitFieldToSession('customLtvPercent', preset);
+                    }}
                   >
                     LTV {preset}%
                   </Button>
@@ -1781,9 +1787,12 @@ export function MortgageLimitCalculatorForm({
                   onChange={event => {
                     const parsed = event.currentTarget.valueAsNumber;
                     if (Number.isFinite(parsed)) {
-                      setCustomLtvPercent(
-                        Math.min(100, Math.max(0, Math.round(parsed)))
+                      const nextLtv = Math.min(
+                        100,
+                        Math.max(0, Math.round(parsed))
                       );
+                      setCustomLtvPercent(nextLtv);
+                      commitFieldToSession('customLtvPercent', nextLtv);
                     }
                   }}
                   className="h-9"
@@ -1996,7 +2005,10 @@ export function MortgageLimitCalculatorForm({
                           }
                           size="xs"
                           className="h-auto min-h-8 py-1.5"
-                          onClick={() => setDtiLimitPercent(preset)}
+                          onClick={() => {
+                            setDtiLimitPercent(preset);
+                            commitFieldToSession('dtiLimitPercent', preset);
+                          }}
                         >
                           DTI {preset}%
                         </Button>
@@ -2015,9 +2027,12 @@ export function MortgageLimitCalculatorForm({
                       onChange={event => {
                         const parsed = Number(event.target.value);
                         if (Number.isFinite(parsed)) {
-                          setDtiLimitPercent(
-                            Math.min(100, Math.max(1, Math.round(parsed)))
+                          const nextDti = Math.min(
+                            100,
+                            Math.max(1, Math.round(parsed))
                           );
+                          setDtiLimitPercent(nextDti);
+                          commitFieldToSession('dtiLimitPercent', nextDti);
                         }
                       }}
                       className="h-9"

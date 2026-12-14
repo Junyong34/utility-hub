@@ -109,4 +109,53 @@ test.describe('/tools/mortgage-limit-calculator', () => {
     await expect(comparisonList).toContainText('DTI 40% 한도');
     await expect(resultCard).toContainText('막는 기준: DTI 40% 한도');
   });
+
+  test('정책대출에서 LTV·DTI를 직접 변경하거나 자동 복귀한 상태가 새로고침 후에도 유지된다', async ({
+    page,
+  }) => {
+    await page.goto('/tools/mortgage-limit-calculator', {
+      waitUntil: 'domcontentloaded',
+    });
+
+    await page
+      .getByRole('radio', { name: '정책대출 (LTV 80% · DTI 60%)' })
+      .click();
+
+    await page.getByRole('button', { name: 'LTV 60%', exact: true }).click();
+    await page.getByRole('button', { name: 'DTI 40%', exact: true }).click();
+
+    await expect(page.getByTestId('applied-ltv-badge')).toContainText(
+      '직접 설정 60%'
+    );
+    await expect(page.getByLabel('DTI 한도 비율', { exact: true })).toHaveValue(
+      '40'
+    );
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+
+    await expect(page.getByTestId('applied-ltv-badge')).toContainText(
+      '직접 설정 60%'
+    );
+    await expect(page.getByLabel('DTI 한도 비율', { exact: true })).toHaveValue(
+      '40'
+    );
+
+    // 직접 입력으로도 변경 후 새로고침 유지 확인
+    await page.locator('#mortgage-custom-ltv').fill('55');
+    await page.locator('#mortgage-dti-percent').fill('45');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+
+    await expect(page.getByTestId('applied-ltv-badge')).toContainText(
+      '직접 설정 55%'
+    );
+    await expect(page.getByLabel('DTI 한도 비율', { exact: true })).toHaveValue(
+      '45'
+    );
+
+    // 자동 버튼으로 돌아간 뒤 새로고침해도 자동 상태가 유지된다.
+    await page.getByRole('button', { name: /^자동 \(/ }).click();
+    await expect(page.getByTestId('applied-ltv-badge')).toContainText('자동:');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('applied-ltv-badge')).toContainText('자동:');
+  });
 });
