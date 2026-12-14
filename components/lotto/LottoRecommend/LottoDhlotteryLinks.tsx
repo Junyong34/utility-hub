@@ -38,15 +38,13 @@ export function LottoDhlotteryLinks({
   className,
 }: LottoDhlotteryLinksProps) {
   const headingClass = compact ? 'text-xs font-semibold' : 'text-sm font-bold';
-  const linkClass = compact
-    ? 'text-xs px-2 py-1.5'
-    : 'text-sm px-2.5 py-2';
+  const linkClass = compact ? 'text-xs px-2 py-1.5' : 'text-sm px-2.5 py-2';
 
   return (
     <section className={className} aria-label="동행복권 링크 모음">
       <h4 className={`${headingClass} text-foreground mb-2`}>{title}</h4>
       <div className="grid grid-cols-2 gap-2">
-        {LOTTO_DHLOTTERY_LINKS.map((item) => (
+        {LOTTO_DHLOTTERY_LINKS.map(item => (
           <a
             key={item.label}
             href={item.url}

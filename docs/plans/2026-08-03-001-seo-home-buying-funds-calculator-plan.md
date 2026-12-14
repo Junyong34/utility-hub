@@ -22,6 +22,7 @@
 ### Task 1: FAQ·사용법 콘텐츠 서버 렌더링 전환
 
 **Files:**
+
 - Test: `tests/e2e/tools/home-buying-funds-calculator-seo.spec.ts` (신규)
 - Modify: `modules/tools/home-buying-funds-calculator/domain/manifest.ts` (faq 항목 2개 추가)
 - Create: `modules/tools/home-buying-funds-calculator/ui/components/HomeBuyingFundsGuideSection.tsx`
@@ -31,6 +32,7 @@
 - Delete: `modules/tools/home-buying-funds-calculator/client/HomeBuyingFundsCalculatorFAQ.tsx`
 
 **Interfaces:**
+
 - Consumes: `HOME_BUYING_FUNDS_CALCULATOR_MANIFEST` (`domain/manifest.ts`의 `faq: {question, answer}[]`, `howTo: {name, text}[]`)
 - Produces: `HomeBuyingFundsGuideSection` — props 없는 서버 컴포넌트, `ui.ts`에서 export. Task 7이 이 컴포넌트에 관련 글 링크를 추가한다.
 
@@ -196,6 +198,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 ### Task 2: 세법 기준일·업데이트 날짜 명시 + WebPage dateModified
 
 **Files:**
+
 - Modify: `tests/e2e/tools/home-buying-funds-calculator-seo.spec.ts` (검증 추가)
 - Modify: `shared/contracts/tool-manifest.ts` (`updatedAt?: string` 추가)
 - Modify: `modules/tools/home-buying-funds-calculator/domain/manifest.ts` (`updatedAt` 추가)
@@ -203,6 +206,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 - Modify: `modules/tools/home-buying-funds-calculator/ui/components/HomeBuyingFundsGuideSection.tsx` (기준일 안내문)
 
 **Interfaces:**
+
 - Consumes: Task 1의 `HomeBuyingFundsGuideSection`, `ToolManifest.publishedAt: string`
 - Produces: `ToolManifest.updatedAt?: string` (ISO `YYYY-MM-DD`), WebPage JSON-LD의 `datePublished`/`dateModified`
 
@@ -211,13 +215,13 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 `tests/e2e/tools/home-buying-funds-calculator-seo.spec.ts`에 테스트 추가:
 
 ```ts
-  test('shows_tax_basis_date_and_date_modified_in_initial_html', async ({
-    request,
-  }) => {
-    const html = await (await request.get(PAGE_PATH)).text();
-    expect(html).toContain('세법·요율 기준');
-    expect(html).toContain('"dateModified"');
-  });
+test('shows_tax_basis_date_and_date_modified_in_initial_html', async ({
+  request,
+}) => {
+  const html = await (await request.get(PAGE_PATH)).text();
+  expect(html).toContain('세법·요율 기준');
+  expect(html).toContain('"dateModified"');
+});
 ```
 
 - [ ] **Step 2: 테스트 실행해 실패 확인**
@@ -272,12 +276,12 @@ Expected: FAIL — 기준일 문구와 dateModified 없음.
 `HomeBuyingFundsGuideSection.tsx`의 최상위 `<div className="space-y-10">` 안 맨 아래에 추가:
 
 ```tsx
-      <p className="text-xs text-muted-foreground">
-        세법·요율 기준: 취득세·중개보수·국민주택채권 계산은{' '}
-        {HOME_BUYING_FUNDS_CALCULATOR_MANIFEST.updatedAt} 확인 기준의 법정
-        세율·상한 요율을 따릅니다. 정책 변경 시 실제 금액과 다를 수 있으며, 최종
-        계약 전 세무사·법무사 확인이 필요합니다.
-      </p>
+<p className="text-xs text-muted-foreground">
+  세법·요율 기준: 취득세·중개보수·국민주택채권 계산은{' '}
+  {HOME_BUYING_FUNDS_CALCULATOR_MANIFEST.updatedAt} 확인 기준의 법정 세율·상한
+  요율을 따릅니다. 정책 변경 시 실제 금액과 다를 수 있으며, 최종 계약 전
+  세무사·법무사 확인이 필요합니다.
+</p>
 ```
 
 - [ ] **Step 6: 테스트 통과 확인**
@@ -301,26 +305,28 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 ### Task 3: SEO title 키워드 보강 (seoTitle)
 
 **Files:**
+
 - Modify: `tests/e2e/tools/home-buying-funds-calculator-seo.spec.ts` (title 검증 추가)
 - Modify: `shared/contracts/tool-manifest.ts` (`seoTitle?: string` 추가)
 - Modify: `modules/tools/catalog/domain/metadata.ts` (`buildToolMetadata`)
 - Modify: `modules/tools/home-buying-funds-calculator/domain/manifest.ts`
 
 **Interfaces:**
+
 - Consumes: `buildToolMetadata(site, tool)` — 현재 `title: tool.name`
 - Produces: `ToolManifest.seoTitle?: string` — 있으면 `<title>`·OG title에만 사용, `name`(h1·카드·breadcrumb)은 불변
 
 - [ ] **Step 1: 실패하는 테스트 추가**
 
 ```ts
-  test('title_includes_apartment_and_acquisition_tax_keywords', async ({
-    request,
-  }) => {
-    const html = await (await request.get(PAGE_PATH)).text();
-    expect(html).toMatch(
-      /<title>주택 구입 비용 계산기 – 아파트 매매 취득세·부대비용 계산 \| Zento<\/title>/
-    );
-  });
+test('title_includes_apartment_and_acquisition_tax_keywords', async ({
+  request,
+}) => {
+  const html = await (await request.get(PAGE_PATH)).text();
+  expect(html).toMatch(
+    /<title>주택 구입 비용 계산기 – 아파트 매매 취득세·부대비용 계산 \| Zento<\/title>/
+  );
+});
 ```
 
 - [ ] **Step 2: 테스트 실행해 실패 확인**
@@ -371,9 +377,11 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 ### Task 4: 블로그 글 1 — 생애최초 취득세 감면 가이드
 
 **Files:**
+
 - Create: `content/posts/investment/first-time-buyer-acquisition-tax-guide.md`
 
 **Interfaces:**
+
 - Consumes: 기존 블로그 frontmatter 패턴 (`content/posts/investment/loan-calculator-total-interest-guide.md` 참고)
 - Produces: slug `first-time-buyer-acquisition-tax-guide` — Task 7의 내부 링크 대상
 
@@ -432,9 +440,11 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 ### Task 5: 블로그 글 2 — 아파트 매매 부대비용 총정리
 
 **Files:**
+
 - Create: `content/posts/investment/apartment-purchase-extra-costs-checklist.md`
 
 **Interfaces:**
+
 - Consumes: Task 4와 동일한 frontmatter 패턴
 - Produces: slug `apartment-purchase-extra-costs-checklist` — Task 7의 내부 링크 대상
 
@@ -492,9 +502,11 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 ### Task 6: 블로그 글 3 — 국민주택채권 실부담액 가이드
 
 **Files:**
+
 - Create: `content/posts/investment/national-housing-bond-cost-guide.md`
 
 **Interfaces:**
+
 - Consumes: `modules/tools/home-buying-funds-calculator/ui/national-housing-bond-guide.ts`와 `domain/management-deposit.ts`·`domain/taxes.ts`의 기존 검증 수치
 - Produces: slug `national-housing-bond-cost-guide` — Task 5·7의 내부 링크 대상
 
@@ -550,27 +562,29 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 ### Task 7: 내부 링크 정비 (계산기 ↔ 블로그 양방향)
 
 **Files:**
+
 - Modify: `modules/tools/home-buying-funds-calculator/ui/components/HomeBuyingFundsGuideSection.tsx` (관련 가이드 링크)
 - Modify: `content/posts/investment/loan-calculator-total-interest-guide.md` (계산기 링크 추가)
 - Modify: `tests/e2e/tools/home-buying-funds-calculator-seo.spec.ts` (링크 검증)
 
 **Interfaces:**
+
 - Consumes: Task 1의 `HomeBuyingFundsGuideSection`, Task 4~6의 slug 3개
 - Produces: 없음 (최종 태스크)
 
 - [ ] **Step 1: 실패하는 테스트 추가**
 
 ```ts
-  test('links_supporting_blog_guides_in_initial_html', async ({ request }) => {
-    const html = await (await request.get(PAGE_PATH)).text();
-    expect(html).toContain(
-      '/blog/investment/first-time-buyer-acquisition-tax-guide'
-    );
-    expect(html).toContain(
-      '/blog/investment/apartment-purchase-extra-costs-checklist'
-    );
-    expect(html).toContain('/blog/investment/national-housing-bond-cost-guide');
-  });
+test('links_supporting_blog_guides_in_initial_html', async ({ request }) => {
+  const html = await (await request.get(PAGE_PATH)).text();
+  expect(html).toContain(
+    '/blog/investment/first-time-buyer-acquisition-tax-guide'
+  );
+  expect(html).toContain(
+    '/blog/investment/apartment-purchase-extra-costs-checklist'
+  );
+  expect(html).toContain('/blog/investment/national-housing-bond-cost-guide');
+});
 ```
 
 Run: `pnpm test:e2e -- tests/e2e/tools/home-buying-funds-calculator-seo.spec.ts`
@@ -581,37 +595,37 @@ Expected: FAIL
 `HomeBuyingFundsGuideSection.tsx`에서 FAQ 섹션과 기준일 안내문 사이에 추가 (`next/link`의 `Link` import):
 
 ```tsx
-      <section aria-labelledby="home-buying-guides-title" className="space-y-4">
-        <h2 id="home-buying-guides-title" className="text-2xl font-bold">
-          함께 보면 좋은 가이드
-        </h2>
-        <ul className="list-disc list-inside space-y-2 text-sm md:text-base">
-          <li>
-            <Link
-              href="/blog/investment/first-time-buyer-acquisition-tax-guide"
-              className="underline underline-offset-4 hover:text-foreground"
-            >
-              생애최초 취득세 감면, 조건·한도·신청까지 한 번에 정리
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/blog/investment/apartment-purchase-extra-costs-checklist"
-              className="underline underline-offset-4 hover:text-foreground"
-            >
-              아파트 매매 부대비용 총정리: 취득세부터 복비·법무사 비용까지
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/blog/investment/national-housing-bond-cost-guide"
-              className="underline underline-offset-4 hover:text-foreground"
-            >
-              국민주택채권 실부담액, 왜 매입액보다 훨씬 적을까?
-            </Link>
-          </li>
-        </ul>
-      </section>
+<section aria-labelledby="home-buying-guides-title" className="space-y-4">
+  <h2 id="home-buying-guides-title" className="text-2xl font-bold">
+    함께 보면 좋은 가이드
+  </h2>
+  <ul className="list-disc list-inside space-y-2 text-sm md:text-base">
+    <li>
+      <Link
+        href="/blog/investment/first-time-buyer-acquisition-tax-guide"
+        className="underline underline-offset-4 hover:text-foreground"
+      >
+        생애최초 취득세 감면, 조건·한도·신청까지 한 번에 정리
+      </Link>
+    </li>
+    <li>
+      <Link
+        href="/blog/investment/apartment-purchase-extra-costs-checklist"
+        className="underline underline-offset-4 hover:text-foreground"
+      >
+        아파트 매매 부대비용 총정리: 취득세부터 복비·법무사 비용까지
+      </Link>
+    </li>
+    <li>
+      <Link
+        href="/blog/investment/national-housing-bond-cost-guide"
+        className="underline underline-offset-4 hover:text-foreground"
+      >
+        국민주택채권 실부담액, 왜 매입액보다 훨씬 적을까?
+      </Link>
+    </li>
+  </ul>
+</section>
 ```
 
 - [ ] **Step 3: 기존 대출 가이드 글에 계산기 링크 추가**

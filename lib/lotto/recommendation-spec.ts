@@ -12,13 +12,13 @@ import {
   LOTTO_RECOMMEND_DEFAULTS,
   LOTTO_RECOMMEND_MODES,
   LOTTO_RECOMMEND_QUERY_KEYS,
-} from './types'
+} from './types';
 import type {
   LottoPhase1Mode,
   LottoRecommendCount,
   LottoRecommendMode,
   LottoRecommendQueryState,
-} from './types'
+} from './types';
 
 export {
   LOTTO_MBTI_OPTIONS,
@@ -27,14 +27,14 @@ export {
   LOTTO_RECOMMEND_DEFAULTS,
   LOTTO_RECOMMEND_MODES,
   LOTTO_RECOMMEND_QUERY_KEYS,
-}
+};
 export type {
   LottoMbtiType,
   LottoPhase1Mode,
   LottoRecommendCount,
   LottoRecommendMode,
   LottoRecommendQueryState,
-} from './types'
+} from './types';
 
 export const LOTTO_RECOMMEND_LAYOUT_SPEC = {
   desktop: {

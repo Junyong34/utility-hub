@@ -39,9 +39,19 @@ export function InvestmentsDetailSection({
               {formatFinanceMonthLabel(summary.month)} 투자 현황
             </CardTitle>
             <Badge
-              variant={isProfitPositive ? 'default' : isProfitNeutral ? 'outline' : 'destructive'}
+              variant={
+                isProfitPositive
+                  ? 'default'
+                  : isProfitNeutral
+                    ? 'outline'
+                    : 'destructive'
+              }
             >
-              {isProfitPositive ? '수익 중' : isProfitNeutral ? '손익 없음' : '손실 중'}
+              {isProfitPositive
+                ? '수익 중'
+                : isProfitNeutral
+                  ? '손익 없음'
+                  : '손실 중'}
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground">
@@ -64,12 +74,24 @@ export function InvestmentsDetailSection({
             <FinanceMetricTile
               label="손익"
               value={formatSignedWon(summary.totalInvestmentProfitLoss)}
-              tone={isProfitPositive ? 'emerald' : isProfitNeutral ? 'neutral' : 'rose'}
+              tone={
+                isProfitPositive
+                  ? 'emerald'
+                  : isProfitNeutral
+                    ? 'neutral'
+                    : 'rose'
+              }
             />
             <FinanceMetricTile
               label="수익률"
               value={formatPercent(summary.totalInvestmentReturnRate)}
-              tone={isProfitPositive ? 'emerald' : isProfitNeutral ? 'neutral' : 'rose'}
+              tone={
+                isProfitPositive
+                  ? 'emerald'
+                  : isProfitNeutral
+                    ? 'neutral'
+                    : 'rose'
+              }
               description="원금 대비 평가금액 기준"
             />
           </div>

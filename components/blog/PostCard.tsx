@@ -45,9 +45,7 @@ export function PostCard({
 
   return (
     <Link href={`/blog/${categorySlug}/${slug}`} className="block group">
-      <Card
-        className="overflow-hidden h-full transition-all hover:shadow-lg hover:border-primary"
-      >
+      <Card className="overflow-hidden h-full transition-all hover:shadow-lg hover:border-primary">
         {/* OG 이미지 */}
         {resolvedOgImage && (
           <div className="relative aspect-[16/10] overflow-hidden bg-muted m-4 rounded-lg">

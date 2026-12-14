@@ -15,18 +15,18 @@ export const ROBOT_RULES: RobotRule[] = [publicCrawlRule];
 export function generateRobotsTxt(rules: RobotRule[]): string {
   let robotsTxt = '';
 
-  rules.forEach((rule) => {
+  rules.forEach(rule => {
     const userAgents = Array.isArray(rule.userAgent)
       ? rule.userAgent
       : [rule.userAgent];
 
-    userAgents.forEach((agent) => {
+    userAgents.forEach(agent => {
       robotsTxt += `User-agent: ${agent}\n`;
 
       // Allow 규칙
       if (rule.allow) {
         const allows = Array.isArray(rule.allow) ? rule.allow : [rule.allow];
-        allows.forEach((path) => {
+        allows.forEach(path => {
           robotsTxt += `Allow: ${path}\n`;
         });
       }
@@ -36,7 +36,7 @@ export function generateRobotsTxt(rules: RobotRule[]): string {
         const disallows = Array.isArray(rule.disallow)
           ? rule.disallow
           : [rule.disallow];
-        disallows.forEach((path) => {
+        disallows.forEach(path => {
           robotsTxt += `Disallow: ${path}\n`;
         });
       }

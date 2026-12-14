@@ -43,7 +43,9 @@ function parseSnapshotCandidate(raw: unknown): FinanceMonthlySnapshot {
   return raw as unknown as FinanceMonthlySnapshot;
 }
 
-function parseFinanceDataset(raw: Record<string, unknown>): FinanceMonthlySnapshot[] {
+function parseFinanceDataset(
+  raw: Record<string, unknown>
+): FinanceMonthlySnapshot[] {
   if (raw.version !== DATASET_VERSION || !Array.isArray(raw.snapshots)) {
     throw new Error('재무 데이터셋 형식이 올바르지 않습니다.');
   }
@@ -54,9 +56,7 @@ function parseFinanceDataset(raw: Record<string, unknown>): FinanceMonthlySnapsh
 
   const snapshots = raw.snapshots.map((item, index) => {
     if (!isRecord(item) || !isValidMonth(item.month)) {
-      throw new Error(
-        `${index + 1}번째 스냅샷의 month가 유효하지 않습니다.`
-      );
+      throw new Error(`${index + 1}번째 스냅샷의 month가 유효하지 않습니다.`);
     }
 
     return item as unknown as FinanceMonthlySnapshot;

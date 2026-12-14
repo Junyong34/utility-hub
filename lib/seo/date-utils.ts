@@ -11,7 +11,6 @@ export function pickLatestDate(
   }
 
   return validDates.sort(
-    (left, right) =>
-      new Date(right).getTime() - new Date(left).getTime()
+    (left, right) => new Date(right).getTime() - new Date(left).getTime()
   )[0];
 }

@@ -26,23 +26,23 @@ export function LottoRoundYearFilter({
   currentRound,
 }: LottoRoundYearFilterProps) {
   const years = useMemo(() => {
-    return Array.from(new Set(rounds.map((item) => item.drawYear))).sort(
+    return Array.from(new Set(rounds.map(item => item.drawYear))).sort(
       (a, b) => toSortableYear(b) - toSortableYear(a)
     );
   }, [rounds]);
 
   const currentRoundYear =
-    rounds.find((item) => item.round === currentRound)?.drawYear ??
+    rounds.find(item => item.round === currentRound)?.drawYear ??
     years[0] ??
     '';
 
-  const [selectedYear, setSelectedYear] = useState<string>(() =>
-    currentRoundYear || ALL_YEARS
+  const [selectedYear, setSelectedYear] = useState<string>(
+    () => currentRoundYear || ALL_YEARS
   );
 
   const filteredRounds = useMemo(() => {
     if (selectedYear === ALL_YEARS) return rounds;
-    return rounds.filter((item) => item.drawYear === selectedYear);
+    return rounds.filter(item => item.drawYear === selectedYear);
   }, [rounds, selectedYear]);
 
   return (
@@ -59,7 +59,7 @@ export function LottoRoundYearFilter({
           >
             전체
           </Button>
-          {years.map((year) => (
+          {years.map(year => (
             <Button
               key={year}
               type="button"
@@ -87,7 +87,7 @@ export function LottoRoundYearFilter({
         </div>
         <div className="max-h-64 overflow-y-auto rounded-md border p-3">
           <div className="flex flex-wrap gap-2">
-            {filteredRounds.map((item) => (
+            {filteredRounds.map(item => (
               <Button
                 key={item.round}
                 variant={item.round === currentRound ? 'default' : 'outline'}

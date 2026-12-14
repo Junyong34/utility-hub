@@ -15,7 +15,10 @@ import {
   buildFinanceProjectionSummary,
   FINANCE_PROJECTION_YEAR_LIMIT,
 } from '@/lib/finance/projection';
-import { formatFinanceMonthLabel, formatFinanceYearLabel } from '@/lib/finance/formatting';
+import {
+  formatFinanceMonthLabel,
+  formatFinanceYearLabel,
+} from '@/lib/finance/formatting';
 import type { FinanceSnapshotSummary } from '@/lib/finance/types';
 import { cn } from '@/shared/ui/class-names';
 import {
@@ -93,7 +96,7 @@ export function ProjectionSection({ summary }: ProjectionSectionProps) {
             <form
               className="space-y-4"
               noValidate
-              onSubmit={(event) => {
+              onSubmit={event => {
                 event.preventDefault();
                 const nextAnnualGrowthRate = parsePositiveNumber(
                   draftAnnualGrowthRate,
@@ -137,7 +140,7 @@ export function ProjectionSection({ summary }: ProjectionSectionProps) {
                       min={0}
                       step="0.1"
                       value={draftAnnualGrowthRate}
-                      onChange={(event) => {
+                      onChange={event => {
                         setDraftAnnualGrowthRate(event.target.value);
                       }}
                     />
@@ -161,7 +164,7 @@ export function ProjectionSection({ summary }: ProjectionSectionProps) {
                     max={targetYearMaximum}
                     step="1"
                     value={draftTargetYear}
-                    onChange={(event) => {
+                    onChange={event => {
                       setDraftTargetYear(event.target.value);
                     }}
                   />
@@ -173,7 +176,8 @@ export function ProjectionSection({ summary }: ProjectionSectionProps) {
             </form>
             <p className="text-xs text-muted-foreground">
               기준월의 같은 월을 기준으로 매년 한 번씩 복리로 계산합니다. 최대
-              {FINANCE_PROJECTION_YEAR_LIMIT - 1}년 이후까지만 조회할 수 있습니다.
+              {FINANCE_PROJECTION_YEAR_LIMIT - 1}년 이후까지만 조회할 수
+              있습니다.
             </p>
           </CardContent>
         </Card>
@@ -189,7 +193,8 @@ export function ProjectionSection({ summary }: ProjectionSectionProps) {
               </Badge>
             </div>
             <p className="text-sm text-muted-foreground">
-              {formatWon(summary.totalAssets)}을 기준으로 {formatSignedPercent(projection.annualGrowthRate)}
+              {formatWon(summary.totalAssets)}을 기준으로{' '}
+              {formatSignedPercent(projection.annualGrowthRate)}
               복리를 적용한 예상 경로입니다.
             </p>
           </CardHeader>
@@ -239,8 +244,8 @@ export function ProjectionSection({ summary }: ProjectionSectionProps) {
             </dl>
 
             <p className="text-xs text-muted-foreground">
-              연복리 가정 {formatSignedPercent(projection.annualGrowthRate)} · 목표 연도{' '}
-              {formatFinanceYearLabel(projection.targetYear)}
+              연복리 가정 {formatSignedPercent(projection.annualGrowthRate)} ·
+              목표 연도 {formatFinanceYearLabel(projection.targetYear)}
             </p>
           </CardContent>
         </Card>
@@ -252,7 +257,8 @@ export function ProjectionSection({ summary }: ProjectionSectionProps) {
         <CardHeader>
           <CardTitle>연도별 복리 경로</CardTitle>
           <p className="text-sm text-muted-foreground">
-            {formatFinanceMonthLabel(summary.month)}에서 {formatFinanceMonthLabel(projection.targetMonth)}
+            {formatFinanceMonthLabel(summary.month)}에서{' '}
+            {formatFinanceMonthLabel(projection.targetMonth)}
             까지의 총자산 변화를 연도별로 보여줍니다.
           </p>
         </CardHeader>
@@ -263,10 +269,18 @@ export function ProjectionSection({ summary }: ProjectionSectionProps) {
                 <thead>
                   <tr className="text-left text-muted-foreground">
                     <th className="border-b px-3 py-2 font-medium">기준월</th>
-                    <th className="border-b px-3 py-2 font-medium">예상 총자산</th>
-                    <th className="border-b px-3 py-2 font-medium">전년 대비 증감액</th>
-                    <th className="border-b px-3 py-2 font-medium">전년 대비 증감률</th>
-                    <th className="border-b px-3 py-2 font-medium">기준 대비 증감률</th>
+                    <th className="border-b px-3 py-2 font-medium">
+                      예상 총자산
+                    </th>
+                    <th className="border-b px-3 py-2 font-medium">
+                      전년 대비 증감액
+                    </th>
+                    <th className="border-b px-3 py-2 font-medium">
+                      전년 대비 증감률
+                    </th>
+                    <th className="border-b px-3 py-2 font-medium">
+                      기준 대비 증감률
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -274,7 +288,9 @@ export function ProjectionSection({ summary }: ProjectionSectionProps) {
                     <th scope="row" className="px-3 py-3 text-left font-medium">
                       {formatFinanceMonthLabel(summary.month)}
                     </th>
-                    <td className="px-3 py-3">{formatWon(summary.totalAssets)}</td>
+                    <td className="px-3 py-3">
+                      {formatWon(summary.totalAssets)}
+                    </td>
                     <td className="px-3 py-3 text-muted-foreground">-</td>
                     <td className="px-3 py-3 text-muted-foreground">-</td>
                     <td className="px-3 py-3 text-muted-foreground">기준</td>
@@ -284,10 +300,14 @@ export function ProjectionSection({ summary }: ProjectionSectionProps) {
                       key={point.month}
                       className={cn(
                         '[&>th]:border-b [&>td]:border-b [&>th]:border-border/60 [&>td]:border-border/60',
-                        index === finalRowIndex && 'bg-emerald-50/70 dark:bg-emerald-950/20'
+                        index === finalRowIndex &&
+                          'bg-emerald-50/70 dark:bg-emerald-950/20'
                       )}
                     >
-                      <th scope="row" className="px-3 py-3 text-left font-medium text-foreground">
+                      <th
+                        scope="row"
+                        className="px-3 py-3 text-left font-medium text-foreground"
+                      >
                         {point.label}
                       </th>
                       <td className="px-3 py-3 text-foreground">
@@ -309,7 +329,8 @@ export function ProjectionSection({ summary }: ProjectionSectionProps) {
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">
-              목표 연도를 시작 연도 이후로 설정하면 연도별 복리 경로가 표시됩니다.
+              목표 연도를 시작 연도 이후로 설정하면 연도별 복리 경로가
+              표시됩니다.
             </p>
           )}
         </CardContent>

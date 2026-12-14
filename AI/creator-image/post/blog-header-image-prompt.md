@@ -89,16 +89,17 @@ Sharp but soft visual finish.
 
 ## 🔄 교체해서 쓰는 부분
 
-* `[ASPECT_RATIO]` - 이미지 비율 (예: 4:3, 16:9, 1:1)
-* `[BACKGROUND_COLORS]` - 배경 그라데이션 색상 코드 (예: #CDEBFF,#E8D9FF)
-* `[TITLE]` - 블로그 포스트 제목
-* `[DESCRIPTION]` - 블로그 포스트 설명/부제
+- `[ASPECT_RATIO]` - 이미지 비율 (예: 4:3, 16:9, 1:1)
+- `[BACKGROUND_COLORS]` - 배경 그라데이션 색상 코드 (예: #CDEBFF,#E8D9FF)
+- `[TITLE]` - 블로그 포스트 제목
+- `[DESCRIPTION]` - 블로그 포스트 설명/부제
 
 ---
 
 ## 📝 사용 예시
 
 ### 예시 1: 웹사이트 방문 유도 포스트
+
 ```
 [ASPECT_RATIO]: 4:3
 [BACKGROUND_COLORS]: #CDEBFF,#E8D9FF
@@ -107,6 +108,7 @@ Sharp but soft visual finish.
 ```
 
 ### 예시 2: 개발 팁 포스트
+
 ```
 [ASPECT_RATIO]: 16:9
 [BACKGROUND_COLORS]: #FFE5E5,#FFF0E5
@@ -115,6 +117,7 @@ Sharp but soft visual finish.
 ```
 
 ### 예시 3: 디자인 가이드
+
 ```
 [ASPECT_RATIO]: 1:1
 [BACKGROUND_COLORS]: #E5F5E5,#E5F0FF

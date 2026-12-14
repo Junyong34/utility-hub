@@ -47,7 +47,7 @@ export function CategoryFilter({
           </button>
 
           {/* 각 카테고리 탭 */}
-          {categories.map((category) => (
+          {categories.map(category => (
             <button
               key={category.slug}
               onClick={() => onCategorySelect(category.slug)}

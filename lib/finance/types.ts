@@ -246,7 +246,10 @@ export interface FinanceComparisonSummary {
   referenceValue: number | null;
   absoluteChange: number | null;
   percentChange: number | null;
-  metricComparisons: Record<FinanceComparisonMetricKey, FinanceMetricComparison>;
+  metricComparisons: Record<
+    FinanceComparisonMetricKey,
+    FinanceMetricComparison
+  >;
 }
 
 export interface FinanceDashboardSummary {

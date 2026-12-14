@@ -6,7 +6,6 @@ import {
 } from '../../modules/tools/catalog/public';
 import type { DashboardContentItem, HomeFeaturedMeta } from '../../types/home';
 
-
 interface DashboardBlogSource extends Pick<
   BlogPostMetadata,
   'title' | 'categorySlug' | 'date'

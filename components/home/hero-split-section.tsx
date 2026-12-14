@@ -57,7 +57,10 @@ interface HeroSplitSectionProps {
   totalTools?: number;
 }
 
-export function HeroSplitSection({ totalBlogPosts = 0, totalTools = 0 }: HeroSplitSectionProps) {
+export function HeroSplitSection({
+  totalBlogPosts = 0,
+  totalTools = 0,
+}: HeroSplitSectionProps) {
   const { data: visitorResponse, isPending } = useVisitorStats();
   const visitorData = visitorResponse?.data;
   const fallback = isPending ? '—' : '—';
@@ -65,11 +68,15 @@ export function HeroSplitSection({ totalBlogPosts = 0, totalTools = 0 }: HeroSpl
   const statPills = [
     {
       label: '오늘 방문자',
-      value: visitorData ? numberFormatter.format(visitorData.todayVisitors) : fallback,
+      value: visitorData
+        ? numberFormatter.format(visitorData.todayVisitors)
+        : fallback,
     },
     {
       label: '누적 방문자',
-      value: visitorData ? numberFormatter.format(visitorData.totalVisitors) : fallback,
+      value: visitorData
+        ? numberFormatter.format(visitorData.totalVisitors)
+        : fallback,
     },
     { label: '글', value: `${totalBlogPosts}편` },
     { label: '도구', value: `${totalTools}개` },
@@ -92,7 +99,9 @@ export function HeroSplitSection({ totalBlogPosts = 0, totalTools = 0 }: HeroSpl
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-tight">
                 <span className="text-primary">Zento</span>
                 <br />
-                <span className="text-foreground">비용과 선택을 빠르게 정리하는 실전 가이드</span>
+                <span className="text-foreground">
+                  비용과 선택을 빠르게 정리하는 실전 가이드
+                </span>
               </h1>
             </div>
 

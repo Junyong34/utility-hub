@@ -36,7 +36,9 @@ export function getBlogMainBreadcrumbItems(): BreadcrumbLink[] {
  * // 결과: [{ name: '블로그', url: '/blog' }, { name: '개발' }]
  * ```
  */
-export function getBlogCategoryBreadcrumbItems(categoryName: string): BreadcrumbLink[] {
+export function getBlogCategoryBreadcrumbItems(
+  categoryName: string
+): BreadcrumbLink[] {
   return [
     { name: BLOG_MAIN_LABEL, url: BLOG_MAIN_URL },
     { name: categoryName },

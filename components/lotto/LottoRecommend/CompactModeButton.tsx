@@ -67,7 +67,12 @@ export function CompactModeButton({
       )}
 
       {/* 아이콘 */}
-      <div className={cn('w-10 h-10 rounded-lg flex items-center justify-center', iconBg)}>
+      <div
+        className={cn(
+          'w-10 h-10 rounded-lg flex items-center justify-center',
+          iconBg
+        )}
+      >
         <Icon className="w-5 h-5 text-white" />
       </div>
 

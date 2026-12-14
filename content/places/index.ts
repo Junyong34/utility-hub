@@ -4,7 +4,9 @@ import { GYEONGGI_SOUTH_PLACES } from './gyeonggi-south/index.ts';
 import { INCHEON_PLACES } from './incheon/index.ts';
 import { SEOUL_PLACES } from './seoul/index.ts';
 
-export function assertUniquePlaceIds<T extends { id: string }>(places: T[]): void {
+export function assertUniquePlaceIds<T extends { id: string }>(
+  places: T[]
+): void {
   const seenIds = new Set<string>();
 
   for (const place of places) {

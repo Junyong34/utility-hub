@@ -40,12 +40,16 @@ export function ExpensesAnalysisSection({
             <CardTitle className="text-amber-700 dark:text-amber-300">
               {formatFinanceMonthLabel(summary.month)} 지출 인사이트
             </CardTitle>
-            <Badge variant="outline" className="border-amber-200/70 text-amber-700">
+            <Badge
+              variant="outline"
+              className="border-amber-200/70 text-amber-700"
+            >
               자녀 관련 {formatPercent(childRelatedRatio)}
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground">
-            총지출을 한눈에 보고, 고정/변동/자녀 관련 지출의 구조를 같이 살핍니다.
+            총지출을 한눈에 보고, 고정/변동/자녀 관련 지출의 구조를 같이
+            살핍니다.
           </p>
         </CardHeader>
         <CardContent className="space-y-4">

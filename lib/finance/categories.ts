@@ -12,30 +12,33 @@ export interface FinanceCategoryOption<TCategory extends string> {
   label: string;
 }
 
-export interface FinanceExpenseCategoryOption<TCategory extends string>
-  extends FinanceCategoryOption<TCategory> {
+export interface FinanceExpenseCategoryOption<
+  TCategory extends string,
+> extends FinanceCategoryOption<TCategory> {
   type: FinanceExpenseType;
   childRelated: boolean;
 }
 
-export const FINANCE_ASSET_CATEGORIES: FinanceCategoryOption<FinanceAssetCategory>[] = [
-  { value: 'cash', label: '현금' },
-  { value: 'deposit', label: '예금' },
-  { value: 'saving', label: '적금' },
-  { value: 'cma', label: 'CMA' },
-  { value: 'housing_subscription', label: '청약통장' },
-  { value: 'other_liquid', label: '기타 현금성 자산' },
-  { value: 'real_estate', label: '부동산' },
-  { value: 'other_asset', label: '기타 자산' },
-];
+export const FINANCE_ASSET_CATEGORIES: FinanceCategoryOption<FinanceAssetCategory>[] =
+  [
+    { value: 'cash', label: '현금' },
+    { value: 'deposit', label: '예금' },
+    { value: 'saving', label: '적금' },
+    { value: 'cma', label: 'CMA' },
+    { value: 'housing_subscription', label: '청약통장' },
+    { value: 'other_liquid', label: '기타 현금성 자산' },
+    { value: 'real_estate', label: '부동산' },
+    { value: 'other_asset', label: '기타 자산' },
+  ];
 
-export const FINANCE_DEBT_CATEGORIES: FinanceCategoryOption<FinanceDebtCategory>[] = [
-  { value: 'mortgage', label: '주택담보대출' },
-  { value: 'jeonse_loan', label: '전세대출' },
-  { value: 'credit_loan', label: '신용대출' },
-  { value: 'card_balance', label: '카드 미결제금' },
-  { value: 'other_debt', label: '기타 대출' },
-];
+export const FINANCE_DEBT_CATEGORIES: FinanceCategoryOption<FinanceDebtCategory>[] =
+  [
+    { value: 'mortgage', label: '주택담보대출' },
+    { value: 'jeonse_loan', label: '전세대출' },
+    { value: 'credit_loan', label: '신용대출' },
+    { value: 'card_balance', label: '카드 미결제금' },
+    { value: 'other_debt', label: '기타 대출' },
+  ];
 
 export const FINANCE_INVESTMENT_CATEGORIES: FinanceCategoryOption<FinanceInvestmentCategory>[] =
   [
@@ -99,13 +102,38 @@ export const FINANCE_FIXED_EXPENSE_CATEGORIES: FinanceExpenseCategoryOption<Fina
 export const FINANCE_VARIABLE_EXPENSE_CATEGORIES: FinanceExpenseCategoryOption<FinanceVariableExpenseCategory>[] =
   [
     { value: 'food', label: '식비', type: 'variable', childRelated: false },
-    { value: 'transport', label: '교통비', type: 'variable', childRelated: false },
+    {
+      value: 'transport',
+      label: '교통비',
+      type: 'variable',
+      childRelated: false,
+    },
     { value: 'shopping', label: '쇼핑', type: 'variable', childRelated: false },
-    { value: 'medical', label: '의료비', type: 'variable', childRelated: false },
+    {
+      value: 'medical',
+      label: '의료비',
+      type: 'variable',
+      childRelated: false,
+    },
     { value: 'dining', label: '외식', type: 'variable', childRelated: false },
-    { value: 'leisure', label: '문화/여가', type: 'variable', childRelated: false },
-    { value: 'living', label: '생활용품', type: 'variable', childRelated: false },
-    { value: 'event', label: '경조사비', type: 'variable', childRelated: false },
+    {
+      value: 'leisure',
+      label: '문화/여가',
+      type: 'variable',
+      childRelated: false,
+    },
+    {
+      value: 'living',
+      label: '생활용품',
+      type: 'variable',
+      childRelated: false,
+    },
+    {
+      value: 'event',
+      label: '경조사비',
+      type: 'variable',
+      childRelated: false,
+    },
     {
       value: 'other_variable',
       label: '기타 변동지출',

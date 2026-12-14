@@ -1,13 +1,13 @@
-import { NextResponse } from 'next/server'
+import { NextResponse } from 'next/server';
 import {
   CACHE_TTL_SECONDS,
   VISITOR_CACHE_CONTROL_HEADER,
   getVisitorStats,
-} from '@/lib/analytics/ga4'
-import type { VisitorStatsApiResponse } from '@/lib/analytics/types'
+} from '@/lib/analytics/ga4';
+import type { VisitorStatsApiResponse } from '@/lib/analytics/types';
 
-export const runtime = 'nodejs'
-export const dynamic = 'force-dynamic'
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 /**
  * API 응답 흐름:
@@ -17,10 +17,10 @@ export const dynamic = 'force-dynamic'
  * 4) 두 경우 모두 동일 Cache-Control 헤더 제공
  */
 export async function GET() {
-  const result = await getVisitorStats()
+  const result = await getVisitorStats();
   const headers = {
     'Cache-Control': VISITOR_CACHE_CONTROL_HEADER,
-  }
+  };
 
   if (result.ok) {
     const payload: VisitorStatsApiResponse = {
@@ -28,13 +28,13 @@ export async function GET() {
       data: result.data,
       stale: result.stale,
       cacheTtlSeconds: CACHE_TTL_SECONDS,
-    }
+    };
 
-    return NextResponse.json(payload, { status: 200, headers })
+    return NextResponse.json(payload, { status: 200, headers });
   }
 
   // 운영 로그에서 원인 추적이 가능하도록 서버 에러 출력
-  console.error('Failed to fetch visitor stats from GA4:', result.error)
+  console.error('Failed to fetch visitor stats from GA4:', result.error);
 
   const payload: VisitorStatsApiResponse = {
     ok: false,
@@ -42,7 +42,7 @@ export async function GET() {
     cacheTtlSeconds: CACHE_TTL_SECONDS,
     errorCode: 'GA_UNAVAILABLE',
     message: 'Visitor analytics data is currently unavailable',
-  }
+  };
 
-  return NextResponse.json(payload, { status: 503, headers })
+  return NextResponse.json(payload, { status: 503, headers });
 }

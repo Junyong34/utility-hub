@@ -274,14 +274,14 @@ flowchart TB
 
 ## Risks & Dependencies
 
-| Risk                                                                 | Mitigation                                                                                               |
-| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| 검색어가 계약 일부에 빠져 SSR 첫 페이지와 client query 결과가 달라짐 | `PlaceListPageResponse.filters`, `areFiltersEqual`, query key, API params에 검색어를 모두 포함한다.      |
-| 타이핑마다 URL history와 API 요청이 늘어남                           | 입력 draft와 적용 검색어를 분리하고 제출 시에만 URL 상태를 갱신한다.                                     |
-| 검색이 제목 외 필드까지 넓어져 결과가 예상보다 많아짐                | `place.name`만 검색한다는 요구를 pure helper 테스트로 고정한다.                                          |
-| 공개 query 입력이 과도하게 길어 URL과 필터 비교 비용이 커짐          | 계약 레이어에서 검색어를 trim하고 80자로 제한한다.                                                       |
+| Risk                                                                 | Mitigation                                                                                                   |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| 검색어가 계약 일부에 빠져 SSR 첫 페이지와 client query 결과가 달라짐 | `PlaceListPageResponse.filters`, `areFiltersEqual`, query key, API params에 검색어를 모두 포함한다.          |
+| 타이핑마다 URL history와 API 요청이 늘어남                           | 입력 draft와 적용 검색어를 분리하고 제출 시에만 URL 상태를 갱신한다.                                         |
+| 검색이 제목 외 필드까지 넓어져 결과가 예상보다 많아짐                | `place.name`만 검색한다는 요구를 pure helper 테스트로 고정한다.                                              |
+| 공개 query 입력이 과도하게 길어 URL과 필터 비교 비용이 커짐          | 계약 레이어에서 검색어를 trim하고 80자로 제한한다.                                                           |
 | 모바일 필터 카드가 검색 입력 추가로 과밀해짐                         | `tests/e2e/places/mobile-layout.spec.ts`에 작은 폭 배치 검증을 추가하고, 필요하면 입력/버튼을 세로 배치한다. |
-| 기존 필터 초기화가 검색어를 남겨 혼란을 줌                           | `clearAll` 범위에 검색어와 draft reset을 포함한다.                                                       |
+| 기존 필터 초기화가 검색어를 남겨 혼란을 줌                           | `clearAll` 범위에 검색어와 draft reset을 포함한다.                                                           |
 
 ## Documentation / Operational Notes
 

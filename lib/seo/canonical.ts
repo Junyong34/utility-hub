@@ -9,7 +9,7 @@ export function createCanonicalUrl(config: CanonicalConfig): string {
   // 쿼리 파라미터 제거
   if (config.removeQueryParams && config.removeQueryParams.length > 0) {
     const urlObj = new URL(url);
-    config.removeQueryParams.forEach((param) => {
+    config.removeQueryParams.forEach(param => {
       urlObj.searchParams.delete(param);
     });
     url = urlObj.toString();
@@ -81,7 +81,7 @@ export function normalizeUrl(
   if (removeAllQueryParams) {
     urlObj.search = '';
   } else if (removeQueryParams.length > 0) {
-    removeQueryParams.forEach((param) => {
+    removeQueryParams.forEach(param => {
       urlObj.searchParams.delete(param);
     });
   }

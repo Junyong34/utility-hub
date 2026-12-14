@@ -50,15 +50,15 @@
 
 ## 2. 소스 오브 트루스 맵
 
-| 영역 | 실제 소스 오브 트루스 | 설명 |
-| --- | --- | --- |
+| 영역          | 실제 소스 오브 트루스                                             | 설명                                                                                 |
+| ------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | Tool 메타/SEO | `lib/tools/tool-config.ts`의 `TOOL_CONFIGS['savings-calculator']` | 제목, 설명, 키워드, FAQ, HowTo, breadcrumb 라벨, badge, `homeFeatured`의 기준점이다. |
-| 계산 로직 | `lib/tools/savings-calculator.ts` | 예금/적금 계산식, 과세 계산, 월별 스케줄 생성, 라벨 상수를 담당한다. |
-| URL 상태 계약 | `components/tools/savings-calculator/hooks/parsers.ts` | 쿼리 키 이름과 타입, 기본값 규칙을 정의한다. |
-| 예금 탭 상태 | `useDepositCalculator.ts` | 예금 입력값, 계산 가능 여부, 결과 표시 여부를 관리한다. |
-| 적금 탭 상태 | `useInstallmentCalculator.ts` | 적금 입력값, 계산 가능 여부, 결과 표시 여부를 관리한다. |
-| 페이지 조립 | `app/tools/savings-calculator/page.tsx` | metadata, JSON-LD, breadcrumb, ToolSwitcher, Suspense 경계를 조립한다. |
-| 탭 셸 | `SavingsCalculatorForm.tsx` | 예금/적금 탭, 관련 계산기 링크, FAQ UI를 조립한다. |
+| 계산 로직     | `lib/tools/savings-calculator.ts`                                 | 예금/적금 계산식, 과세 계산, 월별 스케줄 생성, 라벨 상수를 담당한다.                 |
+| URL 상태 계약 | `components/tools/savings-calculator/hooks/parsers.ts`            | 쿼리 키 이름과 타입, 기본값 규칙을 정의한다.                                         |
+| 예금 탭 상태  | `useDepositCalculator.ts`                                         | 예금 입력값, 계산 가능 여부, 결과 표시 여부를 관리한다.                              |
+| 적금 탭 상태  | `useInstallmentCalculator.ts`                                     | 적금 입력값, 계산 가능 여부, 결과 표시 여부를 관리한다.                              |
+| 페이지 조립   | `app/tools/savings-calculator/page.tsx`                           | metadata, JSON-LD, breadcrumb, ToolSwitcher, Suspense 경계를 조립한다.               |
+| 탭 셸         | `SavingsCalculatorForm.tsx`                                       | 예금/적금 탭, 관련 계산기 링크, FAQ UI를 조립한다.                                   |
 
 ### 핵심 판단
 
@@ -68,10 +68,10 @@
 
 ## 3. 라우트 맵과 책임
 
-| 경로 | 구현 파일 | 렌더링 성격 | 핵심 책임 |
-| --- | --- | --- | --- |
+| 경로                        | 구현 파일                               | 렌더링 성격                 | 핵심 책임                                     |
+| --------------------------- | --------------------------------------- | --------------------------- | --------------------------------------------- |
 | `/tools/savings-calculator` | `app/tools/savings-calculator/page.tsx` | 서버 페이지 + 클라이언트 폼 | Tool SEO, breadcrumb, 탭형 저축 계산기 진입점 |
-| `/tools` | `app/tools/page.tsx` | 서버 페이지 | tool 목록에서 savings-calculator 진입점 제공 |
+| `/tools`                    | `app/tools/page.tsx`                    | 서버 페이지                 | tool 목록에서 savings-calculator 진입점 제공  |
 
 ### 라우트별 핵심 판단
 
@@ -126,19 +126,19 @@ lib/
 
 ### 책임 분리
 
-| 영역 | 파일 | 책임 |
-| --- | --- | --- |
-| 도메인 메타/SEO 소스 | `lib/tools/tool-config.ts` | savings-calculator 설명, FAQ, HowTo, 키워드, 기능, 관련 도구, 홈 노출 메타 |
-| 페이지 셸 | `app/tools/savings-calculator/page.tsx` | Tool SEO 주입, 제목/설명, 폼 조립 |
-| 탭 루트 | `components/tools/savings-calculator/SavingsCalculatorForm.tsx` | 예금/적금 탭과 FAQ, 관련 계산기 링크 렌더링 |
-| 예금 상태 | `hooks/useDepositCalculator.ts` | 예금 URL 상태, 계산 실행, 결과 표시 여부 |
-| 적금 상태 | `hooks/useInstallmentCalculator.ts` | 적금 URL 상태, 계산 실행, 결과 표시 여부 |
-| URL 파서 | `hooks/parsers.ts` | query string 키와 타입 규칙 정의 |
-| 계산 로직 | `lib/tools/savings-calculator.ts` | 예금/적금 계산 및 스케줄 생성 |
-| 입력 UI | `DepositInputForm.tsx`, `InstallmentInputForm.tsx` | 금액/이율/기간/과세 방식 입력과 quick action |
-| 결과 요약 UI | `DepositResultCard.tsx`, `InstallmentResultCard.tsx` | 세전/세후 요약 결과와 공유 버튼 |
-| 상세 결과 UI | `ResultsView.tsx` | 월별/연도별 스케줄 상세, 바텀시트 본문 |
-| 부가 네비게이션 | `ToolSwitcher.tsx`, `CalculatorCategoryLinks.tsx` | 전체 도구 전환, 같은 calculator 카테고리 링크 |
+| 영역                 | 파일                                                            | 책임                                                                       |
+| -------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| 도메인 메타/SEO 소스 | `lib/tools/tool-config.ts`                                      | savings-calculator 설명, FAQ, HowTo, 키워드, 기능, 관련 도구, 홈 노출 메타 |
+| 페이지 셸            | `app/tools/savings-calculator/page.tsx`                         | Tool SEO 주입, 제목/설명, 폼 조립                                          |
+| 탭 루트              | `components/tools/savings-calculator/SavingsCalculatorForm.tsx` | 예금/적금 탭과 FAQ, 관련 계산기 링크 렌더링                                |
+| 예금 상태            | `hooks/useDepositCalculator.ts`                                 | 예금 URL 상태, 계산 실행, 결과 표시 여부                                   |
+| 적금 상태            | `hooks/useInstallmentCalculator.ts`                             | 적금 URL 상태, 계산 실행, 결과 표시 여부                                   |
+| URL 파서             | `hooks/parsers.ts`                                              | query string 키와 타입 규칙 정의                                           |
+| 계산 로직            | `lib/tools/savings-calculator.ts`                               | 예금/적금 계산 및 스케줄 생성                                              |
+| 입력 UI              | `DepositInputForm.tsx`, `InstallmentInputForm.tsx`              | 금액/이율/기간/과세 방식 입력과 quick action                               |
+| 결과 요약 UI         | `DepositResultCard.tsx`, `InstallmentResultCard.tsx`            | 세전/세후 요약 결과와 공유 버튼                                            |
+| 상세 결과 UI         | `ResultsView.tsx`                                               | 월별/연도별 스케줄 상세, 바텀시트 본문                                     |
+| 부가 네비게이션      | `ToolSwitcher.tsx`, `CalculatorCategoryLinks.tsx`               | 전체 도구 전환, 같은 calculator 카테고리 링크                              |
 
 ## 5. 데이터 모델과 저장 방식
 
@@ -154,13 +154,13 @@ lib/
 
 `lib/tools/savings-calculator.ts` 기준 공개 계약:
 
-| 타입 | 의미 |
-| --- | --- |
-| `InterestType` | `simple` 또는 `compound` |
-| `TaxType` | `general`, `tax-benefit`, `tax-free` |
-| `MonthlyInterestItem` | 월별 원금/이자/누적이자/잔액 |
-| `DepositCalculationResult` | 예금 계산 결과 |
-| `InstallmentCalculationResult` | 적금 계산 결과 |
+| 타입                           | 의미                                 |
+| ------------------------------ | ------------------------------------ |
+| `InterestType`                 | `simple` 또는 `compound`             |
+| `TaxType`                      | `general`, `tax-benefit`, `tax-free` |
+| `MonthlyInterestItem`          | 월별 원금/이자/누적이자/잔액         |
+| `DepositCalculationResult`     | 예금 계산 결과                       |
+| `InstallmentCalculationResult` | 적금 계산 결과                       |
 
 ### URL 상태 계약
 
@@ -210,13 +210,13 @@ lib/
 
 ### 상태 관리 개요
 
-| 상태 종류 | 위치 | 설명 |
-| --- | --- | --- |
-| Tool 메타 | `lib/tools/tool-config.ts` | 제목, 설명, FAQ, HowTo, 키워드, 홈 노출 메타 |
-| URL 상태 | `useDepositCalculator`, `useInstallmentCalculator` | 입력값을 query string에 저장 |
-| 로컬 UI 상태 | 각 훅 내부 | `showResults`, `hasCalculated`, `isInitialized` |
-| 순수 계산 결과 | 각 훅의 `useMemo` | 입력이 유효할 때 즉시 계산 |
-| 탭 상태 | `SavingsCalculatorForm.tsx`의 `Tabs defaultValue` | 현재는 URL에 저장되지 않는 로컬 탭 상태 |
+| 상태 종류      | 위치                                               | 설명                                            |
+| -------------- | -------------------------------------------------- | ----------------------------------------------- |
+| Tool 메타      | `lib/tools/tool-config.ts`                         | 제목, 설명, FAQ, HowTo, 키워드, 홈 노출 메타    |
+| URL 상태       | `useDepositCalculator`, `useInstallmentCalculator` | 입력값을 query string에 저장                    |
+| 로컬 UI 상태   | 각 훅 내부                                         | `showResults`, `hasCalculated`, `isInitialized` |
+| 순수 계산 결과 | 각 훅의 `useMemo`                                  | 입력이 유효할 때 즉시 계산                      |
+| 탭 상태        | `SavingsCalculatorForm.tsx`의 `Tabs defaultValue`  | 현재는 URL에 저장되지 않는 로컬 탭 상태         |
 
 ### 페이지 데이터 흐름
 
@@ -247,15 +247,15 @@ lib/
 
 ### 사용 라이브러리
 
-| 라이브러리 | 사용 위치 | 역할 |
-| --- | --- | --- |
-| `next` / App Router | `app/tools/savings-calculator/page.tsx` | 라우트, metadata |
-| `react` | 전반 | 클라이언트 상태, `Suspense`, `useMemo`, `useState` |
-| `nuqs` | 각 훅 + `app/layout.tsx` | URL query state 동기화 |
-| `lucide-react` | 입력폼, 공유 버튼, 설명 아이콘 | 아이콘 |
-| `tailwindcss` | 전역 및 컴포넌트 className | 스타일링 |
-| shadcn/ui 계열 컴포넌트 | tabs, card, accordion, collapsible, input, button, toggle-group, tooltip | 폼/상호작용 UI |
-| 내부 Tool SEO 유틸 | `lib/tools/*` | metadata, breadcrumb, JSON-LD |
+| 라이브러리              | 사용 위치                                                                | 역할                                               |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------- |
+| `next` / App Router     | `app/tools/savings-calculator/page.tsx`                                  | 라우트, metadata                                   |
+| `react`                 | 전반                                                                     | 클라이언트 상태, `Suspense`, `useMemo`, `useState` |
+| `nuqs`                  | 각 훅 + `app/layout.tsx`                                                 | URL query state 동기화                             |
+| `lucide-react`          | 입력폼, 공유 버튼, 설명 아이콘                                           | 아이콘                                             |
+| `tailwindcss`           | 전역 및 컴포넌트 className                                               | 스타일링                                           |
+| shadcn/ui 계열 컴포넌트 | tabs, card, accordion, collapsible, input, button, toggle-group, tooltip | 폼/상호작용 UI                                     |
+| 내부 Tool SEO 유틸      | `lib/tools/*`                                                            | metadata, breadcrumb, JSON-LD                      |
 
 ## 7. 계산 로직 구조
 
@@ -311,11 +311,11 @@ lib/
 
 ### 메타데이터/구조화 데이터 소스
 
-| 대상 | 함수/유틸 | 파일 |
-| --- | --- | --- |
-| 메인 페이지 metadata | `generateToolMetadata('savings-calculator')` | `lib/tools/tool-metadata.ts` |
-| 메인 페이지 JSON-LD | `getToolStructuredDataArray('savings-calculator')` | `lib/tools/tool-structured-data.ts` |
-| UI breadcrumb | `getToolBreadcrumbItems('savings-calculator')` | `lib/tools/tool-breadcrumb.ts` |
+| 대상                 | 함수/유틸                                          | 파일                                |
+| -------------------- | -------------------------------------------------- | ----------------------------------- |
+| 메인 페이지 metadata | `generateToolMetadata('savings-calculator')`       | `lib/tools/tool-metadata.ts`        |
+| 메인 페이지 JSON-LD  | `getToolStructuredDataArray('savings-calculator')` | `lib/tools/tool-structured-data.ts` |
+| UI breadcrumb        | `getToolBreadcrumbItems('savings-calculator')`     | `lib/tools/tool-breadcrumb.ts`      |
 
 ### 메인 페이지 JSON-LD 구성
 
@@ -335,13 +335,13 @@ lib/
 
 ### 외부 소비처
 
-| 소비처 | 의존 데이터 | 영향 |
-| --- | --- | --- |
-| `/tools` 메인 목록 | `getAllToolConfigs()` | 도구 카드 노출 |
-| sitemap | `getAllToolConfigs()` | `/tools/savings-calculator` 색인 |
-| 홈 대시보드 | `tool-config.homeFeatured` | 최신/핫 도구 노출 가능성 |
-| `ToolSwitcher` | `getAllToolConfigs()` | 다른 도구 전환 셀렉트 |
-| `CalculatorCategoryLinks` | `tool.category === 'calculator'` | 계산기 카테고리 간 교차 링크 |
+| 소비처                    | 의존 데이터                      | 영향                             |
+| ------------------------- | -------------------------------- | -------------------------------- |
+| `/tools` 메인 목록        | `getAllToolConfigs()`            | 도구 카드 노출                   |
+| sitemap                   | `getAllToolConfigs()`            | `/tools/savings-calculator` 색인 |
+| 홈 대시보드               | `tool-config.homeFeatured`       | 최신/핫 도구 노출 가능성         |
+| `ToolSwitcher`            | `getAllToolConfigs()`            | 다른 도구 전환 셀렉트            |
+| `CalculatorCategoryLinks` | `tool.category === 'calculator'` | 계산기 카테고리 간 교차 링크     |
 
 ### SEO 수정 시 기본 원칙
 

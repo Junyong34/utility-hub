@@ -34,13 +34,16 @@ export function AssetsDetailSection({ summary }: AssetsDetailSectionProps) {
             <CardTitle className="text-emerald-700 dark:text-emerald-300">
               {formatFinanceMonthLabel(summary.month)} 자산 인사이트
             </CardTitle>
-            <Badge variant="outline" className="border-emerald-200/70 text-emerald-700">
+            <Badge
+              variant="outline"
+              className="border-emerald-200/70 text-emerald-700"
+            >
               생활자산 {livingAssetShare}%
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground">
-            생활자산이 어디에 쌓였는지 확인하고, 투자 포함 총자산과 순자산까지 함께
-            봅니다.
+            생활자산이 어디에 쌓였는지 확인하고, 투자 포함 총자산과 순자산까지
+            함께 봅니다.
           </p>
         </CardHeader>
         <CardContent>

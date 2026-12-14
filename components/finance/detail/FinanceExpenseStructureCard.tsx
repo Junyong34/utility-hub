@@ -57,11 +57,15 @@ function ExpenseStructureTooltip({
       <div className="mt-2 space-y-1 text-sm">
         <div className="flex items-center justify-between gap-4">
           <span className="text-muted-foreground">금액</span>
-          <span className="font-medium text-foreground">{formatWon(entry.value)}</span>
+          <span className="font-medium text-foreground">
+            {formatWon(entry.value)}
+          </span>
         </div>
         <div className="flex items-center justify-between gap-4">
           <span className="text-muted-foreground">비율</span>
-          <span className="font-medium text-foreground">{formatPercent(entry.ratio)}</span>
+          <span className="font-medium text-foreground">
+            {formatPercent(entry.ratio)}
+          </span>
         </div>
       </div>
     </div>
@@ -101,17 +105,20 @@ export function FinanceExpenseStructureCard({
       data-testid={testId}
     >
       <CardHeader className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="text-amber-700 dark:text-amber-300">
-              지출 구조
-            </CardTitle>
-            <Badge variant="outline" className="border-amber-200/70 text-amber-700">
-              자녀 관련 {formatWon(summary.childRelatedExpenses)}
-            </Badge>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="text-amber-700 dark:text-amber-300">
+            지출 구조
+          </CardTitle>
+          <Badge
+            variant="outline"
+            className="border-amber-200/70 text-amber-700"
+          >
+            자녀 관련 {formatWon(summary.childRelatedExpenses)}
+          </Badge>
+        </div>
         <p className="text-sm text-muted-foreground">
-          고정지출과 변동지출을 분리해서 보고, 자녀 관련 지출과 저축 가능 금액을 함께
-          확인합니다.
+          고정지출과 변동지출을 분리해서 보고, 자녀 관련 지출과 저축 가능 금액을
+          함께 확인합니다.
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -121,7 +128,8 @@ export function FinanceExpenseStructureCard({
               고정/변동
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
-              {formatPercent(summary.fixedExpenseRatio)} / {formatPercent(summary.variableExpenseRatio)}
+              {formatPercent(summary.fixedExpenseRatio)} /{' '}
+              {formatPercent(summary.variableExpenseRatio)}
             </p>
           </div>
           <div className="rounded-2xl border border-emerald-200/60 bg-background/80 p-4 dark:border-emerald-900/40">
@@ -136,7 +144,11 @@ export function FinanceExpenseStructureCard({
             <p className="text-xs font-medium uppercase tracking-wide text-sky-700/80 dark:text-sky-300/80">
               저축 가능 금액
             </p>
-            <p className={cn('mt-1 text-lg font-semibold tracking-tight text-sky-700 dark:text-sky-300')}>
+            <p
+              className={cn(
+                'mt-1 text-lg font-semibold tracking-tight text-sky-700 dark:text-sky-300'
+              )}
+            >
               {formatWon(summary.savingsEstimate)}
             </p>
           </div>
@@ -153,7 +165,10 @@ export function FinanceExpenseStructureCard({
                 width={84}
                 tickFormatter={formatAxisValue}
               />
-              <Tooltip content={<ExpenseStructureTooltip />} isAnimationActive={false} />
+              <Tooltip
+                content={<ExpenseStructureTooltip />}
+                isAnimationActive={false}
+              />
               <Bar
                 dataKey="value"
                 name="지출 금액"
@@ -161,7 +176,10 @@ export function FinanceExpenseStructureCard({
                 isAnimationActive={false}
               >
                 {chartData.map((entry, index) => (
-                  <Cell key={entry.label} fill={BAR_COLORS[index % BAR_COLORS.length]} />
+                  <Cell
+                    key={entry.label}
+                    fill={BAR_COLORS[index % BAR_COLORS.length]}
+                  />
                 ))}
               </Bar>
             </BarChart>

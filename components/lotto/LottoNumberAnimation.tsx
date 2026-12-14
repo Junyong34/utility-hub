@@ -1,4 +1,4 @@
-import { getLottoBallColor } from '@/lib/lotto/lotto-number-style'
+import { getLottoBallColor } from '@/lib/lotto/lotto-number-style';
 
 /**
  * 로또 번호 애니메이션 컴포넌트
@@ -51,4 +51,4 @@ export function LottoNumberAnimation({
   );
 }
 
-export { getLottoBallColor } from '@/lib/lotto/lotto-number-style'
+export { getLottoBallColor } from '@/lib/lotto/lotto-number-style';

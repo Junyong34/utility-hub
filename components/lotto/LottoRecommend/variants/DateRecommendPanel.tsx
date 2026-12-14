@@ -23,7 +23,7 @@ export function DateRecommendPanel() {
         type="date"
         value={recommendDate}
         disabled={isGenerating}
-        onChange={(event) => setRecommendDate(event.target.value)}
+        onChange={event => setRecommendDate(event.target.value)}
       />
     </div>
   );

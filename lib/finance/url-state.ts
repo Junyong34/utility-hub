@@ -52,7 +52,9 @@ export function resolveFinanceMonth(
     return requestedMonth;
   }
 
-  const previousMonths = availableMonths.filter((month) => month <= requestedMonth);
+  const previousMonths = availableMonths.filter(
+    month => month <= requestedMonth
+  );
 
   return previousMonths.at(-1) ?? availableMonths.at(-1) ?? null;
 }

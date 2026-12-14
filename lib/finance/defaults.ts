@@ -17,7 +17,7 @@ export function createDefaultIncomeSnapshot(): FinanceIncomeSnapshot {
 }
 
 export function createDefaultExpenseRows(): FinanceExpenseRow[] {
-  const fixedRows = FINANCE_FIXED_EXPENSE_CATEGORIES.map((category) => ({
+  const fixedRows = FINANCE_FIXED_EXPENSE_CATEGORIES.map(category => ({
     id: `fixed-${category.value}`,
     owner: 'joint' as const,
     type: 'fixed' as const,
@@ -28,7 +28,7 @@ export function createDefaultExpenseRows(): FinanceExpenseRow[] {
     memo: '',
   }));
 
-  const variableRows = FINANCE_VARIABLE_EXPENSE_CATEGORIES.map((category) => ({
+  const variableRows = FINANCE_VARIABLE_EXPENSE_CATEGORIES.map(category => ({
     id: `variable-${category.value}`,
     owner: 'joint' as const,
     type: 'variable' as const,
@@ -70,9 +70,9 @@ export function cloneFinanceSnapshot(
       wifeSalary: snapshot.incomes.wifeSalary,
       memo: snapshot.incomes.memo ?? '',
     },
-    assets: snapshot.assets.map((row) => ({ ...row })),
-    debts: snapshot.debts.map((row) => ({ ...row })),
-    investments: snapshot.investments.map((row) => ({ ...row })),
-    expenses: snapshot.expenses.map((row) => ({ ...row })),
+    assets: snapshot.assets.map(row => ({ ...row })),
+    debts: snapshot.debts.map(row => ({ ...row })),
+    investments: snapshot.investments.map(row => ({ ...row })),
+    expenses: snapshot.expenses.map(row => ({ ...row })),
   };
 }

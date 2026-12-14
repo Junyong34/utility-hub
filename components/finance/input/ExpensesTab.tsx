@@ -31,19 +31,19 @@ function ExpenseRowEditor({
         label="소유"
         value={row.owner}
         options={OWNER_OPTIONS}
-        onChange={(value) => onUpdate({ owner: value })}
+        onChange={value => onUpdate({ owner: value })}
       />
       <AmountField
         id={`${row.id}-amount`}
         label="월 합계"
         value={row.amount}
-        onChange={(value) => onUpdate({ amount: value ?? 0 })}
+        onChange={value => onUpdate({ amount: value ?? 0 })}
       />
       <TextField
         id={`${row.id}-memo`}
         label="메모"
         value={row.memo ?? ''}
-        onChange={(value) => onUpdate({ memo: value })}
+        onChange={value => onUpdate({ memo: value })}
       />
     </RowShell>
   );
@@ -53,13 +53,15 @@ export function ExpensesTab({ draft, onChange }: ExpensesTabProps) {
   const updateRow = (rowId: string, patch: Partial<FinanceExpenseRow>) => {
     onChange({
       ...draft,
-      expenses: draft.expenses.map((row) =>
+      expenses: draft.expenses.map(row =>
         row.id === rowId ? { ...row, ...patch } : row
       ),
     });
   };
-  const fixedExpenses = draft.expenses.filter((row) => row.type === 'fixed');
-  const variableExpenses = draft.expenses.filter((row) => row.type === 'variable');
+  const fixedExpenses = draft.expenses.filter(row => row.type === 'fixed');
+  const variableExpenses = draft.expenses.filter(
+    row => row.type === 'variable'
+  );
 
   return (
     <div className="space-y-6">
@@ -70,11 +72,11 @@ export function ExpensesTab({ draft, onChange }: ExpensesTabProps) {
             매달 반복되는 지출은 카테고리별 월 합계로 관리합니다.
           </p>
         </div>
-        {fixedExpenses.map((row) => (
+        {fixedExpenses.map(row => (
           <ExpenseRowEditor
             key={row.id}
             row={row}
-            onUpdate={(patch) => updateRow(row.id, patch)}
+            onUpdate={patch => updateRow(row.id, patch)}
           />
         ))}
       </section>
@@ -86,11 +88,11 @@ export function ExpensesTab({ draft, onChange }: ExpensesTabProps) {
             생활 소비는 개별 거래가 아니라 월별 카테고리 합계로 입력합니다.
           </p>
         </div>
-        {variableExpenses.map((row) => (
+        {variableExpenses.map(row => (
           <ExpenseRowEditor
             key={row.id}
             row={row}
-            onUpdate={(patch) => updateRow(row.id, patch)}
+            onUpdate={patch => updateRow(row.id, patch)}
           />
         ))}
       </section>

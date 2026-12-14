@@ -9,6 +9,7 @@ import {
 } from '@/shared/domain/app-shell-routes';
 import { cn } from '@/shared/ui/class-names';
 import { NAV_ITEMS } from './nav-config';
+import { NavLinkPending } from './nav-link-pending';
 
 export function DesktopNav() {
   const pathname = usePathname();
@@ -39,6 +40,7 @@ export function DesktopNav() {
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={item.prefetch}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
                   'relative flex h-16 items-center text-slate transition-colors hover:text-foreground',
@@ -49,6 +51,7 @@ export function DesktopNav() {
                 {isActive ? (
                   <span className="absolute right-0 bottom-3 left-0 h-0.5 rounded-full bg-primary" />
                 ) : null}
+                <NavLinkPending className="right-0 bottom-3 left-0 h-0.5 rounded-full bg-primary/50" />
               </Link>
             );
           })}

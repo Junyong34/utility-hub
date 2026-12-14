@@ -43,12 +43,12 @@ export function calculateNumberWeights(
 
   // 전체 빈도 정규화
   const maxFrequency = Math.max(
-    ...Array.from(allStats.frequencyMap.values()).map((f) => f.count)
+    ...Array.from(allStats.frequencyMap.values()).map(f => f.count)
   );
 
   // 최근 빈도 정규화
   const maxRecentFrequency = Math.max(
-    ...Array.from(recentStats.frequencyMap.values()).map((f) => f.count)
+    ...Array.from(recentStats.frequencyMap.values()).map(f => f.count)
   );
 
   // 동반 출현 점수 계산
@@ -64,7 +64,9 @@ export function calculateNumberWeights(
 
     // 1. 전체 출현 빈도 가중치
     const frequencyWeight =
-      maxFrequency > 0 ? (allFreq.count / maxFrequency) * config.frequencyRatio : 0;
+      maxFrequency > 0
+        ? (allFreq.count / maxFrequency) * config.frequencyRatio
+        : 0;
 
     // 2. 최근 100회차 출현 빈도 가중치
     const recentWeight =
@@ -110,9 +112,9 @@ function calculateCoOccurrenceScores(
     scores.set(num, 0);
   }
 
-  const maxCount = Math.max(...coOccurrences.map((c) => c.count), 1);
+  const maxCount = Math.max(...coOccurrences.map(c => c.count), 1);
 
-  coOccurrences.forEach((co) => {
+  coOccurrences.forEach(co => {
     const [num1, num2] = co.pair;
     const normalizedScore = co.count / maxCount;
 
@@ -154,7 +156,7 @@ function weightedRandomSample(
   excludeNumbers: Set<number> = new Set()
 ): number {
   const availableNumbers = Array.from(weights.values()).filter(
-    (w) => !excludeNumbers.has(w.number)
+    w => !excludeNumbers.has(w.number)
   );
 
   if (availableNumbers.length === 0) {

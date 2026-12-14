@@ -1,9 +1,9 @@
-import { buildBlogOgImagePath, buildToolOgImagePath } from './og.ts'
+import { buildBlogOgImagePath, buildToolOgImagePath } from './og.ts';
 
 interface BlogOgPolicyInput {
-  slug: string
-  categorySlug: string
-  ogImage?: string
+  slug: string;
+  categorySlug: string;
+  ogImage?: string;
 }
 
 export function resolveBlogPostOgImage(input: BlogOgPolicyInput): string {
@@ -13,12 +13,12 @@ export function resolveBlogPostOgImage(input: BlogOgPolicyInput): string {
       categorySlug: input.categorySlug,
       slug: input.slug,
     })
-  )
+  );
 }
 
 export function resolveToolMetadataOgImage(
   toolId: string,
   ogImage?: string
 ): string {
-  return ogImage ?? buildToolOgImagePath(toolId)
+  return ogImage ?? buildToolOgImagePath(toolId);
 }

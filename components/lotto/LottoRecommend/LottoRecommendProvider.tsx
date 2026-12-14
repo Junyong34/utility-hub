@@ -383,16 +383,16 @@ function isLottoMbtiType(value: string): value is LottoMbtiType {
 }
 
 const lottoCountQueryParser = createParser<LottoRecommendCount>({
-  parse: (value) => {
+  parse: value => {
     const parsed = Number.parseInt(value, 10);
     return isLottoRecommendCount(parsed) ? parsed : null;
   },
-  serialize: (value) => String(value),
+  serialize: value => String(value),
 });
 
 const lottoGamesQueryParser = createParser<number[][]>({
-  parse: (value) => parseLottoRecommendGames(value),
-  serialize: (value) => formatLottoRecommendGamesForQuery(value) ?? '',
+  parse: value => parseLottoRecommendGames(value),
+  serialize: value => formatLottoRecommendGamesForQuery(value) ?? '',
   eq: (a, b) => areLottoGamesEqual(a, b),
 });
 
@@ -558,7 +558,7 @@ export function LottoRecommendProvider({
       if (games && games.length > 0) {
         pendingGamesQuerySyncRef.current = {
           kind: 'set',
-          games: games.map((game) => [...game]),
+          games: games.map(game => [...game]),
         };
       } else {
         pendingGamesQuerySyncRef.current = { kind: 'idle' };
@@ -601,11 +601,11 @@ export function LottoRecommendProvider({
           generateStatsBasedLottoNumbers(statsStrategy)
         );
       case 'date':
-        return generateLottoGames(count, (index) =>
+        return generateLottoGames(count, index =>
           generateLottoNumbersFromSeed(`${recommendDate}:${index + 1}`)
         );
       case 'mbti':
-        return generateLottoGames(count, (index) =>
+        return generateLottoGames(count, index =>
           generateLottoNumbersFromSeed(`${mbti}:${localDateKey}:${index + 1}`)
         );
       case 'lucky':
@@ -655,7 +655,7 @@ export function LottoRecommendProvider({
     analysisStartAtRef.current = Date.now();
 
     analysisStepIntervalRef.current = window.setInterval(() => {
-      setAnalysisStepIndex((prev) => {
+      setAnalysisStepIndex(prev => {
         const next = Math.min(prev + 1, analysisStepMessages.length - 1);
         setAnalysisStage(analysisStepMessages[next]);
         return next;

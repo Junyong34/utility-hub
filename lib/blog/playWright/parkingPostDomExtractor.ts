@@ -32,7 +32,8 @@ export const PARKING_POST_ROOT_SELECTOR =
 
 export const PARKING_POST_TITLE_SELECTOR = 'h1.entry-title';
 
-export const PARKING_POST_CONTENT_SELECTOR = '.inside-article .entry-content, .entry-content';
+export const PARKING_POST_CONTENT_SELECTOR =
+  '.inside-article .entry-content, .entry-content';
 
 export const PARKING_POST_TOC_SELECTOR = '.lwptoc';
 
@@ -62,7 +63,10 @@ function resolveOptions(options?: Partial<ExtractOptions>): ResolvedOptions {
 }
 
 function normalizeText(value: string | null | undefined): string {
-  return (value ?? '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+  return (value ?? '')
+    .replace(/\u00a0/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function removeExcludedNodes(root: Element, excludeSelectors: string[]): void {
@@ -79,17 +83,19 @@ function extractTocItems(contentRoot: Element): ParkingPostTocLink[] {
   const seen = new Set<string>();
   const result: ParkingPostTocLink[] = [];
 
-  tocRoot.querySelectorAll<HTMLAnchorElement>(PARKING_POST_TOC_LINK_SELECTOR).forEach(link => {
-    const text = normalizeText(link.textContent);
-    const href = normalizeText(link.getAttribute('href'));
-    if (!text || !href || !href.startsWith('#')) return;
+  tocRoot
+    .querySelectorAll<HTMLAnchorElement>(PARKING_POST_TOC_LINK_SELECTOR)
+    .forEach(link => {
+      const text = normalizeText(link.textContent);
+      const href = normalizeText(link.getAttribute('href'));
+      if (!text || !href || !href.startsWith('#')) return;
 
-    const key = `${text}__${href}`;
-    if (seen.has(key)) return;
-    seen.add(key);
+      const key = `${text}__${href}`;
+      if (seen.has(key)) return;
+      seen.add(key);
 
-    result.push({ text, href });
-  });
+      result.push({ text, href });
+    });
 
   return result;
 }
@@ -118,7 +124,10 @@ function toAbsoluteUrl(candidate: string, baseUrl: string): string | null {
   }
 }
 
-function resolveImageSrc(img: HTMLImageElement, baseUrl: string): string | null {
+function resolveImageSrc(
+  img: HTMLImageElement,
+  baseUrl: string
+): string | null {
   const candidateSrcList = [
     img.getAttribute('data-lazy-src'),
     img.getAttribute('data-src'),
@@ -141,7 +150,10 @@ function resolveImageSrc(img: HTMLImageElement, baseUrl: string): string | null 
   return null;
 }
 
-function extractImages(contentRoot: Element, baseUrl: string): ExtractedImage[] {
+function extractImages(
+  contentRoot: Element,
+  baseUrl: string
+): ExtractedImage[] {
   const images: ExtractedImage[] = [];
   const seen = new Set<string>();
 
@@ -160,7 +172,10 @@ function extractImages(contentRoot: Element, baseUrl: string): ExtractedImage[] 
   return images;
 }
 
-function appendListMarkdown(lines: string[], element: HTMLUListElement | HTMLOListElement): void {
+function appendListMarkdown(
+  lines: string[],
+  element: HTMLUListElement | HTMLOListElement
+): void {
   const isOrdered = element.tagName.toLowerCase() === 'ol';
   const items = Array.from(element.querySelectorAll(':scope > li'));
 
@@ -177,7 +192,11 @@ function appendListMarkdown(lines: string[], element: HTMLUListElement | HTMLOLi
   }
 }
 
-function appendFigureMarkdown(lines: string[], figure: HTMLElement, baseUrl: string): void {
+function appendFigureMarkdown(
+  lines: string[],
+  figure: HTMLElement,
+  baseUrl: string
+): void {
   const figureImages = Array.from(figure.querySelectorAll('img'));
   const figureHasTable = Boolean(figure.querySelector('table'));
 
@@ -204,7 +223,9 @@ function appendFigureMarkdown(lines: string[], figure: HTMLElement, baseUrl: str
     lines.push(`![${alt}](${src})`);
   });
 
-  const caption = normalizeText(figure.querySelector('figcaption')?.textContent);
+  const caption = normalizeText(
+    figure.querySelector('figcaption')?.textContent
+  );
   if (caption) {
     lines.push(`*${caption}*`);
   }
@@ -212,7 +233,11 @@ function appendFigureMarkdown(lines: string[], figure: HTMLElement, baseUrl: str
   lines.push('');
 }
 
-function appendElementMarkdown(lines: string[], element: Element, baseUrl: string): void {
+function appendElementMarkdown(
+  lines: string[],
+  element: Element,
+  baseUrl: string
+): void {
   const tagName = element.tagName.toLowerCase();
 
   if (tagName === 'div' && element.classList.contains('lwptoc')) {
@@ -327,21 +352,27 @@ export function extractParkingPostDom(
 ): ExtractedPostDom {
   const resolved = resolveOptions(options);
 
-  const article = document.querySelector<HTMLElement>(PARKING_POST_ROOT_SELECTOR);
+  const article = document.querySelector<HTMLElement>(
+    PARKING_POST_ROOT_SELECTOR
+  );
   if (!article) {
     throw new Error(
       `[parkingPostDomExtractor] Post root not found: ${PARKING_POST_ROOT_SELECTOR}`
     );
   }
 
-  const titleElement = article.querySelector<HTMLElement>(PARKING_POST_TITLE_SELECTOR);
+  const titleElement = article.querySelector<HTMLElement>(
+    PARKING_POST_TITLE_SELECTOR
+  );
   if (!titleElement) {
     throw new Error(
       `[parkingPostDomExtractor] Title not found: ${PARKING_POST_TITLE_SELECTOR}`
     );
   }
 
-  const contentElement = article.querySelector<HTMLElement>(PARKING_POST_CONTENT_SELECTOR);
+  const contentElement = article.querySelector<HTMLElement>(
+    PARKING_POST_CONTENT_SELECTOR
+  );
   if (!contentElement) {
     throw new Error(
       `[parkingPostDomExtractor] Content not found: ${PARKING_POST_CONTENT_SELECTOR}`

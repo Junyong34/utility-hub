@@ -38,7 +38,8 @@ const PROMO_PATTERN =
 const HERO_PATTERN =
   /(hero|visual|keyvisual|kv|main|spot|slide|swiper|gallery|photo|image|landscape|view)/i;
 const DATE_PATTERN = /(20\d{2}[.\-/]\d{1,2}|202\d)/;
-const PROMO_LINK_PATTERN = /(boards\/news|articles\/|edus\/|event|notice|program|edu|news)/i;
+const PROMO_LINK_PATTERN =
+  /(boards\/news|articles\/|edus\/|event|notice|program|edu|news)/i;
 const DIRECT_IMAGE_PATTERN = /\.(avif|gif|jpe?g|png|webp)(\?|$)/i;
 
 function usage() {
@@ -91,11 +92,14 @@ function toManifestEntry(place, existingEntry, options = {}) {
     query: existingEntry?.query ?? buildDefaultQuery(place),
     googleImageSearchUrl:
       existingEntry?.googleImageSearchUrl ??
-      buildGoogleImageSearchUrl(existingEntry?.query ?? buildDefaultQuery(place)),
+      buildGoogleImageSearchUrl(
+        existingEntry?.query ?? buildDefaultQuery(place)
+      ),
     officialUrl: place.sourceUrl,
     manualCandidateUrls: existingEntry?.manualCandidateUrls ?? [],
     selectedPageUrl:
-      existingEntry?.selectedPageUrl ?? (approvedFromSeed ? place.sourceUrl : null),
+      existingEntry?.selectedPageUrl ??
+      (approvedFromSeed ? place.sourceUrl : null),
     selectedSelector: existingEntry?.selectedSelector ?? null,
     captureMode: existingEntry?.captureMode ?? DEFAULT_CAPTURE_MODE,
     status: nextStatus,
@@ -104,10 +108,18 @@ function toManifestEntry(place, existingEntry, options = {}) {
   };
 }
 
-export function buildSeedManifestEntries(places, existingEntries = [], options = {}) {
-  const existingByPlaceId = new Map(existingEntries.map(entry => [entry.placeId, entry]));
+export function buildSeedManifestEntries(
+  places,
+  existingEntries = [],
+  options = {}
+) {
+  const existingByPlaceId = new Map(
+    existingEntries.map(entry => [entry.placeId, entry])
+  );
   return sortManifestEntries(
-    places.map(place => toManifestEntry(place, existingByPlaceId.get(place.id), options))
+    places.map(place =>
+      toManifestEntry(place, existingByPlaceId.get(place.id), options)
+    )
   );
 }
 
@@ -126,7 +138,10 @@ function escapeForRegex(value) {
 }
 
 export function applyThumbnailToSourceText(sourceText, placeId, outputPath) {
-  const idPattern = new RegExp(`^\\s*id:\\s*'${escapeForRegex(placeId)}',\\s*$`, 'm');
+  const idPattern = new RegExp(
+    `^\\s*id:\\s*'${escapeForRegex(placeId)}',\\s*$`,
+    'm'
+  );
   const idMatch = idPattern.exec(sourceText);
 
   if (!idMatch) {
@@ -172,7 +187,10 @@ export async function applyCapturedEntriesToContent(repoRoot, entries) {
   const entriesByFile = new Map();
 
   for (const entry of capturedEntries) {
-    const sourceFilePath = await resolveSourceFilePathForEntry(repoRoot, entry.placeId);
+    const sourceFilePath = await resolveSourceFilePathForEntry(
+      repoRoot,
+      entry.placeId
+    );
     const fileEntries = entriesByFile.get(sourceFilePath) ?? [];
     fileEntries.push(entry);
     entriesByFile.set(sourceFilePath, fileEntries);
@@ -185,7 +203,11 @@ export async function applyCapturedEntriesToContent(repoRoot, entries) {
     let nextContent = original;
 
     for (const entry of fileEntries) {
-      nextContent = applyThumbnailToSourceText(nextContent, entry.placeId, entry.outputPath);
+      nextContent = applyThumbnailToSourceText(
+        nextContent,
+        entry.placeId,
+        entry.outputPath
+      );
     }
 
     if (nextContent !== original) {
@@ -230,7 +252,10 @@ function isStrongReject(candidate) {
     return true;
   }
 
-  if ((candidate.alt ?? '').includes('\n') && DATE_PATTERN.test(candidate.alt ?? '')) {
+  if (
+    (candidate.alt ?? '').includes('\n') &&
+    DATE_PATTERN.test(candidate.alt ?? '')
+  ) {
     return true;
   }
 
@@ -238,7 +263,11 @@ function isStrongReject(candidate) {
 }
 
 function scoreCandidate(candidate) {
-  if (candidate.area < 160_000 || candidate.width < 420 || candidate.height < 220) {
+  if (
+    candidate.area < 160_000 ||
+    candidate.width < 420 ||
+    candidate.height < 220
+  ) {
     return Number.NEGATIVE_INFINITY;
   }
 
@@ -311,23 +340,37 @@ export function getCaptureTargetUrl(entry) {
   );
 }
 
-export function collectVerificationIssues(places, manifestEntries, existingOutputPaths) {
+export function collectVerificationIssues(
+  places,
+  manifestEntries,
+  existingOutputPaths
+) {
   const issues = [];
   const placeById = new Map(places.map(place => [place.id, place]));
 
   for (const entry of manifestEntries) {
-    if (entry.status === 'captured' && entry.outputPath && !existingOutputPaths.has(entry.outputPath)) {
-      issues.push(`[${entry.placeId}] missing output file: ${entry.outputPath}`);
+    if (
+      entry.status === 'captured' &&
+      entry.outputPath &&
+      !existingOutputPaths.has(entry.outputPath)
+    ) {
+      issues.push(
+        `[${entry.placeId}] missing output file: ${entry.outputPath}`
+      );
     }
 
     if (entry.status === 'approved' && !entry.selectedPageUrl) {
-      issues.push(`[${entry.placeId}] approved entry is missing selectedPageUrl`);
+      issues.push(
+        `[${entry.placeId}] approved entry is missing selectedPageUrl`
+      );
     }
 
     const place = placeById.get(entry.placeId);
 
     if (place?.thumbnailImage && !place.thumbnailImage.endsWith('.webp')) {
-      issues.push(`[${entry.placeId}] thumbnailImage is not webp: ${place.thumbnailImage}`);
+      issues.push(
+        `[${entry.placeId}] thumbnailImage is not webp: ${place.thumbnailImage}`
+      );
     }
 
     if (
@@ -335,7 +378,9 @@ export function collectVerificationIssues(places, manifestEntries, existingOutpu
       entry.outputPath &&
       place?.thumbnailImage !== entry.outputPath
     ) {
-      issues.push(`[${entry.placeId}] missing thumbnailImage linkage in content source`);
+      issues.push(
+        `[${entry.placeId}] missing thumbnailImage linkage in content source`
+      );
     }
   }
 
@@ -364,7 +409,11 @@ async function readManifest(repoRoot) {
 async function writeManifest(repoRoot, entries) {
   const manifestPath = manifestPathFor(repoRoot);
   await mkdir(path.dirname(manifestPath), { recursive: true });
-  await writeFile(manifestPath, `${JSON.stringify(sortManifestEntries(entries), null, 2)}\n`, 'utf8');
+  await writeFile(
+    manifestPath,
+    `${JSON.stringify(sortManifestEntries(entries), null, 2)}\n`,
+    'utf8'
+  );
 }
 
 async function runSeed(repoRoot, args) {
@@ -376,7 +425,9 @@ async function runSeed(repoRoot, args) {
   });
 
   await writeManifest(repoRoot, seededEntries);
-  console.log(`Seeded ${seededEntries.length} thumbnail manifest entries at ${MANIFEST_RELATIVE_PATH}`);
+  console.log(
+    `Seeded ${seededEntries.length} thumbnail manifest entries at ${MANIFEST_RELATIVE_PATH}`
+  );
 }
 
 function pickArg(args, flagName) {
@@ -402,7 +453,9 @@ async function downloadToTempFile(tempDir, fileNameBase, imageUrl) {
   const response = await fetch(imageUrl);
 
   if (!response.ok) {
-    throw new Error(`Failed to download image: ${imageUrl} (${response.status})`);
+    throw new Error(
+      `Failed to download image: ${imageUrl} (${response.status})`
+    );
   }
 
   const contentType = response.headers.get('content-type') ?? '';
@@ -501,7 +554,17 @@ async function normalizeToWebpWithBrowser(browser, inputPath, outputPath) {
           sy = Math.floor((image.naturalHeight - sh) / 2);
         }
 
-        context.drawImage(image, sx, sy, sw, sh, 0, 0, targetWidth, targetHeight);
+        context.drawImage(
+          image,
+          sx,
+          sy,
+          sw,
+          sh,
+          0,
+          0,
+          targetWidth,
+          targetHeight
+        );
         return canvas.toDataURL('image/webp', 0.92);
       },
       {
@@ -519,13 +582,21 @@ async function normalizeToWebpWithBrowser(browser, inputPath, outputPath) {
 }
 
 async function normalizeToWebp(inputPath, outputPath, browser = null) {
-  const workingDir = await mkdtemp(path.join(os.tmpdir(), 'places-thumbnail-normalize-'));
+  const workingDir = await mkdtemp(
+    path.join(os.tmpdir(), 'places-thumbnail-normalize-')
+  );
   const resizedPath = path.join(workingDir, 'resized.png');
   const croppedPath = path.join(workingDir, 'cropped.png');
 
   try {
     try {
-      await execSips(['-Z', String(TARGET_WIDTH), inputPath, '--out', resizedPath]);
+      await execSips([
+        '-Z',
+        String(TARGET_WIDTH),
+        inputPath,
+        '--out',
+        resizedPath,
+      ]);
       const { width, height } = await getImageDimensions(resizedPath);
       const targetRatio = TARGET_WIDTH / TARGET_HEIGHT;
 
@@ -539,9 +610,14 @@ async function normalizeToWebp(inputPath, outputPath, browser = null) {
       }
 
       if (cropWidth <= width && cropHeight <= height) {
-        await execSips(
-          ['-c', String(cropHeight), String(cropWidth), resizedPath, '--out', croppedPath]
-        );
+        await execSips([
+          '-c',
+          String(cropHeight),
+          String(cropWidth),
+          resizedPath,
+          '--out',
+          croppedPath,
+        ]);
       } else {
         await copyFile(resizedPath, croppedPath);
       }
@@ -581,7 +657,9 @@ async function collectVisualCandidates(page, selector = null) {
       return match?.[2] ?? null;
     };
 
-    const root = selectedSelector ? document.querySelector(selectedSelector) : document.body;
+    const root = selectedSelector
+      ? document.querySelector(selectedSelector)
+      : document.body;
 
     if (!root) {
       return [];
@@ -591,7 +669,9 @@ async function collectVisualCandidates(page, selector = null) {
     const imageElements = Array.from(
       new Set([...roots, ...root.querySelectorAll('img')])
     ).filter(element => element.tagName === 'IMG');
-    const allElements = Array.from(new Set([...roots, ...root.querySelectorAll('*')]));
+    const allElements = Array.from(
+      new Set([...roots, ...root.querySelectorAll('*')])
+    );
 
     const toAbsoluteUrl = raw => {
       if (!raw) return null;
@@ -603,8 +683,10 @@ async function collectVisualCandidates(page, selector = null) {
     };
 
     const getVisibilityPayload = rect => {
-      const visibleWidth = Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0);
-      const visibleHeight = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
+      const visibleWidth =
+        Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0);
+      const visibleHeight =
+        Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
       const area =
         visibleWidth > 0 && visibleHeight > 0
           ? Math.round(visibleWidth * visibleHeight)
@@ -628,7 +710,9 @@ async function collectVisualCandidates(page, selector = null) {
         return;
       }
 
-      const sourceUrl = toAbsoluteUrl(element.currentSrc || element.getAttribute('src'));
+      const sourceUrl = toAbsoluteUrl(
+        element.currentSrc || element.getAttribute('src')
+      );
 
       if (!sourceUrl) {
         return;
@@ -681,7 +765,9 @@ async function captureSingleEntry(repoRoot, browser, entry) {
   const page = await browser.newPage({
     viewport: { width: 1440, height: 900 },
   });
-  const tempDir = await mkdtemp(path.join(os.tmpdir(), `places-thumbnail-${entry.placeId}-`));
+  const tempDir = await mkdtemp(
+    path.join(os.tmpdir(), `places-thumbnail-${entry.placeId}-`)
+  );
 
   try {
     const selectedPageUrl = getCaptureTargetUrl(entry);
@@ -691,8 +777,15 @@ async function captureSingleEntry(repoRoot, browser, entry) {
     }
 
     if (DIRECT_IMAGE_PATTERN.test(selectedPageUrl)) {
-      const tempInputPath = await downloadToTempFile(tempDir, entry.placeId, selectedPageUrl);
-      const absoluteOutputPath = outputAbsolutePathFor(repoRoot, entry.outputPath);
+      const tempInputPath = await downloadToTempFile(
+        tempDir,
+        entry.placeId,
+        selectedPageUrl
+      );
+      const absoluteOutputPath = outputAbsolutePathFor(
+        repoRoot,
+        entry.outputPath
+      );
       await mkdir(path.dirname(absoluteOutputPath), { recursive: true });
       await normalizeToWebp(tempInputPath, absoluteOutputPath, browser);
 
@@ -710,7 +803,10 @@ async function captureSingleEntry(repoRoot, browser, entry) {
     });
     await page.waitForTimeout(2_500);
 
-    const candidates = await collectVisualCandidates(page, entry.selectedSelector);
+    const candidates = await collectVisualCandidates(
+      page,
+      entry.selectedSelector
+    );
     const selectedCandidate = pickBestLandmarkCandidate(candidates);
 
     if (!selectedCandidate) {
@@ -722,7 +818,10 @@ async function captureSingleEntry(repoRoot, browser, entry) {
       entry.placeId,
       selectedCandidate.sourceUrl
     );
-    const absoluteOutputPath = outputAbsolutePathFor(repoRoot, entry.outputPath);
+    const absoluteOutputPath = outputAbsolutePathFor(
+      repoRoot,
+      entry.outputPath
+    );
     await mkdir(path.dirname(absoluteOutputPath), { recursive: true });
     await normalizeToWebp(tempInputPath, absoluteOutputPath, browser);
 
@@ -764,16 +863,24 @@ async function runCapture(repoRoot, args) {
 
   try {
     for (const entry of manifestEntries) {
-      const target = targetEntries.find(candidate => candidate.placeId === entry.placeId);
+      const target = targetEntries.find(
+        candidate => candidate.placeId === entry.placeId
+      );
       if (!target) {
         nextEntries.push(entry);
         continue;
       }
 
       try {
-        const capturedEntry = await captureSingleEntry(repoRoot, browser, target);
+        const capturedEntry = await captureSingleEntry(
+          repoRoot,
+          browser,
+          target
+        );
         nextEntries.push(capturedEntry);
-        console.log(`Captured ${capturedEntry.placeId} -> ${capturedEntry.outputPath}`);
+        console.log(
+          `Captured ${capturedEntry.placeId} -> ${capturedEntry.outputPath}`
+        );
       } catch (error) {
         nextEntries.push({
           ...target,
@@ -791,7 +898,10 @@ async function runCapture(repoRoot, args) {
 
 async function runApply(repoRoot) {
   const manifestEntries = await readManifest(repoRoot);
-  const updatedFiles = await applyCapturedEntriesToContent(repoRoot, manifestEntries);
+  const updatedFiles = await applyCapturedEntriesToContent(
+    repoRoot,
+    manifestEntries
+  );
   console.log(
     updatedFiles.length > 0
       ? `Applied captured thumbnails to ${updatedFiles.length} place source files.`
@@ -816,7 +926,11 @@ async function runVerify(repoRoot) {
     }
   }
 
-  const issues = collectVerificationIssues(places, manifestEntries, existingOutputPaths);
+  const issues = collectVerificationIssues(
+    places,
+    manifestEntries,
+    existingOutputPaths
+  );
 
   if (issues.length === 0) {
     console.log('Thumbnail manifest verification passed.');
@@ -855,7 +969,8 @@ async function main(argv) {
 
 const isMainModule =
   process.argv[1] &&
-  path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+  path.resolve(process.argv[1]) ===
+    path.resolve(new URL(import.meta.url).pathname);
 
 if (isMainModule) {
   main(process.argv.slice(2)).catch(error => {

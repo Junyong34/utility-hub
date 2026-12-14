@@ -35,89 +35,100 @@ export function FinanceDashboardClient({
     );
   }
 
-  const comparison: FinanceComparisonSummary =
-    dashboard.comparison ?? {
-      mode: compare,
-      label: '비교 기준 없음',
-      currentMonth: dashboard.current.month,
-      referenceMonth: null,
-      currentValue: dashboard.current.netWorth,
-      referenceValue: null,
-      absoluteChange: null,
-      percentChange: null,
-      metricComparisons: {
-        totalAssets: {
-          key: 'totalAssets',
-          currentValue: dashboard.current.totalAssets,
-          referenceValue: null,
-          absoluteChange: null,
-          percentChange: null,
-        },
-        totalLivingAssets: {
-          key: 'totalLivingAssets',
-          currentValue: dashboard.current.totalLivingAssets,
-          referenceValue: null,
-          absoluteChange: null,
-          percentChange: null,
-        },
-        totalDebt: {
-          key: 'totalDebt',
-          currentValue: dashboard.current.totalDebt,
-          referenceValue: null,
-          absoluteChange: null,
-          percentChange: null,
-        },
-        netWorth: {
-          key: 'netWorth',
-          currentValue: dashboard.current.netWorth,
-          referenceValue: null,
-          absoluteChange: null,
-          percentChange: null,
-        },
-        totalIncome: {
-          key: 'totalIncome',
-          currentValue: dashboard.current.totalIncome,
-          referenceValue: null,
-          absoluteChange: null,
-          percentChange: null,
-        },
-        totalExpenses: {
-          key: 'totalExpenses',
-          currentValue: dashboard.current.totalExpenses,
-          referenceValue: null,
-          absoluteChange: null,
-          percentChange: null,
-        },
-        savingsEstimate: {
-          key: 'savingsEstimate',
-          currentValue: dashboard.current.savingsEstimate,
-          referenceValue: null,
-          absoluteChange: null,
-          percentChange: null,
-        },
+  const comparison: FinanceComparisonSummary = dashboard.comparison ?? {
+    mode: compare,
+    label: '비교 기준 없음',
+    currentMonth: dashboard.current.month,
+    referenceMonth: null,
+    currentValue: dashboard.current.netWorth,
+    referenceValue: null,
+    absoluteChange: null,
+    percentChange: null,
+    metricComparisons: {
+      totalAssets: {
+        key: 'totalAssets',
+        currentValue: dashboard.current.totalAssets,
+        referenceValue: null,
+        absoluteChange: null,
+        percentChange: null,
       },
-    };
+      totalLivingAssets: {
+        key: 'totalLivingAssets',
+        currentValue: dashboard.current.totalLivingAssets,
+        referenceValue: null,
+        absoluteChange: null,
+        percentChange: null,
+      },
+      totalDebt: {
+        key: 'totalDebt',
+        currentValue: dashboard.current.totalDebt,
+        referenceValue: null,
+        absoluteChange: null,
+        percentChange: null,
+      },
+      netWorth: {
+        key: 'netWorth',
+        currentValue: dashboard.current.netWorth,
+        referenceValue: null,
+        absoluteChange: null,
+        percentChange: null,
+      },
+      totalIncome: {
+        key: 'totalIncome',
+        currentValue: dashboard.current.totalIncome,
+        referenceValue: null,
+        absoluteChange: null,
+        percentChange: null,
+      },
+      totalExpenses: {
+        key: 'totalExpenses',
+        currentValue: dashboard.current.totalExpenses,
+        referenceValue: null,
+        absoluteChange: null,
+        percentChange: null,
+      },
+      savingsEstimate: {
+        key: 'savingsEstimate',
+        currentValue: dashboard.current.savingsEstimate,
+        referenceValue: null,
+        absoluteChange: null,
+        percentChange: null,
+      },
+    },
+  };
 
   return (
     <div className="space-y-4">
       <div className="space-y-3">
-        <FinanceComparisonFilter month={dashboard.effectiveMonth} compare={compare} />
+        <FinanceComparisonFilter
+          month={dashboard.effectiveMonth}
+          compare={compare}
+        />
         <p className="text-xs text-muted-foreground">
           {compare === 'half'
             ? `선택한 월 기준 최근 6개월 구간을 차트에 표시합니다${
-                dashboard.historyRangeLabel ? `: ${dashboard.historyRangeLabel}` : ''
+                dashboard.historyRangeLabel
+                  ? `: ${dashboard.historyRangeLabel}`
+                  : ''
               }.`
             : compare === 'year'
               ? `선택한 연도와 전년도 구간을 차트에 표시합니다${
-                  dashboard.historyRangeLabel ? `: ${dashboard.historyRangeLabel}` : ''
+                  dashboard.historyRangeLabel
+                    ? `: ${dashboard.historyRangeLabel}`
+                    : ''
                 }.`
               : `등록된 전체 월 이력을 차트에 표시합니다${
-                  dashboard.historyRangeLabel ? `: ${dashboard.historyRangeLabel}` : ''
+                  dashboard.historyRangeLabel
+                    ? `: ${dashboard.historyRangeLabel}`
+                    : ''
                 }.`}
         </p>
       </div>
 
-      <FinanceSummaryCards summary={dashboard.current} comparison={comparison} />
+      <FinanceSummaryCards
+        summary={dashboard.current}
+        comparison={comparison}
+      />
 
       <div className="grid gap-4 xl:grid-cols-2">
         <FinanceAssetTrendPanel history={dashboard.history} />

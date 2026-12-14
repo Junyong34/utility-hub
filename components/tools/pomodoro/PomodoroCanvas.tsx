@@ -220,24 +220,21 @@ export function PomodoroCanvas({
   theme,
 }: PomodoroCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const dimensions = useMemo(
-    () => {
-      if (theme === 'minimal') {
-        return { width: 440, height: 240 };
-      }
+  const dimensions = useMemo(() => {
+    if (theme === 'minimal') {
+      return { width: 440, height: 240 };
+    }
 
-      if (theme === 'visual') {
-        return { width: 372, height: 372 };
-      }
+    if (theme === 'visual') {
+      return { width: 372, height: 372 };
+    }
 
-      if (theme === 'tomato') {
-        return { width: 356, height: 356 };
-      }
+    if (theme === 'tomato') {
+      return { width: 356, height: 356 };
+    }
 
-      return { width: 360, height: 360 };
-    },
-    [theme]
-  );
+    return { width: 360, height: 360 };
+  }, [theme]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -471,7 +468,13 @@ export function PomodoroCanvas({
       context.beginPath();
       context.strokeStyle = 'rgba(255,255,255,0.34)';
       context.lineWidth = 3;
-      context.roundRect(squareX + 16, squareY + 16, squareSize - 32, squareSize - 32, 34);
+      context.roundRect(
+        squareX + 16,
+        squareY + 16,
+        squareSize - 32,
+        squareSize - 32,
+        34
+      );
       context.stroke();
 
       context.beginPath();
@@ -580,7 +583,15 @@ export function PomodoroCanvas({
 
       context.beginPath();
       context.fillStyle = 'rgba(16, 185, 129, 0.12)';
-      context.ellipse(centerX, potTopY + potHeight - 4, 88, 16, 0, 0, Math.PI * 2);
+      context.ellipse(
+        centerX,
+        potTopY + potHeight - 4,
+        88,
+        16,
+        0,
+        0,
+        Math.PI * 2
+      );
       context.fill();
 
       context.beginPath();
@@ -623,11 +634,41 @@ export function PomodoroCanvas({
       context.stroke();
 
       const leafSpecs = [
-        { threshold: 0.14, position: 0.18, side: -1, rotation: -0.9, color: '#34d399' },
-        { threshold: 0.28, position: 0.3, side: 1, rotation: 0.8, color: '#10b981' },
-        { threshold: 0.46, position: 0.46, side: -1, rotation: -0.78, color: '#6ee7b7' },
-        { threshold: 0.64, position: 0.62, side: 1, rotation: 0.72, color: '#34d399' },
-        { threshold: 0.82, position: 0.78, side: -1, rotation: -0.58, color: '#10b981' },
+        {
+          threshold: 0.14,
+          position: 0.18,
+          side: -1,
+          rotation: -0.9,
+          color: '#34d399',
+        },
+        {
+          threshold: 0.28,
+          position: 0.3,
+          side: 1,
+          rotation: 0.8,
+          color: '#10b981',
+        },
+        {
+          threshold: 0.46,
+          position: 0.46,
+          side: -1,
+          rotation: -0.78,
+          color: '#6ee7b7',
+        },
+        {
+          threshold: 0.64,
+          position: 0.62,
+          side: 1,
+          rotation: 0.72,
+          color: '#34d399',
+        },
+        {
+          threshold: 0.82,
+          position: 0.78,
+          side: -1,
+          rotation: -0.58,
+          color: '#10b981',
+        },
       ];
 
       leafSpecs.forEach(spec => {
@@ -663,24 +704,8 @@ export function PomodoroCanvas({
         );
       });
 
-      drawLeaf(
-        context,
-        centerX - 58,
-        potTopY + 12,
-        26,
-        42,
-        -0.82,
-        '#6ee7b7'
-      );
-      drawLeaf(
-        context,
-        centerX + 58,
-        potTopY + 12,
-        26,
-        42,
-        0.82,
-        '#34d399'
-      );
+      drawLeaf(context, centerX - 58, potTopY + 12, 26, 42, -0.82, '#6ee7b7');
+      drawLeaf(context, centerX + 58, potTopY + 12, 26, 42, 0.82, '#34d399');
 
       if (stemProgress > 0.72) {
         drawLeaf(context, tipX, tipY - 6, 18, 34, -0.05, '#86efac');

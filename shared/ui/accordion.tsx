@@ -1,66 +1,70 @@
-'use client'
+'use client';
 
-import * as React from 'react'
-import { ChevronDownIcon } from 'lucide-react'
-import { cn } from '@/shared/ui/class-names'
+import * as React from 'react';
+import { ChevronDownIcon } from 'lucide-react';
+import { cn } from '@/shared/ui/class-names';
 
-type AccordionType = 'single' | 'multiple'
+type AccordionType = 'single' | 'multiple';
 
 interface AccordionContextValue {
-  isOpen: (value: string) => boolean
-  toggleItem: (value: string) => void
+  isOpen: (value: string) => boolean;
+  toggleItem: (value: string) => void;
 }
 
 interface AccordionItemContextValue {
-  value: string
-  open: boolean
-  triggerId: string
-  contentId: string
+  value: string;
+  open: boolean;
+  triggerId: string;
+  contentId: string;
 }
 
-const AccordionContext = React.createContext<AccordionContextValue | null>(null)
-const AccordionItemContext = React.createContext<AccordionItemContextValue | null>(
+const AccordionContext = React.createContext<AccordionContextValue | null>(
   null
-)
+);
+const AccordionItemContext =
+  React.createContext<AccordionItemContextValue | null>(null);
 
 function useAccordionContext(componentName: string) {
-  const context = React.useContext(AccordionContext)
+  const context = React.useContext(AccordionContext);
 
   if (!context) {
-    throw new Error(`${componentName} must be used within Accordion`)
+    throw new Error(`${componentName} must be used within Accordion`);
   }
 
-  return context
+  return context;
 }
 
 function useAccordionItemContext(componentName: string) {
-  const context = React.useContext(AccordionItemContext)
+  const context = React.useContext(AccordionItemContext);
 
   if (!context) {
-    throw new Error(`${componentName} must be used within AccordionItem`)
+    throw new Error(`${componentName} must be used within AccordionItem`);
   }
 
-  return context
+  return context;
 }
 
 interface AccordionProps extends React.ComponentProps<'div'> {
-  type?: AccordionType
-  defaultValue?: string | string[]
+  type?: AccordionType;
+  defaultValue?: string | string[];
 }
 
 function toValueArray(value?: string | string[]) {
-  if (!value) return []
-  return Array.isArray(value) ? value : [value]
+  if (!value) return [];
+  return Array.isArray(value) ? value : [value];
 }
 
-function getInitialValues(type: AccordionType, defaultValue?: string | string[]) {
-  const values = toValueArray(defaultValue)
+function getInitialValues(
+  type: AccordionType,
+  defaultValue?: string | string[]
+) {
+  const values = toValueArray(defaultValue);
 
   if (type === 'single') {
-    return values.slice(0, 1)
+    return values.slice(0, 1);
   }
 
-  return values
+  return values;
 }
 
 function Accordion({
@@ -72,27 +76,27 @@ function Accordion({
 }: AccordionProps) {
   const [openValues, setOpenValues] = React.useState<string[]>(
     getInitialValues(type, defaultValue)
-  )
+  );
 
   const isOpen = React.useCallback(
     (value: string) => openValues.includes(value),
     [openValues]
-  )
+  );
 
   const toggleItem = React.useCallback(
     (value: string) => {
       setOpenValues(prev => {
-        const opened = prev.includes(value)
+        const opened = prev.includes(value);
 
         if (type === 'single') {
-          return opened ? [] : [value]
+          return opened ? [] : [value];
         }
 
-        return opened ? prev.filter(item => item !== value) : [...prev, value]
-      })
+        return opened ? prev.filter(item => item !== value) : [...prev, value];
+      });
     },
     [type]
-  )
+  );
 
   return (
     <AccordionContext.Provider value={{ isOpen, toggleItem }}>
@@ -100,22 +104,29 @@ function Accordion({
         {children}
       </div>
     </AccordionContext.Provider>
-  )
+  );
 }
 
 interface AccordionItemProps extends React.ComponentProps<'div'> {
-  value: string
+  value: string;
 }
 
-function AccordionItem({ value, className, children, ...props }: AccordionItemProps) {
-  const { isOpen } = useAccordionContext('AccordionItem')
-  const itemId = React.useId()
-  const open = isOpen(value)
-  const triggerId = `${itemId}-trigger`
-  const contentId = `${itemId}-content`
+function AccordionItem({
+  value,
+  className,
+  children,
+  ...props
+}: AccordionItemProps) {
+  const { isOpen } = useAccordionContext('AccordionItem');
+  const itemId = React.useId();
+  const open = isOpen(value);
+  const triggerId = `${itemId}-trigger`;
+  const contentId = `${itemId}-content`;
 
   return (
-    <AccordionItemContext.Provider value={{ value, open, triggerId, contentId }}>
+    <AccordionItemContext.Provider
+      value={{ value, open, triggerId, contentId }}
+    >
       <div
         data-state={open ? 'open' : 'closed'}
         className={cn(className)}
@@ -124,7 +135,7 @@ function AccordionItem({ value, className, children, ...props }: AccordionItemPr
         {children}
       </div>
     </AccordionItemContext.Provider>
-  )
+  );
 }
 
 function AccordionTrigger({
@@ -133,16 +144,17 @@ function AccordionTrigger({
   onClick,
   ...props
 }: React.ComponentProps<'button'>) {
-  const { toggleItem } = useAccordionContext('AccordionTrigger')
-  const { value, open, triggerId, contentId } = useAccordionItemContext('AccordionTrigger')
+  const { toggleItem } = useAccordionContext('AccordionTrigger');
+  const { value, open, triggerId, contentId } =
+    useAccordionItemContext('AccordionTrigger');
 
   const handleClick: React.MouseEventHandler<HTMLButtonElement> = event => {
-    onClick?.(event)
+    onClick?.(event);
 
     if (!event.defaultPrevented) {
-      toggleItem(value)
+      toggleItem(value);
     }
-  }
+  };
 
   return (
     <button
@@ -159,11 +171,14 @@ function AccordionTrigger({
     >
       {children}
     </button>
-  )
+  );
 }
 
-function AccordionIndicator({ className, ...props }: React.ComponentProps<'svg'>) {
-  const { open } = useAccordionItemContext('AccordionIndicator')
+function AccordionIndicator({
+  className,
+  ...props
+}: React.ComponentProps<'svg'>) {
+  const { open } = useAccordionItemContext('AccordionIndicator');
 
   return (
     <ChevronDownIcon
@@ -174,11 +189,16 @@ function AccordionIndicator({ className, ...props }: React.ComponentProps<'svg'>
       )}
       {...props}
     />
-  )
+  );
 }
 
-function AccordionContent({ className, children, ...props }: React.ComponentProps<'div'>) {
-  const { open, triggerId, contentId } = useAccordionItemContext('AccordionContent')
+function AccordionContent({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<'div'>) {
+  const { open, triggerId, contentId } =
+    useAccordionItemContext('AccordionContent');
 
   return (
     <div
@@ -197,7 +217,7 @@ function AccordionContent({ className, children, ...props }: React.ComponentProp
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 export {
@@ -206,4 +226,4 @@ export {
   AccordionIndicator,
   AccordionItem,
   AccordionTrigger,
-}
+};

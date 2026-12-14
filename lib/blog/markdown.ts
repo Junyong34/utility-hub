@@ -3,8 +3,8 @@
  */
 
 export interface FaqItem {
-  question: string
-  answer: string
+  question: string;
+  answer: string;
 }
 
 /**
@@ -23,7 +23,9 @@ export function extractFirstImage(markdown: string): string | null {
  * @param markdown - 마크다운 텍스트
  * @returns 헤딩 배열
  */
-export function extractHeadings(markdown: string): { level: number; text: string }[] {
+export function extractHeadings(
+  markdown: string
+): { level: number; text: string }[] {
   const headingRegex = /^(#{1,6})\s+(.+)$/gm;
   const headings: { level: number; text: string }[] = [];
   let match;
@@ -109,7 +111,7 @@ export function extractFaqItems(markdown: string): FaqItem[] {
     flushCurrentItem();
   }
 
-  return faqItems.filter((item) => item.question && item.answer);
+  return faqItems.filter(item => item.question && item.answer);
 }
 
 /**

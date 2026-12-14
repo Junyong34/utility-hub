@@ -56,10 +56,20 @@ export function FinanceMetricTile({
         className
       )}
     >
-      <p className={cn('text-xs font-medium uppercase tracking-wide', style.label)}>
+      <p
+        className={cn(
+          'text-xs font-medium uppercase tracking-wide',
+          style.label
+        )}
+      >
         {label}
       </p>
-      <p className={cn('mt-1 text-2xl font-semibold tracking-tight', style.value)}>
+      <p
+        className={cn(
+          'mt-1 text-2xl font-semibold tracking-tight',
+          style.value
+        )}
+      >
         {value}
       </p>
       {description ? (

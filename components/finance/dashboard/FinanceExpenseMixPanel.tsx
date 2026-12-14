@@ -38,17 +38,31 @@ export function FinanceExpenseMixPanel({
           <p>자녀지출 {formatWon(childRelatedExpenses)}</p>
         </div>
         {history.length === 0 ? (
-          <p className="text-sm text-muted-foreground">표시할 지출 흐름이 없습니다.</p>
+          <p className="text-sm text-muted-foreground">
+            표시할 지출 흐름이 없습니다.
+          </p>
         ) : (
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={history}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="label" />
-                <YAxis tickFormatter={(value) => `${Math.round(Number(value) / 10000)}만`} />
-                <Tooltip formatter={(value) => `${Number(value).toLocaleString('ko-KR')}원`} />
+                <YAxis
+                  tickFormatter={value =>
+                    `${Math.round(Number(value) / 10000)}만`
+                  }
+                />
+                <Tooltip
+                  formatter={value =>
+                    `${Number(value).toLocaleString('ko-KR')}원`
+                  }
+                />
                 <Bar dataKey="fixedExpenses" name="고정지출" fill="#0f766e" />
-                <Bar dataKey="variableExpenses" name="변동지출" fill="#f59e0b" />
+                <Bar
+                  dataKey="variableExpenses"
+                  name="변동지출"
+                  fill="#f59e0b"
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>

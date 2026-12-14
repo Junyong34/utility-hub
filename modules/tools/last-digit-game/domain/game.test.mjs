@@ -178,8 +178,18 @@ test('완료 순위는 점수 내림차순이고 동점은 먼저 완료한 참�
     { name: '다', color: 'from-green-500 to-lime-500', label: '세 번째' },
   ]);
   const ranked = calculateRankedUsers([
-    { ...users[0], times: ['00:00:03', '00:00:03'], status: 'done', finishedAt: 200 },
-    { ...users[1], times: ['00:00:01', '00:00:09'], status: 'done', finishedAt: 100 },
+    {
+      ...users[0],
+      times: ['00:00:03', '00:00:03'],
+      status: 'done',
+      finishedAt: 200,
+    },
+    {
+      ...users[1],
+      times: ['00:00:01', '00:00:09'],
+      status: 'done',
+      finishedAt: 100,
+    },
     users[2],
   ]);
 

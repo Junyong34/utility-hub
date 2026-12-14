@@ -46,8 +46,7 @@ export const POMODORO_THEME_CONFIGS: Record<
       'border-rose-500/20 bg-[radial-gradient(circle_at_top,_rgba(251,113,133,0.28),_transparent_44%),linear-gradient(135deg,rgba(255,250,245,0.98),rgba(255,243,244,0.95))]',
     subCardClassName:
       'border-rose-100/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.96),rgba(255,245,245,0.92))] shadow-[0_16px_36px_rgba(239,68,68,0.07)]',
-    softPanelClassName:
-      'border border-rose-100/90 bg-rose-50/80 text-rose-950',
+    softPanelClassName: 'border border-rose-100/90 bg-rose-50/80 text-rose-950',
     selectorClassName:
       'border-rose-500/40 bg-[linear-gradient(180deg,rgba(255,241,242,0.98),rgba(255,228,230,0.92))] text-rose-950 shadow-[0_18px_34px_rgba(244,63,94,0.14)]',
     statusClassName: 'border-rose-500/30 bg-rose-500/8 text-rose-700',
@@ -65,8 +64,7 @@ export const POMODORO_THEME_CONFIGS: Record<
       'border-rose-700/10 bg-[linear-gradient(135deg,#fb7185_0%,#ef4444_45%,#b91c1c_100%)] text-rose-50 shadow-[0_18px_32px_rgba(220,38,38,0.32)] hover:brightness-[1.03]',
     outlineButtonClassName:
       'border-rose-200/90 bg-white/90 text-rose-950 hover:border-rose-300 hover:bg-rose-50/80',
-    secondaryButtonClassName:
-      'bg-rose-50 text-rose-800 hover:bg-rose-100/90',
+    secondaryButtonClassName: 'bg-rose-50 text-rose-800 hover:bg-rose-100/90',
     timerTitleClassName:
       'border-rose-200/80 bg-white/94 text-rose-950 shadow-[0_12px_28px_rgba(239,68,68,0.10)]',
     timerDurationClassName:

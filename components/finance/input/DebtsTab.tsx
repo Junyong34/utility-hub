@@ -48,7 +48,7 @@ export function DebtsTab({ draft, onChange }: DebtsTabProps) {
   const updateRow = (rowId: string, patch: Partial<FinanceDebtRow>) => {
     onChange({
       ...draft,
-      debts: draft.debts.map((row) =>
+      debts: draft.debts.map(row =>
         row.id === rowId ? { ...row, ...patch } : row
       ),
     });
@@ -79,7 +79,7 @@ export function DebtsTab({ draft, onChange }: DebtsTabProps) {
             onRemove={() =>
               onChange({
                 ...draft,
-                debts: draft.debts.filter((item) => item.id !== row.id),
+                debts: draft.debts.filter(item => item.id !== row.id),
               })
             }
           >
@@ -88,7 +88,7 @@ export function DebtsTab({ draft, onChange }: DebtsTabProps) {
               label="소유"
               value={row.owner}
               options={OWNER_OPTIONS}
-              onChange={(value) => updateRow(row.id, { owner: value })}
+              onChange={value => updateRow(row.id, { owner: value })}
             />
             <SelectField
               id={`${row.id}-category`}
@@ -103,22 +103,20 @@ export function DebtsTab({ draft, onChange }: DebtsTabProps) {
               id={`${row.id}-name`}
               label="부채명"
               value={row.name}
-              onChange={(value) => updateRow(row.id, { name: value })}
+              onChange={value => updateRow(row.id, { name: value })}
             />
             <AmountField
               id={`${row.id}-balance`}
               label="잔액"
               value={row.balance}
-              onChange={(value) =>
-                updateRow(row.id, { balance: value ?? 0 })
-              }
+              onChange={value => updateRow(row.id, { balance: value ?? 0 })}
             />
             <TextField
               id={`${row.id}-interest-rate`}
               label="이자율"
               type="number"
               value={row.interestRate ?? ''}
-              onChange={(value) =>
+              onChange={value =>
                 updateRow(row.id, { interestRate: parseOptionalNumber(value) })
               }
             />
@@ -126,25 +124,21 @@ export function DebtsTab({ draft, onChange }: DebtsTabProps) {
               id={`${row.id}-monthly-payment`}
               label="월 상환액"
               value={row.monthlyPayment}
-              onChange={(value) =>
-                updateRow(row.id, { monthlyPayment: value })
-              }
+              onChange={value => updateRow(row.id, { monthlyPayment: value })}
               allowEmpty
             />
             <AmountField
               id={`${row.id}-monthly-interest`}
               label="월 이자"
               value={row.monthlyInterest}
-              onChange={(value) =>
-                updateRow(row.id, { monthlyInterest: value })
-              }
+              onChange={value => updateRow(row.id, { monthlyInterest: value })}
               allowEmpty
             />
             <TextField
               id={`${row.id}-memo`}
               label="메모"
               value={row.memo ?? ''}
-              onChange={(value) => updateRow(row.id, { memo: value })}
+              onChange={value => updateRow(row.id, { memo: value })}
             />
           </RowShell>
         ))

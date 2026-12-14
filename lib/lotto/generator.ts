@@ -4,14 +4,15 @@
  * - 알고리즘 모듈 래퍼 (AI 통계, 확률통계 전략)
  */
 
-import {
-  generateAIStatisticalNumbers,
-} from './algorithms/ai-statistical-recommendation';
+import { generateAIStatisticalNumbers } from './algorithms/ai-statistical-recommendation';
 import {
   generateNumbersByStrategy,
   getStrategyDescription,
 } from './algorithms/probability-statistical-recommendation';
-import { analyzeLottoStatistics, getRecentStatistics } from './algorithms/statistics-analyzer';
+import {
+  analyzeLottoStatistics,
+  getRecentStatistics,
+} from './algorithms/statistics-analyzer';
 import {
   type AIRecommendationConfig,
   type LottoGameSet,
@@ -129,7 +130,9 @@ export function generateStatsBasedLottoNumbers(
 /**
  * 통계 전략 설명을 반환합니다.
  */
-export function getStatsStrategyDescription(strategy: LottoStatsStrategy): string {
+export function getStatsStrategyDescription(
+  strategy: LottoStatsStrategy
+): string {
   if (strategy === 'ai') {
     return '역대 출현 빈도, 최근 추세, 동반 출현을 가중 결합한 AI 추천';
   }
@@ -186,10 +189,10 @@ export function calculateSum(numbers: number[]): number {
  * 로또 번호를 분석합니다 (홀수/짝수, 고/저)
  */
 export function analyzeLottoNumbers(numbers: number[]) {
-  const oddCount = numbers.filter((num) => num % 2 !== 0).length;
+  const oddCount = numbers.filter(num => num % 2 !== 0).length;
   const evenCount = numbers.length - oddCount;
 
-  const lowCount = numbers.filter((num) => num <= 22).length;
+  const lowCount = numbers.filter(num => num <= 22).length;
   const highCount = numbers.length - lowCount;
 
   const sum = calculateSum(numbers);
@@ -210,7 +213,7 @@ export function analyzeLottoNumbers(numbers: number[]) {
 export function validateLottoNumbers(numbers: number[]): boolean {
   if (numbers.length !== 6) return false;
 
-  const allInRange = numbers.every((num) => num >= 1 && num <= 45);
+  const allInRange = numbers.every(num => num >= 1 && num <= 45);
   if (!allInRange) return false;
 
   const uniqueNumbers = new Set(numbers);
@@ -224,7 +227,7 @@ export function validateLottoNumbers(numbers: number[]): boolean {
  */
 export function countMatches(numbers1: number[], numbers2: number[]): number {
   const set1 = new Set(numbers1);
-  return numbers2.filter((num) => set1.has(num)).length;
+  return numbers2.filter(num => set1.has(num)).length;
 }
 
 /**
@@ -264,7 +267,7 @@ function generateId(): string {
  * @returns 포맷된 문자열 (예: "01, 12, 23, 34, 35, 45")
  */
 export function formatLottoNumbers(numbers: number[]): string {
-  return numbers.map((num) => num.toString().padStart(2, '0')).join(', ');
+  return numbers.map(num => num.toString().padStart(2, '0')).join(', ');
 }
 
 /**
@@ -275,8 +278,8 @@ export function getRecentStats(recentRoundWindow = 100): LottoStatsSummary {
   const recentStats = getRecentStatistics(recentRoundWindow);
 
   return {
-    mostFrequent: allStats.mostFrequent.slice(0, 5).map((item) => item.number),
-    leastFrequent: allStats.leastFrequent.slice(0, 5).map((item) => item.number),
+    mostFrequent: allStats.mostFrequent.slice(0, 5).map(item => item.number),
+    leastFrequent: allStats.leastFrequent.slice(0, 5).map(item => item.number),
     hotNumbers: recentStats.hotColdNumbers.hot.slice(0, 5),
     coldNumbers: recentStats.hotColdNumbers.cold.slice(0, 5),
     totalRounds: allStats.totalRounds,

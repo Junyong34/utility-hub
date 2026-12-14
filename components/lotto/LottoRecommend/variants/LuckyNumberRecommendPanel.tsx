@@ -25,7 +25,7 @@ export function LuckyNumberRecommendPanel() {
         max={45}
         value={luckyNumber}
         disabled={isGenerating}
-        onChange={(event) => setLuckyNumber(Number(event.target.value))}
+        onChange={event => setLuckyNumber(Number(event.target.value))}
       />
     </div>
   );

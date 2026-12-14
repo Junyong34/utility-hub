@@ -113,7 +113,9 @@ const DEFAULT_COLORS = [
 ];
 
 function clampPlayerCount(count: number): number {
-  const parsed = Number.isFinite(count) ? Math.floor(count) : DEFAULT_LAST_DIGIT_GAME_PLAYERS;
+  const parsed = Number.isFinite(count)
+    ? Math.floor(count)
+    : DEFAULT_LAST_DIGIT_GAME_PLAYERS;
   return Math.min(MAX_LAST_DIGIT_GAME_PLAYERS, Math.max(1, parsed));
 }
 
@@ -205,10 +207,7 @@ export function createGameUsers(
 export function createInitialGameStateFromProfiles(
   profiles: LastDigitGamePlayerProfile[] | undefined
 ): LastDigitGameState {
-  const users = createGameUsers(
-    Math.max(0, profiles?.length ?? 0),
-    profiles
-  );
+  const users = createGameUsers(Math.max(0, profiles?.length ?? 0), profiles);
 
   return {
     users,
@@ -218,7 +217,9 @@ export function createInitialGameStateFromProfiles(
   };
 }
 
-export function createInitialGameState(playerCount: number): LastDigitGameState {
+export function createInitialGameState(
+  playerCount: number
+): LastDigitGameState {
   const users = createGameUsers(playerCount);
   return {
     users,
@@ -364,7 +365,7 @@ export function stopLastDigitGameAttempt(
 
 export function getTopDoneUserId(users: LastDigitGameUser[]): number | null {
   const ranked = calculateRankedUsers(users).find(
-    (user) => user.status === 'done'
+    user => user.status === 'done'
   );
   return ranked?.id ?? null;
 }

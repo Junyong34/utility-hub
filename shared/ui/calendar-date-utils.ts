@@ -1,10 +1,4 @@
-import {
-  addDays,
-  addMonths,
-  addWeeks,
-  addYears,
-  startOfDay,
-} from 'date-fns';
+import { addDays, addMonths, addWeeks, addYears, startOfDay } from 'date-fns';
 import type { DateRange } from 'react-day-picker';
 
 export type CalendarQuickActionUnit = 'day' | 'week' | 'month' | 'year';
@@ -41,7 +35,9 @@ function isValidDate(value: unknown): value is Date {
   return value instanceof Date && !Number.isNaN(value.getTime());
 }
 
-function getSelectedBaseDate(selected: CalendarSelectedValue): Date | undefined {
+function getSelectedBaseDate(
+  selected: CalendarSelectedValue
+): Date | undefined {
   if (isValidDate(selected)) {
     return selected;
   }

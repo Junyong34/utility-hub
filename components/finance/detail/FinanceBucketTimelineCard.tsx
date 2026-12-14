@@ -24,29 +24,25 @@ const ACCENT_STYLES: Record<
   { card: string; title: string; bar: string; ring: string }
 > = {
   emerald: {
-    card:
-      'border-emerald-200/70 bg-gradient-to-br from-emerald-50/70 to-background dark:border-emerald-900/40 dark:from-emerald-950/20 dark:to-background',
+    card: 'border-emerald-200/70 bg-gradient-to-br from-emerald-50/70 to-background dark:border-emerald-900/40 dark:from-emerald-950/20 dark:to-background',
     title: 'text-emerald-700 dark:text-emerald-300',
     bar: 'var(--chart-1)',
     ring: 'ring-emerald-200/80 dark:ring-emerald-900/40',
   },
   rose: {
-    card:
-      'border-rose-200/70 bg-gradient-to-br from-rose-50/70 to-background dark:border-rose-900/40 dark:from-rose-950/20 dark:to-background',
+    card: 'border-rose-200/70 bg-gradient-to-br from-rose-50/70 to-background dark:border-rose-900/40 dark:from-rose-950/20 dark:to-background',
     title: 'text-rose-700 dark:text-rose-300',
     bar: 'var(--chart-4)',
     ring: 'ring-rose-200/80 dark:ring-rose-900/40',
   },
   sky: {
-    card:
-      'border-sky-200/70 bg-gradient-to-br from-sky-50/70 to-background dark:border-sky-900/40 dark:from-sky-950/20 dark:to-background',
+    card: 'border-sky-200/70 bg-gradient-to-br from-sky-50/70 to-background dark:border-sky-900/40 dark:from-sky-950/20 dark:to-background',
     title: 'text-sky-700 dark:text-sky-300',
     bar: 'var(--chart-2)',
     ring: 'ring-sky-200/80 dark:ring-sky-900/40',
   },
   amber: {
-    card:
-      'border-amber-200/70 bg-gradient-to-br from-amber-50/70 to-background dark:border-amber-900/40 dark:from-amber-950/20 dark:to-background',
+    card: 'border-amber-200/70 bg-gradient-to-br from-amber-50/70 to-background dark:border-amber-900/40 dark:from-amber-950/20 dark:to-background',
     title: 'text-amber-700 dark:text-amber-300',
     bar: 'var(--chart-3)',
     ring: 'ring-amber-200/80 dark:ring-amber-900/40',
@@ -105,7 +101,9 @@ function FinanceBucketTimelineTooltip({
         </div>
         <div className="flex items-center justify-between gap-4">
           <span className="text-muted-foreground">순자산</span>
-          <span className="font-medium text-foreground">{formatWon(entry.netWorth)}</span>
+          <span className="font-medium text-foreground">
+            {formatWon(entry.netWorth)}
+          </span>
         </div>
         <div className="flex items-center justify-between gap-4">
           <span className="text-muted-foreground">변화</span>
@@ -148,7 +146,7 @@ export function FinanceBucketTimelineCard({
     left.bucketId.localeCompare(right.bucketId)
   );
   const hasBuckets = orderedBuckets.length > 0;
-  const chartData = orderedBuckets.map((bucket) => {
+  const chartData = orderedBuckets.map(bucket => {
     return {
       label: bucket.label,
       metricValue: getMetricValue(bucket),
@@ -169,7 +167,10 @@ export function FinanceBucketTimelineCard({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className={style.title}>{title}</CardTitle>
           {latestBucket ? (
-            <Badge variant="outline" className={cn('border-current/30', style.title)}>
+            <Badge
+              variant="outline"
+              className={cn('border-current/30', style.title)}
+            >
               최신 {latestBucket.label}
             </Badge>
           ) : null}
@@ -178,10 +179,17 @@ export function FinanceBucketTimelineCard({
       </CardHeader>
       <CardContent className="space-y-4">
         {!hasBuckets ? (
-          <p className="text-sm text-muted-foreground">표시할 리포트가 없습니다.</p>
+          <p className="text-sm text-muted-foreground">
+            표시할 리포트가 없습니다.
+          </p>
         ) : (
           <>
-            <div className={cn('h-64 rounded-2xl border bg-background/80 p-2 ring-1', style.ring)}>
+            <div
+              className={cn(
+                'h-64 rounded-2xl border bg-background/80 p-2 ring-1',
+                style.ring
+              )}
+            >
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} accessibilityLayer>
                   <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
@@ -214,7 +222,7 @@ export function FinanceBucketTimelineCard({
             </div>
 
             <div className="grid gap-3 lg:grid-cols-2">
-              {chartData.map((entry) => (
+              {chartData.map(entry => (
                 <div
                   key={entry.label}
                   className={cn(
@@ -225,8 +233,12 @@ export function FinanceBucketTimelineCard({
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <p className="text-sm font-medium text-foreground">{entry.label}</p>
-                      <p className="text-xs text-muted-foreground">{entry.range}</p>
+                      <p className="text-sm font-medium text-foreground">
+                        {entry.label}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {entry.range}
+                      </p>
                     </div>
                     <Badge variant={entry.isLatest ? 'default' : 'outline'}>
                       {entry.monthCount}개월
@@ -237,7 +249,12 @@ export function FinanceBucketTimelineCard({
                       <p className="text-xs uppercase tracking-wide text-muted-foreground">
                         {metricLabel}
                       </p>
-                      <p className={cn('text-xl font-semibold tracking-tight', style.title)}>
+                      <p
+                        className={cn(
+                          'text-xl font-semibold tracking-tight',
+                          style.title
+                        )}
+                      >
                         {formatWon(entry.metricValue)}
                       </p>
                     </div>

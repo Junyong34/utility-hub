@@ -53,14 +53,14 @@
 
 ## 2. 라우트 맵과 책임
 
-| 경로 | 구현 파일 | 렌더링 성격 | 핵심 책임 |
-| --- | --- | --- | --- |
-| `/blog` | `app/blog/page.tsx` | 서버 컴포넌트 + 클라이언트 하이드레이션 | 전체 포스트 목록, 카테고리 목록, Hero, 초기 JSON-LD, 무한스크롤 시작점 |
-| `/blog/[category]` | `app/blog/[category]/page.tsx` | SSG + 클라이언트 하이드레이션 | 특정 카테고리 목록, 카테고리 메타데이터, breadcrumb |
-| `/blog/[category]/[slug]` | `app/blog/[category]/[slug]/page.tsx` | SSG 중심 | 상세 포스트 렌더링, markdown 처리, TOC, Article JSON-LD |
-| `/api/posts` | `app/api/posts/route.ts` | 서버 API | 목록 페이지용 페이지네이션, 카테고리 필터, 검색 필터 |
-| `/sitemap.xml` | `app/(meta)/sitemap.ts` | 서버 메타 라우트 | 블로그 목록/카테고리/상세 URL을 sitemap으로 노출 |
-| `/rss.xml` | `app/rss.xml/route.ts` | 서버 라우트 | 블로그 피드 XML 생성 |
+| 경로                      | 구현 파일                             | 렌더링 성격                             | 핵심 책임                                                              |
+| ------------------------- | ------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------- |
+| `/blog`                   | `app/blog/page.tsx`                   | 서버 컴포넌트 + 클라이언트 하이드레이션 | 전체 포스트 목록, 카테고리 목록, Hero, 초기 JSON-LD, 무한스크롤 시작점 |
+| `/blog/[category]`        | `app/blog/[category]/page.tsx`        | SSG + 클라이언트 하이드레이션           | 특정 카테고리 목록, 카테고리 메타데이터, breadcrumb                    |
+| `/blog/[category]/[slug]` | `app/blog/[category]/[slug]/page.tsx` | SSG 중심                                | 상세 포스트 렌더링, markdown 처리, TOC, Article JSON-LD                |
+| `/api/posts`              | `app/api/posts/route.ts`              | 서버 API                                | 목록 페이지용 페이지네이션, 카테고리 필터, 검색 필터                   |
+| `/sitemap.xml`            | `app/(meta)/sitemap.ts`               | 서버 메타 라우트                        | 블로그 목록/카테고리/상세 URL을 sitemap으로 노출                       |
+| `/rss.xml`                | `app/rss.xml/route.ts`                | 서버 라우트                             | 블로그 피드 XML 생성                                                   |
 
 ### 라우트 간 호출 관계
 
@@ -129,17 +129,17 @@ content/
 
 ### 책임 분리
 
-| 영역 | 파일 | 책임 |
-| --- | --- | --- |
-| 파일 파싱/조회 | `lib/blog/posts.ts` | markdown 탐색, frontmatter 파싱, 카테고리 추론, 정렬, 상세 조회 |
-| 타입 계약 | `lib/blog/types.ts` | 블로그 도메인 데이터 shape 정의 |
-| 목록 인터랙션 | `components/blog/BlogContent.tsx` | 카테고리 선택, 검색어 입력, React Query 무한스크롤 |
-| 목록 UI 단위 | `CategoryFilter`, `PostList`, `PostCard`, `BlogHeroSection` | 필터 탭, 그리드 렌더링, 카드 링크, Hero 검색 |
-| 상세 헤더/내비게이션 | `BlogPostHeader.tsx`, `BlogSwitcher.tsx` | breadcrumb, 목록 복귀, 같은 카테고리 내 포스트 전환 |
-| 상세 본문 | `PostContent.tsx` | 날짜/저자/태그/OG 이미지/markdown 결과 렌더링 |
-| markdown 변환 | `lib/blog/markdown-processor.tsx` | unified 파이프라인, 코드 하이라이트, heading id, TOC 추출 |
-| 상세 보조 인터랙션 | `TableOfContents.tsx`, `CopyButton.tsx` | TOC active state, 모바일 바텀시트, 코드 복사 |
-| SEO 공통 | `lib/seo/*`, `components/seo/*` | metadata, JSON-LD, breadcrumb, sitemap |
+| 영역                 | 파일                                                        | 책임                                                            |
+| -------------------- | ----------------------------------------------------------- | --------------------------------------------------------------- |
+| 파일 파싱/조회       | `lib/blog/posts.ts`                                         | markdown 탐색, frontmatter 파싱, 카테고리 추론, 정렬, 상세 조회 |
+| 타입 계약            | `lib/blog/types.ts`                                         | 블로그 도메인 데이터 shape 정의                                 |
+| 목록 인터랙션        | `components/blog/BlogContent.tsx`                           | 카테고리 선택, 검색어 입력, React Query 무한스크롤              |
+| 목록 UI 단위         | `CategoryFilter`, `PostList`, `PostCard`, `BlogHeroSection` | 필터 탭, 그리드 렌더링, 카드 링크, Hero 검색                    |
+| 상세 헤더/내비게이션 | `BlogPostHeader.tsx`, `BlogSwitcher.tsx`                    | breadcrumb, 목록 복귀, 같은 카테고리 내 포스트 전환             |
+| 상세 본문            | `PostContent.tsx`                                           | 날짜/저자/태그/OG 이미지/markdown 결과 렌더링                   |
+| markdown 변환        | `lib/blog/markdown-processor.tsx`                           | unified 파이프라인, 코드 하이라이트, heading id, TOC 추출       |
+| 상세 보조 인터랙션   | `TableOfContents.tsx`, `CopyButton.tsx`                     | TOC active state, 모바일 바텀시트, 코드 복사                    |
+| SEO 공통             | `lib/seo/*`, `components/seo/*`                             | metadata, JSON-LD, breadcrumb, sitemap                          |
 
 ### 수정 우선순위 원칙
 
@@ -159,31 +159,31 @@ content/
 
 현재 코드가 사실상 기대하는 필드:
 
-| 필드 | 용도 | 비고 |
-| --- | --- | --- |
-| `title` | 목록/상세 제목 | 필수 취급 |
-| `date` | 정렬, metadata, RSS | 날짜 내림차순 정렬 기준 |
-| `author` | 상세/metadata/RSS | 필수 취급 |
-| `excerpt` | 목록 요약, metadata, JSON-LD | 필수 취급 |
-| `tags` | 목록 검색, 상세 태그, metadata | 없으면 `[]` |
-| `category` | 카테고리 한글 이름 | 없으면 경로 기반 추론 |
-| `categorySlug` | URL 경로용 slug | 없으면 경로 기반 추론 |
-| `ogImage` | 카드/상세 이미지, metadata | 옵션 |
-| `homeFeatured` | 홈 대시보드용 메타 | 옵션 |
+| 필드           | 용도                           | 비고                    |
+| -------------- | ------------------------------ | ----------------------- |
+| `title`        | 목록/상세 제목                 | 필수 취급               |
+| `date`         | 정렬, metadata, RSS            | 날짜 내림차순 정렬 기준 |
+| `author`       | 상세/metadata/RSS              | 필수 취급               |
+| `excerpt`      | 목록 요약, metadata, JSON-LD   | 필수 취급               |
+| `tags`         | 목록 검색, 상세 태그, metadata | 없으면 `[]`             |
+| `category`     | 카테고리 한글 이름             | 없으면 경로 기반 추론   |
+| `categorySlug` | URL 경로용 slug                | 없으면 경로 기반 추론   |
+| `ogImage`      | 카드/상세 이미지, metadata     | 옵션                    |
+| `homeFeatured` | 홈 대시보드용 메타             | 옵션                    |
 
 ### 타입 계약
 
 `lib/blog/types.ts` 기준 공개 계약:
 
-| 타입 | 의미 |
-| --- | --- |
-| `BlogPostMetadata` | frontmatter 기반 공통 메타 |
-| `BlogPostSummary` | 목록용 데이터, `slug` 포함 |
-| `BlogPost` | 상세용 데이터, `content` 포함 |
-| `BlogCategory` | `{ name, slug, count }` |
-| `BlogPostOption` | 상세 페이지 셀렉트 박스 옵션 |
-| `BlogTocItem` | TOC 항목 `{ id, text, level }` |
-| `PostsPageResponse` | `/api/posts` 응답 계약 |
+| 타입                | 의미                           |
+| ------------------- | ------------------------------ |
+| `BlogPostMetadata`  | frontmatter 기반 공통 메타     |
+| `BlogPostSummary`   | 목록용 데이터, `slug` 포함     |
+| `BlogPost`          | 상세용 데이터, `content` 포함  |
+| `BlogCategory`      | `{ name, slug, count }`        |
+| `BlogPostOption`    | 상세 페이지 셀렉트 박스 옵션   |
+| `BlogTocItem`       | TOC 항목 `{ id, text, level }` |
+| `PostsPageResponse` | `/api/posts` 응답 계약         |
 
 ### 데이터 생성 규칙
 
@@ -204,12 +204,12 @@ content/
 
 ### 상태 관리 개요
 
-| 상태 종류 | 위치 | 설명 |
-| --- | --- | --- |
-| 서버 원본 데이터 | `lib/blog/posts.ts` | markdown 파일에서 생성된 정렬된 posts/categories |
-| 클라이언트 목록 UI 상태 | `components/blog/BlogContent.tsx` | `selectedCategory`, `searchInput`, `searchQuery` |
-| 클라이언트 서버 상태 캐시 | React Query | `/api/posts` 결과 캐시 및 무한스크롤 페이지 |
-| 상세 페이지 UI 상태 | `TableOfContents`, `CopyButton`, `BlogSwitcher` | TOC 활성 항목, 바텀시트 open, 복사 상태, 셀렉트 이동 |
+| 상태 종류                 | 위치                                            | 설명                                                 |
+| ------------------------- | ----------------------------------------------- | ---------------------------------------------------- |
+| 서버 원본 데이터          | `lib/blog/posts.ts`                             | markdown 파일에서 생성된 정렬된 posts/categories     |
+| 클라이언트 목록 UI 상태   | `components/blog/BlogContent.tsx`               | `selectedCategory`, `searchInput`, `searchQuery`     |
+| 클라이언트 서버 상태 캐시 | React Query                                     | `/api/posts` 결과 캐시 및 무한스크롤 페이지          |
+| 상세 페이지 UI 상태       | `TableOfContents`, `CopyButton`, `BlogSwitcher` | TOC 활성 항목, 바텀시트 open, 복사 상태, 셀렉트 이동 |
 
 ### 목록 페이지 데이터 흐름
 
@@ -239,17 +239,17 @@ content/
 
 ### 현재 사용 라이브러리
 
-| 라이브러리 | 사용 위치 | 역할 |
-| --- | --- | --- |
-| `next` / App Router | `app/blog/*`, `app/api/posts/route.ts` | 라우트, metadata, SSG |
-| `react` | 전반 | 서버/클라이언트 컴포넌트 |
-| `@tanstack/react-query` | `app/providers.tsx`, `components/blog/BlogContent.tsx` | 클라이언트 서버 상태 캐시, 무한스크롤 |
-| `gray-matter` | `lib/blog/posts.ts` | markdown frontmatter 파싱 |
-| `unified` | `lib/blog/markdown-processor.tsx` | markdown 처리 파이프라인 |
-| `remark-parse`, `remark-gfm`, `remark-rehype` | `lib/blog/markdown-processor.tsx` | markdown AST 변환 |
-| `rehype-raw`, `rehype-pretty-code`, `rehype-react` | `lib/blog/markdown-processor.tsx` | HTML 허용, 코드 하이라이트, React 요소 변환 |
-| `lucide-react` | Hero, header, TOC, copy 버튼 등 | 아이콘 |
-| `tailwindcss` | 전역 및 컴포넌트 className | 스타일링 |
+| 라이브러리                                         | 사용 위치                                              | 역할                                        |
+| -------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------- |
+| `next` / App Router                                | `app/blog/*`, `app/api/posts/route.ts`                 | 라우트, metadata, SSG                       |
+| `react`                                            | 전반                                                   | 서버/클라이언트 컴포넌트                    |
+| `@tanstack/react-query`                            | `app/providers.tsx`, `components/blog/BlogContent.tsx` | 클라이언트 서버 상태 캐시, 무한스크롤       |
+| `gray-matter`                                      | `lib/blog/posts.ts`                                    | markdown frontmatter 파싱                   |
+| `unified`                                          | `lib/blog/markdown-processor.tsx`                      | markdown 처리 파이프라인                    |
+| `remark-parse`, `remark-gfm`, `remark-rehype`      | `lib/blog/markdown-processor.tsx`                      | markdown AST 변환                           |
+| `rehype-raw`, `rehype-pretty-code`, `rehype-react` | `lib/blog/markdown-processor.tsx`                      | HTML 허용, 코드 하이라이트, React 요소 변환 |
+| `lucide-react`                                     | Hero, header, TOC, copy 버튼 등                        | 아이콘                                      |
+| `tailwindcss`                                      | 전역 및 컴포넌트 className                             | 스타일링                                    |
 
 ### 전역 제공자 관련 사실
 
@@ -261,19 +261,19 @@ content/
 
 ### metadata 생성
 
-| 대상 | 함수 | 파일 |
-| --- | --- | --- |
-| 블로그 메인 | `generateMetadata()` | `app/blog/page.tsx`에서 `lib/seo/metadata.ts`의 `generateMetadata` 사용 |
-| 카테고리 목록 | `generateMetadata()` | `app/blog/[category]/page.tsx` |
-| 상세 포스트 | `generateBlogPostMetadata()` | `app/blog/[category]/[slug]/page.tsx` |
+| 대상          | 함수                         | 파일                                                                    |
+| ------------- | ---------------------------- | ----------------------------------------------------------------------- |
+| 블로그 메인   | `generateMetadata()`         | `app/blog/page.tsx`에서 `lib/seo/metadata.ts`의 `generateMetadata` 사용 |
+| 카테고리 목록 | `generateMetadata()`         | `app/blog/[category]/page.tsx`                                          |
+| 상세 포스트   | `generateBlogPostMetadata()` | `app/blog/[category]/[slug]/page.tsx`                                   |
 
 ### JSON-LD 생성
 
-| 경로 | 스키마 |
-| --- | --- |
-| `/blog` | `WebPage` + `Breadcrumb` + `ItemList` |
-| `/blog/[category]` | `WebPage` + `Breadcrumb` |
-| `/blog/[category]/[slug]` | `Article` + `Breadcrumb` |
+| 경로                      | 스키마                                |
+| ------------------------- | ------------------------------------- |
+| `/blog`                   | `WebPage` + `Breadcrumb` + `ItemList` |
+| `/blog/[category]`        | `WebPage` + `Breadcrumb`              |
+| `/blog/[category]/[slug]` | `Article` + `Breadcrumb`              |
 
 `JsonLdMultiple`는 실제 스크립트 출력 컴포넌트다.
 
@@ -285,12 +285,12 @@ content/
 
 ### 크롤러/외부 소비처
 
-| 소비처 | 의존 데이터 | 영향 |
-| --- | --- | --- |
-| sitemap | `getAllPosts()`, `getAllCategories()` | 블로그 URL 색인 |
-| RSS | `getAllPosts()` | 외부 피드 URL, 발행일, 태그 |
-| 홈 대시보드 | `getAllPosts()` | 홈 최신 글 / HOT 섹션 링크 |
-| `/blog` noscript 링크 | `posts` | JS 미실행 크롤러용 모든 포스트 링크 |
+| 소비처                | 의존 데이터                           | 영향                                |
+| --------------------- | ------------------------------------- | ----------------------------------- |
+| sitemap               | `getAllPosts()`, `getAllCategories()` | 블로그 URL 색인                     |
+| RSS                   | `getAllPosts()`                       | 외부 피드 URL, 발행일, 태그         |
+| 홈 대시보드           | `getAllPosts()`                       | 홈 최신 글 / HOT 섹션 링크          |
+| `/blog` noscript 링크 | `posts`                               | JS 미실행 크롤러용 모든 포스트 링크 |
 
 ### SEO 수정 시 기본 원칙
 

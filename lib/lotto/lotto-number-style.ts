@@ -1,9 +1,9 @@
 export interface LottoNumberPalette {
-  backgroundClassName: string
-  backgroundColor: string
-  textColor: string
-  borderColor: string
-  shadowColor: string
+  backgroundClassName: string;
+  backgroundColor: string;
+  textColor: string;
+  borderColor: string;
+  shadowColor: string;
 }
 
 export function getLottoNumberPalette(num: number): LottoNumberPalette {
@@ -15,7 +15,7 @@ export function getLottoNumberPalette(num: number): LottoNumberPalette {
       textColor: '#422006',
       borderColor: '#fde68a',
       shadowColor: 'rgba(250, 204, 21, 0.35)',
-    }
+    };
   }
 
   if (num <= 20) {
@@ -26,7 +26,7 @@ export function getLottoNumberPalette(num: number): LottoNumberPalette {
       textColor: '#ffffff',
       borderColor: '#93c5fd',
       shadowColor: 'rgba(59, 130, 246, 0.35)',
-    }
+    };
   }
 
   if (num <= 30) {
@@ -37,7 +37,7 @@ export function getLottoNumberPalette(num: number): LottoNumberPalette {
       textColor: '#ffffff',
       borderColor: '#fca5a5',
       shadowColor: 'rgba(239, 68, 68, 0.35)',
-    }
+    };
   }
 
   if (num <= 40) {
@@ -48,7 +48,7 @@ export function getLottoNumberPalette(num: number): LottoNumberPalette {
       textColor: '#ffffff',
       borderColor: '#d1d5db',
       shadowColor: 'rgba(75, 85, 99, 0.3)',
-    }
+    };
   }
 
   return {
@@ -58,9 +58,9 @@ export function getLottoNumberPalette(num: number): LottoNumberPalette {
     textColor: '#ffffff',
     borderColor: '#86efac',
     shadowColor: 'rgba(22, 163, 74, 0.35)',
-  }
+  };
 }
 
 export function getLottoBallColor(num: number): string {
-  return getLottoNumberPalette(num).backgroundClassName
+  return getLottoNumberPalette(num).backgroundClassName;
 }

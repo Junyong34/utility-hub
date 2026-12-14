@@ -15,7 +15,7 @@ export function IncomeTab({ draft, onChange }: IncomeTabProps) {
         id="husband-salary"
         label="남편 월급"
         value={draft.incomes.husbandSalary}
-        onChange={(value) =>
+        onChange={value =>
           onChange({
             ...draft,
             incomes: {
@@ -29,7 +29,7 @@ export function IncomeTab({ draft, onChange }: IncomeTabProps) {
         id="wife-salary"
         label="아내 월급"
         value={draft.incomes.wifeSalary}
-        onChange={(value) =>
+        onChange={value =>
           onChange({
             ...draft,
             incomes: {
@@ -44,7 +44,7 @@ export function IncomeTab({ draft, onChange }: IncomeTabProps) {
           id="income-memo"
           label="수입 메모"
           value={draft.incomes.memo ?? ''}
-          onChange={(value) =>
+          onChange={value =>
             onChange({
               ...draft,
               incomes: {

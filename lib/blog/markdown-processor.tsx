@@ -17,7 +17,10 @@ import type { ReactNode } from 'react';
 
 // 텍스트를 ID로 변환하는 헬퍼 함수
 function generateId(text: ReactNode): string {
-  return String(text).toLowerCase().replace(/\s+/g, '-').replace(/[^\w\-가-힣]/g, '');
+  return String(text)
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^\w\-가-힣]/g, '');
 }
 
 // 코드 블록 커스텀 컴포넌트
@@ -26,7 +29,14 @@ function Pre({ children, ...props }: React.HTMLAttributes<HTMLPreElement>) {
   const extractText = (node: unknown): string => {
     if (typeof node === 'string') return node;
     if (Array.isArray(node)) return node.map(extractText).join('');
-    if (node && typeof node === 'object' && 'props' in node && node.props && typeof node.props === 'object' && 'children' in node.props) {
+    if (
+      node &&
+      typeof node === 'object' &&
+      'props' in node &&
+      node.props &&
+      typeof node.props === 'object' &&
+      'children' in node.props
+    ) {
       return extractText(node.props.children);
     }
     return '';
@@ -43,7 +53,11 @@ function Pre({ children, ...props }: React.HTMLAttributes<HTMLPreElement>) {
 }
 
 // 링크 컴포넌트
-function Link({ href, children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) {
+function Link({
+  href,
+  children,
+  ...props
+}: React.AnchorHTMLAttributes<HTMLAnchorElement>) {
   return (
     <a
       href={href}
@@ -59,11 +73,7 @@ function Link({ href, children, ...props }: React.AnchorHTMLAttributes<HTMLAncho
 // 헤딩 컴포넌트들
 function H1({ children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
-    <h1
-      className="scroll-mt-20"
-      id={generateId(children)}
-      {...props}
-    >
+    <h1 className="scroll-mt-20" id={generateId(children)} {...props}>
       {children}
     </h1>
   );
@@ -71,11 +81,7 @@ function H1({ children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
 
 function H2({ children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
-    <h2
-      className="scroll-mt-20"
-      id={generateId(children)}
-      {...props}
-    >
+    <h2 className="scroll-mt-20" id={generateId(children)} {...props}>
       {children}
     </h2>
   );
@@ -83,11 +89,7 @@ function H2({ children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
 
 function H3({ children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
-    <h3
-      className="scroll-mt-20"
-      id={generateId(children)}
-      {...props}
-    >
+    <h3 className="scroll-mt-20" id={generateId(children)} {...props}>
       {children}
     </h3>
   );

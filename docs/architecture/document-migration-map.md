@@ -11,6 +11,10 @@
 - 대체됐지만 이력상 필요한 문서는 `docs/archive`가 소유합니다.
 - Git이 추적한 파일만 이동하고, 사용자 미추적 파일은 이동하거나 덮어쓰지 않습니다.
 
+## 2026-12-14 계산기 입력값 공유 스펙 이관
+
+기획 페이지 세 개를 저장소의 [계산기 입력값 공유 스펙](../specs/tools/calculator-input-sharing/README.md)으로 옮겼다. [입력 필드 연결표](../specs/tools/calculator-input-sharing/field-mapping.md)와 [구현 순서와 검증 기준](../specs/tools/calculator-input-sharing/implementation-and-verification.md)은 같은 스펙의 부속 문서로 관리한다.
+
 ## Old → New
 
 ### Specs

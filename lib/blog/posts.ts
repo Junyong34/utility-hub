@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import matter from 'gray-matter';
 import type { BlogCategory, BlogPost, BlogPostSummary } from '@/lib/blog/types';
+import { isDevelopmentRuntime } from '../../config/runtime/server.ts';
 
 const postsDirectory = path.join(process.cwd(), 'content/posts');
 
@@ -86,10 +87,20 @@ function isPublishedFrontmatter(data: Record<string, unknown>): boolean {
   return data.published !== false;
 }
 
+let cachedPosts: BlogPostSummary[] | null = null;
+
 /**
  * 모든 블로그 포스트의 메타데이터를 가져옵니다 (날짜 내림차순 정렬)
+ * 배포된 글은 바뀌지 않으므로 한 번 읽은 결과를 재사용하고, 개발 중에는 매번 다시 읽습니다.
  */
 export function getAllPosts(): BlogPostSummary[] {
+  if (isDevelopmentRuntime()) return readAllPosts();
+
+  cachedPosts ??= readAllPosts();
+  return [...cachedPosts];
+}
+
+function readAllPosts(): BlogPostSummary[] {
   const markdownFiles = getAllMarkdownFiles(postsDirectory);
 
   const posts = markdownFiles.flatMap(fullPath => {

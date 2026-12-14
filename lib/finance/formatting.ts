@@ -9,7 +9,10 @@ export function formatFinanceMonthLabel(month: string): string {
   return `${year}.${monthValue}`;
 }
 
-export function formatFinanceQuarterLabel(year: number, quarter: number): string {
+export function formatFinanceQuarterLabel(
+  year: number,
+  quarter: number
+): string {
   return `${year}년 ${quarter}분기`;
 }
 

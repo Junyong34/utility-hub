@@ -38,6 +38,9 @@
 
 ### 도구
 
+- [계산기 간 입력값 공유와 전체 초기화](./specs/tools/calculator-input-sharing/README.md)
+  - [계산기별 입력 필드 연결표](./specs/tools/calculator-input-sharing/field-mapping.md)
+  - [구현 순서와 검증 기준](./specs/tools/calculator-input-sharing/implementation-and-verification.md)
 - [대출 계산기 PRD](./specs/tools/loan-calculator.md)
 - [Pomodoro PRD](./specs/tools/pomodoro.md)
 

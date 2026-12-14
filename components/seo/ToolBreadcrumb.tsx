@@ -30,7 +30,11 @@ interface ToolBreadcrumbProps {
  * />
  * ```
  */
-export function ToolBreadcrumb({ toolId, subItems, className }: ToolBreadcrumbProps) {
+export function ToolBreadcrumb({
+  toolId,
+  subItems,
+  className,
+}: ToolBreadcrumbProps) {
   const items = getToolBreadcrumbItems(toolId, subItems);
 
   return <Breadcrumb items={items} className={className} />;

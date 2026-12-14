@@ -119,7 +119,7 @@ export function LottoModeSwitcher() {
         role="radiogroup"
         aria-label="로또 추천 방식"
       >
-        {LOTTO_RECOMMEND_MODES.map((option) => {
+        {LOTTO_RECOMMEND_MODES.map(option => {
           const config = MODE_CONFIG[option];
           // 모바일은 터치 밀도를 고려해 버튼 크기를 축소한 3x3격자 레이아웃으로 구성합니다.
           return (

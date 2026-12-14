@@ -20,7 +20,12 @@ interface BlogPostHeaderProps {
  * - 뒤로가기 버튼
  * - 블로그 포스트 선택 SelectBox
  */
-export function BlogPostHeader({ categoryName, categorySlug, currentSlug, posts }: BlogPostHeaderProps) {
+export function BlogPostHeader({
+  categoryName,
+  categorySlug,
+  currentSlug,
+  posts,
+}: BlogPostHeaderProps) {
   return (
     <header className="bg-card border-b">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
@@ -31,7 +36,10 @@ export function BlogPostHeader({ categoryName, categorySlug, currentSlug, posts 
               <ArrowLeft className="h-5 w-5" />
             </Button>
           </Link>
-          <BlogBreadcrumb categoryName={categoryName} categorySlug={categorySlug} />
+          <BlogBreadcrumb
+            categoryName={categoryName}
+            categorySlug={categorySlug}
+          />
         </div>
 
         {/* 블로그 포스트 선택 SelectBox */}

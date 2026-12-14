@@ -38,7 +38,7 @@ export function AssetsTab({ draft, onChange }: AssetsTabProps) {
   const updateRow = (rowId: string, patch: Partial<FinanceAssetRow>) => {
     onChange({
       ...draft,
-      assets: draft.assets.map((row) =>
+      assets: draft.assets.map(row =>
         row.id === rowId ? { ...row, ...patch } : row
       ),
     });
@@ -69,7 +69,7 @@ export function AssetsTab({ draft, onChange }: AssetsTabProps) {
             onRemove={() =>
               onChange({
                 ...draft,
-                assets: draft.assets.filter((item) => item.id !== row.id),
+                assets: draft.assets.filter(item => item.id !== row.id),
               })
             }
           >
@@ -78,7 +78,7 @@ export function AssetsTab({ draft, onChange }: AssetsTabProps) {
               label="소유"
               value={row.owner}
               options={OWNER_OPTIONS}
-              onChange={(value) => updateRow(row.id, { owner: value })}
+              onChange={value => updateRow(row.id, { owner: value })}
             />
             <SelectField
               id={`${row.id}-category`}
@@ -93,26 +93,24 @@ export function AssetsTab({ draft, onChange }: AssetsTabProps) {
               id={`${row.id}-name`}
               label="자산명"
               value={row.name}
-              onChange={(value) => updateRow(row.id, { name: value })}
+              onChange={value => updateRow(row.id, { name: value })}
             />
             <AmountField
               id={`${row.id}-amount`}
               label="금액"
               value={row.amount}
-              onChange={(value) =>
-                updateRow(row.id, { amount: value ?? 0 })
-              }
+              onChange={value => updateRow(row.id, { amount: value ?? 0 })}
             />
             <div className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50/40 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/20">
               <label className="flex items-center gap-2 text-sm font-medium text-foreground">
                 <input
                   type="checkbox"
                   checked={Boolean(row.autoAccumulate)}
-                  onChange={(event) =>
+                  onChange={event =>
                     updateRow(row.id, {
                       autoAccumulate: event.target.checked,
                       monthlyContribution: event.target.checked
-                        ? row.monthlyContribution ?? 0
+                        ? (row.monthlyContribution ?? 0)
                         : null,
                     })
                   }
@@ -124,7 +122,7 @@ export function AssetsTab({ draft, onChange }: AssetsTabProps) {
                   id={`${row.id}-monthly-contribution`}
                   label="월 납입액"
                   value={row.monthlyContribution}
-                  onChange={(value) =>
+                  onChange={value =>
                     updateRow(row.id, { monthlyContribution: value ?? 0 })
                   }
                   allowEmpty
@@ -139,7 +137,7 @@ export function AssetsTab({ draft, onChange }: AssetsTabProps) {
               id={`${row.id}-memo`}
               label="메모"
               value={row.memo ?? ''}
-              onChange={(value) => updateRow(row.id, { memo: value })}
+              onChange={value => updateRow(row.id, { memo: value })}
             />
           </RowShell>
         ))

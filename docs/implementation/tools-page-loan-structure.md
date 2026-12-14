@@ -48,10 +48,10 @@
 
 ## 2. 라우트 맵과 책임
 
-| 경로 | 구현 파일 | 렌더링 성격 | 핵심 책임 |
-| --- | --- | --- | --- |
-| `/tools/loan-calculator` | `app/tools/loan-calculator/page.tsx` | 서버 페이지 + 클라이언트 폼 | Tool SEO, breadcrumb, 탭형 계산기 진입점 |
-| `/tools` | `app/tools/page.tsx` | 서버 페이지 | tool 목록에서 loan-calculator 진입점 제공 |
+| 경로                     | 구현 파일                            | 렌더링 성격                 | 핵심 책임                                 |
+| ------------------------ | ------------------------------------ | --------------------------- | ----------------------------------------- |
+| `/tools/loan-calculator` | `app/tools/loan-calculator/page.tsx` | 서버 페이지 + 클라이언트 폼 | Tool SEO, breadcrumb, 탭형 계산기 진입점  |
+| `/tools`                 | `app/tools/page.tsx`                 | 서버 페이지                 | tool 목록에서 loan-calculator 진입점 제공 |
 
 ### 라우트별 핵심 판단
 
@@ -106,19 +106,19 @@ lib/
 
 ### 책임 분리
 
-| 영역 | 파일 | 책임 |
-| --- | --- | --- |
-| 도메인 메타/SEO 소스 | `lib/tools/tool-config.ts` | loan-calculator tool 설명, FAQ, HowTo, 키워드, badge 등 중앙 설정 |
-| 페이지 셸 | `app/tools/loan-calculator/page.tsx` | Tool SEO 주입, 제목/설명, 계산기 폼 조립 |
-| 탭 루트 | `components/tools/loan-calculator/LoanCalculatorForm.tsx` | 탭 구조와 FAQ 렌더링 |
-| 대출 계산 상태 | `hooks/useLoanCalculator.ts` | 대출 탭 URL 상태, 결과 표시 상태, 계산 실행 |
-| 중도상환 상태 | `hooks/usePrepaymentCalculator.ts` | 중도상환 탭 URL 상태, 결과 표시 상태, 계산 실행 |
-| URL 파서 | `hooks/parsers.ts` | 쿼리 파라미터 타입/기본값 정의 |
-| 계산 로직 | `lib/tools/loan-calculator.ts` | 원리금균등, 원금균등, 만기일시 계산 및 스케줄 생성 |
-| 수수료 계산 로직 | `lib/tools/prepayment-fee-calculator.ts` | 잔존일수/전체일수 기반 중도상환수수료 계산 |
-| 입력 UI | `LoanInputForm.tsx`, `PrepaymentInputForm.tsx` | 사용자 입력과 quick action 버튼 |
-| 결과 UI | `LoanResultCard.tsx`, `PrepaymentFeeResultCard.tsx`, `ResultsView.tsx` | 요약 결과, 공유 버튼, 상세 스케줄 |
-| 별도 FAQ 소스 | `components/tools/LoanCalculatorFAQ.tsx` | FAQ 아코디언 렌더링 |
+| 영역                 | 파일                                                                   | 책임                                                              |
+| -------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 도메인 메타/SEO 소스 | `lib/tools/tool-config.ts`                                             | loan-calculator tool 설명, FAQ, HowTo, 키워드, badge 등 중앙 설정 |
+| 페이지 셸            | `app/tools/loan-calculator/page.tsx`                                   | Tool SEO 주입, 제목/설명, 계산기 폼 조립                          |
+| 탭 루트              | `components/tools/loan-calculator/LoanCalculatorForm.tsx`              | 탭 구조와 FAQ 렌더링                                              |
+| 대출 계산 상태       | `hooks/useLoanCalculator.ts`                                           | 대출 탭 URL 상태, 결과 표시 상태, 계산 실행                       |
+| 중도상환 상태        | `hooks/usePrepaymentCalculator.ts`                                     | 중도상환 탭 URL 상태, 결과 표시 상태, 계산 실행                   |
+| URL 파서             | `hooks/parsers.ts`                                                     | 쿼리 파라미터 타입/기본값 정의                                    |
+| 계산 로직            | `lib/tools/loan-calculator.ts`                                         | 원리금균등, 원금균등, 만기일시 계산 및 스케줄 생성                |
+| 수수료 계산 로직     | `lib/tools/prepayment-fee-calculator.ts`                               | 잔존일수/전체일수 기반 중도상환수수료 계산                        |
+| 입력 UI              | `LoanInputForm.tsx`, `PrepaymentInputForm.tsx`                         | 사용자 입력과 quick action 버튼                                   |
+| 결과 UI              | `LoanResultCard.tsx`, `PrepaymentFeeResultCard.tsx`, `ResultsView.tsx` | 요약 결과, 공유 버튼, 상세 스케줄                                 |
+| 별도 FAQ 소스        | `components/tools/LoanCalculatorFAQ.tsx`                               | FAQ 아코디언 렌더링                                               |
 
 ### 현재 실제 사용 경로와 구형 파일
 
@@ -136,15 +136,15 @@ lib/
 
 ### 핵심 타입 계약
 
-| 타입 | 위치 | 의미 |
-| --- | --- | --- |
-| `RepaymentMethod` | `lib/tools/loan-calculator.ts` | `equal-payment`, `equal-principal`, `lump-sum` |
-| `MonthlyScheduleItem` | `lib/tools/loan-calculator.ts` | 월별 상환 계획 1행 |
-| `LoanCalculationResult` | `lib/tools/loan-calculator.ts` | 월 상환액, 총 상환액, 총 이자, 개월 수, schedule |
-| `PrepaymentFeeResult` | `lib/tools/prepayment-fee-calculator.ts` | 수수료, 잔존일수, 전체일수, 적용 수수료율, 면제 여부 |
-| `LoanQueryState` | `hooks/parsers.ts` | 대출 계산기 URL 상태 |
-| `PrepaymentQueryState` | `hooks/parsers.ts` | 중도상환 계산기 URL 상태 |
-| `TabQueryState` | `hooks/parsers.ts` | 탭 URL 상태 타입 |
+| 타입                    | 위치                                     | 의미                                                 |
+| ----------------------- | ---------------------------------------- | ---------------------------------------------------- |
+| `RepaymentMethod`       | `lib/tools/loan-calculator.ts`           | `equal-payment`, `equal-principal`, `lump-sum`       |
+| `MonthlyScheduleItem`   | `lib/tools/loan-calculator.ts`           | 월별 상환 계획 1행                                   |
+| `LoanCalculationResult` | `lib/tools/loan-calculator.ts`           | 월 상환액, 총 상환액, 총 이자, 개월 수, schedule     |
+| `PrepaymentFeeResult`   | `lib/tools/prepayment-fee-calculator.ts` | 수수료, 잔존일수, 전체일수, 적용 수수료율, 면제 여부 |
+| `LoanQueryState`        | `hooks/parsers.ts`                       | 대출 계산기 URL 상태                                 |
+| `PrepaymentQueryState`  | `hooks/parsers.ts`                       | 중도상환 계산기 URL 상태                             |
+| `TabQueryState`         | `hooks/parsers.ts`                       | 탭 URL 상태 타입                                     |
 
 ### URL 상태 계약
 
@@ -189,12 +189,12 @@ lib/
 
 ### 상태 관리 개요
 
-| 상태 종류 | 위치 | 설명 |
-| --- | --- | --- |
-| Tool 메타 | `lib/tools/tool-config.ts` | 제목, 설명, FAQ, HowTo, keywords |
-| URL 상태 | `useLoanCalculator`, `usePrepaymentCalculator` | 입력값을 query string에 저장 |
-| 로컬 UI 상태 | 각 훅 내부 | `showResults`, `hasCalculated`, `isInitialized` |
-| 순수 계산 결과 | `useMemo` | 입력값이 유효할 때 즉시 계산 |
+| 상태 종류      | 위치                                           | 설명                                            |
+| -------------- | ---------------------------------------------- | ----------------------------------------------- |
+| Tool 메타      | `lib/tools/tool-config.ts`                     | 제목, 설명, FAQ, HowTo, keywords                |
+| URL 상태       | `useLoanCalculator`, `usePrepaymentCalculator` | 입력값을 query string에 저장                    |
+| 로컬 UI 상태   | 각 훅 내부                                     | `showResults`, `hasCalculated`, `isInitialized` |
+| 순수 계산 결과 | `useMemo`                                      | 입력값이 유효할 때 즉시 계산                    |
 
 ### 메인 페이지 데이터 흐름
 
@@ -230,24 +230,24 @@ lib/
 
 ### 현재 사용 라이브러리
 
-| 라이브러리 | 사용 위치 | 역할 |
-| --- | --- | --- |
-| `next` / App Router | `app/tools/loan-calculator/page.tsx` | 라우트, metadata |
-| `react` | 전반 | 클라이언트 상태와 메모이제이션 |
-| `nuqs` | `hooks/parsers.ts`, 각 훅 | URL query state 동기화 |
-| `lucide-react` | 입력 폼, 공유 버튼 등 | 아이콘 |
-| `tailwindcss` | 전역 및 컴포넌트 className | 스타일링 |
-| 내부 Tool SEO 유틸 | `lib/tools/*` | metadata, breadcrumb, JSON-LD |
+| 라이브러리          | 사용 위치                            | 역할                           |
+| ------------------- | ------------------------------------ | ------------------------------ |
+| `next` / App Router | `app/tools/loan-calculator/page.tsx` | 라우트, metadata               |
+| `react`             | 전반                                 | 클라이언트 상태와 메모이제이션 |
+| `nuqs`              | `hooks/parsers.ts`, 각 훅            | URL query state 동기화         |
+| `lucide-react`      | 입력 폼, 공유 버튼 등                | 아이콘                         |
+| `tailwindcss`       | 전역 및 컴포넌트 className           | 스타일링                       |
+| 내부 Tool SEO 유틸  | `lib/tools/*`                        | metadata, breadcrumb, JSON-LD  |
 
 ## 6. SEO 구조와 외부 소비처
 
 ### 메타데이터/구조화 데이터 소스
 
-| 대상 | 함수/유틸 | 파일 |
-| --- | --- | --- |
-| 메인 페이지 metadata | `generateToolMetadata('loan-calculator')` | `lib/tools/tool-metadata.ts` |
-| 메인 페이지 JSON-LD | `getToolStructuredDataArray('loan-calculator')` | `lib/tools/tool-structured-data.ts` |
-| UI breadcrumb | `getToolBreadcrumbItems('loan-calculator')` | `lib/tools/tool-breadcrumb.ts` |
+| 대상                 | 함수/유틸                                       | 파일                                |
+| -------------------- | ----------------------------------------------- | ----------------------------------- |
+| 메인 페이지 metadata | `generateToolMetadata('loan-calculator')`       | `lib/tools/tool-metadata.ts`        |
+| 메인 페이지 JSON-LD  | `getToolStructuredDataArray('loan-calculator')` | `lib/tools/tool-structured-data.ts` |
+| UI breadcrumb        | `getToolBreadcrumbItems('loan-calculator')`     | `lib/tools/tool-breadcrumb.ts`      |
 
 ### 메인 페이지 JSON-LD 구성
 
@@ -267,12 +267,12 @@ lib/
 
 ### 외부 소비처
 
-| 소비처 | 의존 데이터 | 영향 |
-| --- | --- | --- |
-| `/tools` 목록 | `TOOL_CONFIGS['loan-calculator']` | 제목, 설명, 아이콘, 배지 |
-| `ToolSwitcher` | `getAllToolConfigs()` | 도구 간 전환 |
-| sitemap | `lib/seo/sitemap.ts` | `/tools/loan-calculator` 페이지 자동 포함 |
-| FAQ/HowTo 스키마 | `TOOL_CONFIGS['loan-calculator']` | 검색 결과 구조화 데이터 |
+| 소비처           | 의존 데이터                       | 영향                                      |
+| ---------------- | --------------------------------- | ----------------------------------------- |
+| `/tools` 목록    | `TOOL_CONFIGS['loan-calculator']` | 제목, 설명, 아이콘, 배지                  |
+| `ToolSwitcher`   | `getAllToolConfigs()`             | 도구 간 전환                              |
+| sitemap          | `lib/seo/sitemap.ts`              | `/tools/loan-calculator` 페이지 자동 포함 |
+| FAQ/HowTo 스키마 | `TOOL_CONFIGS['loan-calculator']` | 검색 결과 구조화 데이터                   |
 
 ## 7. 공개 계약과 안전한 수정 규칙
 

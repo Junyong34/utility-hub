@@ -34,11 +34,18 @@ test('buildSeedManifestEntries seeds current place entries and preserves manual 
 
   assert.equal(seeded.length, 19);
 
-  const reviewed = seeded.find(place => place.placeId === 'national-children-museum');
-  assert.deepEqual(reviewed?.manualCandidateUrls, ['https://images.example.com/hero']);
+  const reviewed = seeded.find(
+    place => place.placeId === 'national-children-museum'
+  );
+  assert.deepEqual(reviewed?.manualCandidateUrls, [
+    'https://images.example.com/hero',
+  ]);
   assert.equal(reviewed?.selectedPageUrl, 'https://selected.example.com');
   assert.equal(reviewed?.status, 'approved');
-  assert.equal(reviewed?.officialUrl, 'https://www.museum.go.kr/site/child/home');
+  assert.equal(
+    reviewed?.officialUrl,
+    'https://www.museum.go.kr/site/child/home'
+  );
   assert.match(reviewed?.googleImageSearchUrl ?? '', /google\.com\/search/);
 
   const freshEntry = seeded.find(place => place.placeId === 'everland');
@@ -115,7 +122,10 @@ test('pickBestLandmarkCandidate prefers large hero visuals over logos', () => {
     },
   ]);
 
-  assert.equal(candidate?.sourceUrl, 'https://example.com/storage/main/hero-museum.jpg');
+  assert.equal(
+    candidate?.sourceUrl,
+    'https://example.com/storage/main/hero-museum.jpg'
+  );
 });
 
 test('pickBestLandmarkCandidate rejects notice banners and text-heavy posters', () => {
@@ -202,7 +212,9 @@ test('getRegionSourceFilePath resolves existing region source files', () => {
 });
 
 test('applyCapturedEntriesToContent leaves failed entries untouched', async () => {
-  const fixtureDir = await mkdtemp(path.join(os.tmpdir(), 'places-thumbnails-'));
+  const fixtureDir = await mkdtemp(
+    path.join(os.tmpdir(), 'places-thumbnails-')
+  );
 
   try {
     const sourcePath = path.join(fixtureDir, 'content/places/seoul/index.ts');
@@ -234,7 +246,9 @@ test('applyCapturedEntriesToContent leaves failed entries untouched', async () =
 });
 
 test('applyCapturedEntriesToContent replaces existing jpg thumbnail references with webp output paths', async () => {
-  const fixtureDir = await mkdtemp(path.join(os.tmpdir(), 'places-thumbnails-'));
+  const fixtureDir = await mkdtemp(
+    path.join(os.tmpdir(), 'places-thumbnails-')
+  );
 
   try {
     const sourcePath = path.join(fixtureDir, 'content/places/seoul/index.ts');
@@ -262,7 +276,10 @@ test('applyCapturedEntriesToContent replaces existing jpg thumbnail references w
     ]);
 
     const updated = await readFile(sourcePath, 'utf8');
-    assert.match(updated, /thumbnailImage: '\/images\/places\/sample-place\.webp'/);
+    assert.match(
+      updated,
+      /thumbnailImage: '\/images\/places\/sample-place\.webp'/
+    );
     assert.doesNotMatch(updated, /sample-place\.jpg/);
   } finally {
     await rm(fixtureDir, { recursive: true, force: true });

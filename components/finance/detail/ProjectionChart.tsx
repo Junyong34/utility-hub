@@ -64,9 +64,9 @@ function ProjectionChartTooltip({
   }
 
   const projectedAssets = payload.find(
-    (item) => item.dataKey === 'projectedAssets'
+    item => item.dataKey === 'projectedAssets'
   )?.value;
-  const baseAssets = payload.find((item) => item.dataKey === 'baseAssets')?.value;
+  const baseAssets = payload.find(item => item.dataKey === 'baseAssets')?.value;
   const projectedAssetsValue = Number(projectedAssets);
   const baseAssetsValue = Number(baseAssets);
   const safeProjectedAssetsValue = Number.isFinite(projectedAssetsValue)
@@ -92,9 +92,7 @@ function ProjectionChartTooltip({
 
   return (
     <div className="min-w-56 rounded-xl border border-border bg-popover px-3 py-2 shadow-md">
-      <p className="text-xs text-muted-foreground">
-        {labelText}
-      </p>
+      <p className="text-xs text-muted-foreground">{labelText}</p>
       <div className="mt-2 space-y-1.5 text-sm">
         <div className="flex items-center justify-between gap-4">
           <span className="text-muted-foreground">예상 총자산</span>
@@ -110,7 +108,9 @@ function ProjectionChartTooltip({
         </div>
         <div className="flex items-center justify-between gap-4">
           <span className="text-muted-foreground">증가액</span>
-          <span className="font-medium text-foreground">{formatSignedWon(change)}</span>
+          <span className="font-medium text-foreground">
+            {formatSignedWon(change)}
+          </span>
         </div>
         <div className="flex items-center justify-between gap-4">
           <span className="text-muted-foreground">증감률</span>
@@ -158,7 +158,7 @@ export function ProjectionChart({ summary, projection }: ProjectionChartProps) {
       cumulativeChange: 0,
       cumulativeChangeRate: 0,
     },
-    ...projection.points.map((point) => ({
+    ...projection.points.map(point => ({
       label: point.label,
       projectedAssets: point.projectedAssets,
       baseAssets: projection.baseAssets,
@@ -172,14 +172,11 @@ export function ProjectionChart({ summary, projection }: ProjectionChartProps) {
       <CardHeader className="space-y-2">
         <CardTitle>복리 시각화</CardTitle>
         <p className="text-sm text-muted-foreground">
-          {formatFinanceMonthLabel(summary.month)}의 총자산에서 출발해 목표 연도까지의
-          증가 경로를 보여줍니다.
+          {formatFinanceMonthLabel(summary.month)}의 총자산에서 출발해 목표
+          연도까지의 증가 경로를 보여줍니다.
         </p>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          <ProjectionLegendItem
-            color="var(--chart-1)"
-            label="예상 총자산"
-          />
+          <ProjectionLegendItem color="var(--chart-1)" label="예상 총자산" />
           <ProjectionLegendItem
             color="var(--muted-foreground)"
             label="기준 자산"

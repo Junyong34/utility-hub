@@ -37,7 +37,7 @@ export function InvestmentsTab({ draft, onChange }: InvestmentsTabProps) {
   const updateRow = (rowId: string, patch: Partial<FinanceInvestmentRow>) => {
     onChange({
       ...draft,
-      investments: draft.investments.map((row) =>
+      investments: draft.investments.map(row =>
         row.id === rowId ? { ...row, ...patch } : row
       ),
     });
@@ -72,7 +72,7 @@ export function InvestmentsTab({ draft, onChange }: InvestmentsTabProps) {
               onChange({
                 ...draft,
                 investments: draft.investments.filter(
-                  (item) => item.id !== row.id
+                  item => item.id !== row.id
                 ),
               })
             }
@@ -82,7 +82,7 @@ export function InvestmentsTab({ draft, onChange }: InvestmentsTabProps) {
               label="소유"
               value={row.owner}
               options={OWNER_OPTIONS}
-              onChange={(value) => updateRow(row.id, { owner: value })}
+              onChange={value => updateRow(row.id, { owner: value })}
             />
             <SelectField
               id={`${row.id}-category`}
@@ -97,29 +97,25 @@ export function InvestmentsTab({ draft, onChange }: InvestmentsTabProps) {
               id={`${row.id}-name`}
               label="상품명"
               value={row.name}
-              onChange={(value) => updateRow(row.id, { name: value })}
+              onChange={value => updateRow(row.id, { name: value })}
             />
             <AmountField
               id={`${row.id}-principal`}
               label="원금"
               value={row.principal}
-              onChange={(value) =>
-                updateRow(row.id, { principal: value ?? 0 })
-              }
+              onChange={value => updateRow(row.id, { principal: value ?? 0 })}
             />
             <AmountField
               id={`${row.id}-valuation`}
               label="평가금액"
               value={row.valuation}
-              onChange={(value) =>
-                updateRow(row.id, { valuation: value ?? 0 })
-              }
+              onChange={value => updateRow(row.id, { valuation: value ?? 0 })}
             />
             <TextField
               id={`${row.id}-memo`}
               label="메모"
               value={row.memo ?? ''}
-              onChange={(value) => updateRow(row.id, { memo: value })}
+              onChange={value => updateRow(row.id, { memo: value })}
             />
           </RowShell>
         ))

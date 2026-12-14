@@ -1,8 +1,4 @@
-export type {
-  LottoGameSet,
-  LottoNumbers,
-  LottoRoundResult,
-} from './core'
+export type { LottoGameSet, LottoNumbers, LottoRoundResult } from './core';
 export {
   LOTTO_MBTI_OPTIONS,
   LOTTO_PHASE1_MODES,
@@ -10,15 +6,15 @@ export {
   LOTTO_RECOMMEND_DEFAULTS,
   LOTTO_RECOMMEND_MODES,
   LOTTO_RECOMMEND_QUERY_KEYS,
-} from './recommendation'
+} from './recommendation';
 export type {
   LottoMbtiType,
   LottoPhase1Mode,
   LottoRecommendCount,
   LottoRecommendMode,
   LottoRecommendQueryState,
-} from './recommendation'
-export { LOTTO_STATS_STRATEGIES } from './statistics'
+} from './recommendation';
+export { LOTTO_STATS_STRATEGIES } from './statistics';
 export type {
   AIRecommendationConfig,
   CoOccurrenceData,
@@ -33,4 +29,4 @@ export type {
   RangeDistribution,
   StrategyConfig,
   ValidationResult,
-} from './statistics'
+} from './statistics';

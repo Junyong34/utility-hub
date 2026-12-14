@@ -88,35 +88,31 @@ function buildBucketSummaries(
     const endSummary = buildFinanceSnapshotSummary(endSnapshot);
     const totalIncome = orderedSnapshots.reduce(
       (sum, snapshot) =>
-        sum +
-        buildFinanceSnapshotSummary(snapshot).totalIncome,
+        sum + buildFinanceSnapshotSummary(snapshot).totalIncome,
       0
     );
     const totalExpenses = orderedSnapshots.reduce(
       (sum, snapshot) =>
-        sum +
-        buildFinanceSnapshotSummary(snapshot).totalExpenses,
+        sum + buildFinanceSnapshotSummary(snapshot).totalExpenses,
       0
     );
     const fixedExpenses = orderedSnapshots.reduce(
       (sum, snapshot) =>
-        sum +
-        buildFinanceSnapshotSummary(snapshot).fixedExpenses,
+        sum + buildFinanceSnapshotSummary(snapshot).fixedExpenses,
       0
     );
     const variableExpenses = orderedSnapshots.reduce(
       (sum, snapshot) =>
-        sum +
-        buildFinanceSnapshotSummary(snapshot).variableExpenses,
+        sum + buildFinanceSnapshotSummary(snapshot).variableExpenses,
       0
     );
     const childRelatedExpenses = orderedSnapshots.reduce(
       (sum, snapshot) =>
-        sum +
-        buildFinanceSnapshotSummary(snapshot).childRelatedExpenses,
+        sum + buildFinanceSnapshotSummary(snapshot).childRelatedExpenses,
       0
     );
-    const previousBucket = index > 0 ? orderedBuckets[index - 1][1].at(-1)! : null;
+    const previousBucket =
+      index > 0 ? orderedBuckets[index - 1][1].at(-1)! : null;
     const previousNetWorth = previousBucket
       ? buildFinanceSnapshotSummary(previousBucket).netWorth
       : null;

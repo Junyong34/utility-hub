@@ -1,4 +1,7 @@
-import { formatFinanceMonthLabel, getFinanceComparisonLabel } from './formatting.ts';
+import {
+  formatFinanceMonthLabel,
+  getFinanceComparisonLabel,
+} from './formatting.ts';
 import type {
   FinanceComparisonMode,
   FinanceAssetFlowEvent,
@@ -14,7 +17,10 @@ import type {
   FinanceValueShareDatum,
 } from './types.ts';
 
-const COMPARISON_MONTH_OFFSETS: Record<Exclude<FinanceComparisonMode, 'all'>, number> = {
+const COMPARISON_MONTH_OFFSETS: Record<
+  Exclude<FinanceComparisonMode, 'all'>,
+  number
+> = {
   half: 6,
   year: 12,
 };
@@ -67,8 +73,8 @@ function buildShareData(
   total: number
 ): FinanceValueShareDatum[] {
   return entries
-    .filter((entry) => entry.value > 0)
-    .map((entry) => ({
+    .filter(entry => entry.value > 0)
+    .map(entry => ({
       ...entry,
       ratio: calculateRatio(entry.value, total),
     }));
@@ -77,18 +83,18 @@ function buildShareData(
 function buildOwnerBreakdowns(snapshot: FinanceMonthlySnapshot) {
   const owners: FinanceOwner[] = ['husband', 'wife', 'joint'];
 
-  return owners.map((owner) => {
+  return owners.map(owner => {
     const livingAssets = snapshot.assets
-      .filter((row) => row.owner === owner)
+      .filter(row => row.owner === owner)
       .reduce((sum, row) => sum + normalizeNumber(row.amount), 0);
     const investmentValuation = snapshot.investments
-      .filter((row) => row.owner === owner)
+      .filter(row => row.owner === owner)
       .reduce((sum, row) => sum + normalizeNumber(row.valuation), 0);
     const debt = snapshot.debts
-      .filter((row) => row.owner === owner)
+      .filter(row => row.owner === owner)
       .reduce((sum, row) => sum + normalizeNumber(row.balance), 0);
     const expenses = snapshot.expenses
-      .filter((row) => row.owner === owner)
+      .filter(row => row.owner === owner)
       .reduce((sum, row) => sum + normalizeNumber(row.amount), 0);
 
     return {
@@ -134,14 +140,14 @@ export function buildFinanceSnapshotSummary(
   const totalAssets = totalLivingAssets + totalInvestmentValuation;
   const netWorth = totalAssets - totalDebt;
   const fixedExpenses = snapshot.expenses
-    .filter((row) => row.type === 'fixed')
+    .filter(row => row.type === 'fixed')
     .reduce((sum, row) => sum + normalizeNumber(row.amount), 0);
   const variableExpenses = snapshot.expenses
-    .filter((row) => row.type === 'variable')
+    .filter(row => row.type === 'variable')
     .reduce((sum, row) => sum + normalizeNumber(row.amount), 0);
   const totalExpenses = fixedExpenses + variableExpenses;
   const childRelatedExpenses = snapshot.expenses
-    .filter((row) => row.childRelated)
+    .filter(row => row.childRelated)
     .reduce((sum, row) => sum + normalizeNumber(row.amount), 0);
   const totalInvestmentProfitLoss =
     totalInvestmentValuation - totalInvestmentPrincipal;
@@ -151,7 +157,7 @@ export function buildFinanceSnapshotSummary(
       : 0;
 
   const assetByCategory = buildShareData(
-    snapshot.assets.map((row) => ({
+    snapshot.assets.map(row => ({
       id: row.id,
       label: row.name,
       value: normalizeNumber(row.amount),
@@ -159,7 +165,7 @@ export function buildFinanceSnapshotSummary(
     totalLivingAssets
   );
   const debtByCategory = buildShareData(
-    snapshot.debts.map((row) => ({
+    snapshot.debts.map(row => ({
       id: row.id,
       label: row.name,
       value: normalizeNumber(row.balance),
@@ -167,7 +173,7 @@ export function buildFinanceSnapshotSummary(
     totalDebt
   );
   const investmentByCategory = buildShareData(
-    snapshot.investments.map((row) => ({
+    snapshot.investments.map(row => ({
       id: row.id,
       label: row.name,
       value: normalizeNumber(row.valuation),
@@ -175,7 +181,7 @@ export function buildFinanceSnapshotSummary(
     totalInvestmentValuation
   );
   const expenseByCategory = buildShareData(
-    snapshot.expenses.map((row) => ({
+    snapshot.expenses.map(row => ({
       id: row.id,
       label: row.name,
       value: normalizeNumber(row.amount),
@@ -221,14 +227,14 @@ function resolveEffectiveSnapshot(
     return snapshots.at(-1) ?? null;
   }
 
-  const exact = snapshots.find((snapshot) => snapshot.month === requestedMonth);
+  const exact = snapshots.find(snapshot => snapshot.month === requestedMonth);
 
   if (exact) {
     return exact;
   }
 
   const previousCandidates = snapshots.filter(
-    (snapshot) => compareMonths(snapshot.month, requestedMonth) <= 0
+    snapshot => compareMonths(snapshot.month, requestedMonth) <= 0
   );
 
   return previousCandidates.at(-1) ?? snapshots.at(-1) ?? null;
@@ -242,14 +248,18 @@ function resolveReferenceSnapshot(
   if (mode === 'all') {
     return (
       snapshots
-        .filter((snapshot) => compareMonths(snapshot.month, effectiveMonth) < 0)
-        .sort((left, right) => compareMonths(left.month, right.month))[0] ?? null
+        .filter(snapshot => compareMonths(snapshot.month, effectiveMonth) < 0)
+        .sort((left, right) => compareMonths(left.month, right.month))[0] ??
+      null
     );
   }
 
-  const targetMonth = shiftMonth(effectiveMonth, -COMPARISON_MONTH_OFFSETS[mode]);
+  const targetMonth = shiftMonth(
+    effectiveMonth,
+    -COMPARISON_MONTH_OFFSETS[mode]
+  );
   const previousCandidates = snapshots.filter(
-    (snapshot) => compareMonths(snapshot.month, targetMonth) <= 0
+    snapshot => compareMonths(snapshot.month, targetMonth) <= 0
   );
 
   return previousCandidates.at(-1) ?? null;
@@ -262,25 +272,31 @@ function buildComparisonSummary(
 ): FinanceComparisonSummary {
   const metricComparisons = COMPARISON_METRIC_KEYS.reduce<
     Record<FinanceComparisonMetricKey, FinanceMetricComparison>
-  >((accumulator, key) => {
-    const currentValue = current[key];
-    const referenceValue = reference ? reference[key] : null;
-    const absoluteChange = referenceValue === null ? null : currentValue - referenceValue;
-    const percentChange =
-      referenceValue === null || referenceValue === 0 || absoluteChange === null
-        ? null
-        : Math.round((absoluteChange / referenceValue) * 100);
+  >(
+    (accumulator, key) => {
+      const currentValue = current[key];
+      const referenceValue = reference ? reference[key] : null;
+      const absoluteChange =
+        referenceValue === null ? null : currentValue - referenceValue;
+      const percentChange =
+        referenceValue === null ||
+        referenceValue === 0 ||
+        absoluteChange === null
+          ? null
+          : Math.round((absoluteChange / referenceValue) * 100);
 
-    accumulator[key] = {
-      key,
-      currentValue,
-      referenceValue,
-      absoluteChange,
-      percentChange,
-    };
+      accumulator[key] = {
+        key,
+        currentValue,
+        referenceValue,
+        absoluteChange,
+        percentChange,
+      };
 
-    return accumulator;
-  }, {} as Record<FinanceComparisonMetricKey, FinanceMetricComparison>);
+      return accumulator;
+    },
+    {} as Record<FinanceComparisonMetricKey, FinanceMetricComparison>
+  );
 
   if (!reference) {
     return {
@@ -320,7 +336,7 @@ function buildHistory(
 ): FinanceTrendPoint[] {
   return snapshots
     .sort((left, right) => compareMonths(left.month, right.month))
-    .map((snapshot) => {
+    .map(snapshot => {
       const summary = buildFinanceSnapshotSummary(snapshot);
 
       return {
@@ -371,7 +387,7 @@ function filterSnapshotsForDashboardMode(
     const selectedYear = Number(effectiveMonth.slice(0, 4));
     const previousYear = selectedYear - 1;
 
-    return orderedSnapshots.filter((snapshot) => {
+    return orderedSnapshots.filter(snapshot => {
       const snapshotYear = Number(snapshot.month.slice(0, 4));
       return snapshotYear === previousYear || snapshotYear === selectedYear;
     });
@@ -380,7 +396,7 @@ function filterSnapshotsForDashboardMode(
   const startMonth = shiftMonth(effectiveMonth, -6);
 
   return orderedSnapshots.filter(
-    (snapshot) =>
+    snapshot =>
       compareMonths(snapshot.month, startMonth) >= 0 &&
       compareMonths(snapshot.month, effectiveMonth) <= 0
   );
@@ -391,7 +407,7 @@ function buildRowValueMap<T extends { id: string; name: string }>(
   getValue: (row: T) => number
 ): Map<string, { label: string; value: number }> {
   return new Map(
-    rows.map((row) => [
+    rows.map(row => [
       row.id,
       {
         label: row.name || row.id,
@@ -406,22 +422,22 @@ function buildChangeReasons(
   previous: FinanceMonthlySnapshot
 ): FinanceAssetFlowReason[] {
   const reasons: FinanceAssetFlowReason[] = [];
-  const assetCurrentMap = buildRowValueMap(current.assets, (row) =>
+  const assetCurrentMap = buildRowValueMap(current.assets, row =>
     normalizeNumber(row.amount)
   );
-  const assetPreviousMap = buildRowValueMap(previous.assets, (row) =>
+  const assetPreviousMap = buildRowValueMap(previous.assets, row =>
     normalizeNumber(row.amount)
   );
-  const investmentCurrentMap = buildRowValueMap(current.investments, (row) =>
+  const investmentCurrentMap = buildRowValueMap(current.investments, row =>
     normalizeNumber(row.valuation)
   );
-  const investmentPreviousMap = buildRowValueMap(previous.investments, (row) =>
+  const investmentPreviousMap = buildRowValueMap(previous.investments, row =>
     normalizeNumber(row.valuation)
   );
-  const debtCurrentMap = buildRowValueMap(current.debts, (row) =>
+  const debtCurrentMap = buildRowValueMap(current.debts, row =>
     normalizeNumber(row.balance)
   );
-  const debtPreviousMap = buildRowValueMap(previous.debts, (row) =>
+  const debtPreviousMap = buildRowValueMap(previous.debts, row =>
     normalizeNumber(row.balance)
   );
 
@@ -478,7 +494,9 @@ function buildChangeReasons(
     }
   }
 
-  return reasons.sort((left, right) => Math.abs(right.value) - Math.abs(left.value));
+  return reasons.sort(
+    (left, right) => Math.abs(right.value) - Math.abs(left.value)
+  );
 }
 
 function buildAssetFlowEvents(
@@ -497,7 +515,8 @@ function buildAssetFlowEvents(
       month: current.month,
       label: formatFinanceMonthLabel(current.month),
       previousMonth: previous.month,
-      totalAssetsChange: currentSummary.totalAssets - previousSummary.totalAssets,
+      totalAssetsChange:
+        currentSummary.totalAssets - previousSummary.totalAssets,
       livingAssetsChange:
         currentSummary.totalLivingAssets - previousSummary.totalLivingAssets,
       investmentChange:
@@ -517,7 +536,7 @@ export function buildFinanceDashboardSummary(
 ): FinanceDashboardSummary {
   const availableMonths = [...snapshots]
     .sort((left, right) => compareMonths(left.month, right.month))
-    .map((snapshot) => snapshot.month);
+    .map(snapshot => snapshot.month);
   const effectiveSnapshot = resolveEffectiveSnapshot(snapshots, requestedMonth);
 
   if (!effectiveSnapshot) {

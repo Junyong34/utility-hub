@@ -80,7 +80,11 @@ export function LottoNumberCloud() {
   return (
     <div className="relative mx-auto flex w-full max-w-[240px] items-center justify-center md:max-w-[300px]">
       <div className="absolute inset-4 rounded-full bg-cyan-400/10 blur-3xl dark:bg-cyan-300/10" />
-      <DynamicIconCloud icons={LOTTO_NUMBER_ICONS} radius={radius} aria-hidden="true" />
+      <DynamicIconCloud
+        icons={LOTTO_NUMBER_ICONS}
+        radius={radius}
+        aria-hidden="true"
+      />
     </div>
   );
 }

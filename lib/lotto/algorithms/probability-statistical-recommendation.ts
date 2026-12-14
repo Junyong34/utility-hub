@@ -11,9 +11,7 @@
  * 6. 콜드넘버 전략 (Cold Numbers): 30회차 이상 연속 미출현
  */
 
-import {
-  analyzeLottoStatistics,
-} from './statistics-analyzer';
+import { analyzeLottoStatistics } from './statistics-analyzer';
 import { getLottoRoundResults } from '../round-data';
 import type { ProbabilityStrategy, StrategyConfig } from '../types';
 
@@ -34,7 +32,7 @@ export function generateHighFrequencyNumbers(
   const stats = analyzeLottoStatistics();
 
   // 상위 빈도 번호 풀
-  const pool = stats.mostFrequent.slice(0, poolSize).map((f) => f.number);
+  const pool = stats.mostFrequent.slice(0, poolSize).map(f => f.number);
 
   return selectRandomFromPool(pool, 6);
 }
@@ -49,7 +47,7 @@ export function generateLowFrequencyNumbers(
   const stats = analyzeLottoStatistics();
 
   // 하위 빈도 번호 풀
-  const pool = stats.leastFrequent.slice(0, poolSize).map((f) => f.number);
+  const pool = stats.leastFrequent.slice(0, poolSize).map(f => f.number);
 
   return selectRandomFromPool(pool, 6);
 }
@@ -65,8 +63,8 @@ export function generateUndrawnNumbers(config: StrategyConfig = {}): number[] {
 
   // 최근 N회차에 출현한 번호 세트
   const recentNumbers = new Set<number>();
-  recentRounds.forEach((round) => {
-    round.numbers.forEach((num) => recentNumbers.add(num));
+  recentRounds.forEach(round => {
+    round.numbers.forEach(num => recentNumbers.add(num));
   });
 
   // 미출현 번호 풀
@@ -81,8 +79,8 @@ export function generateUndrawnNumbers(config: StrategyConfig = {}): number[] {
   if (pool.length < 6) {
     const stats = analyzeLottoStatistics();
     const additionalPool = stats.leastFrequent
-      .map((f) => f.number)
-      .filter((num) => !pool.includes(num));
+      .map(f => f.number)
+      .filter(num => !pool.includes(num));
 
     pool.push(...additionalPool.slice(0, 6 - pool.length));
   }
@@ -111,7 +109,7 @@ export function generateBalancedNumbers(
     const selected = new Set<number>();
 
     // 각 구간에서 최소 1개씩 선택
-    ranges.forEach((range) => {
+    ranges.forEach(range => {
       const pool: number[] = [];
       for (let num = range.min; num <= range.max; num++) {
         if (!selected.has(num)) {
@@ -133,7 +131,7 @@ export function generateBalancedNumbers(
 
     // 홀짝 비율 확인
     const numbers = Array.from(selected).sort((a, b) => a - b);
-    const oddCount = numbers.filter((n) => n % 2 !== 0).length;
+    const oddCount = numbers.filter(n => n % 2 !== 0).length;
 
     if (oddCount === 3) {
       return numbers;
@@ -163,8 +161,8 @@ export function generateHotNumbers(config: StrategyConfig = {}): number[] {
     frequencyMap.set(num, 0);
   }
 
-  recentRounds.forEach((round) => {
-    round.numbers.forEach((num) => {
+  recentRounds.forEach(round => {
+    round.numbers.forEach(num => {
       frequencyMap.set(num, (frequencyMap.get(num) ?? 0) + 1);
     });
   });
@@ -181,8 +179,8 @@ export function generateHotNumbers(config: StrategyConfig = {}): number[] {
   if (pool.length < 6) {
     const stats = analyzeLottoStatistics();
     const additionalPool = stats.mostFrequent
-      .map((f) => f.number)
-      .filter((num) => !pool.includes(num));
+      .map(f => f.number)
+      .filter(num => !pool.includes(num));
 
     pool.push(...additionalPool.slice(0, 6 - pool.length));
   }
@@ -205,8 +203,8 @@ export function generateColdNumbers(config: StrategyConfig = {}): number[] {
     lastAppearance.set(num, 0);
   }
 
-  sortedRounds.forEach((round) => {
-    round.numbers.forEach((num) => {
+  sortedRounds.forEach(round => {
+    round.numbers.forEach(num => {
       if (lastAppearance.get(num) === 0) {
         lastAppearance.set(num, round.round);
       }
@@ -226,8 +224,8 @@ export function generateColdNumbers(config: StrategyConfig = {}): number[] {
   if (pool.length < 6) {
     const stats = analyzeLottoStatistics();
     const additionalPool = stats.leastFrequent
-      .map((f) => f.number)
-      .filter((num) => !pool.includes(num));
+      .map(f => f.number)
+      .filter(num => !pool.includes(num));
 
     pool.push(...additionalPool.slice(0, 6 - pool.length));
   }
@@ -282,7 +280,9 @@ export function generateMultipleByStrategy(
  */
 function selectRandomFromPool(pool: number[], count: number): number[] {
   if (pool.length < count) {
-    throw new Error(`풀 크기(${pool.length})가 필요한 개수(${count})보다 작습니다.`);
+    throw new Error(
+      `풀 크기(${pool.length})가 필요한 개수(${count})보다 작습니다.`
+    );
   }
 
   const shuffled = [...pool].sort(() => Math.random() - 0.5);
@@ -296,10 +296,10 @@ export function getStrategyDescription(strategy: ProbabilityStrategy): string {
   const descriptions: Record<ProbabilityStrategy, string> = {
     'high-frequency': '전체 회차에서 가장 자주 출현한 번호 위주로 추천',
     'low-frequency': '전체 회차에서 출현 빈도가 낮은 번호 위주로 추천',
-    'undrawn': '최근 20회차 내에 나오지 않은 번호 위주로 추천',
-    'balanced': '홀짝 3:3, 각 구간 균형을 맞춘 번호 추천',
-    'hot': '최근 10회차에서 자주 출현한 핫한 번호 추천',
-    'cold': '30회차 이상 나오지 않은 콜드 번호 추천',
+    undrawn: '최근 20회차 내에 나오지 않은 번호 위주로 추천',
+    balanced: '홀짝 3:3, 각 구간 균형을 맞춘 번호 추천',
+    hot: '최근 10회차에서 자주 출현한 핫한 번호 추천',
+    cold: '30회차 이상 나오지 않은 콜드 번호 추천',
   };
 
   return descriptions[strategy] ?? '알 수 없는 전략';

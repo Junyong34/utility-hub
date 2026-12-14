@@ -12,7 +12,9 @@ function readStdin() {
   try {
     return fs.readFileSync(0, 'utf8');
   } catch (error) {
-    fail(`stdin 읽기 실패: ${error instanceof Error ? error.message : String(error)}`);
+    fail(
+      `stdin 읽기 실패: ${error instanceof Error ? error.message : String(error)}`
+    );
   }
 }
 
@@ -24,7 +26,9 @@ function parseJson(input) {
   try {
     return JSON.parse(input);
   } catch (error) {
-    fail(`JSON 파싱 실패: ${error instanceof Error ? error.message : String(error)}`);
+    fail(
+      `JSON 파싱 실패: ${error instanceof Error ? error.message : String(error)}`
+    );
   }
 }
 

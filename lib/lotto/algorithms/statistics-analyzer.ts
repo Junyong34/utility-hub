@@ -44,8 +44,8 @@ export function analyzeNumberFrequency(
   // 빈도 계산 (최신 회차부터 역순으로)
   const sortedRounds = [...rounds].sort((a, b) => b.round - a.round);
 
-  sortedRounds.forEach((round) => {
-    round.numbers.forEach((num) => {
+  sortedRounds.forEach(round => {
+    round.numbers.forEach(num => {
       const freq = frequencyMap.get(num);
       if (freq) {
         freq.count += 1;
@@ -59,7 +59,7 @@ export function analyzeNumberFrequency(
   // 출현율 및 연속 미출현 계산
   const latestRound = sortedRounds[0]?.round ?? 0;
 
-  frequencyMap.forEach((freq) => {
+  frequencyMap.forEach(freq => {
     freq.rate = totalRounds > 0 ? (freq.count / totalRounds) * 100 : 0;
     freq.consecutiveAbsence =
       freq.lastAppearance > 0 ? latestRound - freq.lastAppearance : latestRound;
@@ -90,8 +90,8 @@ export function classifyHotColdNumbers(
   }
 
   // 최근 N회차 빈도 계산
-  recentRounds.forEach((round) => {
-    round.numbers.forEach((num) => {
+  recentRounds.forEach(round => {
+    round.numbers.forEach(num => {
       recentFrequency.set(num, (recentFrequency.get(num) ?? 0) + 1);
       if ((lastAppearance.get(num) ?? 0) === 0) {
         lastAppearance.set(num, round.round);
@@ -128,8 +128,8 @@ export function analyzeOddEvenDistribution(
 ): Map<string, number> {
   const distribution = new Map<string, number>();
 
-  rounds.forEach((round) => {
-    const oddCount = round.numbers.filter((num) => num % 2 !== 0).length;
+  rounds.forEach(round => {
+    const oddCount = round.numbers.filter(num => num % 2 !== 0).length;
     const evenCount = 6 - oddCount;
     const ratio = `${oddCount}:${evenCount}`;
 
@@ -145,7 +145,7 @@ export function analyzeOddEvenDistribution(
 export function analyzeRangeDistribution(
   rounds: LottoRoundResult[]
 ): RangeDistribution[] {
-  const distributions: RangeDistribution[] = NUMBER_RANGES.map((range) => ({
+  const distributions: RangeDistribution[] = NUMBER_RANGES.map(range => ({
     range: range.label,
     count: 0,
     rate: 0,
@@ -154,10 +154,10 @@ export function analyzeRangeDistribution(
 
   const totalNumbers = rounds.length * 6;
 
-  rounds.forEach((round) => {
-    round.numbers.forEach((num) => {
+  rounds.forEach(round => {
+    round.numbers.forEach(num => {
       const rangeIndex = NUMBER_RANGES.findIndex(
-        (r) => num >= r.min && num <= r.max
+        r => num >= r.min && num <= r.max
       );
       if (rangeIndex !== -1) {
         distributions[rangeIndex]!.count += 1;
@@ -165,7 +165,7 @@ export function analyzeRangeDistribution(
     });
   });
 
-  distributions.forEach((dist) => {
+  distributions.forEach(dist => {
     dist.rate = totalNumbers > 0 ? (dist.count / totalNumbers) * 100 : 0;
   });
 
@@ -181,7 +181,7 @@ export function analyzeCoOccurrence(
 ): CoOccurrenceData[] {
   const coOccurrenceMap = new Map<string, number>();
 
-  rounds.forEach((round) => {
+  rounds.forEach(round => {
     const numbers = [...round.numbers].sort((a, b) => a - b);
 
     for (let i = 0; i < numbers.length; i++) {

@@ -48,18 +48,18 @@
 
 ## 2. 라우트 맵과 책임
 
-| 경로 | 구현 파일 | 렌더링 성격 | 핵심 책임 |
-| --- | --- | --- | --- |
-| `/tools/lotto` | `app/tools/lotto/page.tsx` | 서버 페이지 + 클라이언트 생성기 | 메인 진입점, Tool SEO, 추천기 UI, FAQ/설명/면책 |
-| `/tools/lotto/stats` | `app/tools/lotto/stats/page.tsx` | 서버 페이지 | hot/cold 번호, 빈도 통계, 최신 회차 이동 |
-| `/tools/lotto/round/[round]` | `app/tools/lotto/round/[round]/page.tsx` | SSG | 회차 상세, 번호 패턴, 이전/다음 회차 이동, 연도 필터 |
-| `/tools` | `app/tools/page.tsx` | 서버 페이지 | tool 목록에서 lotto 진입점 제공 |
+| 경로                         | 구현 파일                                | 렌더링 성격                     | 핵심 책임                                            |
+| ---------------------------- | ---------------------------------------- | ------------------------------- | ---------------------------------------------------- |
+| `/tools/lotto`               | `app/tools/lotto/page.tsx`               | 서버 페이지 + 클라이언트 생성기 | 메인 진입점, Tool SEO, 추천기 UI, FAQ/설명/면책      |
+| `/tools/lotto/stats`         | `app/tools/lotto/stats/page.tsx`         | 서버 페이지                     | hot/cold 번호, 빈도 통계, 최신 회차 이동             |
+| `/tools/lotto/round/[round]` | `app/tools/lotto/round/[round]/page.tsx` | SSG                             | 회차 상세, 번호 패턴, 이전/다음 회차 이동, 연도 필터 |
+| `/tools`                     | `app/tools/page.tsx`                     | 서버 페이지                     | tool 목록에서 lotto 진입점 제공                      |
 
 ### 라우트별 핵심 판단
 
 - 메인 페이지의 진짜 인터랙션은 `LottoGenerator` 이하 클라이언트 계층에 집중되어 있다.
 - 통계 페이지와 회차 상세 페이지는 추천기 상태를 공유하지 않고, `lib/lotto/round-data.ts`를 직접 읽는 읽기 전용 서버 페이지다.
-- 메인 페이지는 `export const dynamic = 'force-dynamic'`으로 선언되어 있다. 현재 데이터 소스는 정적 파일 기반이지만, 런타임 선택은 동적으로 고정되어 있다.
+- 메인 페이지는 빌드 시 정적으로 생성한다. 회차 데이터는 저장소의 JSON이고, URL 상태를 읽는 `LottoGenerator`만 `Suspense` 안에서 브라우저가 렌더링한다.
 
 ## 3. 디렉토리 및 컴포넌트 구조
 
@@ -137,17 +137,17 @@ lib/
 
 ### 책임 분리
 
-| 영역 | 파일 | 책임 |
-| --- | --- | --- |
-| 도메인 메타/SEO 소스 | `lib/tools/tool-config.ts` | lotto tool 설명, FAQ, HowTo, 키워드, badge, 아이콘 등 중앙 설정 |
-| 메인 페이지 셸 | `app/tools/lotto/page.tsx` | Tool SEO 주입, 생성기/사이드바/하단 설명 섹션 조립 |
-| 생성기 엔트리 | `components/lotto/LottoGenerator.tsx` | Provider + compound component 조합 |
-| 상태 오케스트레이션 | `components/lotto/LottoRecommend/LottoRecommendProvider.tsx` | mode/count/query sync, 분석 진행 상태, 공유 URL, 주간 추천 |
-| 생성 타이밍 훅 | `hooks/useLotto.ts` | `currentGames`, `isGenerating`, 결과 반영 딜레이 |
-| 번호 생성 로직 | `lib/lotto/generator.ts` | 랜덤/시드/행운번호/통계 추천 분기 및 공통 유틸 |
-| 통계 엔진 | `lib/lotto/algorithms/*` | AI 가중치, 확률통계 전략, 빈도/분포 분석, 검증 |
-| 회차 데이터 | `lib/lotto/round-data.ts` + `lotto_draws.json` | 회차 조회, hot/cold, 패턴 분석 |
-| 서브페이지 | `app/tools/lotto/stats/page.tsx`, `app/tools/lotto/round/[round]/page.tsx` | 통계/회차 보기 전용 읽기 페이지 |
+| 영역                 | 파일                                                                       | 책임                                                            |
+| -------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| 도메인 메타/SEO 소스 | `lib/tools/tool-config.ts`                                                 | lotto tool 설명, FAQ, HowTo, 키워드, badge, 아이콘 등 중앙 설정 |
+| 메인 페이지 셸       | `app/tools/lotto/page.tsx`                                                 | Tool SEO 주입, 생성기/사이드바/하단 설명 섹션 조립              |
+| 생성기 엔트리        | `components/lotto/LottoGenerator.tsx`                                      | Provider + compound component 조합                              |
+| 상태 오케스트레이션  | `components/lotto/LottoRecommend/LottoRecommendProvider.tsx`               | mode/count/query sync, 분석 진행 상태, 공유 URL, 주간 추천      |
+| 생성 타이밍 훅       | `hooks/useLotto.ts`                                                        | `currentGames`, `isGenerating`, 결과 반영 딜레이                |
+| 번호 생성 로직       | `lib/lotto/generator.ts`                                                   | 랜덤/시드/행운번호/통계 추천 분기 및 공통 유틸                  |
+| 통계 엔진            | `lib/lotto/algorithms/*`                                                   | AI 가중치, 확률통계 전략, 빈도/분포 분석, 검증                  |
+| 회차 데이터          | `lib/lotto/round-data.ts` + `lotto_draws.json`                             | 회차 조회, hot/cold, 패턴 분석                                  |
+| 서브페이지           | `app/tools/lotto/stats/page.tsx`, `app/tools/lotto/round/[round]/page.tsx` | 통계/회차 보기 전용 읽기 페이지                                 |
 
 ## 4. 데이터 모델과 저장 방식
 
@@ -161,15 +161,15 @@ lib/
 
 `lib/lotto/types/*` 기준 공개 계약:
 
-| 타입 | 의미 |
-| --- | --- |
-| `LottoRoundResult` | 회차 번호, 6개 당첨번호, bonus, drawDate, drawYear, source |
-| `LottoNumbers` | 보너스 포함 번호 세트 |
-| `LottoGameSet` | 여러 게임 묶음 |
-| `LottoRecommendMode` | `random`, `stats`, `date`, `mbti`, `lucky`, `slot` |
-| `LottoRecommendCount` | `1 | 2 | 3 | 4 | 5` |
-| `LottoRecommendQueryState` | `mode`, `count`, `numbers` |
-| `LottoStatsStrategy` | AI 또는 확률통계 전략 식별자 |
+| 타입                       | 의미                                                       |
+| -------------------------- | ---------------------------------------------------------- | --- | --- | --- | --- |
+| `LottoRoundResult`         | 회차 번호, 6개 당첨번호, bonus, drawDate, drawYear, source |
+| `LottoNumbers`             | 보너스 포함 번호 세트                                      |
+| `LottoGameSet`             | 여러 게임 묶음                                             |
+| `LottoRecommendMode`       | `random`, `stats`, `date`, `mbti`, `lucky`, `slot`         |
+| `LottoRecommendCount`      | `1                                                         | 2   | 3   | 4   | 5`  |
+| `LottoRecommendQueryState` | `mode`, `count`, `numbers`                                 |
+| `LottoStatsStrategy`       | AI 또는 확률통계 전략 식별자                               |
 
 ### URL 공유 계약
 
@@ -194,14 +194,14 @@ lib/
 
 ### 상태 관리 개요
 
-| 상태 종류 | 위치 | 설명 |
-| --- | --- | --- |
-| 전역 tool 메타 | `lib/tools/tool-config.ts` | 이름, 설명, FAQ, HowTo, 키워드, feature 목록 |
-| 서버 읽기 데이터 | `lib/lotto/round-data.ts` | 최신 회차, 회차별 번호, 통계 집계 |
-| 생성기 쿼리 상태 | `LottoRecommendProvider` + `nuqs` | `mode`, `count`, `numbers` |
-| 생성기 로컬 UI 상태 | `LottoRecommendProvider` | `statsStrategy`, `recommendDate`, `mbti`, `luckyNumber`, 분석 진행 상태, 바텀시트 open |
-| 결과 표시 상태 | `hooks/useLotto.ts` | `currentGames`, `isGenerating` |
-| 주간 추천 캐시 | `localStorage` | `lotto-weekly-pick` 키에 주차별 추천 번호 저장 |
+| 상태 종류           | 위치                              | 설명                                                                                   |
+| ------------------- | --------------------------------- | -------------------------------------------------------------------------------------- |
+| 전역 tool 메타      | `lib/tools/tool-config.ts`        | 이름, 설명, FAQ, HowTo, 키워드, feature 목록                                           |
+| 서버 읽기 데이터    | `lib/lotto/round-data.ts`         | 최신 회차, 회차별 번호, 통계 집계                                                      |
+| 생성기 쿼리 상태    | `LottoRecommendProvider` + `nuqs` | `mode`, `count`, `numbers`                                                             |
+| 생성기 로컬 UI 상태 | `LottoRecommendProvider`          | `statsStrategy`, `recommendDate`, `mbti`, `luckyNumber`, 분석 진행 상태, 바텀시트 open |
+| 결과 표시 상태      | `hooks/useLotto.ts`               | `currentGames`, `isGenerating`                                                         |
+| 주간 추천 캐시      | `localStorage`                    | `lotto-weekly-pick` 키에 주차별 추천 번호 저장                                         |
 
 ### 메인 페이지 데이터 흐름
 
@@ -217,14 +217,14 @@ lib/
 
 `LottoRecommendProvider.buildGamesByMode()` 기준:
 
-| mode | 생성 함수 |
-| --- | --- |
-| `random` | `generateLottoNumbers()` |
-| `stats` | `generateStatsBasedLottoNumbers(statsStrategy)` |
-| `date` | `generateLottoNumbersFromSeed(\`${recommendDate}:${index + 1}\`)` |
-| `mbti` | `generateLottoNumbersFromSeed(\`${mbti}:${localDateKey}:${index + 1}\`)` |
-| `lucky` | `generateLottoNumbersWithLucky(luckyNumber)` |
-| `slot` | `generateLottoNumbers()` |
+| mode     | 생성 함수                                                                |
+| -------- | ------------------------------------------------------------------------ |
+| `random` | `generateLottoNumbers()`                                                 |
+| `stats`  | `generateStatsBasedLottoNumbers(statsStrategy)`                          |
+| `date`   | `generateLottoNumbersFromSeed(\`${recommendDate}:${index + 1}\`)`        |
+| `mbti`   | `generateLottoNumbersFromSeed(\`${mbti}:${localDateKey}:${index + 1}\`)` |
+| `lucky`  | `generateLottoNumbersWithLucky(luckyNumber)`                             |
+| `slot`   | `generateLottoNumbers()`                                                 |
 
 ### 쿼리/공유 동기화 핵심 사실
 
@@ -241,26 +241,26 @@ lib/
 
 ### 현재 사용 라이브러리
 
-| 라이브러리 | 사용 위치 | 역할 |
-| --- | --- | --- |
-| `next` / App Router | `app/tools/lotto/*` | 라우트, metadata, SSG |
-| `react` | 전반 | 서버/클라이언트 컴포넌트 |
-| `nuqs` | `LottoRecommendProvider` | URL query state 동기화 |
-| `lucide-react` | 안내/면책/헤더 등 | 아이콘 |
-| `tailwindcss` | 전역 및 컴포넌트 className | 스타일링 |
-| 내부 Tool SEO 유틸 | `lib/tools/*` | Tool metadata, breadcrumb, JSON-LD |
+| 라이브러리          | 사용 위치                  | 역할                               |
+| ------------------- | -------------------------- | ---------------------------------- |
+| `next` / App Router | `app/tools/lotto/*`        | 라우트, metadata, SSG              |
+| `react`             | 전반                       | 서버/클라이언트 컴포넌트           |
+| `nuqs`              | `LottoRecommendProvider`   | URL query state 동기화             |
+| `lucide-react`      | 안내/면책/헤더 등          | 아이콘                             |
+| `tailwindcss`       | 전역 및 컴포넌트 className | 스타일링                           |
+| 내부 Tool SEO 유틸  | `lib/tools/*`              | Tool metadata, breadcrumb, JSON-LD |
 
 ## 6. SEO 구조와 외부 소비처
 
 ### 메타데이터/구조화 데이터 소스
 
-| 대상 | 함수/유틸 | 파일 |
-| --- | --- | --- |
-| 메인 페이지 metadata | `generateToolMetadata('lotto')` | `lib/tools/tool-metadata.ts` |
-| 메인 페이지 JSON-LD | `getToolStructuredDataArray('lotto')` | `lib/tools/tool-structured-data.ts` |
-| 서브페이지 JSON-LD | `getToolSubPageStructuredDataArray(...)` | `lib/tools/tool-structured-data.ts` |
-| UI breadcrumb | `getToolBreadcrumbItems(...)` | `lib/tools/tool-breadcrumb.ts` |
-| JSON-LD breadcrumb | `getToolStructuredDataBreadcrumbs(...)` | `lib/tools/tool-breadcrumb.ts` |
+| 대상                 | 함수/유틸                                | 파일                                |
+| -------------------- | ---------------------------------------- | ----------------------------------- |
+| 메인 페이지 metadata | `generateToolMetadata('lotto')`          | `lib/tools/tool-metadata.ts`        |
+| 메인 페이지 JSON-LD  | `getToolStructuredDataArray('lotto')`    | `lib/tools/tool-structured-data.ts` |
+| 서브페이지 JSON-LD   | `getToolSubPageStructuredDataArray(...)` | `lib/tools/tool-structured-data.ts` |
+| UI breadcrumb        | `getToolBreadcrumbItems(...)`            | `lib/tools/tool-breadcrumb.ts`      |
+| JSON-LD breadcrumb   | `getToolStructuredDataBreadcrumbs(...)`  | `lib/tools/tool-breadcrumb.ts`      |
 
 ### 메인 페이지 JSON-LD 구성
 
@@ -280,12 +280,12 @@ lib/
 
 ### 외부 소비처
 
-| 소비처 | 의존 데이터 | 영향 |
-| --- | --- | --- |
-| `/tools` 목록 | `TOOL_CONFIGS.lotto` | name, description, icon, badge, color |
-| `ToolSwitcher` | `getAllToolConfigs()` | 도구 간 전환 |
-| sitemap | `lib/seo/sitemap.ts` | `/tools/lotto`, `/tools/lotto/stats` 노출 |
-| FAQ/HowTo 스키마 | `TOOL_CONFIGS.lotto` | 검색 결과 구조화 데이터 |
+| 소비처           | 의존 데이터           | 영향                                      |
+| ---------------- | --------------------- | ----------------------------------------- |
+| `/tools` 목록    | `TOOL_CONFIGS.lotto`  | name, description, icon, badge, color     |
+| `ToolSwitcher`   | `getAllToolConfigs()` | 도구 간 전환                              |
+| sitemap          | `lib/seo/sitemap.ts`  | `/tools/lotto`, `/tools/lotto/stats` 노출 |
+| FAQ/HowTo 스키마 | `TOOL_CONFIGS.lotto`  | 검색 결과 구조화 데이터                   |
 
 ## 7. 공개 계약과 안전한 수정 규칙
 

@@ -33,7 +33,8 @@ export default defineConfig({
       E2E_FIXTURE_SCENARIO_OVERRIDE: 'true',
     },
     url: e2eBaseUrl,
-    reuseExistingServer: !process.env.CI && process.env.E2E_REUSE_SERVER === '1',
+    reuseExistingServer:
+      !process.env.CI && process.env.E2E_REUSE_SERVER === '1',
     timeout: 120_000,
   },
 });

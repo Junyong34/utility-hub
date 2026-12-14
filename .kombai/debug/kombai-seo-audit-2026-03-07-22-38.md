@@ -1,4 +1,5 @@
 # SEO 감사 보고서 — Zento (www.zento.kr)
+
 **감사 일시**: 2026-03-07  
 **감사 도구**: Lighthouse SEO Audit + 코드 정적 분석  
 **Lighthouse SEO 점수**: 87.5/100 (crawlableAnchors 실패로 감점)
@@ -80,14 +81,10 @@ social: {
 
 ```tsx
 // layout.tsx
-<main className="md:pt-20 pb-24 md:pb-0">{children}</main>
+<main className="md:pt-20 pb-24 md:pb-0">{children}</main>;
 
 // page.tsx — children 안에서 또 <main>
-return (
-  <main className="relative flex min-h-screen flex-col">
-    ...
-  </main>
-)
+return <main className="relative flex min-h-screen flex-col">...</main>;
 ```
 
 HTML 스펙상 `<main>` 태그는 페이지당 **하나**만 있어야 함. 중첩된 `<main>`은 접근성 트리(ARIA) 오류를 유발하고 구조화 데이터 파싱에도 영향을 미침.
@@ -138,6 +135,7 @@ potentialAction: {
 ```
 
 두 가지 문제:
+
 - 브랜드명 **"유용한 정보 허브"** — 현재 브랜드명 "Zento"와 불일치 (구 이름으로 추정)
 - 연도 **2024 고정** — 매년 수동 수정 필요
 
@@ -215,7 +213,7 @@ description: `${categoryInfo.name} 카테고리의 블로그 포스트 목록입
 **파일**: `components/home/hero-split-section.tsx:1`
 
 ```tsx
-'use client' // 방문자 통계 API 호출 때문에 CSR 필요
+'use client'; // 방문자 통계 API 호출 때문에 CSR 필요
 ```
 
 페이지의 가장 중요한 `<h1>` 태그가 클라이언트 컴포넌트 안에 있음. Next.js는 클라이언트 컴포넌트도 SSR을 하므로 큰 문제는 아니지만, 방문자 통계 부분을 별도 컴포넌트로 분리하면 더 명확한 구조가 됨.
@@ -265,20 +263,20 @@ BlogPosting 스키마에서 author 타입은 `Person`이지만, 실제 URL(autho
 
 ## 📋 개선 작업 우선순위 정리
 
-| 우선순위 | 항목 | 파일 | 예상 효과 |
-|--------|------|------|---------|
-| 🔴 Critical | BottomNav 크롤링 불가 링크 수정 | `bottom-nav.tsx`, `layout.tsx` | Lighthouse 87.5 → 100점 |
-| 🔴 Critical | Twitter creator 플레이스홀더 제거 | `lib/seo/metadata.ts:97` | SNS 공유 정상화 |
-| 🔴 Critical | GitHub sameAs 가짜 URL 제거 | `lib/seo/metadata.ts:17` | 구조화 데이터 신뢰도 |
-| 🟠 High | `<main>` 태그 중첩 해결 | `app/page.tsx` | HTML 시맨틱 준수 |
-| 🟠 High | Footer 브랜드명/연도 수정 | `blog/page.tsx`, `[category]/page.tsx` | 브랜드 일관성 |
-| 🟠 High | Google Search Console 인증 | `lib/seo/metadata.ts:113` | 인덱싱 모니터링 |
-| 🟠 High | WebSite SearchAction 스키마 추가 | `lib/seo/structured-data.ts` | Google Sitelinks 검색 |
-| 🟡 Medium | 홈 WebPage 스키마 추가 | `app/page.tsx` | 구조화 데이터 완성도 |
-| 🟡 Medium | 카테고리 description 개선 | `app/blog/[category]/page.tsx` | 검색 스니펫 품질 |
-| 🟡 Medium | Lotto 회차 sitemap 추가 | `lib/seo/sitemap.ts` | 롱테일 검색 유입 |
-| 🔵 Low | hreflang 추가 | `app/layout.tsx` | 언어 명시성 |
-| 🔵 Low | 이미지 사이트맵 구현 | `lib/seo/sitemap.ts:170` | Google 이미지 검색 |
+| 우선순위    | 항목                              | 파일                                   | 예상 효과               |
+| ----------- | --------------------------------- | -------------------------------------- | ----------------------- |
+| 🔴 Critical | BottomNav 크롤링 불가 링크 수정   | `bottom-nav.tsx`, `layout.tsx`         | Lighthouse 87.5 → 100점 |
+| 🔴 Critical | Twitter creator 플레이스홀더 제거 | `lib/seo/metadata.ts:97`               | SNS 공유 정상화         |
+| 🔴 Critical | GitHub sameAs 가짜 URL 제거       | `lib/seo/metadata.ts:17`               | 구조화 데이터 신뢰도    |
+| 🟠 High     | `<main>` 태그 중첩 해결           | `app/page.tsx`                         | HTML 시맨틱 준수        |
+| 🟠 High     | Footer 브랜드명/연도 수정         | `blog/page.tsx`, `[category]/page.tsx` | 브랜드 일관성           |
+| 🟠 High     | Google Search Console 인증        | `lib/seo/metadata.ts:113`              | 인덱싱 모니터링         |
+| 🟠 High     | WebSite SearchAction 스키마 추가  | `lib/seo/structured-data.ts`           | Google Sitelinks 검색   |
+| 🟡 Medium   | 홈 WebPage 스키마 추가            | `app/page.tsx`                         | 구조화 데이터 완성도    |
+| 🟡 Medium   | 카테고리 description 개선         | `app/blog/[category]/page.tsx`         | 검색 스니펫 품질        |
+| 🟡 Medium   | Lotto 회차 sitemap 추가           | `lib/seo/sitemap.ts`                   | 롱테일 검색 유입        |
+| 🔵 Low      | hreflang 추가                     | `app/layout.tsx`                       | 언어 명시성             |
+| 🔵 Low      | 이미지 사이트맵 구현              | `lib/seo/sitemap.ts:170`               | Google 이미지 검색      |
 
 ---
 
@@ -287,22 +285,26 @@ BlogPosting 스키마에서 author 타입은 `Person`이지만, 실제 URL(autho
 ## 📌 수정 작업 체크리스트
 
 ### 🔴 Critical
+
 - [x] **BottomNav 크롤링 불가 링크** — `app/layout.tsx`에 `sr-only` 상시 렌더링 nav 추가 (`NAV_ITEMS` 기반, 1px 크기로 크롤러 인식 가능)
 - [x] **Twitter creator `@yourusername` 제거** — `lib/seo/metadata.ts:97` creator 필드 주석 처리
 - [x] **Organization sameAs 가짜 GitHub URL 제거** — `lib/seo/metadata.ts:17` github URL 주석 처리
 
 ### 🟠 High Priority
+
 - [ ] `<main>` 태그 중첩 해결 (`app/page.tsx`)
 - [ ] Footer 브랜드명/연도 수정 (`app/blog/page.tsx`, `app/blog/[category]/page.tsx`)
 - [ ] Google Search Console 인증 코드 설정 (`lib/seo/metadata.ts`)
 - [ ] WebSite SearchAction 스키마 추가 (`lib/seo/structured-data.ts`)
 
 ### 🟡 Medium Priority
+
 - [ ] 홈페이지 WebPage 스키마 추가 (`app/page.tsx`)
 - [ ] 카테고리 페이지 meta description 개선 (`app/blog/[category]/page.tsx`)
 - [ ] Lotto 회차별 페이지 sitemap 추가 (`lib/seo/sitemap.ts`)
 
 ### 🔵 Low Priority
+
 - [ ] hreflang 추가 (`app/layout.tsx`)
 - [ ] 이미지 사이트맵 구현 (`lib/seo/sitemap.ts`)
 

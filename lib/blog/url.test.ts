@@ -1,10 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import {
-  buildBlogPostPath,
-  buildBlogPostUrl,
-} from './url.ts';
+import { buildBlogPostPath, buildBlogPostUrl } from './url.ts';
 
 test('buildBlogPostPath는 카테고리와 슬러그를 포함한 상세 경로를 반환한다', () => {
   assert.equal(

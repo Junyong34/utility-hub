@@ -52,7 +52,12 @@ export function LottoRecommendResultSheet() {
     <div className="space-y-3">
       {!resultSheetOpen && (
         <div className="flex justify-end">
-          <Button type="button" variant="outline" size="lg" onClick={openResultSheet}>
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            onClick={openResultSheet}
+          >
             {isGenerating ? '분석 창 다시 열기' : '결과 다시 보기'}
           </Button>
         </div>
@@ -67,7 +72,9 @@ export function LottoRecommendResultSheet() {
         <div
           className={cn(
             'space-y-4 transition-all duration-300',
-            resultSheetOpen ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
+            resultSheetOpen
+              ? 'opacity-100 translate-y-0'
+              : 'opacity-0 translate-y-2'
           )}
         >
           {isGenerating ? (

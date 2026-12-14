@@ -27,7 +27,10 @@ export function ReportsSection({ reports }: ReportsSectionProps) {
             <CardTitle className="text-amber-700 dark:text-amber-300">
               리포트 요약
             </CardTitle>
-            <Badge variant="outline" className="border-amber-200/70 text-amber-700">
+            <Badge
+              variant="outline"
+              className="border-amber-200/70 text-amber-700"
+            >
               최신 기준 비교
             </Badge>
           </div>
@@ -42,7 +45,9 @@ export function ReportsSection({ reports }: ReportsSectionProps) {
               label="최신 분기 순자산"
               value={latestQuarter ? formatWon(latestQuarter.netWorth) : '-'}
               tone="sky"
-              description={latestQuarter ? latestQuarter.label : '분기 데이터 없음'}
+              description={
+                latestQuarter ? latestQuarter.label : '분기 데이터 없음'
+              }
             />
             <FinanceMetricTile
               label="최신 반기 총지출"
@@ -52,7 +57,11 @@ export function ReportsSection({ reports }: ReportsSectionProps) {
             />
             <FinanceMetricTile
               label="최신 연도 투자 손익"
-              value={latestYear ? formatSignedWon(latestYear.investmentProfitLoss) : '-'}
+              value={
+                latestYear
+                  ? formatSignedWon(latestYear.investmentProfitLoss)
+                  : '-'
+              }
               tone="emerald"
               description={latestYear ? latestYear.label : '연도 데이터 없음'}
             />
@@ -66,7 +75,7 @@ export function ReportsSection({ reports }: ReportsSectionProps) {
         buckets={reports.quarterly}
         accent="sky"
         metricLabel="순자산"
-        getMetricValue={(bucket) => bucket.netWorth}
+        getMetricValue={bucket => bucket.netWorth}
         testId="finance-reports-quarterly"
       />
 
@@ -76,7 +85,7 @@ export function ReportsSection({ reports }: ReportsSectionProps) {
         buckets={reports.semiAnnual}
         accent="amber"
         metricLabel="총지출"
-        getMetricValue={(bucket) => bucket.totalExpenses}
+        getMetricValue={bucket => bucket.totalExpenses}
         testId="finance-reports-half"
       />
 
@@ -86,7 +95,7 @@ export function ReportsSection({ reports }: ReportsSectionProps) {
         buckets={reports.yearly}
         accent="emerald"
         metricLabel="투자 손익"
-        getMetricValue={(bucket) => bucket.investmentProfitLoss}
+        getMetricValue={bucket => bucket.investmentProfitLoss}
         testId="finance-reports-yearly"
       />
     </div>

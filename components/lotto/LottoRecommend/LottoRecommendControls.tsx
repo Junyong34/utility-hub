@@ -41,7 +41,10 @@ export function LottoRecommendControls({
             {isGenerating ? (
               <div className="flex items-center gap-3">
                 <Loader2 className="w-5 h-5 animate-spin" />
-                <span>분석 중... {Math.min(100, Math.max(0, Math.round(analysisProgress)))}%</span>
+                <span>
+                  분석 중...{' '}
+                  {Math.min(100, Math.max(0, Math.round(analysisProgress)))}%
+                </span>
               </div>
             ) : (
               <div className="flex items-center gap-2">
@@ -50,11 +53,11 @@ export function LottoRecommendControls({
               </div>
             )}
           </Button>
-        <p
-          id="lotto-generate-status"
-          className="text-sm text-muted-foreground text-center px-2"
-          aria-live="polite"
-        >
+          <p
+            id="lotto-generate-status"
+            className="text-sm text-muted-foreground text-center px-2"
+            aria-live="polite"
+          >
             {isGenerating
               ? analysisStage
               : '1~45 사이의 중복되지 않는 6개 숫자가 생성됩니다'}

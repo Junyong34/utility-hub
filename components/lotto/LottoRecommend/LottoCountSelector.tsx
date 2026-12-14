@@ -1,9 +1,7 @@
 'use client';
 
 import { Button } from '@/shared/ui/button';
-import {
-  LOTTO_RECOMMEND_COUNT_OPTIONS,
-} from '@/lib/lotto/types';
+import { LOTTO_RECOMMEND_COUNT_OPTIONS } from '@/lib/lotto/types';
 import { useLottoRecommend } from './LottoRecommendProvider';
 import { cn } from '@/shared/ui/class-names';
 
@@ -18,7 +16,7 @@ export function LottoCountSelector() {
     <div className="space-y-4">
       <h2 className="text-lg font-semibold">추천 개수 선택</h2>
       <div className="flex gap-2" role="radiogroup" aria-label="추천 개수">
-        {LOTTO_RECOMMEND_COUNT_OPTIONS.map((option) => (
+        {LOTTO_RECOMMEND_COUNT_OPTIONS.map(option => (
           <Button
             type="button"
             key={option}

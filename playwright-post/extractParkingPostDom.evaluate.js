@@ -17,10 +17,15 @@
   ];
 
   const normalizeText = value =>
-    (value ?? '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+    (value ?? '')
+      .replace(/\u00a0/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
 
   const removeExcludedNodes = root => {
-    root.querySelectorAll(excludeAdSelectors.join(', ')).forEach(node => node.remove());
+    root
+      .querySelectorAll(excludeAdSelectors.join(', '))
+      .forEach(node => node.remove());
   };
 
   const extractTocItems = contentRoot => {
@@ -60,7 +65,10 @@
 
   const toAbsoluteUrl = candidate => {
     try {
-      return new URL(candidate, document.baseURI || window.location.href).toString();
+      return new URL(
+        candidate,
+        document.baseURI || window.location.href
+      ).toString();
     } catch {
       return null;
     }
@@ -149,7 +157,9 @@
       lines.push(`![${alt}](${src})`);
     });
 
-    const caption = normalizeText(figureElement.querySelector('figcaption')?.textContent);
+    const caption = normalizeText(
+      figureElement.querySelector('figcaption')?.textContent
+    );
     if (caption) {
       lines.push(`*${caption}*`);
     }
@@ -259,17 +269,23 @@
 
   const article = document.querySelector(postRootSelector);
   if (!article) {
-    throw new Error(`[parkingPostDomExtractor] Post root not found: ${postRootSelector}`);
+    throw new Error(
+      `[parkingPostDomExtractor] Post root not found: ${postRootSelector}`
+    );
   }
 
   const titleElement = article.querySelector(titleSelector);
   if (!titleElement) {
-    throw new Error(`[parkingPostDomExtractor] Title not found: ${titleSelector}`);
+    throw new Error(
+      `[parkingPostDomExtractor] Title not found: ${titleSelector}`
+    );
   }
 
   const contentElement = article.querySelector(contentSelector);
   if (!contentElement) {
-    throw new Error(`[parkingPostDomExtractor] Content not found: ${contentSelector}`);
+    throw new Error(
+      `[parkingPostDomExtractor] Content not found: ${contentSelector}`
+    );
   }
 
   const clonedContent = contentElement.cloneNode(true);
@@ -289,4 +305,4 @@
     images,
     markdown,
   };
-}
+};

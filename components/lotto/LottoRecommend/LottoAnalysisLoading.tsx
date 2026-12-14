@@ -35,7 +35,9 @@ export function LottoAnalysisLoading({
             style={{ width: `${clampedProgress}%` }}
           />
         </div>
-        <p className="text-xs text-muted-foreground text-right">{clampedProgress}%</p>
+        <p className="text-xs text-muted-foreground text-right">
+          {clampedProgress}%
+        </p>
       </div>
 
       <div className="space-y-2" aria-label="분석 단계 목록">
@@ -49,7 +51,8 @@ export function LottoAnalysisLoading({
               className={cn(
                 'rounded-md border px-3 py-2 text-sm transition-colors',
                 isActive && 'border-primary/60 bg-primary/10 text-foreground',
-                isDone && 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+                isDone &&
+                  'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
                 !isActive && !isDone && 'text-muted-foreground'
               )}
             >

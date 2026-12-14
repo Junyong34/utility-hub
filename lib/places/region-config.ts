@@ -16,7 +16,8 @@ export const REGION_CONFIGS: RegionConfig[] = [
     slug: 'seoul',
     name: '서울',
     shortName: '서울',
-    description: '국립박물관, 어린이대공원, 공공 체험시설까지 — 서울의 아이와 가볼 곳을 모았습니다.',
+    description:
+      '국립박물관, 어린이대공원, 공공 체험시설까지 — 서울의 아이와 가볼 곳을 모았습니다.',
     primaryType: 'public',
     isPhaseA: true,
   },
@@ -24,7 +25,8 @@ export const REGION_CONFIGS: RegionConfig[] = [
     slug: 'gyeonggi-south',
     name: '경기 남부',
     shortName: '경기남부',
-    description: '키즈카페, 어린이박물관, 체험농장까지 — 경기 남부의 아이와 가볼 곳을 모았습니다.',
+    description:
+      '키즈카페, 어린이박물관, 체험농장까지 — 경기 남부의 아이와 가볼 곳을 모았습니다.',
     primaryType: 'commercial',
     isPhaseA: true,
   },
@@ -32,7 +34,8 @@ export const REGION_CONFIGS: RegionConfig[] = [
     slug: 'gyeonggi-north',
     name: '경기 북부',
     shortName: '경기북부',
-    description: '자연 속 체험농장, 수목원, 생태공원까지 — 경기 북부의 아이와 가볼 곳을 모았습니다.',
+    description:
+      '자연 속 체험농장, 수목원, 생태공원까지 — 경기 북부의 아이와 가볼 곳을 모았습니다.',
     primaryType: 'mixed',
     isPhaseA: true,
   },
@@ -40,7 +43,8 @@ export const REGION_CONFIGS: RegionConfig[] = [
     slug: 'incheon',
     name: '인천',
     shortName: '인천',
-    description: '바다·항구·차이나타운까지 — 인천의 아이와 가볼 곳을 모았습니다.',
+    description:
+      '바다·항구·차이나타운까지 — 인천의 아이와 가볼 곳을 모았습니다.',
     primaryType: 'mixed',
     isPhaseA: true,
   },
@@ -57,6 +61,6 @@ export function getRegionBySlug(slug: string): RegionConfig | undefined {
 }
 
 /** 유효한 Phase A 지역 슬러그 집합 */
-export const PHASE_A_REGION_SLUGS: RegionSlug[] = REGION_CONFIGS
-  .filter(r => r.isPhaseA)
-  .map(r => r.slug);
+export const PHASE_A_REGION_SLUGS: RegionSlug[] = REGION_CONFIGS.filter(
+  r => r.isPhaseA
+).map(r => r.slug);

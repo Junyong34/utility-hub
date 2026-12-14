@@ -22,7 +22,7 @@ export function FinanceComparisonFilter({
 }: FinanceComparisonFilterProps) {
   return (
     <div className="flex flex-wrap gap-2">
-      {OPTIONS.map((option) => {
+      {OPTIONS.map(option => {
         const active = option.value === compare;
 
         return (

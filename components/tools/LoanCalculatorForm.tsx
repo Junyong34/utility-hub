@@ -52,10 +52,7 @@ import {
 } from '@/shared/ui/collapsible';
 import { QuickActionButton } from '@/shared/ui/QuickActionButton';
 import { type CalendarQuickAction } from '@/shared/ui/calendar-date-utils';
-import {
-  FormSectionGroup,
-  FormFieldGroup,
-} from '@/shared/ui/FormSectionGroup';
+import { FormSectionGroup, FormFieldGroup } from '@/shared/ui/FormSectionGroup';
 
 const currencyFormatter = new Intl.NumberFormat('ko-KR', {
   style: 'currency',
@@ -477,7 +474,11 @@ function LoanCalculatorSection() {
             <FormSectionGroup>
               <FormFieldGroup
                 label="대출 원금"
-                icon={<span className="flex w-4 h-4 items-center justify-center text-sm font-bold">₩</span>}
+                icon={
+                  <span className="flex w-4 h-4 items-center justify-center text-sm font-bold">
+                    ₩
+                  </span>
+                }
                 description="최대 1조원까지 입력 가능합니다"
               >
                 <AmountInputField
@@ -1043,7 +1044,11 @@ function PrepaymentFeeCalculatorSection() {
             <FormSectionGroup>
               <FormFieldGroup
                 label="중도 상환 금액"
-                icon={<span className="flex w-4 h-4 items-center justify-center text-sm font-bold">₩</span>}
+                icon={
+                  <span className="flex w-4 h-4 items-center justify-center text-sm font-bold">
+                    ₩
+                  </span>
+                }
                 description="최대 1조원까지 입력 가능합니다"
               >
                 <AmountInputField

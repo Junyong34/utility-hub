@@ -25,7 +25,9 @@ export function getPublishablePlacesByCategoryFrom(
   places: PlaceSource[],
   category: PlaceCategory
 ): PlaceSource[] {
-  return getPublishablePlacesFrom(places).filter(place => place.category === category);
+  return getPublishablePlacesFrom(places).filter(
+    place => place.category === category
+  );
 }
 
 export function getPlaceByIdFrom(

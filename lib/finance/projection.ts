@@ -96,7 +96,7 @@ function buildProjectionPoints(
     const previousAssets =
       yearIndex === 1
         ? baseAssets
-        : points.at(-1)?.projectedAssets ?? baseAssets;
+        : (points.at(-1)?.projectedAssets ?? baseAssets);
     const cumulativeChange = projectedAssets - baseAssets;
 
     points.push({
@@ -108,7 +108,9 @@ function buildProjectionPoints(
       annualGrowthRate,
       cumulativeChange,
       cumulativeChangeRate:
-        baseAssets > 0 ? Math.round((cumulativeChange / baseAssets) * 100) : null,
+        baseAssets > 0
+          ? Math.round((cumulativeChange / baseAssets) * 100)
+          : null,
     });
   }
 
@@ -153,7 +155,8 @@ export function buildFinanceProjectionSummary({
     normalizedGrowthRate,
     years
   );
-  const projectedAssets = points.at(-1)?.projectedAssets ?? normalizedBaseAssets;
+  const projectedAssets =
+    points.at(-1)?.projectedAssets ?? normalizedBaseAssets;
   const cumulativeChange = projectedAssets - normalizedBaseAssets;
 
   return {

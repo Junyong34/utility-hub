@@ -156,7 +156,7 @@ export function LottoContentSection({
           </div>
 
           <h3>AI 수학 접근 vs 확률통계 접근</h3>
-        <div className="not-prose grid gap-4 md:grid-cols-2">
+          <div className="not-prose grid gap-4 md:grid-cols-2">
             {APPROACH_SUMMARY.map(item => (
               <div
                 key={item.title}
@@ -181,7 +181,9 @@ export function LottoContentSection({
 
           <h3>추가 정보</h3>
           {latestDrawDate && (
-            <p className="text-sm text-muted-foreground">최신 기준 데이터: {latestDrawDate}</p>
+            <p className="text-sm text-muted-foreground">
+              최신 기준 데이터: {latestDrawDate}
+            </p>
           )}
           <p>더 자세한 데이터는 아래 페이지에서 확인할 수 있습니다.</p>
           <ul>

@@ -25,7 +25,9 @@ export function getPublishablePlaces(): PlaceSource[] {
 }
 
 /** 지역별 발행 가능 장소 반환 */
-export function getPublishablePlacesByRegion(regionSlug: RegionSlug): PlaceSource[] {
+export function getPublishablePlacesByRegion(
+  regionSlug: RegionSlug
+): PlaceSource[] {
   return getPublishablePlacesByRegionFrom(PLACES_BY_REGION, regionSlug);
 }
 

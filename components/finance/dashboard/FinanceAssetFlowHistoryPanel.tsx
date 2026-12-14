@@ -8,7 +8,9 @@ interface FinanceAssetFlowHistoryPanelProps {
   events: FinanceAssetFlowEvent[];
 }
 
-function reasonKindLabel(kind: FinanceAssetFlowEvent['reasons'][number]['kind']) {
+function reasonKindLabel(
+  kind: FinanceAssetFlowEvent['reasons'][number]['kind']
+) {
   switch (kind) {
     case 'investment':
       return '투자';
@@ -30,7 +32,7 @@ export function FinanceAssetFlowHistoryPanel({
 }: FinanceAssetFlowHistoryPanelProps) {
   const recentEvents = [...events]
     .filter(
-      (event) =>
+      event =>
         event.netWorthChange !== 0 ||
         event.totalAssetsChange !== 0 ||
         event.livingAssetsChange !== 0 ||
@@ -52,8 +54,11 @@ export function FinanceAssetFlowHistoryPanel({
             표시할 자산 증감 이력이 없습니다.
           </p>
         ) : (
-          recentEvents.map((event) => (
-            <div key={event.month} className="space-y-2 border-b pb-3 last:border-b-0 last:pb-0">
+          recentEvents.map(event => (
+            <div
+              key={event.month}
+              className="space-y-2 border-b pb-3 last:border-b-0 last:pb-0"
+            >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="text-sm font-medium text-foreground">
                   {formatFinanceMonthLabel(event.previousMonth)} → {event.label}
@@ -69,13 +74,15 @@ export function FinanceAssetFlowHistoryPanel({
                 </p>
               </div>
               <div className="grid gap-1 text-xs text-muted-foreground sm:grid-cols-3">
-                <span>생활자산 {formatSignedWon(event.livingAssetsChange)}</span>
+                <span>
+                  생활자산 {formatSignedWon(event.livingAssetsChange)}
+                </span>
                 <span>투자 {formatSignedWon(event.investmentChange)}</span>
                 <span>부채 영향 {formatSignedWon(event.debtChange)}</span>
               </div>
               {event.reasons.length > 0 ? (
                 <ul className="space-y-1">
-                  {event.reasons.map((reason) => (
+                  {event.reasons.map(reason => (
                     <li
                       key={reason.id}
                       className="flex items-center justify-between gap-3 rounded-lg bg-muted/40 px-2 py-1 text-xs"
