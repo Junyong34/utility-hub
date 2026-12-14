@@ -39,6 +39,7 @@ export {
   resetAllTools,
   resetSingleTool,
   resolveFieldHydration,
+  resolvePurchasePairHydration,
   type ApplySuggestedFieldInput,
   type ClearToolFieldInput,
   type CommitToolFieldInput,
@@ -46,9 +47,11 @@ export {
   type FieldConnectionPolicy,
   type FieldHydrationResolution,
   type FieldSuggestion,
+  type PurchasePairHydrationResolution,
   type RecordAutoFilledFieldInput,
   type ResetSingleToolInput,
   type ResolveFieldHydrationOptions,
+  type ResolvePurchasePairHydrationOptions,
 } from './domain/rules.ts';
 export {
   SHARE_QUERY_PARAM,

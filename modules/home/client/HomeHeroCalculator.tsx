@@ -22,6 +22,7 @@ import {
   recordAutoFilledField,
   resetSingleTool,
   resolveFieldHydration,
+  resolvePurchasePairHydration,
   type CalculatorSessionState,
   type CalculatorToolId,
   type FieldSuggestion,
@@ -130,18 +131,12 @@ export function HomeHeroCalculator({
       generationRef.current = initialSession.generation;
       setSessionGeneration(initialSession.generation);
 
-      const priceResolution = resolveFieldHydration(initialSession, {
-        toolId: TOOL_ID,
-        fieldName: 'salePrice',
-        sharedKey: 'purchase.priceWon',
-        policy: 'auto',
-      });
-      const regionResolution = resolveFieldHydration(initialSession, {
-        toolId: TOOL_ID,
-        fieldName: 'regionCode',
-        sharedKey: 'purchase.regionCode',
-        policy: 'auto',
-      });
+      const { price: priceResolution, region: regionResolution } =
+        resolvePurchasePairHydration(initialSession, {
+          toolId: TOOL_ID,
+          priceFieldName: 'salePrice',
+          regionFieldName: 'regionCode',
+        });
 
       let nextSession: CalculatorSessionState = initialSession;
       let sessionChanged = false;

@@ -758,4 +758,56 @@ test.describe('Phase 6 청약·세금·예적금 흐름', () => {
       '500,000'
     );
   });
+
+  test('서로 다른 집의 소재지와 매매가가 충돌하면 매매가를 자동 입력하지 않고 함께 제안한다', async ({
+    page,
+  }) => {
+    // 1. 취득세 계산기에서 인천 연수구 직접 선택
+    await page.goto('/tools/acquisition-tax-calculator');
+    await page
+      .getByRole('combobox', { name: '시·도 선택', exact: true })
+      .click();
+    await page.getByRole('option', { name: '인천광역시', exact: true }).click();
+    await page
+      .getByRole('combobox', { name: '시·군·구 선택', exact: true })
+      .click();
+    await page.getByRole('option', { name: '연수구', exact: true }).click();
+    await expect(
+      page.getByTestId('acquisition-tax-region-status')
+    ).toContainText('비조정대상지역');
+
+    // 2. 홈에서 서울 강남구 + 매매가 7억 원 입력
+    await page.goto('/');
+    await page.locator('#home-hero-region-sido').click();
+    await page.getByRole('option', { name: '서울특별시', exact: true }).click();
+    await page.locator('#home-hero-region-district').click();
+    await page.getByRole('option', { name: '강남구', exact: true }).click();
+    await page.locator('#home-hero-sale-price').fill('700000000');
+    await expect(page.locator('#home-hero-sale-price')).toHaveValue(
+      '700,000,000'
+    );
+
+    // 3. 취득세 계산기 재진입: 매매가 7억을 자동 입력하지 않고 기존 6억/연수구 유지 + 함께 제안
+    await page.goto('/tools/acquisition-tax-calculator');
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '600,000,000'
+    );
+    await expect(
+      page.getByRole('combobox', { name: '시·군·구 선택', exact: true })
+    ).toContainText('연수구');
+
+    const suggestionBanner = page.getByTestId('shared-suggestion-banner');
+    await expect(suggestionBanner).toBeVisible();
+    await expect(suggestionBanner).toContainText('매매가 7억원');
+    await expect(suggestionBanner).toContainText('소재지 서울특별시 강남구');
+
+    // 함께 적용 시 둘 다 반영된다.
+    await suggestionBanner.getByRole('button', { name: '적용' }).click();
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '700,000,000'
+    );
+    await expect(
+      page.getByRole('combobox', { name: '시·군·구 선택', exact: true })
+    ).toContainText('강남구');
+  });
 });

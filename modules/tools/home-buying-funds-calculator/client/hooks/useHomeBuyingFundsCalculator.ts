@@ -23,6 +23,7 @@ import {
   recordAutoFilledField,
   resetSingleTool,
   resolveFieldHydration,
+  resolvePurchasePairHydration,
   type CalculatorSessionState,
   type CalculatorToolId,
   type FieldSuggestion,
@@ -331,17 +332,19 @@ export function useHomeBuyingFundsCalculator() {
       let sessionChanged = false;
 
       if (mode === 'resale' && !options?.skipAutoFill) {
-        // 1. salePrice
+        // 1~2. salePrice + regionCode (같은 매매 흐름 쌍으로 충돌 검사)
         const hasLegacyPrice =
           legacyDraft !== null && legacyDraft.salePrice > 0;
-        const priceRes = resolveFieldHydration(nextSession, {
-          toolId: TOOL_ID,
-          mode: 'resale',
-          fieldName: 'salePrice',
-          sharedKey: 'purchase.priceWon',
-          policy: 'auto',
-          currentValue: nextPersonal.salePrice,
-        });
+        const { price: priceRes, region: regionRes } =
+          resolvePurchasePairHydration(nextSession, {
+            toolId: TOOL_ID,
+            mode: 'resale',
+            priceFieldName: 'salePrice',
+            regionFieldName: 'regionCode',
+            priceCurrentValue: nextPersonal.salePrice,
+            regionCurrentValue:
+              (resaleDraftValues.regionCode as string | undefined) ?? undefined,
+          });
 
         if (
           priceRes.action === 'keep-draft' &&
@@ -379,17 +382,6 @@ export function useHomeBuyingFundsCalculator() {
         } else if (priceRes.suggestion) {
           nextSuggestions.salePrice = priceRes.suggestion;
         }
-
-        // 2. regionCode
-        const regionRes = resolveFieldHydration(nextSession, {
-          toolId: TOOL_ID,
-          mode: 'resale',
-          fieldName: 'regionCode',
-          sharedKey: 'purchase.regionCode',
-          policy: 'auto',
-          currentValue:
-            (resaleDraftValues.regionCode as string | undefined) ?? undefined,
-        });
 
         if (
           regionRes.action === 'keep-draft' &&

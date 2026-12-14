@@ -17,6 +17,7 @@ import {
   recordAutoFilledField,
   resetSingleTool,
   resolveFieldHydration,
+  resolvePurchasePairHydration,
   type CalculatorSessionState,
   type CalculatorToolId,
   type FieldSuggestion,
@@ -139,14 +140,17 @@ export function useAcquisitionTax() {
       nextQuery.isTempTwoHouse = draftValues.isTempTwoHouse;
     }
 
-    // 1. salePrice
-    const priceRes = resolveFieldHydration(nextSession, {
-      toolId: TOOL_ID,
-      fieldName: 'salePrice',
-      sharedKey: 'purchase.priceWon',
-      policy: 'auto',
-      currentValue: nextQuery.salePrice,
-    });
+    // 1~2. salePrice + regionCode (같은 매매 흐름 쌍으로 충돌 검사)
+    const { price: priceRes, region: regionRes } = resolvePurchasePairHydration(
+      nextSession,
+      {
+        toolId: TOOL_ID,
+        priceFieldName: 'salePrice',
+        regionFieldName: 'regionCode',
+        priceCurrentValue: nextQuery.salePrice,
+        regionCurrentValue: nextQuery.regionCode,
+      }
+    );
     if (
       priceRes.action === 'keep-draft' &&
       typeof priceRes.draftValue === 'string'
@@ -175,14 +179,6 @@ export function useAcquisitionTax() {
       nextSuggestions.salePrice = priceRes.suggestion;
     }
 
-    // 2. regionCode
-    const regionRes = resolveFieldHydration(nextSession, {
-      toolId: TOOL_ID,
-      fieldName: 'regionCode',
-      sharedKey: 'purchase.regionCode',
-      policy: 'auto',
-      currentValue: nextQuery.regionCode,
-    });
     if (
       regionRes.action === 'keep-draft' &&
       typeof regionRes.draftValue === 'string' &&

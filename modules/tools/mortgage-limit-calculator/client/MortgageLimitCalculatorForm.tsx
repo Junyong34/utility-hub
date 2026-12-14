@@ -29,6 +29,7 @@ import {
   recordAutoFilledField,
   resetSingleTool,
   resolveFieldHydration,
+  resolvePurchasePairHydration,
   type CalculatorSessionState,
   type CalculatorToolId,
   type FieldSuggestion,
@@ -490,17 +491,21 @@ export function MortgageLimitCalculatorForm({
       }
 
       const hasExplicitSalePriceParam = initialSalePrice > 0;
+      const hasExplicitRegionParam =
+        Boolean(searchParams.get('regionCode')) &&
+        Boolean(resolveHousingRegion(searchParams.get('regionCode') ?? ''));
+      const { price: salePriceRes, region: regionRes } =
+        resolvePurchasePairHydration(nextSession, {
+          toolId: TOOL_ID,
+          mode: 'default',
+          priceFieldName: 'salePrice',
+          regionFieldName: 'regionCode',
+        });
+
       if (
         !hasExplicitSalePriceParam &&
         !(fundsHandoff?.salePrice && fundsHandoff.salePrice > 0)
       ) {
-        const salePriceRes = resolveFieldHydration(nextSession, {
-          toolId: TOOL_ID,
-          mode: 'default',
-          fieldName: 'salePrice',
-          sharedKey: 'purchase.priceWon',
-          policy: 'auto',
-        });
         if (
           salePriceRes.action === 'keep-draft' &&
           typeof salePriceRes.draftValue === 'number'
@@ -543,9 +548,6 @@ export function MortgageLimitCalculatorForm({
         }
       }
 
-      const hasExplicitRegionParam =
-        Boolean(searchParams.get('regionCode')) &&
-        Boolean(resolveHousingRegion(searchParams.get('regionCode') ?? ''));
       if (
         !hasExplicitRegionParam &&
         !(
@@ -553,13 +555,6 @@ export function MortgageLimitCalculatorForm({
           resolveHousingRegion(fundsHandoff.regionCode)
         )
       ) {
-        const regionRes = resolveFieldHydration(nextSession, {
-          toolId: TOOL_ID,
-          mode: 'default',
-          fieldName: 'regionCode',
-          sharedKey: 'purchase.regionCode',
-          policy: 'auto',
-        });
         if (
           regionRes.action === 'keep-draft' &&
           typeof regionRes.draftValue === 'string' &&

@@ -730,3 +730,161 @@ export function resolveFieldHydration<
     suggestion: null,
   };
 }
+
+export interface ResolvePurchasePairHydrationOptions {
+  toolId: CalculatorToolId;
+  mode?: string;
+  priceFieldName: string;
+  regionFieldName: string;
+  priceCurrentValue?: DraftFieldValue;
+  regionCurrentValue?: DraftFieldValue;
+  pricePolicy?: FieldConnectionPolicy;
+  regionPolicy?: FieldConnectionPolicy;
+  priceIsCompatible?: boolean;
+  regionIsCompatible?: boolean;
+}
+
+export interface PurchasePairHydrationResolution {
+  price: FieldHydrationResolution<'purchase.priceWon'>;
+  region: FieldHydrationResolution<'purchase.regionCode'>;
+}
+
+function hasProtectedSharedConflict<K extends SharedFieldKey>(
+  state: CalculatorSessionState,
+  toolId: CalculatorToolId,
+  mode: string,
+  fieldName: string,
+  sharedKey: K,
+  currentValue?: DraftFieldValue
+): boolean {
+  const draft = state.drafts[getDraftKey(toolId, mode)];
+  const meta = draft?.fields[fieldName];
+  if (
+    meta === undefined ||
+    (meta.provenance !== 'user-input' &&
+      meta.provenance !== 'user-applied' &&
+      meta.provenance !== 'user-cleared')
+  ) {
+    return false;
+  }
+
+  const sharedEntry = state.shared[sharedKey];
+  if (!sharedEntry || sharedEntry.sourceTool === toolId) {
+    return false;
+  }
+  if (sharedEntry.seq <= (meta.appliedSeq ?? 0)) {
+    return false;
+  }
+
+  const hasDraftValue =
+    draft !== undefined &&
+    Object.prototype.hasOwnProperty.call(draft.values, fieldName);
+  const activeValue = hasDraftValue ? draft.values[fieldName] : currentValue;
+
+  return (
+    meta.provenance === 'user-cleared' ||
+    valuesDiffer(activeValue, sharedEntry.value)
+  );
+}
+
+function demoteAutoFillToSuggest<K extends SharedFieldKey>(
+  state: CalculatorSessionState,
+  toolId: CalculatorToolId,
+  mode: string,
+  fieldName: string,
+  sharedKey: K,
+  resolution: FieldHydrationResolution<K>
+): FieldHydrationResolution<K> {
+  if (resolution.action !== 'auto-fill' || !resolution.sharedEntry) {
+    return resolution;
+  }
+
+  const draft = state.drafts[getDraftKey(toolId, mode)];
+  const meta = draft?.fields[fieldName];
+  if (meta?.dismissedSeq === resolution.sharedEntry.seq) {
+    return {
+      action: 'default',
+      suggestion: null,
+    };
+  }
+
+  return {
+    action: 'suggest',
+    sharedEntry: resolution.sharedEntry,
+    suggestion: {
+      sharedKey,
+      value: resolution.sharedEntry.value,
+      sourceTool: resolution.sharedEntry.sourceTool,
+      seq: resolution.sharedEntry.seq,
+      reason: 'newer-shared',
+    },
+  };
+}
+
+export function resolvePurchasePairHydration(
+  state: CalculatorSessionState,
+  options: ResolvePurchasePairHydrationOptions
+): PurchasePairHydrationResolution {
+  const mode = options.mode ?? 'default';
+
+  let price = resolveFieldHydration(state, {
+    toolId: options.toolId,
+    mode,
+    fieldName: options.priceFieldName,
+    sharedKey: 'purchase.priceWon',
+    policy: options.pricePolicy ?? 'auto',
+    currentValue: options.priceCurrentValue,
+    isCompatible: options.priceIsCompatible,
+  });
+
+  let region = resolveFieldHydration(state, {
+    toolId: options.toolId,
+    mode,
+    fieldName: options.regionFieldName,
+    sharedKey: 'purchase.regionCode',
+    policy: options.regionPolicy ?? 'auto',
+    currentValue: options.regionCurrentValue,
+    isCompatible: options.regionIsCompatible,
+  });
+
+  const priceHasConflict = hasProtectedSharedConflict(
+    state,
+    options.toolId,
+    mode,
+    options.priceFieldName,
+    'purchase.priceWon',
+    options.priceCurrentValue
+  );
+  const regionHasConflict = hasProtectedSharedConflict(
+    state,
+    options.toolId,
+    mode,
+    options.regionFieldName,
+    'purchase.regionCode',
+    options.regionCurrentValue
+  );
+
+  if (regionHasConflict && price.action === 'auto-fill') {
+    price = demoteAutoFillToSuggest(
+      state,
+      options.toolId,
+      mode,
+      options.priceFieldName,
+      'purchase.priceWon',
+      price
+    );
+  }
+
+  if (priceHasConflict && region.action === 'auto-fill') {
+    region = demoteAutoFillToSuggest(
+      state,
+      options.toolId,
+      mode,
+      options.regionFieldName,
+      'purchase.regionCode',
+      region
+    );
+  }
+
+  return { price, region };
+}

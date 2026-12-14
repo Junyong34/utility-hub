@@ -21,6 +21,7 @@ import {
   resetAllTools,
   resetSingleTool,
   resolveFieldHydration,
+  resolvePurchasePairHydration,
   yearsToMonths,
 } from '../public.ts';
 
@@ -462,4 +463,134 @@ test('detectSharePreviewEntry는 share=1, 과거 파라미터 링크, 내부 han
     ),
     false
   );
+});
+
+test('매매가·소재지 중 하나라도 보호된 값과 충돌하면 다른 집의 값도 자동 입력하지 않고 함께 제안한다', () => {
+  // 1. 재현 케이스: 취득세에서 인천 연수구(28185) 선택 후 홈에서 서울 강남구(11680) + 매매가 7억 입력
+  let state = createEmptySessionState();
+  state = commitToolField(state, {
+    toolId: 'acquisition-tax-calculator',
+    fieldName: 'regionCode',
+    value: '28185',
+    sharedKey: 'purchase.regionCode',
+    sharedValue: '28185',
+    now: 1000,
+  });
+  state = commitToolField(state, {
+    toolId: 'home-hero',
+    fieldName: 'regionCode',
+    value: '11680',
+    sharedKey: 'purchase.regionCode',
+    sharedValue: '11680',
+    now: 2000,
+  });
+  state = commitToolField(state, {
+    toolId: 'home-hero',
+    fieldName: 'salePrice',
+    value: 700_000_000,
+    sharedKey: 'purchase.priceWon',
+    sharedValue: 700_000_000,
+    now: 2100,
+  });
+
+  const acqPair = resolvePurchasePairHydration(state, {
+    toolId: 'acquisition-tax-calculator',
+    priceFieldName: 'salePrice',
+    regionFieldName: 'regionCode',
+    priceCurrentValue: '600000000',
+    regionCurrentValue: '11680',
+  });
+  assert.equal(acqPair.region.action, 'keep-draft');
+  assert.equal(acqPair.region.draftValue, '28185');
+  assert.equal(acqPair.region.suggestion?.value, '11680');
+  assert.equal(acqPair.price.action, 'suggest');
+  assert.equal(acqPair.price.suggestion?.value, 700_000_000);
+  assert.equal(acqPair.price.suggestion?.sourceTool, 'home-hero');
+
+  // 2. 충돌 상태에서 기존 소재지 제안을 닫아도 다른 집의 매매가가 자동 입력되지 않는다.
+  const afterDismissRegion = dismissSuggestion(state, {
+    toolId: 'acquisition-tax-calculator',
+    fieldName: 'regionCode',
+    dismissedSeq: acqPair.region.suggestion.seq,
+    now: 2500,
+  });
+  const acqAfterDismiss = resolvePurchasePairHydration(afterDismissRegion, {
+    toolId: 'acquisition-tax-calculator',
+    priceFieldName: 'salePrice',
+    regionFieldName: 'regionCode',
+    priceCurrentValue: '600000000',
+    regionCurrentValue: '11680',
+  });
+  assert.equal(acqAfterDismiss.region.suggestion, null);
+  assert.notEqual(acqAfterDismiss.price.action, 'auto-fill');
+  assert.equal(acqAfterDismiss.price.action, 'suggest');
+  assert.equal(acqAfterDismiss.price.suggestion?.value, 700_000_000);
+
+  // 3. 대칭 케이스: 매매가가 보호된 값과 충돌하면 새 소재지도 자동 입력하지 않고 제안한다.
+  let priceProtectedState = createEmptySessionState();
+  priceProtectedState = commitToolField(priceProtectedState, {
+    toolId: 'acquisition-tax-calculator',
+    fieldName: 'salePrice',
+    value: '600000000',
+    sharedKey: 'purchase.priceWon',
+    sharedValue: 600_000_000,
+    now: 1000,
+  });
+  priceProtectedState = commitToolField(priceProtectedState, {
+    toolId: 'home-hero',
+    fieldName: 'salePrice',
+    value: 700_000_000,
+    sharedKey: 'purchase.priceWon',
+    sharedValue: 700_000_000,
+    now: 2000,
+  });
+  priceProtectedState = commitToolField(priceProtectedState, {
+    toolId: 'home-hero',
+    fieldName: 'regionCode',
+    value: '11680',
+    sharedKey: 'purchase.regionCode',
+    sharedValue: '11680',
+    now: 2100,
+  });
+  const symmetricPair = resolvePurchasePairHydration(priceProtectedState, {
+    toolId: 'acquisition-tax-calculator',
+    priceFieldName: 'salePrice',
+    regionFieldName: 'regionCode',
+    priceCurrentValue: '600000000',
+    regionCurrentValue: '11680',
+  });
+  assert.equal(symmetricPair.price.action, 'keep-draft');
+  assert.equal(symmetricPair.price.suggestion?.value, 700_000_000);
+  assert.equal(symmetricPair.region.action, 'suggest');
+  assert.equal(symmetricPair.region.suggestion?.value, '11680');
+
+  // 4. 비충돌 케이스: 취득세에서 인천 연수구를 선택했고 홈에서 매매가 7억만 입력한 경우(소재지 충돌 없음) 매매가는 자동 입력 허용
+  let nonConflictingState = createEmptySessionState();
+  nonConflictingState = commitToolField(nonConflictingState, {
+    toolId: 'acquisition-tax-calculator',
+    fieldName: 'regionCode',
+    value: '28185',
+    sharedKey: 'purchase.regionCode',
+    sharedValue: '28185',
+    now: 1000,
+  });
+  nonConflictingState = commitToolField(nonConflictingState, {
+    toolId: 'home-hero',
+    fieldName: 'salePrice',
+    value: 700_000_000,
+    sharedKey: 'purchase.priceWon',
+    sharedValue: 700_000_000,
+    now: 2000,
+  });
+  const nonConflictingPair = resolvePurchasePairHydration(nonConflictingState, {
+    toolId: 'acquisition-tax-calculator',
+    priceFieldName: 'salePrice',
+    regionFieldName: 'regionCode',
+    priceCurrentValue: '600000000',
+    regionCurrentValue: '11680',
+  });
+  assert.equal(nonConflictingPair.region.action, 'keep-draft');
+  assert.equal(nonConflictingPair.region.suggestion, null);
+  assert.equal(nonConflictingPair.price.action, 'auto-fill');
+  assert.equal(nonConflictingPair.price.sharedEntry?.value, 700_000_000);
 });
