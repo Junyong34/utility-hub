@@ -155,7 +155,8 @@ function readNumber(data: FormData, name: string): number | null {
 
 function findSidoForDistrict(districtCode: string): string {
   return (
-    regions.find(r => r.districts.some(d => d.code === districtCode))?.code ?? ''
+    regions.find(r => r.districts.some(d => d.code === districtCode))?.code ??
+    ''
   );
 }
 
@@ -287,7 +288,8 @@ function hasSameCriterionDate(
   sourceTool: CalculatorToolId,
   currentAppDate: string
 ): boolean {
-  const sourceDraft = session.drafts[getDraftKey(sourceTool, 'default')]?.values;
+  const sourceDraft =
+    session.drafts[getDraftKey(sourceTool, 'default')]?.values;
   const sourceDate = sourceDraft?.['application-date'];
   if (typeof sourceDate === 'string' && sourceDate !== '') {
     return sourceDate === currentAppDate;
@@ -1060,7 +1062,8 @@ export function JeonsePolicyLoanForm({
         summaryText: `신규 계약 잔금지급일 ${s.value}이 있어요.`,
         actionLabel: '날짜 적용',
         onApply: () => applySuggestionItem('balanceDate', s, 'balance-date'),
-        onDismiss: () => dismissSuggestionItem('balanceDate', s, 'balance-date'),
+        onDismiss: () =>
+          dismissSuggestionItem('balanceDate', s, 'balance-date'),
       });
     }
 
@@ -1072,7 +1075,9 @@ export function JeonsePolicyLoanForm({
     autoFilledFields.applicantIncome ??
     autoFilledFields.netAssets;
   const sharedApplicantSource =
-    autoFilledFields.age ?? autoFilledFields.marital ?? autoFilledFields.children;
+    autoFilledFields.age ??
+    autoFilledFields.marital ??
+    autoFilledFields.children;
 
   return (
     <div className="flex flex-col gap-8">
@@ -1222,7 +1227,9 @@ export function JeonsePolicyLoanForm({
                       name="relocation"
                       label="이주지원 소득 특례"
                       value={selectValues.relocation ?? ''}
-                      onChange={value => handleSelectChange('relocation', value)}
+                      onChange={value =>
+                        handleSelectChange('relocation', value)
+                      }
                       options={choices.confirm}
                       hint="혁신도시 이전 공공기관 종사자, 재개발 구역 이주 세입자, 위험건축물 이주지원 대상자는 상품별 안내를 확인하세요."
                     />

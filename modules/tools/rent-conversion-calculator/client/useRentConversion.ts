@@ -573,7 +573,8 @@ export function useRentConversion() {
   }, [applySuggestionItem, dismissSuggestionItem, isSharePreview, suggestions]);
 
   const shareUrl = useMemo(
-    () => buildRentConversionShareUrl('/tools/rent-conversion-calculator', query),
+    () =>
+      buildRentConversionShareUrl('/tools/rent-conversion-calculator', query),
     [query]
   );
 

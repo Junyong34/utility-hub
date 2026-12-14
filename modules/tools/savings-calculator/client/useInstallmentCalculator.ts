@@ -78,7 +78,9 @@ function stripSavingsUrlParams(): void {
 
 function formatPeriodDisplay(months: number): string {
   const exactYears = monthsToExactYears(months);
-  return exactYears !== null ? `${exactYears}년 (${months}개월)` : `${months}개월`;
+  return exactYears !== null
+    ? `${exactYears}년 (${months}개월)`
+    : `${months}개월`;
 }
 
 export function useInstallmentCalculator() {
@@ -404,10 +406,9 @@ export function useInstallmentCalculator() {
           INSTALLMENT_QUERY_PARSERS.interestType.parseServerSide(
             params.get('interestType') ?? undefined
           );
-        const parsedTaxType =
-          INSTALLMENT_QUERY_PARSERS.taxType.parseServerSide(
-            params.get('taxType') ?? undefined
-          );
+        const parsedTaxType = INSTALLMENT_QUERY_PARSERS.taxType.parseServerSide(
+          params.get('taxType') ?? undefined
+        );
         const parsedCustomTaxRate =
           INSTALLMENT_QUERY_PARSERS.customTaxRate.parseServerSide(
             params.get('customTaxRate') ?? undefined
@@ -783,7 +784,8 @@ export function useInstallmentCalculator() {
       ) {
         const months = Math.max(1, Math.round(suggestion.value));
         const exactYears = monthsToExactYears(months);
-        const nextMode: 'year' | 'month' = exactYears !== null ? 'year' : 'month';
+        const nextMode: 'year' | 'month' =
+          exactYears !== null ? 'year' : 'month';
         const nextPeriod = exactYears !== null ? exactYears : months;
         setFormState(prev => ({
           ...prev,

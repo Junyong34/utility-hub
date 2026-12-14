@@ -140,7 +140,11 @@ export function InheritanceTaxForm({ children }: { children: ReactNode }) {
         const form = formRef.current;
         if (!form) return;
         for (const [key, val] of Object.entries(draftValues)) {
-          if (!key.startsWith('inp:') || typeof val !== 'string' || val === '') {
+          if (
+            !key.startsWith('inp:') ||
+            typeof val !== 'string' ||
+            val === ''
+          ) {
             continue;
           }
           const fieldName = key.slice(4);

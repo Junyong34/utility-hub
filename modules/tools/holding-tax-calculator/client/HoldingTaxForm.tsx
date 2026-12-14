@@ -190,7 +190,11 @@ export function HoldingTaxForm({ children }: { children: ReactNode }) {
         const form = formRef.current;
         if (!form) return;
         for (const [key, val] of Object.entries(draftValues)) {
-          if (!key.startsWith('inp:') || typeof val !== 'string' || val === '') {
+          if (
+            !key.startsWith('inp:') ||
+            typeof val !== 'string' ||
+            val === ''
+          ) {
             continue;
           }
           const fieldName = key.slice(4);
@@ -376,11 +380,7 @@ export function HoldingTaxForm({ children }: { children: ReactNode }) {
         onDismiss: () => dismissContractSuggestion(contractSuggestion),
       },
     ];
-  }, [
-    applyContractSuggestion,
-    contractSuggestion,
-    dismissContractSuggestion,
-  ]);
+  }, [applyContractSuggestion, contractSuggestion, dismissContractSuggestion]);
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -524,7 +524,9 @@ export function HoldingTaxForm({ children }: { children: ReactNode }) {
                           key={index}
                           index={index}
                           multiple={household === 'general'}
-                          urbanValue={unitUrbanValues[`unit-${index}-urban`] ?? ''}
+                          urbanValue={
+                            unitUrbanValues[`unit-${index}-urban`] ?? ''
+                          }
                           onUrbanChange={val => {
                             const key = `unit-${index}-urban`;
                             setUnitUrbanValues(prev => ({

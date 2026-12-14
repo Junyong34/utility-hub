@@ -694,7 +694,8 @@ export function useLoanCalculator() {
       } else if (key === 'termMonths' && typeof suggestion.value === 'number') {
         const months = Math.max(1, Math.round(suggestion.value));
         const exactYears = monthsToExactYears(months);
-        const nextMode: 'year' | 'month' = exactYears !== null ? 'year' : 'month';
+        const nextMode: 'year' | 'month' =
+          exactYears !== null ? 'year' : 'month';
         const nextTerm = exactYears !== null ? exactYears : months;
         setFormState(prev => ({
           ...prev,

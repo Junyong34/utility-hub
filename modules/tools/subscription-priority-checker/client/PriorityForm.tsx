@@ -151,7 +151,8 @@ function hasSameNoticeDate(
   sourceTool: CalculatorToolId,
   currentNoticeDate: string
 ): boolean {
-  const sourceDraft = session.drafts[getDraftKey(sourceTool, 'default')]?.values;
+  const sourceDraft =
+    session.drafts[getDraftKey(sourceTool, 'default')]?.values;
   const sourceNotice = sourceDraft?.notice;
   if (typeof sourceNotice === 'string' && sourceNotice !== '') {
     return sourceNotice === currentNoticeDate;

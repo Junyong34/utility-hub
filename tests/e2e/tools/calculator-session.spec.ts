@@ -474,7 +474,9 @@ test.describe('Phase 4 대출 흐름 (DSR·주담대 한도·대출 계산기)',
 
     // 대출 계산기 탭만 초기화 -> 중도상환 탭의 5천만원은 유지
     await page.getByRole('button', { name: '초기화 메뉴' }).click();
-    await page.getByRole('menuitem', { name: '대출 계산기 탭만 초기화' }).click();
+    await page
+      .getByRole('menuitem', { name: '대출 계산기 탭만 초기화' })
+      .click();
     await expect(page.getByPlaceholder('대출 원금을 입력하세요')).toHaveValue(
       '0'
     );
@@ -630,13 +632,11 @@ test.describe('Phase 6 청약·세금·예적금 흐름', () => {
     await page.locator('[role="option"][data-option-value="yes"]').click();
 
     await page.goto('/tools/subscription-score-calculator');
-    await expect(page.getByLabel('입주자모집공고일')).toHaveValue(
-      '2026-12-12'
-    );
+    await expect(page.getByLabel('입주자모집공고일')).toHaveValue('2026-12-12');
     await expect(page.getByLabel('본인의 세대주 여부')).toContainText('예');
-    await expect(page.getByTestId('auto-fill-provenance').first()).toContainText(
-      '청약 1순위 확인'
-    );
+    await expect(
+      page.getByTestId('auto-fill-provenance').first()
+    ).toContainText('청약 1순위 확인');
 
     // 유주택 선택 시 부양가족/세대주 영역이 숨겨진 상태를 유지한다.
     await page.getByLabel('세대의 주택 보유').click();
@@ -715,9 +715,9 @@ test.describe('Phase 6 청약·세금·예적금 흐름', () => {
 
     // 적금 탭 최초 전환: 금리 3.5%·기간 12개월 자동 복사, 원금은 분리
     await page.getByRole('tab', { name: '적금 계산기' }).click();
-    await expect(
-      page.getByPlaceholder('월 납입금액을 입력하세요')
-    ).toHaveValue('0');
+    await expect(page.getByPlaceholder('월 납입금액을 입력하세요')).toHaveValue(
+      '0'
+    );
     await expect(page.getByPlaceholder('이자율을 입력하세요')).toHaveValue(
       '3.5'
     );
@@ -754,8 +754,8 @@ test.describe('Phase 6 청약·세금·예적금 흐름', () => {
     );
 
     await page.getByRole('tab', { name: '적금 계산기' }).click();
-    await expect(
-      page.getByPlaceholder('월 납입금액을 입력하세요')
-    ).toHaveValue('500,000');
+    await expect(page.getByPlaceholder('월 납입금액을 입력하세요')).toHaveValue(
+      '500,000'
+    );
   });
 });

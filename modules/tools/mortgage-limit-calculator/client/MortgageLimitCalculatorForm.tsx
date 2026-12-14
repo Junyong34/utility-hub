@@ -143,7 +143,9 @@ interface MortgageSuggestionsState {
 
 function getDistrictDisplayLabel(districtCode: string): string {
   for (const sido of REGION_OPTIONS) {
-    const found = sido.districts.find(district => district.code === districtCode);
+    const found = sido.districts.find(
+      district => district.code === districtCode
+    );
     if (found) {
       return `${sido.name} ${found.name}`;
     }
@@ -380,7 +382,10 @@ export function MortgageLimitCalculatorForm({
           nextOwnedHouseCount === 0 ? draftValues.isFirstTime : false;
       }
       if (typeof draftValues.overdraftLimit === 'number') {
-        nextOverdraftLimit = Math.max(0, Math.round(draftValues.overdraftLimit));
+        nextOverdraftLimit = Math.max(
+          0,
+          Math.round(draftValues.overdraftLimit)
+        );
       }
       if (
         draftValues.rateType === 'fixed' ||
@@ -433,7 +438,9 @@ export function MortgageLimitCalculatorForm({
       }
       if (typeof draftValues.existingLoansJson === 'string') {
         try {
-          const parsedLoans: unknown = JSON.parse(draftValues.existingLoansJson);
+          const parsedLoans: unknown = JSON.parse(
+            draftValues.existingLoansJson
+          );
           if (Array.isArray(parsedLoans)) {
             nextExistingLoans = parsedLoans;
           }
@@ -483,7 +490,10 @@ export function MortgageLimitCalculatorForm({
       }
 
       const hasExplicitSalePriceParam = initialSalePrice > 0;
-      if (!hasExplicitSalePriceParam && !(fundsHandoff?.salePrice && fundsHandoff.salePrice > 0)) {
+      if (
+        !hasExplicitSalePriceParam &&
+        !(fundsHandoff?.salePrice && fundsHandoff.salePrice > 0)
+      ) {
         const salePriceRes = resolveFieldHydration(nextSession, {
           toolId: TOOL_ID,
           mode: 'default',
@@ -538,7 +548,10 @@ export function MortgageLimitCalculatorForm({
         Boolean(resolveHousingRegion(searchParams.get('regionCode') ?? ''));
       if (
         !hasExplicitRegionParam &&
-        !(fundsHandoff?.regionCode && resolveHousingRegion(fundsHandoff.regionCode))
+        !(
+          fundsHandoff?.regionCode &&
+          resolveHousingRegion(fundsHandoff.regionCode)
+        )
       ) {
         const regionRes = resolveFieldHydration(nextSession, {
           toolId: TOOL_ID,
@@ -659,7 +672,10 @@ export function MortgageLimitCalculatorForm({
         termRes.action === 'keep-draft' &&
         typeof termRes.draftValue === 'number'
       ) {
-        nextTermMonths = Math.min(600, Math.max(12, Math.round(termRes.draftValue)));
+        nextTermMonths = Math.min(
+          600,
+          Math.max(12, Math.round(termRes.draftValue))
+        );
         if (
           termRes.draftProvenance === 'auto-filled' &&
           termRes.draftSourceTool
@@ -780,10 +796,7 @@ export function MortgageLimitCalculatorForm({
         if (typeof draftValues.isFirstTime === 'boolean') {
           setIsFirstTime(nextIsFirstTime);
         }
-        if (
-          restoredFromLoan ||
-          typeof draftValues.annualIncome === 'number'
-        ) {
+        if (restoredFromLoan || typeof draftValues.annualIncome === 'number') {
           setAnnualIncome(nextAnnualIncome);
         }
         if (
@@ -2055,9 +2068,7 @@ export function MortgageLimitCalculatorForm({
                     step="0.01"
                     value={newLoanRate}
                     onChange={event =>
-                      handleNewLoanRateChange(
-                        event.currentTarget.valueAsNumber
-                      )
+                      handleNewLoanRateChange(event.currentTarget.valueAsNumber)
                     }
                     className="h-10"
                   />

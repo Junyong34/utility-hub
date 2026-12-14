@@ -7,4 +7,5 @@ export async function chooseSelectOption(
 ): Promise<void> {
   await trigger.click();
   await page.locator(`[role="option"][data-option-value="${value}"]`).click();
+  await page.locator('[role="listbox"]').waitFor({ state: 'detached' });
 }

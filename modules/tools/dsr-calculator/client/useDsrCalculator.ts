@@ -259,7 +259,10 @@ export function useDsrCalculator() {
         policy: 'auto',
       });
       if (rateRes.action === 'keep-draft') {
-        if (rateRes.draftProvenance === 'auto-filled' && rateRes.draftSourceTool) {
+        if (
+          rateRes.draftProvenance === 'auto-filled' &&
+          rateRes.draftSourceTool
+        ) {
           nextAutoFilled.newLoanRate = rateRes.draftSourceTool;
         }
         if (rateRes.suggestion) {
@@ -296,7 +299,10 @@ export function useDsrCalculator() {
         policy: 'auto',
       });
       if (termRes.action === 'keep-draft') {
-        if (termRes.draftProvenance === 'auto-filled' && termRes.draftSourceTool) {
+        if (
+          termRes.draftProvenance === 'auto-filled' &&
+          termRes.draftSourceTool
+        ) {
           nextAutoFilled.newLoanTermMonths = termRes.draftSourceTool;
         }
         if (termRes.suggestion) {
@@ -353,7 +359,8 @@ export function useDsrCalculator() {
           ...nextDraft.newLoan,
           repaymentMethod: methodRes.sharedEntry.value,
         });
-        nextAutoFilled.newLoanRepaymentMethod = methodRes.sharedEntry.sourceTool;
+        nextAutoFilled.newLoanRepaymentMethod =
+          methodRes.sharedEntry.sourceTool;
         nextSession = recordAutoFilledField(nextSession, {
           toolId: TOOL_ID,
           mode: 'default',
@@ -422,7 +429,12 @@ export function useDsrCalculator() {
 
       const params = new URLSearchParams(window.location.search);
       const hasShareEntry = detectSharePreviewEntry(params, {
-        calculatorParamKeys: ['income', 'existingLoans', 'newLoan', 'calculated'],
+        calculatorParamKeys: [
+          'income',
+          'existingLoans',
+          'newLoan',
+          'calculated',
+        ],
         hasValidInternalHandoff: false,
       });
 
@@ -771,7 +783,10 @@ export function useDsrCalculator() {
       if (key === 'annualIncome' && typeof suggestion.value === 'number') {
         const val = Math.round(suggestion.value);
         updateDraft(prev => ({ ...prev, income: val }));
-      } else if (key === 'newLoanRate' && typeof suggestion.value === 'number') {
+      } else if (
+        key === 'newLoanRate' &&
+        typeof suggestion.value === 'number'
+      ) {
         const val = suggestion.value;
         updateDraft(prev => ({
           ...prev,

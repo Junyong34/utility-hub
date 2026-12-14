@@ -79,7 +79,9 @@ function stripSavingsUrlParams(): void {
 
 function formatPeriodDisplay(months: number): string {
   const exactYears = monthsToExactYears(months);
-  return exactYears !== null ? `${exactYears}년 (${months}개월)` : `${months}개월`;
+  return exactYears !== null
+    ? `${exactYears}년 (${months}개월)`
+    : `${months}개월`;
 }
 
 export function useDepositCalculator() {
@@ -197,7 +199,8 @@ export function useDepositCalculator() {
     ) {
       const months = Math.round(periodRes.sharedEntry.value);
       const otherDraft =
-        nextSession.drafts[getDraftKey(TOOL_ID, INSTALLMENT_MODE)]?.values ?? {};
+        nextSession.drafts[getDraftKey(TOOL_ID, INSTALLMENT_MODE)]?.values ??
+        {};
       const preferredMode =
         otherDraft.periodMode === 'year' || otherDraft.periodMode === 'month'
           ? otherDraft.periodMode
@@ -779,7 +782,8 @@ export function useDepositCalculator() {
       ) {
         const months = Math.max(1, Math.round(suggestion.value));
         const exactYears = monthsToExactYears(months);
-        const nextMode: 'year' | 'month' = exactYears !== null ? 'year' : 'month';
+        const nextMode: 'year' | 'month' =
+          exactYears !== null ? 'year' : 'month';
         const nextPeriod = exactYears !== null ? exactYears : months;
         setFormState(prev => ({
           ...prev,

@@ -172,6 +172,9 @@ test('SENSITIVE_QUERY_PARAM_KEYS covers DSR, Home Buying Funds, and Mortgage Lim
     'amount',
     'monthly',
     'purchasePrice',
+    'jeonse',
+    'keep',
+    'rent',
   ];
 
   for (const key of expectedKeys) {

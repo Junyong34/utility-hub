@@ -516,7 +516,8 @@ export function RentTaxCreditForm({ relatedTools }: RentTaxCreditFormProps) {
         summaryText: `월세 ${formatCurrencyToKoreanUnits(s.value)}이 있어요.`,
         actionLabel: '월세 적용',
         onApply: () => applySuggestionItem('monthlyRent', s, 'monthly-rent'),
-        onDismiss: () => dismissSuggestionItem('monthlyRent', s, 'monthly-rent'),
+        onDismiss: () =>
+          dismissSuggestionItem('monthlyRent', s, 'monthly-rent'),
       });
     }
 

@@ -255,7 +255,8 @@ function hasSameCriterionDate(
   sourceTool: CalculatorToolId,
   currentAppDate: string
 ): boolean {
-  const sourceDraft = session.drafts[getDraftKey(sourceTool, 'default')]?.values;
+  const sourceDraft =
+    session.drafts[getDraftKey(sourceTool, 'default')]?.values;
   const sourceDate = sourceDraft?.['application-date'];
   if (typeof sourceDate === 'string' && sourceDate !== '') {
     return sourceDate === currentAppDate;
@@ -884,7 +885,9 @@ export function PurchasePolicyLoanForm({
     autoFilledFields.applicantIncome ??
     autoFilledFields.netAssets;
   const sharedApplicantSource =
-    autoFilledFields.age ?? autoFilledFields.marital ?? autoFilledFields.children;
+    autoFilledFields.age ??
+    autoFilledFields.marital ??
+    autoFilledFields.children;
 
   return (
     <div className="flex flex-col gap-8">

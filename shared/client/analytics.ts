@@ -49,6 +49,9 @@ export const SENSITIVE_QUERY_PARAM_KEYS = [
   'amount',
   'monthly',
   'purchasePrice',
+  'jeonse',
+  'keep',
+  'rent',
 ] as const;
 
 const RELATIVE_PLACEHOLDER_ORIGIN = 'https://zento.invalid';

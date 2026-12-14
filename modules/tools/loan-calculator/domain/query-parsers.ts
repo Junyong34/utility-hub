@@ -166,10 +166,7 @@ export function buildLoanShareUrl(
     );
   }
   if (Number.isFinite(state.rate) && state.rate >= 0) {
-    url.searchParams.set(
-      'rate',
-      LOAN_QUERY_PARSERS.rate.serialize(state.rate)
-    );
+    url.searchParams.set('rate', LOAN_QUERY_PARSERS.rate.serialize(state.rate));
   }
   if (Number.isFinite(state.term) && state.term > 0) {
     url.searchParams.set(
@@ -220,7 +217,10 @@ export function buildPrepaymentShareUrl(
       PREPAYMENT_QUERY_PARSERS.feeRate.serialize(state.feeRate)
     );
   }
-  if (state.loanDate instanceof Date && !Number.isNaN(state.loanDate.getTime())) {
+  if (
+    state.loanDate instanceof Date &&
+    !Number.isNaN(state.loanDate.getTime())
+  ) {
     url.searchParams.set(
       'loanDate',
       PREPAYMENT_QUERY_PARSERS.loanDate.serialize(state.loanDate)

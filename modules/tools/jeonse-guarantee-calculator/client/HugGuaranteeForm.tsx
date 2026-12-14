@@ -189,9 +189,8 @@ function fieldText(data: FormData, name: string): string {
 
 function findSidoForDistrict(districtCode: string): string {
   return (
-    REGIONS.find(region =>
-      region.districts.some(d => d.code === districtCode)
-    )?.code ?? ''
+    REGIONS.find(region => region.districts.some(d => d.code === districtCode))
+      ?.code ?? ''
   );
 }
 
@@ -711,7 +710,8 @@ export function HugGuaranteeForm() {
         summaryText: `월세 ${formatCurrencyToKoreanUnits(s.value)}이 있어요.`,
         actionLabel: '월세 적용',
         onApply: () => applySuggestionItem('monthlyRent', s, 'monthly-rent'),
-        onDismiss: () => dismissSuggestionItem('monthlyRent', s, 'monthly-rent'),
+        onDismiss: () =>
+          dismissSuggestionItem('monthlyRent', s, 'monthly-rent'),
       });
     }
 
@@ -727,7 +727,8 @@ export function HugGuaranteeForm() {
         summaryText: `신규 계약 잔금지급일 ${s.value}이 있어요.`,
         actionLabel: '날짜 적용',
         onApply: () => applySuggestionItem('balanceDate', s, 'balance-date'),
-        onDismiss: () => dismissSuggestionItem('balanceDate', s, 'balance-date'),
+        onDismiss: () =>
+          dismissSuggestionItem('balanceDate', s, 'balance-date'),
       });
     }
 

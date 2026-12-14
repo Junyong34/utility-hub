@@ -496,7 +496,9 @@ export function usePrepaymentCalculator() {
     },
     setExemptionYears: (value: string) => {
       const parsed = Number(value);
-      const next = Number.isFinite(parsed) ? Math.max(0, Math.round(parsed)) : 0;
+      const next = Number.isFinite(parsed)
+        ? Math.max(0, Math.round(parsed))
+        : 0;
       patchState(prev => ({ ...prev, exemptionYears: next }));
       commitDraftValue('exemptionYears', next);
     },
