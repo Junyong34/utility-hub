@@ -182,8 +182,11 @@ test.describe('계산기 간 입력값 공유와 전체 초기화 (홈·필요�
       '500,000,000'
     );
 
-    // 취득세에서 7억 입력 후 전체 초기화 확인
+    // 취득세에서 7억 원으로 변경 후 전체 초기화 확인
     await page.goto('/tools/acquisition-tax-calculator');
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '500,000,000'
+    );
     await page.getByLabel('매매가', { exact: true }).fill('700000000');
     await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
       '700,000,000'
@@ -228,5 +231,109 @@ test.describe('모바일 375px 초기화 메뉴 오버플로 점검', () => {
       () => document.documentElement.scrollWidth > window.innerWidth
     );
     expect(hasHorizontalOverflow).toBe(false);
+  });
+});
+
+test.describe('Phase 3 확장 흐름 (중개보수·평수·임대수익률)', () => {
+  test('중개보수는 매매가를 자동 입력받고, 기본 5억 미전파와 전세 전환 시 매매가 미재사용을 지킨다', async ({
+    page,
+  }) => {
+    // 기본 5억 상태에서는 다른 계산기로 전파되지 않음
+    await page.goto('/tools/brokerage-fee-calculator');
+    await expect(
+      page.getByRole('textbox', { name: '매매가', exact: true })
+    ).toHaveValue('500,000,000');
+
+    await page.goto('/tools/home-buying-funds-calculator');
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue('0');
+
+    // 필요자금에서 6억 입력 후 중개보수 이동 -> 6억 자동 입력
+    await page.getByLabel('매매가', { exact: true }).fill('600000000');
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '600,000,000'
+    );
+
+    await page.goto('/tools/brokerage-fee-calculator');
+    await expect(
+      page.getByRole('textbox', { name: '매매가', exact: true })
+    ).toHaveValue('600,000,000');
+    await expect(page.getByTestId('auto-fill-provenance')).toContainText(
+      '주택 구입 비용 계산기'
+    );
+
+    // 전세로 전환 시 매매가 6억을 재사용하지 않는다.
+    await page.getByRole('radio', { name: '전세', exact: true }).click();
+    await expect(
+      page.getByRole('textbox', { name: '전세 보증금', exact: true })
+    ).toHaveValue('');
+  });
+
+  test('평수 계산기는 일반 진입 시 매매가를 제안으로 표시하고 평당가 역산 총액을 전파하지 않는다', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.locator('#home-hero-sale-price').fill('600000000');
+    await expect(page.locator('#home-hero-sale-price')).toHaveValue(
+      '600,000,000'
+    );
+
+    await page.goto('/tools/pyeong-calculator');
+    const suggestion = page.getByTestId('shared-suggestion-banner');
+    await expect(suggestion).toBeVisible();
+    await expect(suggestion).toContainText('매매가 6억원');
+    await suggestion.getByRole('button', { name: '불러오기' }).click();
+
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '600,000,000'
+    );
+
+    // 평단가 -> 매매가 역산으로 바꿔도 다른 계산기 공통값(6억)을 덮지 않는다.
+    await page.getByRole('radio', { name: '평단가 → 매매가' }).click();
+    await page.getByLabel('평당 가격', { exact: true }).fill('40000000');
+
+    await page.goto('/tools/acquisition-tax-calculator');
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '600,000,000'
+    );
+  });
+
+  test('임대수익률은 일반 진입 시 매매가 불러오기를 제안하고 세입자 조건을 전파하지 않는다', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.locator('#home-hero-sale-price').fill('600000000');
+    await expect(page.locator('#home-hero-sale-price')).toHaveValue(
+      '600,000,000'
+    );
+
+    await page.goto('/tools/rental-yield-calculator');
+    await expect(page.getByLabel('매매가 (원)', { exact: true })).toHaveValue(
+      ''
+    );
+
+    const suggestion = page.getByTestId('shared-suggestion-banner');
+    await expect(suggestion).toBeVisible();
+    await expect(suggestion).toContainText('매매가 6억원');
+    await suggestion.getByRole('button', { name: '불러오기' }).click();
+
+    await expect(page.getByLabel('매매가 (원)', { exact: true })).toHaveValue(
+      '600,000,000'
+    );
+
+    await page
+      .getByLabel('세입자 보증금 (원)', { exact: true })
+      .fill('50000000');
+    await page.getByLabel('월세 (원)', { exact: true }).fill('2000000');
+
+    // 세입자 월세·보증금은 중개보수 월세 모드로 전파되지 않는다.
+    await page.goto('/tools/brokerage-fee-calculator');
+    await page.getByRole('radio', { name: '월세', exact: true }).click();
+    await expect(
+      page.getByRole('textbox', { name: '보증금', exact: true })
+    ).toHaveValue('50,000,000');
+    await expect(
+      page.getByRole('textbox', { name: '월세', exact: true })
+    ).toHaveValue('500,000');
+    await expect(page.getByTestId('auto-fill-provenance')).toHaveCount(0);
   });
 });

@@ -1,14 +1,12 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('/tools/brokerage-fee-calculator', () => {
-  test('매매 5억원 기본 계산, 과세 유형 전환, 공유 링크 복원, 다음 단계 링크를 확인한다', async ({
+  test('매매 5억원 기본 계산, 과세 유형 전환, 공유 링크 복원, 다음 단계 전달을 확인한다', async ({
     page,
     context,
   }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    await page.goto('/tools/brokerage-fee-calculator', {
-      waitUntil: 'domcontentloaded',
-    });
+    await page.goto('/tools/brokerage-fee-calculator');
 
     await expect(
       page.getByRole('heading', { level: 1, name: '중개보수 계산기' })
@@ -27,7 +25,7 @@ test.describe('/tools/brokerage-fee-calculator', () => {
     });
     await expect(nextSaleLink).toHaveAttribute(
       'href',
-      '/tools/home-buying-funds-calculator?salePrice=500000000'
+      '/tools/home-buying-funds-calculator'
     );
 
     await page.getByRole('radio', { name: '간이과세자 0%' }).click();
@@ -47,27 +45,36 @@ test.describe('/tools/brokerage-fee-calculator', () => {
 
     await page.getByRole('button', { name: '결과 링크 복사' }).click();
     await expect(
-      page.getByRole('button', { name: '링크 복사됨' })
+      page.getByRole('button', { name: /링크 복사됨/ })
     ).toBeVisible();
     const sharedUrl = await page.evaluate(() => navigator.clipboard.readText());
-    expect(sharedUrl).toBe(page.url());
+    const parsedShared = new URL(sharedUrl);
+    expect(parsedShared.searchParams.get('share')).toBe('1');
+    expect(parsedShared.searchParams.get('taxType')).toBe('unknown');
 
     const restored = await context.newPage();
-    await restored.goto(sharedUrl, { waitUntil: 'domcontentloaded' });
+    await restored.goto(sharedUrl);
+    await expect(restored.getByTestId('share-preview-banner')).toBeVisible();
     await expect(restored.getByTestId('brokerage-fee-result')).toContainText(
       '중개보수 상한 (부가세 별도)'
     );
     await expect(restored.getByTestId('brokerage-total-amount')).toHaveText(
       '200만원'
     );
+    await restored.close();
+
+    // 다음 단계 클릭 시 주소창에 salePrice 없이 5억 원이 도착한다.
+    await nextSaleLink.click();
+    await expect(page).toHaveURL('/tools/home-buying-funds-calculator');
+    await expect(page.getByLabel('매매가', { exact: true })).toHaveValue(
+      '500,000,000'
+    );
   });
 
   test('전세 3억원과 7천만원·9천만원 구간 한도 및 다음 단계 링크를 확인한다', async ({
     page,
   }) => {
-    await page.goto('/tools/brokerage-fee-calculator', {
-      waitUntil: 'domcontentloaded',
-    });
+    await page.goto('/tools/brokerage-fee-calculator');
 
     await page.getByRole('radio', { name: '전세', exact: true }).click();
     const amountInput = page.getByRole('textbox', {
@@ -116,9 +123,7 @@ test.describe('/tools/brokerage-fee-calculator', () => {
   test('월세 5천만원 미만 ×70 환산과 5천만원 이상 ×100 환산 전환을 확인한다', async ({
     page,
   }) => {
-    await page.goto('/tools/brokerage-fee-calculator', {
-      waitUntil: 'domcontentloaded',
-    });
+    await page.goto('/tools/brokerage-fee-calculator');
 
     await page.getByRole('radio', { name: '월세', exact: true }).click();
     await page

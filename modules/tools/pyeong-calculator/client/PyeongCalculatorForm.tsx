@@ -1,7 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, RotateCcw } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import {
+  CalculatorResetMenu,
+  SharePreviewBanner,
+  SharedSuggestionBanner,
+} from '@/modules/calculator-session/client';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
@@ -12,7 +17,6 @@ import { PyeongResultHero, SupplyAreaComparisonView } from '../ui.ts';
 import { ShareButton } from './ShareButton.tsx';
 import { UnitPriceSection } from './UnitPriceSection.tsx';
 import { usePyeongCalculator } from './usePyeongCalculator.ts';
-import { usePyeongPrice } from './usePyeongPrice.ts';
 
 const UNIT_LABELS: Record<AreaUnit, { toggle: string; input: string }> = {
   sqm: { toggle: '㎡ → 평', input: '전용면적 (㎡)' },
@@ -32,23 +36,46 @@ export function PyeongCalculatorForm() {
     supply,
     conversion,
     supplyResult,
+    price,
+    priceSectionOpen,
+    setPriceSectionOpen,
     setUnit,
     setArea,
     setSupply,
     selectPreset,
     reset,
+    resetAll,
+    buildShareUrl,
+    isSharePreview,
+    returnToMyConditions,
+    applySharedConditions,
+    suggestionItems,
   } = usePyeongCalculator();
-  const price = usePyeongPrice(areas);
-
-  const resetAll = () => {
-    reset();
-    price.reset();
-  };
 
   return (
     <div className="space-y-8">
       <Card>
         <CardContent className="space-y-6">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-muted-foreground">
+              조건 입력
+            </p>
+            <CalculatorResetMenu
+              scopeLabel="평수·평당가 계산기"
+              onResetCurrent={reset}
+              onResetAll={resetAll}
+            />
+          </div>
+
+          {isSharePreview ? (
+            <SharePreviewBanner
+              onReturnToMine={returnToMyConditions}
+              onApplyShared={applySharedConditions}
+            />
+          ) : null}
+
+          <SharedSuggestionBanner items={suggestionItems} />
+
           <PyeongResultHero conversion={conversion} />
 
           <ToggleGroup
@@ -152,14 +179,16 @@ export function PyeongCalculatorForm() {
             <SupplyAreaComparisonView result={supplyResult} />
           </div>
 
-          <UnitPriceSection unit={unit} areas={areas} price={price} />
+          <UnitPriceSection
+            unit={unit}
+            areas={areas}
+            price={price}
+            open={priceSectionOpen}
+            onOpenChange={setPriceSectionOpen}
+          />
 
           <div className="flex flex-wrap gap-2">
-            <ShareButton />
-            <Button type="button" variant="outline" onClick={resetAll}>
-              <RotateCcw aria-hidden="true" className="size-4" />
-              초기화
-            </Button>
+            <ShareButton buildShareUrl={buildShareUrl} />
           </div>
         </CardContent>
       </Card>

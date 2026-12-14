@@ -1,7 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, RotateCcw } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import {
+  AutoFillProvenanceHint,
+  CalculatorResetMenu,
+  SharePreviewBanner,
+  SharedSuggestionBanner,
+} from '@/modules/calculator-session/client';
+import type { CalculatorToolId } from '@/modules/calculator-session/public';
+import { writeHandoff } from '@/shared/client/session-handoff';
 import {
   formatCurrencyToKoreanUnits,
   formatNumberWithCommas,
@@ -51,6 +59,7 @@ interface AmountFieldProps {
   value: string;
   steps: { amount: number; label: string }[];
   error?: string;
+  autoSourceTool?: CalculatorToolId;
   onChange: (value: string) => void;
 }
 
@@ -60,6 +69,7 @@ function AmountField({
   value,
   steps,
   error,
+  autoSourceTool,
   onChange,
 }: AmountFieldProps) {
   const amount = parseAmountText(value);
@@ -87,6 +97,7 @@ function AmountField({
           { amount: 0, label: '지우기', onSelect: () => onChange('') },
         ]}
       />
+      <AutoFillProvenanceHint sourceTool={autoSourceTool} fieldLabel={label} />
       {error ? (
         <p role="alert" className="text-sm text-destructive">
           {error}
@@ -107,24 +118,51 @@ export function BrokerageFeeForm({
   homeBuyingFundsHref,
   rentConversionHref = null,
 }: BrokerageFeeFormProps) {
-  const { query, result, update, reset } = useBrokerageFeeCalculator();
+  const {
+    query,
+    result,
+    update,
+    reset,
+    resetAll,
+    buildShareUrl,
+    isSharePreview,
+    returnToMyConditions,
+    applySharedConditions,
+    autoFilledFields,
+    suggestionItems,
+  } = useBrokerageFeeCalculator();
+
   const errorFor = (field: BrokerageFeeField) =>
     result.status === 'invalid' && result.field === field
       ? result.message
       : undefined;
 
   const parsedAmount = parseAmountText(query.amount);
-  const saleNextHref =
-    homeBuyingFundsHref === null
-      ? null
-      : parsedAmount !== null && parsedAmount > 0
-        ? `${homeBuyingFundsHref}?salePrice=${parsedAmount}`
-        : homeBuyingFundsHref;
 
   return (
     <div className="space-y-8">
       <Card>
         <CardContent className="space-y-6">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-muted-foreground">
+              조건 입력
+            </p>
+            <CalculatorResetMenu
+              scopeLabel="중개보수 계산기"
+              onResetCurrent={reset}
+              onResetAll={resetAll}
+            />
+          </div>
+
+          {isSharePreview ? (
+            <SharePreviewBanner
+              onReturnToMine={returnToMyConditions}
+              onApplyShared={applySharedConditions}
+            />
+          ) : null}
+
+          <SharedSuggestionBanner items={suggestionItems} />
+
           <div className="space-y-2">
             <p className="text-base font-bold text-foreground">거래 종류</p>
             <SegmentedControl
@@ -143,6 +181,7 @@ export function BrokerageFeeForm({
                 value={query.deposit}
                 steps={AMOUNT_STEPS}
                 error={errorFor('deposit')}
+                autoSourceTool={autoFilledFields.deposit}
                 onChange={deposit => update({ deposit })}
               />
               <AmountField
@@ -151,6 +190,7 @@ export function BrokerageFeeForm({
                 value={query.monthlyRent}
                 steps={MONTHLY_RENT_STEPS}
                 error={errorFor('monthlyRent')}
+                autoSourceTool={autoFilledFields.monthlyRent}
                 onChange={monthlyRent => update({ monthlyRent })}
               />
             </>
@@ -161,6 +201,7 @@ export function BrokerageFeeForm({
               value={query.amount}
               steps={AMOUNT_STEPS}
               error={errorFor('amount')}
+              autoSourceTool={autoFilledFields.amount}
               onChange={amount => update({ amount })}
             />
           )}
@@ -180,11 +221,7 @@ export function BrokerageFeeForm({
           <BrokerageFeeResultView result={result} />
 
           <div className="flex flex-wrap gap-2">
-            <ShareButton />
-            <Button type="button" variant="outline" onClick={reset}>
-              <RotateCcw aria-hidden="true" className="size-4" />
-              초기화
-            </Button>
+            <ShareButton buildShareUrl={buildShareUrl} />
           </div>
         </CardContent>
       </Card>
@@ -195,9 +232,18 @@ export function BrokerageFeeForm({
         </h2>
         <div className="flex flex-wrap gap-2">
           {query.dealType === 'sale' ? (
-            saleNextHref ? (
+            homeBuyingFundsHref ? (
               <Button asChild variant="secondary">
-                <Link href={saleNextHref}>
+                <Link
+                  href={homeBuyingFundsHref}
+                  onClick={() => {
+                    if (parsedAmount !== null && parsedAmount > 0) {
+                      writeHandoff('zento:funds-handoff:v1', {
+                        salePrice: parsedAmount,
+                      });
+                    }
+                  }}
+                >
                   전체 매매 부대비용 계산하기
                   <ArrowRight aria-hidden="true" className="size-4" />
                 </Link>

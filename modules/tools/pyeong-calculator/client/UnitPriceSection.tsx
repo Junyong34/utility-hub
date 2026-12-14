@@ -21,7 +21,10 @@ import {
   type PriceMode,
 } from '../public.ts';
 import { PRICE_BASIS_LABELS, UnitPriceResultView } from '../ui.ts';
-import type { AreaByBasis, usePyeongPrice } from './usePyeongPrice.ts';
+import type {
+  AreaByBasis,
+  usePyeongCalculator,
+} from './usePyeongCalculator.ts';
 
 const MODE_OPTIONS = [
   { value: 'unit', label: '매매가 → 평단가' },
@@ -59,7 +62,9 @@ const AMOUNT_FIELDS = {
 interface UnitPriceSectionProps {
   unit: AreaUnit;
   areas: AreaByBasis;
-  price: ReturnType<typeof usePyeongPrice>;
+  price: ReturnType<typeof usePyeongCalculator>['price'];
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 /** 평수 계산 결과에 가격을 더해 평단가·매매가를 계산하는 접힘 영역 */
@@ -67,8 +72,14 @@ export function UnitPriceSection({
   unit,
   areas,
   price,
+  open: controlledOpen,
+  onOpenChange,
 }: UnitPriceSectionProps) {
-  const [open, setOpen] = useState(price.hasSharedPrice);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(
+    price.hasSharedPrice
+  );
+  const open = controlledOpen ?? uncontrolledOpen;
+  const setOpen = onOpenChange ?? setUncontrolledOpen;
   const { priceMode, basis, amount, amountText, totalPrice } = price;
   const field = AMOUNT_FIELDS[priceMode];
 
