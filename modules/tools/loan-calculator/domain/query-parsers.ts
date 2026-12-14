@@ -45,7 +45,7 @@ export const PREPAYMENT_QUERY_PARSERS = {
   loanDate: parseAsIsoDateTime,
   repaymentDate: parseAsIsoDateTime,
   maturityDate: parseAsIsoDateTime,
-  exemptionYears: parseAsInteger.withDefault(0),
+  exemptionYears: parseAsInteger.withDefault(3),
 } as const;
 
 /**

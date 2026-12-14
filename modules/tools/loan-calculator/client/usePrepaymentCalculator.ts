@@ -47,7 +47,7 @@ const DEFAULT_PREPAYMENT_FORM_STATE: PrepaymentFormState = {
   loanDate: undefined,
   repaymentDate: undefined,
   maturityDate: undefined,
-  exemptionYears: 0,
+  exemptionYears: 3,
   hasCalculated: false,
 };
 
@@ -102,7 +102,7 @@ export function usePrepaymentCalculator() {
         Number.isFinite(draft.exemptionYears) &&
         draft.exemptionYears >= 0
           ? Math.round(draft.exemptionYears)
-          : 0,
+          : 3,
       hasCalculated: draft.hasCalculated === true,
     });
   }, []);

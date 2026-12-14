@@ -66,7 +66,7 @@ test('대출·중도상환·탭 parser는 공개 query key와 기본값을 유�
         loanDate: undefined,
         repaymentDate: undefined,
         maturityDate: undefined,
-        exemptionYears: 0,
+        exemptionYears: 3,
       },
       tabKeys: ['tab'],
       tabDefaults: {

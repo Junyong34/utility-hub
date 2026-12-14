@@ -3,6 +3,8 @@
  * 대출 기간 중 조기 상환 시 발생하는 수수료 계산
  */
 
+import { addYears } from 'date-fns';
+
 /**
  * 중도상환수수료 계산 결과
  */
@@ -43,7 +45,7 @@ export function calculatePrepaymentFee(
   loanDate: Date,
   repaymentDate: Date,
   maturityDate: Date,
-  exemptionYears: number = 0
+  exemptionYears: number = 3
 ): PrepaymentFeeResult {
   // 입력값 유효성 검사
   if (
@@ -67,9 +69,8 @@ export function calculatePrepaymentFee(
   // 잔존 기간 (일)
   const remainingDays = calculateDaysDifference(repaymentDate, maturityDate);
 
-  // 면제 기간 확인
-  const exemptionMilliseconds = exemptionYears * 365.25 * 24 * 60 * 60 * 1000;
-  const exemptionEndDate = new Date(loanDate.getTime() + exemptionMilliseconds);
+  // 면제 기간 확인 (대출일 기준 +N년 달력 날짜)
+  const exemptionEndDate = addYears(loanDate, exemptionYears);
 
   // 면제 기간 이후인 경우, 수수료 없음
   if (repaymentDate >= exemptionEndDate) {

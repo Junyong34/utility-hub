@@ -181,7 +181,7 @@ export function PrepaymentInputForm({
             <FormFieldGroup
               label="면제기간"
               icon={<Calendar className="w-4 h-4" />}
-              description="이 기간 후 수수료 자동 면제"
+              description="대출일 기준 이 기간이 지나면 수수료 면제 (0년 입력 시 즉시 면제)"
             >
               <div className="space-y-3">
                 <div className="flex gap-2 items-center">

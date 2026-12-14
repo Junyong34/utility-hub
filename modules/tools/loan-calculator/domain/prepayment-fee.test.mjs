@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { calculatePrepaymentFee, formatDate, parseDate } from '../public.ts';
+import {
+  LOAN_CALCULATOR_MANIFEST,
+  calculatePrepaymentFee,
+  formatDate,
+  parseDate,
+} from '../public.ts';
 
 const LOAN_DATE = new Date('2024-01-01T00:00:00.000Z');
 const REPAYMENT_DATE = new Date('2024-06-01T00:00:00.000Z');
@@ -82,45 +87,92 @@ test('면제기간 0년은 정상 상환을 즉시 면제로 판정한다', () =
   );
 });
 
-test('면제 종료 시각 직전에는 수수료를 적용하고 종료 시각부터 면제한다', () => {
+test('면제기간 기본값은 3년이며 인자를 생략하면 기간 내 상환에 수수료를 부과한다', () => {
+  const result = calculatePrepaymentFee(
+    50_000_000,
+    1.5,
+    LOAN_DATE,
+    REPAYMENT_DATE,
+    MATURITY_DATE
+  );
+
+  assert.equal(result.isExempted, false);
+  assert.equal(result.appliedFeeRate, 1.5);
+  assert.ok(result.prepaymentFee > 0);
+});
+
+test('면제기간은 대출일 기준 달력 날짜(+N년)로 경계를 판정한다', () => {
+  const loanDate = new Date('2025-01-01T00:00:00.000Z');
   const maturityDate = new Date('2030-01-01T00:00:00.000Z');
 
-  assert.deepEqual(
-    {
-      beforeBoundary: calculatePrepaymentFee(
-        50_000_000,
-        1.5,
-        LOAN_DATE,
-        new Date('2026-12-31T17:59:59.999Z'),
-        maturityDate,
-        3
-      ),
-      atBoundary: calculatePrepaymentFee(
-        50_000_000,
-        1.5,
-        LOAN_DATE,
-        new Date('2026-12-31T18:00:00.000Z'),
-        maturityDate,
-        3
-      ),
-    },
-    {
-      beforeBoundary: {
-        prepaymentFee: 375_000,
-        remainingDays: 1_096,
-        totalDays: 2_192,
-        appliedFeeRate: 1.5,
-        isExempted: false,
-      },
-      atBoundary: {
-        prepaymentFee: 0,
-        remainingDays: 1_096,
-        totalDays: 2_192,
-        appliedFeeRate: 0,
-        isExempted: true,
-      },
-    }
+  const beforeBoundary = calculatePrepaymentFee(
+    50_000_000,
+    1.5,
+    loanDate,
+    new Date('2027-12-31T00:00:00.000Z'),
+    maturityDate,
+    3
   );
+  const atBoundary = calculatePrepaymentFee(
+    50_000_000,
+    1.5,
+    loanDate,
+    new Date('2028-01-01T00:00:00.000Z'),
+    maturityDate,
+    3
+  );
+
+  assert.equal(beforeBoundary.isExempted, false);
+  assert.ok(beforeBoundary.prepaymentFee > 0);
+  assert.deepEqual(atBoundary, {
+    prepaymentFee: 0,
+    remainingDays: 731,
+    totalDays: 1_826,
+    appliedFeeRate: 0,
+    isExempted: true,
+  });
+
+  // 윤년 포함(2024-01-01 + 3년 = 2027-01-01, 2024-02-29 + 3년 = 2027-02-28)
+  const leapYearBefore = calculatePrepaymentFee(
+    50_000_000,
+    1.5,
+    LOAN_DATE,
+    new Date('2026-12-31T00:00:00.000Z'),
+    maturityDate,
+    3
+  );
+  const leapYearAt = calculatePrepaymentFee(
+    50_000_000,
+    1.5,
+    LOAN_DATE,
+    new Date('2027-01-01T00:00:00.000Z'),
+    maturityDate,
+    3
+  );
+  const feb29At = calculatePrepaymentFee(
+    50_000_000,
+    1.5,
+    new Date('2024-02-29T00:00:00.000Z'),
+    new Date('2027-02-28T00:00:00.000Z'),
+    maturityDate,
+    3
+  );
+
+  assert.equal(leapYearBefore.isExempted, false);
+  assert.ok(leapYearBefore.prepaymentFee > 0);
+  assert.equal(leapYearAt.isExempted, true);
+  assert.equal(leapYearAt.prepaymentFee, 0);
+  assert.equal(feb29At.isExempted, true);
+  assert.equal(feb29At.prepaymentFee, 0);
+});
+
+test('manifest의 면제기간 FAQ 설명은 계산 로직과 동일하게 기간 경과 후 면제를 안내한다', () => {
+  const exemptionFaq = LOAN_CALCULATOR_MANIFEST.faq.find(item =>
+    item.question.includes('면제기간')
+  );
+  assert.ok(exemptionFaq);
+  assert.equal(exemptionFaq.answer.includes('기간 동안'), false);
+  assert.match(exemptionFaq.answer, /지나면|경과 후/);
 });
 
 test('공개 날짜 함수는 유효한 날짜를 파싱·포맷하고 잘못된 입력은 거부한다', () => {
