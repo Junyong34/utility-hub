@@ -7,6 +7,7 @@ import {
   SITE_CONFIG,
 } from '@/lib/seo';
 import { createHomeMetadataInput } from '@/lib/seo/site-section-seo';
+import { getApartmentPilotSummary } from '@/modules/apartments/server';
 import {
   HomeHeroCalculator,
   HomeStageSelector,
@@ -17,7 +18,7 @@ import {
   selectHomeStageOptions,
   selectStageRepresentativeToolGroups,
 } from '@/modules/home/public';
-import { HousingHomeScreen } from '@/modules/home/ui';
+import { ApartmentMapPreviewCard, HousingHomeScreen } from '@/modules/home/ui';
 import { loadMortgageRateSummary } from '@/modules/mortgage-rates/server';
 import {
   isValidToolId,
@@ -33,7 +34,10 @@ const HOME_METADATA_INPUT = createHomeMetadataInput(SITE_CONFIG.url);
 export const metadata: Metadata = createMetadata(HOME_METADATA_INPUT);
 
 export default async function Page() {
-  const rateSummary = await loadMortgageRateSummary();
+  const [rateSummary, apartmentPilot] = await Promise.all([
+    loadMortgageRateSummary(),
+    getApartmentPilotSummary(),
+  ]);
   const hasMortgageLimitCalculator = isValidToolId('mortgage-limit-calculator');
   const stageToolGroups =
     selectStageRepresentativeToolGroups(listToolsByGroup());
@@ -59,6 +63,11 @@ export default async function Page() {
             <HomeHeroCalculator
               hasMortgageLimitCalculator={hasMortgageLimitCalculator}
             />
+          }
+          apartmentMapPreview={
+            apartmentPilot.mode !== 'unavailable' ? (
+              <ApartmentMapPreviewCard summary={apartmentPilot} />
+            ) : undefined
           }
           stageSelector={<HomeStageSelector stages={stages} />}
         />

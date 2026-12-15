@@ -1,0 +1,78 @@
+import type { Metadata, Viewport } from 'next';
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+import '../globals.css';
+
+export const metadata: Metadata = {
+  title: {
+    default: '개인 맞춤 매수 적합성 리포트 | Zento',
+    template: '%s | Zento',
+  },
+  description:
+    '선택한 아파트 가격과 개인 재무 조건을 브라우저 안에서만 계산해 필요 현금과 월 여유를 확인합니다.',
+  robots: {
+    index: false,
+    follow: false,
+    googleBot: {
+      index: false,
+      follow: false,
+    },
+  },
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#fffdf8',
+};
+
+/**
+ * 개인 재무 입력·리포트·인쇄 전용 루트 레이아웃.
+ * 광고(AdSense), 분석(GA4), 지도 SDK, 외부 preconnect를 전혀 포함하지 않는다.
+ */
+export default function PurchaseReportRootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="ko">
+      <body className="min-h-screen bg-canvas text-foreground antialiased">
+        <header className="border-b border-hairline-soft bg-canvas print:hidden">
+          <div className="mx-auto flex h-14 max-w-[72rem] items-center justify-between gap-3 px-4 sm:px-6">
+            <div className="flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 다중 루트 레이아웃 스크립트 격리를 위한 전체 문서 이동 */}
+              <a
+                href="/"
+                className="text-lg font-extrabold tracking-normal text-primary"
+              >
+                Zento
+              </a>
+              <span className="rounded-full bg-cream-soft border border-hairline-soft px-2.5 py-0.5 text-xs font-semibold text-foreground">
+                브라우저 내부 계산 · 외부 전송 없음
+              </span>
+            </div>
+            <nav
+              aria-label="리포트 이동"
+              className="flex items-center gap-4 text-xs font-medium text-muted-foreground sm:text-sm"
+            >
+              <a
+                href="/home-buying/apartments"
+                className="transition-colors hover:text-foreground"
+              >
+                단지 탐색
+              </a>
+              <a
+                href="/home-buying"
+                className="transition-colors hover:text-foreground"
+              >
+                매매 준비
+              </a>
+            </nav>
+          </div>
+        </header>
+        <main>{children}</main>
+      </body>
+    </html>
+  );
+}

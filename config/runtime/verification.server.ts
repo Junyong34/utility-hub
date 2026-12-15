@@ -36,3 +36,13 @@ export function allowsFixtureScenarioOverride(
     !isDeployedRuntime(environment)
   );
 }
+
+/**
+ * 아파트 시범 가상 데이터(A01) 노출 허용 여부를 판단한다.
+ * 일반 프로덕션 및 Netlify 배포 런타임에서는 가상 데이터를 노출하지 않는다.
+ */
+export function allowsApartmentSampleData(
+  environment: VerificationRuntimeEnvironment = process.env
+): boolean {
+  return allowsFixtureScenarioOverride(environment);
+}

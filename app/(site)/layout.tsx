@@ -3,7 +3,7 @@ import Script from 'next/script';
 import Link from 'next/link';
 // 글자 범위별로 나뉜 폰트라 화면에 쓰인 조각만 받는다.
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
-import './globals.css';
+import '../globals.css';
 import {
   SITE_CONFIG,
   SITE_VERIFICATION_CONFIG,
@@ -22,7 +22,7 @@ import { SiteFooter } from '@/components/layout/site-footer';
 import { FloatingShareButton } from '@/shared/client/floating-share-button';
 import { SENSITIVE_QUERY_PARAM_KEYS } from '@/shared/client/analytics';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
-import { Providers } from './providers';
+import { Providers } from '../providers';
 import { NAV_ITEMS } from '@/components/layout/nav-config';
 
 const isDevelopment = isDevelopmentRuntime();

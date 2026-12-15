@@ -23,6 +23,8 @@ export interface HousingHomeScreenProps {
   stageSelector: ReactNode;
   /** 브라우저 저장소를 읽는 "이어서 하기" 카드 자리 (client 컴포넌트) */
   plannerResume?: ReactNode;
+  /** 마곡나루역 주변 경량 아파트 지도 프리뷰 카드 */
+  apartmentMapPreview?: ReactNode;
 }
 
 /** 주거·생활비 홈 */
@@ -33,6 +35,7 @@ export function HousingHomeScreen({
   heroCalculator,
   stageSelector,
   plannerResume,
+  apartmentMapPreview,
 }: HousingHomeScreenProps) {
   return (
     <div
@@ -84,6 +87,8 @@ export function HousingHomeScreen({
 
         {heroCalculator}
       </section>
+
+      {apartmentMapPreview}
 
       {stageSelector}
 

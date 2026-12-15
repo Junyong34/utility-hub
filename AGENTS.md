@@ -2,372 +2,159 @@
 
 ## Project Overview
 
-`utility-hub`는 **Zento**([zento.kr](https://www.zento.kr)) 서비스의 저장소입니다.  
-한국어 블로그와 생활/금융 중심 웹 도구를 함께 운영하는 Next.js App Router 프로젝트입니다.
+`utility-hub`는 **Zento**([zento.kr](https://www.zento.kr))의 Next.js App Router 저장소입니다.  
+Zento는 집을 사고 옮기는 사람이 필요한 현금·대출·이사 비용을 순서대로 계산하는 한국어 서비스입니다.
 
-### Current Stack
+- 포지셔닝 기준: `config/site.ts`의 `SITE_CONFIG`
+- 핵심 독자: 내집마련을 준비하는 사람
+- 핵심 과업: 아파트를 찾고, 매수에 필요한 현금과 월 상환액을 계산하고, 잔금·입주·이사를 준비하기
+- 노출 우선순위(`components/layout/nav-config.ts`): 매매 → 금리 → 이사 → 도구 → 블로그
 
-- Next.js `16.4.6`
-- React `19.2.9`
-- TypeScript `5`
-- Tailwind CSS `4`
+전환 기준 문서는 `docs/plans/2026-12-10-zento-housing-cost-transition-plan.md`입니다. 진행 중인 아파트 지도 검색·매수 자금 리포트는 `docs/specs/2026-12-15-apartment-search-and-report-spec.md`를 기준으로 합니다.
+
+## Product Surface
+
+라우트의 소유자와 import 방향은 `docs/architecture/project-map.md`가 기준입니다. 아래는 작업 위치를 고르기 위한 요약입니다.
+
+- **홈·매매·금리·이사**: `/`, `/home-buying`, `/mortgage-rates`, `/moving`
+- **아파트 탐색·리포트(1차 구현 중)**: `/home-buying/apartments`, `/home-buying/apartments/report`, API `/api/apartments/{search,detail}`
+- **도구**: `/tools`와 `/tools/<tool-id>`. 부동산·세금·대출·청약 계산기와 생활 도구(로또, 끝자리 게임, 포모도로)
+- **블로그**: `/blog`, `/blog/[category]`, `/blog/[category]/[slug]`, `/api/posts`, `/rss.xml`
+- **보조 페이지**: `/benefits`(푸터에서만 연결), `/about`, `/faq`
+- **비공개 재무 워크스페이스**: `/finance/**`(noindex, 공개 네비게이션·sitemap·카탈로그에서 제외). 규칙은 `app/(site)/finance/AGENTS.md`
+- **내부용 OG 제작**: `/tools/og-image-studio`, `/api/og/custom`
+- **Route group**: `app/(site)`(일반 화면, 루트 layout), `app/(apartments-explore)`, `app/(purchase-report)`(각자 전용 layout), `app/(meta)`(sitemap)
+
+### 종료·보존 영역
+
+- 장소 검색(`/places`)과 공개 장소 API는 종료됐습니다. 같은 장소의 주차 글이 있는 상세 주소는 `/blog/parking/*`로 영구 리디렉션합니다(`content/places/parking-redirects.ts` → `next.config.ts`). 계약: `tests/contracts/places-shutdown.test.mjs`
+- `content/places/**`, `content/benefits/**`, 육아·혜택 포스트와 `components/places`, `components/benefits`, `lib/places`, `lib/benefits`는 이관 전 자산으로 남아 있습니다. 새 기능의 의존 대상으로 삼지 않고, 삭제는 사용자 요청이 있을 때만 합니다.
+- 새 주제를 추가하면 홈, 네비게이션, 소개·FAQ, 메타데이터에서 이전 포지셔닝(육아, 아이와 갈 곳)이 남아 있지 않은지 함께 확인합니다.
+
+## Stack
+
+버전은 `package.json`이 기준입니다. 주요 구성:
+
+- Next.js(App Router), React, TypeScript, Tailwind CSS 4
 - shadcn/ui + Radix UI + Base UI
-- React Query (`@tanstack/react-query`)
-- nuqs (`URL state`)
-- Google Analytics 4 Data API
-- `@takumi-rs/image-response` 기반 OG 이미지 렌더링
+- `@tanstack/react-query`, `nuqs`(URL state)
+- Google Analytics 4 Data API, `@takumi-rs/image-response`(OG)
+- 네이버 지도, 공공데이터 API(`modules/public-data`), 한국은행 ECOS(금리 수집)
 
-## Current Product Surface
-
-### Blog
-
-- 마크다운 포스트는 `content/posts/<category>/*.md`에 저장
-- 블로그 라우트:
-  - `/blog`
-  - `/blog/[category]`
-  - `/blog/[category]/[slug]`
-- 포스트 API: `/api/posts`
-- RSS 피드: `/rss.xml`
-- 핵심 구현:
-  - 포스트 로더: `lib/blog/posts.ts`
-  - 마크다운 처리: `lib/blog/markdown.ts`, `lib/blog/markdown-processor.tsx`
-  - UI: `components/blog/*`
-- 현재 저장소에 존재하는 카테고리 디렉토리:
-  - `ai-image-creator`
-  - `benefits`
-  - `consumer`
-  - `investment`
-  - `lotto`
-  - `parenting`
-  - `parking`
-  - `places`
-- 새 카테고리를 추가하면 `lib/blog/posts.ts`의 카테고리 이름 매핑도 같이 갱신해야 합니다.
-
-### Tools
-
-- 공개 도구의 메타데이터·FAQ·HowTo는 각 `modules/tools/<tool-id>/domain/manifest.ts`가 소유하고, 노출 순서와 등록 여부는 `modules/tools/catalog/domain/catalog.ts`가 소유합니다.
-- 현재 등록된 주요 도구 ID:
-  - `loan-calculator`
-  - `dsr-calculator`
-  - `savings-calculator`
-  - `lotto`
-  - `last-digit-game`
-  - `pomodoro`
-  - `home-buying-funds-calculator`
-- 도구 페이지는 `app/tools/<tool-id>/page.tsx`
-- 신규 도구 UI·상태·계산 로직은 `modules/tools/<tool-id>/{ui,client,domain}/**`에 둡니다. `components/tools/**`, `components/lotto/**`, `lib/tools/**`, `lib/lotto/**`는 이관 중인 legacy 경로입니다.
-- 내부용 OG 제작 화면도 존재:
-  - 페이지: `/tools/og-image-studio`
-  - API: `/api/og/custom`
-
-### SEO / Analytics / Metadata
-
-- 공통 SEO 유틸: `lib/seo/*`
-- 도구 전용 구조화 데이터/메타데이터: `modules/tools/catalog/server.ts`
-- 동적 사이트맵: `app/(meta)/sitemap.ts`
-- 동적 robots.txt: `app/robots.ts`
-- RSS 생성: `app/rss.xml/route.ts`
-- GA4 방문자 통계:
-  - 서버 로직: `lib/analytics/ga4.ts`
-  - API: `app/api/analytics/visitors/route.ts`
-- 전역 메타데이터, GA, AdSense, 네비게이션, Provider 연결은 `app/layout.tsx`에서 관리합니다.
-
-## Active Rebrand Context
-
-현재 저장소는 생활/금융 중심 구조를 운영 중이지만, **육아형 리브랜딩 Phase A**를 병행 설계하고 있습니다.
-
-### Rebrand Direction
-
-- 핵심 독자: 수도권 1~7세 자녀 부모
-- 핵심 과업: 아이와 갈 곳 찾기
-- 홈 구조: 검색 + 큐레이션 혼합형
-- 우선순위: `아이와 가볼 곳 → 도구 → 혜택·지원금`
-- 콘텐츠 단위: SEO 글 + 표준 카드 혼합형
-- 론칭 범위: 서울 / 경기 북부 / 경기 남부 / 인천
-
-### Rebrand Guardrails
-
-- 기존 작업물, 기존 도구, 기존 포스트는 **즉시 삭제하지 않습니다**.
-- 리브랜딩은 `교체`보다 `추가/재구성` 우선으로 진행합니다.
-- 기존 상세 블로그 라우트(`/blog/[category]/[slug]`)는 최대한 유지합니다.
-- 새 허브 라우트가 필요하면 `/places`, `/benefits`처럼 독립 추가를 우선 검토합니다.
-
-### Rebrand Source Docs
-
-- 전환 기준 계획: `docs/plans/2026-12-10-zento-housing-cost-transition-plan.md`
-- 계산기 입력값 공유 스펙: `docs/specs/tools/calculator-input-sharing/README.md`
-- SEO 감사 및 최적화 스펙: `docs/specs/2026-12-13-zento-seo-audit-and-optimization-spec.md`
-- 신규 메뉴·실행 계획의 canonical 위치: `docs/plans/*`
+요구 사항: Node.js `>= 22.0.0`(`.nvmrc`), pnpm. 명령은 `package.json`의 `scripts`를 기준으로 합니다.
 
 ## General Instructions
 
-- Make sure to think step-by-step when answering
-- Do not fabricate information. If beyond knowledge, reply: "This information exceeds my knowledge."
-- Provide evidence and assess reliability. If uncertain, say: "This may not be accurate."
-- End with a brief conclusion
-- 한국어로 답변해줘 (Answer in Korean)
+- 한국어로 답변합니다.
+- 단계별로 생각하고, 근거와 신뢰도를 함께 제시합니다.
+- 모르면 "This information exceeds my knowledge."라고 답하고, 불확실하면 "This may not be accurate."라고 표시합니다.
+- 답변은 짧은 결론으로 끝냅니다.
 
-## Build, Test, and Maintenance Commands
+## Where To Work
 
-### Development
+- **[구조 지도와 route owner](docs/architecture/project-map.md)** — 수정 위치를 찾을 때
+- **[모듈 경계와 import 규칙](docs/architecture/module-boundaries.md)** — `modules/**`, `shared/**`, `config/**`를 만들거나 수정할 때
+- **[공개 계약 매트릭스](docs/architecture/public-contract-matrix.md)** — URL, 도구, 카테고리, SEO 노출을 바꿀 때
+- **[이관 ledger](docs/architecture/migration-ledger.md)** — legacy 경로(`components/**`, `lib/**`)를 옮기거나 제거할 때
+- **[공공데이터 API 구조](docs/architecture/public-data-api.md)** — 실거래·관리비·주소·좌표 API를 다룰 때
+- **[아파트 검색·리포트 스펙](docs/specs/2026-12-15-apartment-search-and-report-spec.md)과 [실행 계획](docs/plans/2026-12-15-apartment-search-and-report-plan.md)** — `modules/apartments`, `modules/purchase-report`, `modules/public-data`를 다룰 때
+- **[계산기 입력값 공유 스펙](docs/specs/tools/calculator-input-sharing/README.md)** — 계산기 간 입력 연결, `modules/calculator-session`을 다룰 때
+- **[도구 페이지 작성 가이드](docs/implementation/create-tools-page.md)** — 새 도구를 추가할 때
+- **[블로그 구조](docs/implementation/blog-page-structure.md)와 [브레드크럼·콘텐츠 유지 가이드](docs/breadcrumb-and-content-maintenance-guide.md)** — 포스트나 카테고리를 바꿀 때
+- **[SEO 감사 스펙](docs/specs/2026-12-13-zento-seo-audit-and-optimization-spec.md)** — 메타데이터, sitemap, 구조화 데이터를 바꿀 때
+- **[금리 수집 계획](docs/plans/2026-12-10-mortgage-rate-data-pipeline.md)** — `modules/mortgage-rates`, `data/mortgage-rates`, `collect-rates`를 다룰 때
+- **[DESIGN.md](DESIGN.md)** — UI를 만들거나 `app/globals.css` 토큰을 바꿀 때
+- **[finance AGENTS.md](<app/(site)/finance/AGENTS.md>)** — `/finance/**`를 수정할 때
+- **[문서 지도](docs/README.md)** — 위 목록에 없는 계획·스펙을 찾을 때
 
-```bash
-pnpm dev
-pnpm build
-pnpm start
-```
+신규 메뉴·실행 계획의 canonical 위치는 `docs/plans/*`입니다.
 
-### Quality
+## Source of Truth
 
-```bash
-pnpm lint:check
-pnpm lint:fix
-pnpm type-check
-pnpm format
-pnpm format:check
-pnpm design:lint
-```
-
-### Testing
-
-```bash
-pnpm test:architecture
-pnpm test:contracts
-pnpm test:integration
-pnpm test:e2e
-node --test lib/tools/pomodoro/engine.test.mjs
-node --test lib/seo/og.test.mjs
-```
-
-### Maintenance
-
-```bash
-pnpm update-lotto
-```
-
-### Notes
-
-- `pnpm lint`는 raw ESLint 엔트리포인트입니다. 보통은 `pnpm lint:check` 또는 `pnpm lint:fix`를 우선 사용합니다.
-- Playwright는 `playwright.config.ts` 기준으로 `127.0.0.1:3000`에 개발 서버를 띄워 테스트합니다.
-- 로또 데이터 갱신 스크립트는 `lib/lotto/lotto_draws.json`을 업데이트합니다.
-
-## Requirements
-
-- Node.js `>= 22.0.0` (`.nvmrc` 기준)
-- pnpm
-
-## Project Structure
-
-```text
-utility-hub/
-├── app/                         # Next.js App Router
-│   ├── (meta)/                  # sitemap 등 메타 라우트
-│   ├── api/                     # posts, og, analytics API
-│   ├── blog/                    # 블로그 목록/카테고리/상세
-│   ├── tools/                   # 각 도구 페이지
-│   ├── about/                   # 소개 페이지
-│   ├── faq/                     # FAQ 페이지
-│   ├── rss.xml/                 # RSS route
-│   ├── layout.tsx               # 전역 메타데이터/스크립트/Provider
-│   └── providers.tsx            # React Query Provider
-├── modules/                     # 신규 도메인 모듈의 기준 위치
-│   └── <domain>/                # public/domain/server/client/ui 경계
-├── shared/                      # 도메인 비의존 공통 코드
-│   ├── ui/                      # 공통 UI primitive/composite
-│   ├── domain/                  # 순수 공통 로직
-│   ├── contracts/               # 공용 타입·스키마 계약
-│   ├── client/                  # 브라우저 전용 공통 adapter
-│   └── server/                  # 서버 전용 공통 adapter
-├── config/                      # 환경 변수·런타임 설정 진입점
-├── components/                  # 마이그레이션 중인 기존 UI 위치
-│   ├── blog/                    # 블로그 UI
-│   ├── layout/                  # 상단/하단 네비게이션
-│   ├── lotto/                   # 로또 전용 UI
-│   ├── seo/                     # JSON-LD, breadcrumb 등
-│   ├── tools/                   # 도구 UI
-│   └── ui/                      # 공통 UI 컴포넌트
-├── content/posts/               # 블로그 마크다운 원본
-├── docs/                        # 목적별 canonical 문서 트리
-│   ├── architecture/            # 프로젝트 지도·경계·ADR
-│   ├── specs/                   # 제품 요구사항·설계 기준
-│   ├── plans/                   # 날짜 기반 실행 계획
-│   ├── implementation/          # 페이지·모듈 구현 가이드
-│   ├── testing/                 # 테스트 전략·수동 계획
-│   └── reference/               # 장기 참조 자료
-├── lib/                         # 마이그레이션 중인 기존 로직 위치
-│   ├── analytics/               # GA4 서버 로직
-│   ├── blog/                    # 포스트 로드/마크다운 처리
-│   ├── home/                    # 홈 대시보드 콘텐츠
-│   ├── lotto/                   # 로또 알고리즘/데이터
-│   ├── seo/                     # 공통 SEO/OG/robots/sitemap
-│   └── tools/                   # 도구별 계산 및 SEO 로직
-├── public/
-│   ├── asset/                   # favicon, manifest 등
-│   ├── fonts/
-│   ├── images/
-│   └── og-images/
-├── scripts/                     # 유지보수 스크립트
-├── tests/
-│   ├── architecture/            # import·레이어 경계 계약
-│   ├── contracts/               # 공개 URL·카탈로그·SEO 계약
-│   ├── integration/             # 파일시스템·외부 경계 통합 검증
-│   ├── e2e/                     # 핵심 사용자 여정
-│   ├── live/                    # 명시적으로만 실행하는 실제 네트워크 검증
-│   ├── fixtures/                # 공통 테스트 데이터
-│   └── support/                 # 테스트 실행 지원 코드
-├── types/                       # 공통 타입
-├── .agents/                     # 프로젝트 전용 에이전트 스킬
-├── .ai/                         # AI/MCP 설정
-└── rules/changelog.md           # 변경 이력
-```
-
-`components/**`와 `lib/**`는 점진적으로 `modules/**` 또는 `shared/**`로 옮기는 legacy 경로입니다. 신규 기능은 아래 모듈 경계를 우선 적용하고, 기존 기능은 관련 구현 단위가 수정될 때 호환 facade와 회귀 테스트를 둔 뒤 이동합니다.
-
-## Source of Truth Files
-
-- `DESIGN.md`, `app/globals.css`
-  - AI 코딩 에이전트 및 UI 구현용 시각적 아이덴티티·디자인 토큰 명세 (`@google/design.md` 스펙, `pnpm design:lint`로 검증)
-- `docs/architecture/project-map.md`, `docs/architecture/module-boundaries.md`
-  - 현재 구조 지도와 신규 모듈 import 방향의 기준 문서
-- `docs/architecture/public-contract-matrix.md`, `tests/contracts/public-surface.test.mjs`
-  - 공개 URL·도구·카테고리·SEO 노출 회귀 계약
-- `docs/architecture/migration-ledger.md`
-  - legacy 경로, 신규 경로, compatibility facade와 제거 시점 추적표
-- `tests/architecture/import-boundaries.test.mjs`
-  - `modules/**`, `shared/**`, `config/**`에 즉시 적용되는 실행 가능한 경계 규칙
-
-- `modules/tools/<tool-id>/domain/manifest.ts`
-  - 개별 공개 도구의 이름, 설명, FAQ, HowTo, OG 입력값 기준 파일
-- `modules/tools/catalog/domain/catalog.ts`
-  - 공개 도구 등록 여부와 노출 순서의 기준 파일
-- `lib/blog/posts.ts`
-  - 블로그 포스트 로딩, 카테고리 추출, 태그/카테고리 집계의 기준 파일
-- `app/layout.tsx`
-  - 전역 메타데이터, 광고/분석 스크립트, 네비게이션, `NuqsAdapter` 연결 지점
-- `app/providers.tsx`
-  - React Query 기본 캐시 정책
-- `components/layout/nav-config.ts`
-  - 상단/하단 공통 네비게이션 항목
-- `playwright.config.ts`
-  - E2E 실행 방식과 개발 서버 부트 규칙
-- `next.config.ts`
-  - 이미지 최적화, 보안 헤더, 번들 분석, dev origin 정책
+- `modules/tools/<tool-id>/domain/manifest.ts` — 도구 이름, 설명, FAQ, HowTo, OG 입력값
+- `modules/tools/catalog/domain/catalog.ts` — 도구 등록 여부, 노출 순서, 그룹·섹션
+- `tests/contracts/public-surface.test.mjs`, `tests/contracts/tool-catalog.test.mjs` — 공개 URL·카탈로그·SEO 회귀 계약
+- `tests/architecture/import-boundaries.test.mjs` — 경계 규칙을 실행하는 테스트
+- `lib/blog/posts.ts` — 포스트 로딩, 카테고리 이름 매핑(`CATEGORY_NAMES`), 태그·카테고리 집계
+- `components/layout/nav-config.ts` — 상단·하단 네비게이션과 푸터 항목
+- `config/site.ts`, `config/env/*` — 사이트 정보와 검증된 환경 변수 진입점
+- `app/(site)/layout.tsx` — 전역 메타데이터, GA, AdSense, 네비게이션, `Providers`, `NuqsAdapter` 연결 지점
+- `app/providers.tsx` — React Query 기본 캐시 정책
+- `playwright.config.ts`, `playwright.finance.config.ts` — E2E 실행 방식과 개발 서버 부트 규칙
+- `next.config.ts` — 이미지 최적화, 보안 헤더, 장소 리디렉션, 번들 분석, dev origin 정책
 
 ## Development Guidelines
 
 ### Module Boundaries
 
-- 새 도메인 코드는 `modules/<domain>/` 아래에서 `domain`, `server`, `client`, `ui` 역할로 분리합니다. 필요 없는 레이어는 만들지 않습니다.
-- 외부 소비자는 환경에 맞는 `public.ts`, `ui.ts`, `client.ts`, `server.ts` 진입점만 사용합니다. 다른 모듈의 내부 파일을 직접 import하지 않습니다.
-- `domain`은 React, Next.js, Node.js, 브라우저 API, 환경 변수에 의존하지 않는 순수 규칙을 담습니다.
-- `server`와 `client`는 각각 서버·브라우저 adapter를 담고 서로를 import하지 않습니다. `ui`는 표현 컴포넌트만 담고 `client` orchestration을 import하지 않습니다.
-- `shared/**`와 `config/**`는 `app/**` 또는 `modules/**`를 역으로 import하지 않습니다.
-- 새 런타임 코드에서 `process.env`를 직접 읽지 않고 `config/**`의 검증된 진입점을 사용합니다.
-- 세부 허용 방향과 예외는 `docs/architecture/module-boundaries.md`를 따릅니다.
+- 새 도메인 코드는 `modules/<domain>/`에 두고 필요한 레이어(`domain`, `server`, `client`, `ui`)만 만듭니다.
+- 외부 소비자는 `public.ts`, `ui.ts`, `client.ts`, `server.ts` 진입점만 import합니다.
+- `domain`은 React, Next.js, Node.js, 브라우저 API, 환경 변수에 의존하지 않습니다.
+- `server`와 `client`는 서로를 import하지 않고, `ui`는 `client` orchestration을 import하지 않습니다.
+- `shared/**`와 `config/**`는 `app/**`이나 `modules/**`를 import하지 않습니다.
+- 런타임 코드는 `process.env`를 직접 읽지 않고 `config/**` 진입점을 거칩니다.
+- `components/**`, `lib/**`, `hooks/**`, `types/**`는 이관 중인 legacy 경로입니다. 새 모듈에서 이 경로로 되돌아 import하지 않고, 수정할 때 facade와 회귀 테스트를 둔 뒤 옮깁니다.
 
-### Required Implementation Stack
+### Implementation Stack
 
-- 구현 작업은 기본적으로 `React` + `TypeScript` 기준으로 진행합니다.
-- UI 스타일과 컴포넌트 작성 시 루트 `DESIGN.md`의 토큰·원칙을 우선 따르며, `app/globals.css`의 핵심 디자인 토큰을 바꿀 때는 `DESIGN.md`를 함께 갱신하고 `pnpm design:lint`로 검증합니다.
-- UI 컴포넌트는 기존 `shadcn/ui`와 `shared/ui/*` 패턴을 우선 사용합니다.
-- 차트/데이터 시각화는 기본적으로 `recharts`를 사용합니다.
-- 날짜 계산과 날짜 상태 처리는 기본적으로 `date-fns`를 사용합니다.
-- 아이콘은 기본적으로 `lucide-react`를 사용합니다.
-- 애니메이션은 기본적으로 `framer-motion`을 사용합니다.
-- 기존 패턴으로 해결 가능한데도 새로운 UI/차트/날짜/아이콘/애니메이션 라이브러리를 추가하지 않습니다.
-
-### Rebrand Work
-
-- 리브랜딩 작업 전에는 반드시 위 `Rebrand Source Docs`를 먼저 확인합니다.
-- 메뉴/허브 작업은 공통 스펙과 해당 작업의 `docs/plans/**` 실행 계획을 함께 기준으로 진행합니다.
-- 기존 금융/생활비 자산은 숨기거나 재분류할 수는 있어도, 사용자 요청 없이 삭제하지 않습니다.
-- 리브랜딩 중 새 카테고리나 허브를 추가할 때는 기존 정보 구조와 충돌 여부를 먼저 확인합니다.
-- 홈, 블로그, 도구, 소개 페이지를 바꿀 때는 카피와 메타데이터에서 기존 포지셔닝이 남아 있지 않은지 같이 확인합니다.
+- 구현은 `React` + `TypeScript`로 합니다.
+- UI는 `shadcn/ui`와 `shared/ui/*` 패턴을 먼저 씁니다.
+- 차트는 `recharts`, 날짜는 `date-fns`, 아이콘은 `lucide-react`, 애니메이션은 `framer-motion`을 씁니다. 기존 패턴으로 풀 수 있으면 새 라이브러리를 추가하지 않습니다.
+- 디자인 토큰을 바꾸면 `DESIGN.md`를 함께 갱신하고 `pnpm design:lint`로 검증합니다.
 
 ### Tool Work
 
-- 새 도구를 추가할 때는 최소한 아래를 함께 맞춥니다:
-  - `modules/tools/<tool-id>/domain/manifest.ts`
-  - `modules/tools/catalog/domain/catalog.ts`
-  - `app/tools/<tool-id>/page.tsx`
-  - 관련 UI·클라이언트 상태 (`modules/tools/<tool-id>/ui/**`, `client/**`)
-  - 관련 계산·정책 (`modules/tools/<tool-id>/domain/**`)
-- 도구 메타데이터와 구조화 데이터는 블로그 SEO 로직이 아니라 도구 manifest와 `modules/tools/catalog/*` 체계 안에서 유지합니다.
-- URL 공유가 필요한 계산기는 nuqs를 우선 고려합니다.
+새 도구는 아래를 함께 맞춥니다.
+
+- `modules/tools/<tool-id>/domain/manifest.ts`와 `public.ts`
+- `modules/tools/catalog/domain/catalog.ts`(등록과 순서, 그룹)
+- `app/(site)/tools/<tool-id>/page.tsx`
+- `modules/tools/<tool-id>/{ui,client,domain}/**`
+
+도구 SEO는 블로그 로직이 아니라 manifest와 `modules/tools/catalog/*` 안에서 관리합니다. URL 공유가 필요한 계산기는 `nuqs`를 먼저 검토하되, 개인 금액은 URL에 싣지 않고 `modules/calculator-session`의 `sessionStorage` draft·handoff를 씁니다.
 
 ### Blog Work
 
-- 새 포스트는 `content/posts/<category>/` 아래에 추가합니다.
-- 포스트 이미지는 보통 `public/images/blog/<slug-or-topic>/` 아래에 둡니다.
-- 새 카테고리 도입 시 아래를 확인합니다:
-  - `lib/blog/posts.ts` 카테고리 이름 매핑
-  - 카테고리 필터/목록 화면 표시
-  - 사이트맵/내부 링크 노출
+- 포스트는 `content/posts/<category>/`에, 이미지는 `public/images/blog/<slug-or-topic>/`에 둡니다.
+- 현재 카테고리 디렉터리: `ai-image-creator`, `benefits`, `consumer`, `investment`, `lotto`, `parenting`, `parking`, `places`
+- 새 카테고리는 `lib/blog/posts.ts`의 `CATEGORY_NAMES`, 카테고리 필터·목록, sitemap·내부 링크를 함께 갱신합니다.
 
 ### SEO / OG Work
 
-- 공통 SEO는 `lib/seo/*`, 도구 SEO는 각 도구 manifest와 `modules/tools/catalog/server.ts`에서 관리합니다.
-- OG 관련 변경은 아래 세 군데를 함께 확인합니다:
-  - `lib/seo/og.ts`
-  - `lib/seo/og-renderer.tsx`
-  - `app/api/og/custom/route.ts`
-- `robots.ts`, `sitemap.ts`, RSS는 서로 분리된 진입점이므로 한 곳만 수정하고 끝내지 않습니다.
+- 공통 SEO는 `lib/seo/*`에서 관리합니다.
+- OG 변경은 `lib/seo/og.ts`, `lib/seo/og-renderer.tsx`, `app/api/og/**`(`custom`, `blog`, `tools`)를 함께 확인합니다.
+- `robots.ts`, `app/(meta)/sitemap.ts`, `app/rss.xml/route.ts`는 분리된 진입점이므로 한 곳만 고치고 끝내지 않습니다.
 
-### Testing Guidance
+### Data and Analytics
 
-- 구조 경계 변경은 `pnpm test:architecture`, 공개 제품 계약 변경은 `pnpm test:contracts`로 먼저 검증합니다.
-- 순수 계산 로직은 가능한 한 파일 근처의 `*.test.mjs`로 검증합니다.
-- 파일시스템과 모듈 경계를 함께 검증하는 테스트는 `pnpm test:integration`으로 실행합니다.
-- UI 흐름 검증은 `tests/e2e/<domain>/*.spec.ts` Playwright 테스트를 사용합니다.
+- 아파트·금리 원천 데이터는 `data/apartments`, `data/mortgage-rates`에 있고 `pnpm collect-apartments`, `pnpm collect-rates`로 갱신합니다. 비공개 데이터는 `data/private`에 둡니다.
+- 공공데이터·지도 키(`DATA_GO_KR_SERVICE_KEY`, `JUSO_SEARCH_KEY`, `JUSO_COORD_KEY`, `NEXT_PUBLIC_NAVER_MAP_CLIENT_ID`, `ECOS_API_KEY`)는 `.env.example`과 `config/env/*`로 확인합니다.
+- GA4(`lib/analytics/ga4.ts`)는 fresh cache와 stale fallback을 함께 씁니다. 단순 fetch 함수처럼 다루지 않고 `GA4_PROPERTY_ID`, `GA4_CLIENT_EMAIL`, `GA4_PRIVATE_KEY`를 함께 확인합니다.
+- 로또 데이터는 `pnpm update-lotto`가 `lib/lotto/lotto_draws.json`을 갱신합니다.
+
+### Testing
+
+- 구조 경계: `pnpm test:architecture`
+- 공개 제품 계약: `pnpm test:contracts`
+- 파일시스템·외부 경계: `pnpm test:integration`
+- 순수 계산 로직: 파일 옆 `*.test.mjs`를 `node --test <path>`로 실행
+- UI 흐름: `tests/e2e/<domain>/*.spec.ts` Playwright. 계산기·URL state·폼처럼 상호작용이 많은 기능을 먼저 검증합니다.
 - 실제 외부 네트워크 검증은 `tests/live/<domain>`에 두고 명시적 환경 플래그와 별도 명령으로만 실행합니다.
-- 포모도로, 로또 추천, URL state, 도구 입력 폼처럼 상호작용이 많은 기능은 E2E 검증 우선순위가 높습니다.
-
-### Analytics Guidance
-
-- GA4 통계 로직을 건드릴 때는 다음 환경 변수를 함께 확인합니다:
-  - `GA4_PROPERTY_ID`
-  - `GA4_CLIENT_EMAIL`
-  - `GA4_PRIVATE_KEY`
-  - `GA4_BASELINE_DATE` (optional)
-  - `GA4_TIMEZONE` (optional)
-- `lib/analytics/ga4.ts`는 fresh cache와 stale fallback을 함께 사용하므로, 단순 fetch 함수처럼 취급하면 안 됩니다.
-
-## Useful Docs In This Repo
-
-- `package.json`
-- `shared/ui/*`
-- `components/blog/*`
-- `components/tools/*`
-- `components/layout/*`
-- `docs/README.md`
-- [계산기 간 입력값 공유와 전체 초기화 스펙](docs/specs/tools/calculator-input-sharing/README.md)
-- `docs/plans/2026-12-10-zento-housing-cost-transition-plan.md`
-- `docs/plans/2026-12-11-realty-tools-gap-plan.md`
-- `docs/specs/2026-12-13-zento-seo-audit-and-optimization-spec.md`
-- `docs/implementation/create-tools-page.md`
-- `docs/implementation/blog-page-structure.md`
-- `docs/testing/tools/pomodoro.md`
-- `docs/breadcrumb-and-content-maintenance-guide.md`
-- `docs/tools/lotto/algorithms/data-analysis-spec.md`
-- `docs/tools/lotto/algorithms/ai-statistical-algorithm.md`
-- `rules/changelog.md`
 
 ## Before Committing
 
 1. `pnpm format:check`
 2. `pnpm type-check`
 3. `pnpm lint:check`
-4. `pnpm test:architecture`
-5. `pnpm test:contracts`
-6. `pnpm test:integration`
-7. 필요한 경우 관련 `node --test ...` 실행
-8. UI/상호작용 변경 시 `pnpm test:e2e`
-9. 배포 영향이 있는 변경이면 `pnpm build`
+4. `pnpm test:architecture`, `pnpm test:contracts`, `pnpm test:integration`
+5. 관련 `node --test ...`
+6. UI·상호작용 변경: `pnpm test:e2e`
+7. 배포 영향이 있는 변경: `pnpm build`
 
-## Brief Conclusion
+## Maintenance
 
-이 저장소는 단순 블로그가 아니라, **블로그 + 다중 계산기/도구 + SEO/OG/분석 인프라**가 함께 있는 App Router 프로젝트입니다.  
-작업할 때는 도구별 `domain/manifest.ts`, `modules/tools/catalog/domain/catalog.ts`, `lib/blog/posts.ts`, `app/layout.tsx`와 함께 `docs/plans/2026-12-10-zento-housing-cost-transition-plan.md` 및 `docs/specs/tools/calculator-input-sharing/README.md`를 기준점으로 보는 것이 가장 안전합니다.
+- 라우트, 카탈로그, 카테고리, 네비게이션, 환경 변수를 바꾸면 이 문서와 `docs/architecture/project-map.md`가 어긋나지 않는지 확인하고 함께 고칩니다.
+- 변경 이력은 `rules/changelog.md`에 기록합니다.
 
 # Testing Rules
 

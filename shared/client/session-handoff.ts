@@ -9,6 +9,13 @@ const REPAYMENT_METHODS = [
 ] as const;
 const RATE_TYPES = ['fixed', 'variable', 'mixed', 'periodic'] as const;
 const REGION_TYPES = ['capital', 'local', 'none'] as const;
+const MANAGEMENT_FEE_STATUSES = [
+  'fresh',
+  'partial',
+  'missing',
+  'empty',
+  'delayed',
+] as const;
 
 /** DSR 계산기의 `DsrLoanInput`과 구조가 같다. shared는 modules를 import할 수 없다. */
 export interface HandoffLoan {
@@ -69,11 +76,32 @@ export interface RentalYieldHandoffPayload {
   acquisitionCosts: number;
 }
 
+export interface ApartmentReportHandoffPayload {
+  complexName?: string;
+  address?: string;
+  regionCode: string;
+  exclusiveAreaM2?: number;
+  purchasePriceWon: number;
+  priceSourceLabel: string;
+  priceModified: boolean;
+  isSampleData: boolean;
+  estimatedMonthlyManagementFeeWon?: number;
+  managementFeeReferenceMonth?: string;
+  managementFeeStatus?: (typeof MANAGEMENT_FEE_STATUSES)[number];
+  ownedHouseCount?: number;
+  isFirstTime?: boolean;
+  desiredLoanWon?: number;
+  annualRate?: number;
+  termMonths?: number;
+  repaymentMethod?: (typeof REPAYMENT_METHODS)[number];
+}
+
 export interface HandoffValues {
   'zento:loan-handoff:v1': LoanHandoff;
   'zento:planner-handoff:v1': PlannerHandoffPayload;
   'zento:funds-handoff:v1': FundsHandoffPayload;
   'zento:rental-yield-handoff:v1': RentalYieldHandoffPayload;
+  'zento:apartment-report-handoff:v1': ApartmentReportHandoffPayload;
 }
 
 export type HandoffKey = keyof HandoffValues;
@@ -92,6 +120,10 @@ const SCHEMAS: HandoffSchemas = {
   'zento:rental-yield-handoff:v1': {
     version: 1,
     parse: parseRentalYieldHandoff,
+  },
+  'zento:apartment-report-handoff:v1': {
+    version: 1,
+    parse: parseApartmentReportHandoff,
   },
 };
 
@@ -360,6 +392,82 @@ function parseRentalYieldHandoff(
   )
     return null;
   return { purchasePrice, acquisitionCosts };
+}
+
+function parseApartmentReportHandoff(
+  value: unknown
+): ApartmentReportHandoffPayload | null {
+  if (!isRecord(value)) return null;
+
+  const {
+    complexName,
+    address,
+    regionCode,
+    exclusiveAreaM2,
+    purchasePriceWon,
+    priceSourceLabel,
+    priceModified,
+    isSampleData,
+    estimatedMonthlyManagementFeeWon,
+    managementFeeReferenceMonth,
+    managementFeeStatus,
+    ownedHouseCount,
+    isFirstTime,
+    desiredLoanWon,
+    annualRate,
+    termMonths,
+    repaymentMethod,
+  } = value;
+
+  if (
+    typeof regionCode !== 'string' ||
+    regionCode.trim() === '' ||
+    !isAmount(purchasePriceWon) ||
+    typeof priceSourceLabel !== 'string' ||
+    priceSourceLabel.trim() === '' ||
+    typeof priceModified !== 'boolean' ||
+    typeof isSampleData !== 'boolean' ||
+    !isOptionalNonEmptyString(complexName) ||
+    !isOptionalNonEmptyString(address) ||
+    !isOptionalAmount(exclusiveAreaM2) ||
+    !isOptionalAmount(estimatedMonthlyManagementFeeWon) ||
+    !isOptionalNonEmptyString(managementFeeReferenceMonth) ||
+    (managementFeeStatus !== undefined &&
+      !isOneOf(managementFeeStatus, MANAGEMENT_FEE_STATUSES)) ||
+    !isOptionalNonNegativeInteger(ownedHouseCount) ||
+    !isOptionalBoolean(isFirstTime) ||
+    !isOptionalAmount(desiredLoanWon) ||
+    !isOptionalAmount(annualRate) ||
+    !isOptionalNonNegativeInteger(termMonths) ||
+    (repaymentMethod !== undefined &&
+      !isOneOf(repaymentMethod, REPAYMENT_METHODS))
+  ) {
+    return null;
+  }
+
+  return {
+    ...(complexName !== undefined && { complexName: complexName.trim() }),
+    ...(address !== undefined && { address: address.trim() }),
+    regionCode: regionCode.trim(),
+    ...(exclusiveAreaM2 !== undefined && { exclusiveAreaM2 }),
+    purchasePriceWon,
+    priceSourceLabel: priceSourceLabel.trim(),
+    priceModified,
+    isSampleData,
+    ...(estimatedMonthlyManagementFeeWon !== undefined && {
+      estimatedMonthlyManagementFeeWon,
+    }),
+    ...(managementFeeReferenceMonth !== undefined && {
+      managementFeeReferenceMonth: managementFeeReferenceMonth.trim(),
+    }),
+    ...(managementFeeStatus !== undefined && { managementFeeStatus }),
+    ...(ownedHouseCount !== undefined && { ownedHouseCount }),
+    ...(isFirstTime !== undefined && { isFirstTime }),
+    ...(desiredLoanWon !== undefined && { desiredLoanWon }),
+    ...(annualRate !== undefined && { annualRate }),
+    ...(termMonths !== undefined && { termMonths }),
+    ...(repaymentMethod !== undefined && { repaymentMethod }),
+  };
 }
 
 function getSessionStorage(): Storage | null {

@@ -17,6 +17,7 @@
 
 - [프로젝트 맵](./architecture/project-map.md): URL과 현재·목표 코드 소유 위치
 - [모듈 경계](./architecture/module-boundaries.md): 허용 import와 공개 entry 규칙
+- [공공데이터 API 통신과 아파트 조회 구조](./architecture/public-data-api.md) — API 등록부, 제공처별 어댑터, 수집·조회 분리 및 변경 절차
 - [공개 계약 매트릭스](./architecture/public-contract-matrix.md): URL, API, SEO, 상태 계약
 - [마이그레이션 원장](./architecture/migration-ledger.md): legacy 경로와 facade 제거 증거
 - [문서 이동 맵](./architecture/document-migration-map.md): 이전 경로와 canonical 경로 대응표
@@ -25,6 +26,7 @@
 
 ### 제품·SEO
 
+- [아파트 지도 검색과 매수 자금 리포트 스펙](./specs/2026-12-15-apartment-search-and-report-spec.md)
 - [Zento SEO 감사 및 최적화 스펙](./specs/2026-12-13-zento-seo-audit-and-optimization-spec.md)
 
 ### 도구
@@ -44,6 +46,8 @@
 - [첫 로딩·첫 클릭 속도 개선 계획](./plans/2026-12-11-first-click-performance-plan.md)
 - [부동산 도구 공백 채우기](./plans/2026-12-11-realty-tools-gap-plan.md)
 - [Zento SEO 감사 기반 최적화 구현 계획](./plans/2026-12-13-zento-seo-audit-implementation-plan.md)
+- [아파트 지도 검색과 매수 자금 리포트 구현 계획·API 신청표](./plans/2026-12-15-apartment-search-and-report-plan.md)
+  - [아파트 데이터·매수 적합성 타당성 조사](./plans/2026-12-15-apartment-purchase-feasibility.md)
 
 ## Implementation
 

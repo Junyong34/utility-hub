@@ -32,7 +32,8 @@
     "design:export:css": "designmd export --format css-tailwind DESIGN.md",
     "design:export:dtcg": "designmd export --format dtcg DESIGN.md",
     "update-lotto": "node scripts/update-lotto-draws.js",
-    "collect-rates": "node --env-file-if-exists=.env --experimental-strip-types scripts/rates/collect.mjs"
+    "collect-rates": "node --env-file-if-exists=.env --experimental-strip-types scripts/rates/collect.mjs",
+    "collect-apartments": "node --env-file-if-exists=.env --experimental-strip-types scripts/apartments/collect.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.2.0",
@@ -51,6 +52,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
+    "es-hangul": "^2.4.0",
     "framer-motion": "^12.38.0",
     "googleapis": "^171.4.0",
     "gray-matter": "^4.0.3",

@@ -53,6 +53,8 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/',
   '/about',
   '/api/analytics/visitors',
+  '/api/apartments/detail',
+  '/api/apartments/search',
   '/api/og/blog/[category]/[slug]',
   '/api/og/custom',
   '/api/og/tools/[toolId]',
@@ -72,6 +74,8 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/finance/projection',
   '/finance/reports',
   '/home-buying',
+  '/home-buying/apartments',
+  '/home-buying/apartments/report',
   '/mortgage-rates',
   '/moving',
   '/robots.txt',
@@ -1047,7 +1051,7 @@ test('Finance는 noindex metadata를 공유하고 nav·tool·sitemap에 노출�
   const financeRoutes = publicRoutes.filter(
     route => route === '/finance' || route.startsWith('/finance/')
   );
-  const financePageFiles = listFiles(path.join(APP_ROOT, 'finance'))
+  const financePageFiles = listFiles(path.join(APP_ROOT, '(site)', 'finance'))
     .filter(filePath => path.basename(filePath) === 'page.tsx')
     .sort();
   const navigationHrefs = [

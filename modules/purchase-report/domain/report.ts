@@ -1,0 +1,656 @@
+import { resolveHousingRegion } from '../../housing-region/public.ts';
+import type {
+  DsrLoanInput,
+  DsrRateType,
+} from '../../tools/dsr-calculator/public.ts';
+import {
+  calculateHomeBuyingFunds,
+  type AcquisitionTaxReliefType,
+  type CostBreakdownItem,
+} from '../../tools/home-buying-funds-calculator/public.ts';
+import {
+  calculateLoan,
+  type RepaymentMethod,
+} from '../../tools/loan-calculator/public.ts';
+import {
+  calculateMortgageLimit,
+  getBlockingReasonLabel,
+  type BlockingReason,
+} from '../../tools/mortgage-limit-calculator/public.ts';
+import {
+  evaluatePolicyScope,
+  type PolicyScopeEvaluation,
+} from './policy-scope.ts';
+import {
+  buildPreCalcNotices,
+  type InflowTiming,
+  type PreCalcNotice,
+} from './pre-calc-notices.ts';
+
+export type ScenarioPresetId = 'base' | 'conservative' | 'crisis';
+export type DebtStatus = 'unanswered' | 'none' | 'has-debt';
+
+export interface ScenarioPreset {
+  id: ScenarioPresetId;
+  label: string;
+  description: string;
+  rateDeltaPct: number;
+  netIncomeDeltaRatio: number;
+  livingCostDeltaRatio: number;
+  contingencyRatio: number;
+}
+
+export const SCENARIO_PRESETS: readonly ScenarioPreset[] = [
+  {
+    id: 'base',
+    label: '기본 조건',
+    description: '입력한 금리·소득·생활비와 예비비 5% 기준',
+    rateDeltaPct: 0,
+    netIncomeDeltaRatio: 0,
+    livingCostDeltaRatio: 0,
+    contingencyRatio: 5,
+  },
+  {
+    id: 'conservative',
+    label: '보수적 비교',
+    description: '금리 +1%p · 월 실수령 −10% · 생활비 +10% · 예비비 10%',
+    rateDeltaPct: 1,
+    netIncomeDeltaRatio: -0.1,
+    livingCostDeltaRatio: 0.1,
+    contingencyRatio: 10,
+  },
+  {
+    id: 'crisis',
+    label: '위기 조건',
+    description: '금리 +2%p · 월 실수령 −20% · 생활비 +20% · 예비비 15%',
+    rateDeltaPct: 2,
+    netIncomeDeltaRatio: -0.2,
+    livingCostDeltaRatio: 0.2,
+    contingencyRatio: 15,
+  },
+] as const;
+
+export interface PurchaseReportInput {
+  // 집과 계약
+  complexName?: string;
+  address?: string;
+  regionCode: string;
+  exclusiveAreaM2: number;
+  purchasePriceWon: number;
+  collateralValueWon: number;
+  collateralConfirmed: boolean;
+  standardPriceWon: number;
+  priceSourceLabel: string;
+  priceModified: boolean;
+  isSampleData: boolean;
+  ownedHouseCount: number;
+  isFirstTime: boolean;
+  acquisitionTaxReliefType: AcquisitionTaxReliefType;
+  applicationDate: string;
+
+  // 현재와 미래 자금
+  heldCashWon: number;
+  emergencyFundWon: number;
+  paidDownPaymentWon: number;
+  expectedInflowWon: number;
+  inflowTiming: InflowTiming;
+
+  // 소득과 빚
+  annualIncomeWon: number | null;
+  monthlyNetIncomeWon: number | null;
+  debtStatus: DebtStatus;
+  existingLoans: DsrLoanInput[];
+  existingMonthlyDebtPaymentWon: number;
+  overdraftLimitWon: number;
+
+  // 신규 대출
+  desiredLoanWon: number;
+  newLoanRate: number;
+  loanRateConfirmed: boolean;
+  rateType: DsrRateType;
+  termMonths: number;
+  repaymentMethod: RepaymentMethod;
+  seniorDebtWon: number;
+  hasDefenseFundInsurance: boolean;
+
+  // 생활과 입주 비용
+  monthlyLivingCostWon: number | null;
+  housingFixedCostWon: number;
+  managementFeeSource: 'bill' | 'complex-reference' | 'estimated' | 'none';
+  managementFeeReferenceMonth?: string;
+  monthlySavingsGoalWon: number;
+  cleaningFeePreset: 'none' | 'basic' | 'premium' | 'manual';
+  manualCleaningFeeWon?: number;
+  movingFeePreset: 'small' | 'medium' | 'large' | 'manual';
+  manualMovingFeeWon?: number;
+  interiorFeePreset: 'none' | 'basic' | 'standard' | 'premium' | 'manual';
+  manualInteriorFeeWon?: number;
+  manualManagementDepositWon?: number;
+  moveInCostsEstimated: boolean;
+}
+
+export type ReportStatusCode =
+  | 'sufficient'
+  | 'cash-shortage'
+  | 'monthly-goal-shortfall'
+  | 'over-estimated-limit'
+  | 'inflow-order-unconfirmed'
+  | 'policy-unverified'
+  | 'missing-inputs';
+
+export interface ReportStatusBadge {
+  code: ReportStatusCode;
+  tone: 'positive' | 'warning' | 'danger' | 'neutral';
+  label: string;
+  detail: string;
+}
+
+export interface MortgageLimitScenarioSummary {
+  ltvLimit: number;
+  priceCapLimit: number | null;
+  dsrLimit: number | null;
+  commitmentAmount: number;
+  defenseFundAmount: number;
+  netDisbursementAmount: number;
+  blockingReason: BlockingReason;
+  blockingReasonLabel: string;
+  improvementTip: string;
+  desiredLoanExceedsLimitByWon: number;
+}
+
+export interface ScenarioResult {
+  preset: ScenarioPreset;
+  appliedAnnualRate: number;
+  adjustedMonthlyNetIncomeWon: number;
+  adjustedMonthlyLivingCostWon: number;
+  availableCashBeforeBalanceWon: number;
+  funds: {
+    totalRequiredEquity: number;
+    minRequiredCash: number;
+    cashGap: number;
+    acquisitionAndPracticalCostWon: number;
+    contingencyWon: number;
+    contingencyDeltaFromBaseWon: number;
+    breakdown: CostBreakdownItem[];
+  };
+  loanSchedule: {
+    principalWon: number;
+    firstMonthPrincipalWon: number;
+    firstMonthInterestWon: number;
+    firstMonthPaymentWon: number;
+    maxMonthlyPaymentWon: number;
+    totalInterestWon: number;
+    yearlyCheckpoints: Array<{
+      year: number;
+      remainingBalanceWon: number;
+    }>;
+  };
+  mortgageLimit: MortgageLimitScenarioSummary | null;
+  monthlyCashflow: {
+    surplusWon: number;
+    goalGapWon: number;
+    rateDeltaFromBaseWon: number;
+    incomeDeltaFromBaseWon: number;
+    livingCostDeltaFromBaseWon: number;
+  };
+}
+
+export interface PurchaseReportResult {
+  policyScope: PolicyScopeEvaluation;
+  preCalcNotices: PreCalcNotice[];
+  missingRequiredFields: string[];
+  statusBadges: ReportStatusBadge[];
+  scenarios: Record<ScenarioPresetId, ScenarioResult>;
+}
+
+export const SAMPLE_FEASIBILITY_INPUT: PurchaseReportInput = {
+  complexName: '송도 센트럴파크 1차 (가상 사례)',
+  address: '인천광역시 연수구 송도동 (시범 사례)',
+  regionCode: '28185',
+  exclusiveAreaM2: 84,
+  purchasePriceWon: 600_000_000,
+  collateralValueWon: 600_000_000,
+  collateralConfirmed: false,
+  standardPriceWon: 420_000_000,
+  priceSourceLabel: '가상 시범 사례 (인천 연수구 전용 84㎡)',
+  priceModified: false,
+  isSampleData: true,
+  ownedHouseCount: 0,
+  isFirstTime: false,
+  acquisitionTaxReliefType: 'none',
+  applicationDate: '2026-12-15',
+
+  heldCashWon: 230_000_000,
+  emergencyFundWon: 0,
+  paidDownPaymentWon: 0,
+  expectedInflowWon: 0,
+  inflowTiming: 'before-balance',
+
+  annualIncomeWon: 90_000_000,
+  monthlyNetIncomeWon: 5_500_000,
+  debtStatus: 'none',
+  existingLoans: [],
+  existingMonthlyDebtPaymentWon: 0,
+  overdraftLimitWon: 0,
+
+  desiredLoanWon: 400_000_000,
+  newLoanRate: 4.0,
+  loanRateConfirmed: false,
+  rateType: 'variable',
+  termMonths: 360,
+  repaymentMethod: 'equal-payment',
+  seniorDebtWon: 0,
+  hasDefenseFundInsurance: true,
+
+  monthlyLivingCostWon: 3_300_000,
+  housingFixedCostWon: 0,
+  managementFeeSource: 'estimated',
+  managementFeeReferenceMonth: '2026-10',
+  monthlySavingsGoalWon: 300_000,
+  cleaningFeePreset: 'basic',
+  movingFeePreset: 'medium',
+  interiorFeePreset: 'manual',
+  manualInteriorFeeWon: 20_000_000,
+  manualManagementDepositWon: 0,
+  moveInCostsEstimated: true,
+};
+
+function roundWon(value: number): number {
+  return Math.round(value);
+}
+
+function collectMissingRequiredFields(input: PurchaseReportInput): string[] {
+  const missing: string[] = [];
+
+  if (input.purchasePriceWon <= 0) {
+    missing.push('매수 희망 가격');
+  }
+  if (!resolveHousingRegion(input.regionCode)) {
+    missing.push('지원 지역 선택');
+  }
+  if (input.annualIncomeWon === null || input.annualIncomeWon < 0) {
+    missing.push('심사용 연소득');
+  }
+  if (input.monthlyNetIncomeWon === null || input.monthlyNetIncomeWon < 0) {
+    missing.push('가구 월 실수령액');
+  }
+  if (input.debtStatus === 'unanswered') {
+    missing.push('기존 대출 보유 여부');
+  }
+  if (input.monthlyLivingCostWon === null || input.monthlyLivingCostWon < 0) {
+    missing.push('월 생활비');
+  }
+
+  return missing;
+}
+
+function calculateSingleScenario({
+  input,
+  preset,
+  policyScope,
+  baseScenario,
+}: {
+  input: PurchaseReportInput;
+  preset: ScenarioPreset;
+  policyScope: PolicyScopeEvaluation;
+  baseScenario?: ScenarioResult;
+}): ScenarioResult {
+  const region = resolveHousingRegion(input.regionCode);
+  const appliedAnnualRate = Math.max(
+    0,
+    input.newLoanRate + preset.rateDeltaPct
+  );
+  const baseNetIncome = Math.max(0, input.monthlyNetIncomeWon ?? 0);
+  const adjustedMonthlyNetIncomeWon = roundWon(
+    baseNetIncome * (1 + preset.netIncomeDeltaRatio)
+  );
+  const baseLivingCost = Math.max(0, input.monthlyLivingCostWon ?? 0);
+  const adjustedMonthlyLivingCostWon = roundWon(
+    baseLivingCost * (1 + preset.livingCostDeltaRatio)
+  );
+
+  // 당일 입금 순서 미확정·잔금 후 수령 예정 자금은 잔금 전 가용 현금에 앞당겨 넣지 않는다.
+  const availableInflowWon =
+    input.inflowTiming === 'before-balance'
+      ? Math.max(0, input.expectedInflowWon)
+      : 0;
+  const availableCashBeforeBalanceWon =
+    Math.max(0, input.heldCashWon - input.emergencyFundWon) +
+    availableInflowWon;
+
+  const fundsResult = calculateHomeBuyingFunds({
+    purchaseType: 'resale',
+    salePrice: Math.max(0, input.purchasePriceWon),
+    loanAmount: Math.max(0, input.desiredLoanWon),
+    currentCash: availableCashBeforeBalanceWon,
+    downPaymentRatio: 10,
+    hasDefenseFund: !input.hasDefenseFundInsurance,
+    hasDownPaymentPaid: false,
+    ...(input.paidDownPaymentWon > 0
+      ? { paidDownPayment: input.paidDownPaymentWon }
+      : {}),
+    isAdjustedArea: region?.isTaxAdjusted ?? false,
+    houseCount: Math.max(0, input.ownedHouseCount),
+    isOver85m2: input.exclusiveAreaM2 > 85,
+    isFirstTime: input.isFirstTime,
+    acquisitionTaxReliefType: input.acquisitionTaxReliefType,
+    isTempTwoHouse: false,
+    standardPrice: Math.max(0, input.standardPriceWon),
+    ...(region ? { regionCode: input.regionCode } : {}),
+    regionalType: region?.defenseFundZone ?? 'overconcentration',
+    brokerageFeePreset: 'auto',
+    lawyerFeePreset: 'auto',
+    cleaningFeePreset: input.cleaningFeePreset,
+    ...(input.cleaningFeePreset === 'manual'
+      ? { manualCleaningFee: input.manualCleaningFeeWon ?? 0 }
+      : {}),
+    movingFeePreset: input.movingFeePreset,
+    ...(input.movingFeePreset === 'manual'
+      ? { manualMovingFee: input.manualMovingFeeWon ?? 0 }
+      : {}),
+    interiorFeePreset: input.interiorFeePreset,
+    ...(input.interiorFeePreset === 'manual'
+      ? { manualInteriorFee: input.manualInteriorFeeWon ?? 0 }
+      : {}),
+    ...(input.manualManagementDepositWon !== undefined
+      ? { manualManagementDeposit: input.manualManagementDepositWon }
+      : {}),
+    contingencyRatio: preset.contingencyRatio,
+  });
+
+  const contingencyWon =
+    fundsResult.breakdown.find(item => item.id === 'contingency')?.amount ?? 0;
+  const acquisitionAndPracticalCostWon = fundsResult.breakdown
+    .filter(item => item.id !== 'down-payment' && item.id !== 'balance')
+    .reduce((sum, item) => sum + item.amount, 0);
+
+  const loanResult = calculateLoan(
+    Math.max(0, input.desiredLoanWon),
+    appliedAnnualRate,
+    Math.max(1, input.termMonths),
+    input.repaymentMethod,
+    true
+  );
+  const schedule = loanResult.schedule ?? [];
+  const firstMonth = schedule[0];
+  const maxMonthlyPaymentWon =
+    schedule.length > 0
+      ? Math.max(...schedule.map(item => item.monthlyPayment))
+      : loanResult.monthlyPayment;
+
+  const checkpointYears = [1, 5, 10, 20, 30];
+  const yearlyCheckpoints = checkpointYears
+    .map(year => {
+      const monthIndex = year * 12 - 1;
+      const item = schedule[monthIndex];
+      return item ? { year, remainingBalanceWon: item.remainingBalance } : null;
+    })
+    .filter(
+      (item): item is { year: number; remainingBalanceWon: number } =>
+        item !== null
+    );
+
+  const effectiveLoans =
+    input.debtStatus === 'has-debt' ? input.existingLoans : [];
+  const effectiveOverdraft =
+    input.debtStatus === 'has-debt' ? Math.max(0, input.overdraftLimitWon) : 0;
+
+  let mortgageLimit: MortgageLimitScenarioSummary | null = null;
+  if (
+    policyScope.canJudgeMortgageLimit &&
+    region &&
+    input.annualIncomeWon !== null &&
+    input.purchasePriceWon > 0
+  ) {
+    const limitResult = calculateMortgageLimit({
+      salePrice: input.purchasePriceWon,
+      collateralValue:
+        input.collateralValueWon > 0
+          ? input.collateralValueWon
+          : input.purchasePriceWon,
+      regionCode: input.regionCode,
+      ownedHouseCount: input.ownedHouseCount,
+      isFirstTime: input.isFirstTime,
+      annualIncome: Math.max(0, input.annualIncomeWon),
+      existingLoans: effectiveLoans,
+      overdraftLimit: effectiveOverdraft,
+      newLoanRate: appliedAnnualRate,
+      rateType: input.rateType,
+      termMonths: Math.max(1, input.termMonths),
+      repaymentMethod:
+        input.repaymentMethod === 'lump-sum'
+          ? 'equal-payment'
+          : input.repaymentMethod,
+      seniorDebt: Math.max(0, input.seniorDebtWon),
+      hasDefenseFundInsurance: input.hasDefenseFundInsurance,
+      asOfDate: input.applicationDate,
+    });
+
+    mortgageLimit = {
+      ltvLimit: limitResult.ltvLimit,
+      priceCapLimit: limitResult.priceCapLimit,
+      dsrLimit: limitResult.dsrLimit,
+      commitmentAmount: limitResult.commitmentAmount,
+      defenseFundAmount: limitResult.defenseFundAmount,
+      netDisbursementAmount: limitResult.netDisbursementAmount,
+      blockingReason: limitResult.blockingReason,
+      blockingReasonLabel: getBlockingReasonLabel(limitResult.blockingReason),
+      improvementTip: limitResult.improvementTip,
+      desiredLoanExceedsLimitByWon: Math.max(
+        0,
+        input.desiredLoanWon - limitResult.commitmentAmount
+      ),
+    };
+  }
+
+  const existingPayment =
+    input.debtStatus === 'has-debt'
+      ? Math.max(0, input.existingMonthlyDebtPaymentWon)
+      : 0;
+  const housingFixedCost = Math.max(0, input.housingFixedCostWon);
+  const surplusWon =
+    adjustedMonthlyNetIncomeWon -
+    existingPayment -
+    loanResult.monthlyPayment -
+    housingFixedCost -
+    adjustedMonthlyLivingCostWon;
+  const goalGapWon = surplusWon - Math.max(0, input.monthlySavingsGoalWon);
+
+  const rateDeltaFromBaseWon = baseScenario
+    ? baseScenario.loanSchedule.firstMonthPaymentWon - loanResult.monthlyPayment
+    : 0;
+  const incomeDeltaFromBaseWon = baseScenario
+    ? adjustedMonthlyNetIncomeWon - baseScenario.adjustedMonthlyNetIncomeWon
+    : 0;
+  const livingCostDeltaFromBaseWon = baseScenario
+    ? baseScenario.adjustedMonthlyLivingCostWon - adjustedMonthlyLivingCostWon
+    : 0;
+  const contingencyDeltaFromBaseWon = baseScenario
+    ? contingencyWon - baseScenario.funds.contingencyWon
+    : 0;
+
+  return {
+    preset,
+    appliedAnnualRate,
+    adjustedMonthlyNetIncomeWon,
+    adjustedMonthlyLivingCostWon,
+    availableCashBeforeBalanceWon,
+    funds: {
+      totalRequiredEquity: fundsResult.totalRequiredEquity,
+      minRequiredCash: fundsResult.minRequiredCash,
+      cashGap: fundsResult.cashGap,
+      acquisitionAndPracticalCostWon,
+      contingencyWon,
+      contingencyDeltaFromBaseWon,
+      breakdown: fundsResult.breakdown,
+    },
+    loanSchedule: {
+      principalWon: Math.max(0, input.desiredLoanWon),
+      firstMonthPrincipalWon: firstMonth?.principal ?? 0,
+      firstMonthInterestWon: firstMonth?.interest ?? 0,
+      firstMonthPaymentWon: loanResult.monthlyPayment,
+      maxMonthlyPaymentWon,
+      totalInterestWon: loanResult.totalInterest,
+      yearlyCheckpoints,
+    },
+    mortgageLimit,
+    monthlyCashflow: {
+      surplusWon,
+      goalGapWon,
+      rateDeltaFromBaseWon,
+      incomeDeltaFromBaseWon,
+      livingCostDeltaFromBaseWon,
+    },
+  };
+}
+
+function buildStatusBadges({
+  input,
+  baseScenario,
+  policyScope,
+  missingRequiredFields,
+}: {
+  input: PurchaseReportInput;
+  baseScenario: ScenarioResult;
+  policyScope: PolicyScopeEvaluation;
+  missingRequiredFields: string[];
+}): ReportStatusBadge[] {
+  const badges: ReportStatusBadge[] = [];
+
+  if (missingRequiredFields.length > 0) {
+    badges.push({
+      code: 'missing-inputs',
+      tone: 'neutral',
+      label: '필수 입력 확인 필요',
+      detail: `${missingRequiredFields.join(', ')} 입력 후 조건 충족 여부를 확인할 수 있어요.`,
+    });
+  }
+
+  if (!policyScope.canJudgeMortgageLimit) {
+    badges.push({
+      code: 'policy-unverified',
+      tone: 'warning',
+      label: '정책·한도 판정 보류',
+      detail:
+        policyScope.mortgageLimitHoldReason ??
+        '정책 확인이 끝나기 전까지 추정 한도와 충족 판정을 제공하지 않아요.',
+    });
+  }
+
+  if (input.expectedInflowWon > 0 && input.inflowTiming !== 'before-balance') {
+    badges.push({
+      code: 'inflow-order-unconfirmed',
+      tone: 'warning',
+      label: '당일 입금 순서 확인 필요',
+      detail:
+        '수령 시점이 불분명하거나 잔금 후 입금 예정 자금은 잔금 전 가용 현금에서 제외했어요.',
+    });
+  }
+
+  if (baseScenario.funds.cashGap < 0) {
+    badges.push({
+      code: 'cash-shortage',
+      tone: 'danger',
+      label: `현금 ${Math.abs(baseScenario.funds.cashGap).toLocaleString('ko-KR')}원 부족`,
+      detail:
+        '보존할 비상금을 제외한 가용 현금이 구입·입주 필요 현금보다 적어요.',
+    });
+  }
+
+  if (
+    input.monthlyNetIncomeWon !== null &&
+    input.monthlyLivingCostWon !== null &&
+    baseScenario.monthlyCashflow.goalGapWon < 0
+  ) {
+    badges.push({
+      code: 'monthly-goal-shortfall',
+      tone: 'warning',
+      label: `월 목표보다 ${Math.abs(baseScenario.monthlyCashflow.goalGapWon).toLocaleString('ko-KR')}원 부족`,
+      detail:
+        '신규 대출 원리금과 생활비·고정비를 빼면 설정한 월 저축 목표에 못 미쳐요.',
+    });
+  }
+
+  if (
+    baseScenario.mortgageLimit &&
+    baseScenario.mortgageLimit.desiredLoanExceedsLimitByWon > 0
+  ) {
+    badges.push({
+      code: 'over-estimated-limit',
+      tone: 'danger',
+      label: `추정 한도보다 ${baseScenario.mortgageLimit.desiredLoanExceedsLimitByWon.toLocaleString('ko-KR')}원 초과`,
+      detail: `${baseScenario.mortgageLimit.blockingReasonLabel} 기준을 넘어 희망 대출 조정이 필요할 수 있어요.`,
+    });
+  }
+
+  if (badges.length === 0) {
+    badges.push({
+      code: 'sufficient',
+      tone: 'positive',
+      label: '입력한 기본 조건 충족',
+      detail:
+        '입력한 가정 기준으로 잔금·월 저축 목표·추정 한도 범위 안에 있어요. (은행 승인 보장이 아니며 보수적 비교를 함께 확인하세요.)',
+    });
+  }
+
+  return badges;
+}
+
+export function calculatePurchaseReport(
+  input: PurchaseReportInput
+): PurchaseReportResult {
+  const policyScope = evaluatePolicyScope({
+    applicationDate: input.applicationDate,
+    regionCode: input.regionCode,
+    ownedHouseCount: input.ownedHouseCount,
+  });
+
+  const preCalcNotices = buildPreCalcNotices({
+    collateralConfirmed: input.collateralConfirmed,
+    loanRateConfirmed: input.loanRateConfirmed,
+    canJudgeMortgageLimit: policyScope.canJudgeMortgageLimit,
+    expectedInflowWon: input.expectedInflowWon,
+    inflowTiming: input.inflowTiming,
+    managementFeeSource: input.managementFeeSource,
+    moveInCostsEstimated: input.moveInCostsEstimated,
+  });
+
+  const missingRequiredFields = collectMissingRequiredFields(input);
+
+  const base = calculateSingleScenario({
+    input,
+    preset: SCENARIO_PRESETS[0],
+    policyScope,
+  });
+  const conservative = calculateSingleScenario({
+    input,
+    preset: SCENARIO_PRESETS[1],
+    policyScope,
+    baseScenario: base,
+  });
+  const crisis = calculateSingleScenario({
+    input,
+    preset: SCENARIO_PRESETS[2],
+    policyScope,
+    baseScenario: base,
+  });
+
+  const statusBadges = buildStatusBadges({
+    input,
+    baseScenario: base,
+    policyScope,
+    missingRequiredFields,
+  });
+
+  return {
+    policyScope,
+    preCalcNotices,
+    missingRequiredFields,
+    statusBadges,
+    scenarios: {
+      base,
+      conservative,
+      crisis,
+    },
+  };
+}

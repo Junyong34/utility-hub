@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   experimental: {
     // Optimize package imports for better tree shaking
     optimizePackageImports: ['lucide-react', '@radix-ui/react-icons'],
+    globalNotFound: true,
   },
   serverExternalPackages: ['@takumi-rs/core'],
 

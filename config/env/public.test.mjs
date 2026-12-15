@@ -30,6 +30,26 @@ test('google site verification token is optional and trimmed when provided', () 
   );
 });
 
+test('naver map client id is optional and trimmed when provided', () => {
+  assert.deepEqual(
+    readPublicEnv({
+      NEXT_PUBLIC_NAVER_MAP_CLIENT_ID: '  naver-client-123  ',
+    }),
+    {
+      siteUrl: DEFAULT_SITE_URL,
+      naverMapClientId: 'naver-client-123',
+    }
+  );
+  assert.deepEqual(
+    readPublicEnv({
+      NEXT_PUBLIC_NAVER_MAP_CLIENT_ID: '   ',
+    }),
+    {
+      siteUrl: DEFAULT_SITE_URL,
+    }
+  );
+});
+
 test('public config source does not expose GA4 credentials or Node builtins', async () => {
   const source = await readFile(
     new URL('./public.ts', import.meta.url),

@@ -1,0 +1,207 @@
+import { resolveHousingRegion } from '../../housing-region/public.ts';
+import { getDsrPolicyFor } from '../../tools/dsr-calculator/public.ts';
+import { MORTGAGE_LIMIT_POLICY } from '../../tools/mortgage-limit-calculator/public.ts';
+
+export type PolicyDomainId = 'dsr' | 'ltv' | 'price-cap' | 'acquisition-tax';
+
+export interface PolicySourceLink {
+  label: string;
+  url: string;
+}
+
+export interface PolicyRegistryEntry {
+  id: PolicyDomainId;
+  name: string;
+  summary: string;
+  sources: readonly PolicySourceLink[];
+  effectiveFrom: string;
+  /** 법령·행정지도에 명시된 종료일. 내부 검토일과 혼동하지 않도록 미고시 시 null로 둔다. */
+  explicitEndDate: string | null;
+  verifiedAt: string;
+  nextReviewDate: string;
+}
+
+export const PURCHASE_POLICY_REGISTRY: readonly PolicyRegistryEntry[] = [
+  {
+    id: 'dsr',
+    name: '스트레스 DSR 적용 기준',
+    summary:
+      '은행권 DSR 40% 및 수도권 3.0%·지방 1.5%(2단계) 스트레스 금리 기준',
+    sources: [
+      {
+        label: '금융위원회 스트레스 DSR 운영방향',
+        url: 'https://www.fsc.go.kr/no010101/88341',
+      },
+      {
+        label: '금융위원회 2026년 8월 가계부채 종합대책',
+        url: 'https://www.fsc.go.kr/no010101/87517',
+      },
+    ],
+    effectiveFrom: '2026-07-01',
+    explicitEndDate: '2026-12-31',
+    verifiedAt: '2026-12-11',
+    nextReviewDate: '2026-12-31',
+  },
+  {
+    id: 'ltv',
+    name: '은행업감독규정 LTV 및 생애최초 기준',
+    summary: '무주택·생애최초 70%, 규제지역 무주택 40%, 비규제 유주택 60%',
+    sources: [...MORTGAGE_LIMIT_POLICY.sources],
+    effectiveFrom: '2025-10-15',
+    explicitEndDate: null,
+    verifiedAt: '2026-12-11',
+    nextReviewDate: '2026-12-31',
+  },
+  {
+    id: 'price-cap',
+    name: '수도권·규제지역 주담대 총액 상한',
+    summary: '담보가 15억 이하 6억·25억 이하 4억·25억 초과 2억 상한',
+    sources: [
+      {
+        label: '금융위원회 「대출수요 관리 방안 FAQ」(2025.10.15)',
+        url: 'https://www.fsc.go.kr/po020201/85518',
+      },
+    ],
+    effectiveFrom: '2025-10-15',
+    explicitEndDate: null,
+    verifiedAt: '2026-12-11',
+    nextReviewDate: '2026-12-31',
+  },
+  {
+    id: 'acquisition-tax',
+    name: '주택 취득세 및 생애최초·출산가구 감면',
+    summary:
+      '지방세법 표준세율·조정대상지역 중과 및 지방세특례제한법 감면 한도',
+    sources: [
+      {
+        label: '지방세법 제11조(주택 유상거래 세율)',
+        url: 'https://www.law.go.kr/법령/지방세법',
+      },
+      {
+        label: '지방세특례제한법 제36조의3·제36조의4',
+        url: 'https://www.law.go.kr/법령/지방세특례제한법',
+      },
+    ],
+    effectiveFrom: '2024-01-01',
+    explicitEndDate: null,
+    verifiedAt: '2026-12-11',
+    nextReviewDate: '2026-12-31',
+  },
+] as const;
+
+export interface EvaluatePolicyScopeInput {
+  applicationDate: string;
+  regionCode: string;
+  ownedHouseCount: number;
+}
+
+export interface PolicyScopeEvaluation {
+  applicationDate: string;
+  dsrStatus: 'verified' | 'needs-verification';
+  dsrEffectiveTo: string;
+  dsrNotice: string | null;
+  regionSupported: boolean;
+  canJudgeMortgageLimit: boolean;
+  canShowManualRepayment: boolean;
+  mortgageLimitHoldReason: string | null;
+  registry: readonly PolicyRegistryEntry[];
+}
+
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function isValidIsoDate(value: string): boolean {
+  if (!ISO_DATE_PATTERN.test(value)) {
+    return false;
+  }
+
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return (
+    !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value
+  );
+}
+
+export function evaluatePolicyScope({
+  applicationDate,
+  regionCode,
+  ownedHouseCount,
+}: EvaluatePolicyScopeInput): PolicyScopeEvaluation {
+  const region = resolveHousingRegion(regionCode);
+  const regionSupported = region !== null;
+  const normalizedHouseCount = Math.max(0, Math.floor(ownedHouseCount));
+
+  if (!isValidIsoDate(applicationDate)) {
+    return {
+      applicationDate,
+      dsrStatus: 'needs-verification',
+      dsrEffectiveTo: '2026-12-31',
+      dsrNotice:
+        '신청 예정일 형식을 확인해 주세요. 날짜를 확인하기 전에는 입력한 대출액의 월 상환액만 계산해 보여드려요.',
+      regionSupported,
+      canJudgeMortgageLimit: false,
+      canShowManualRepayment: true,
+      mortgageLimitHoldReason:
+        '신청 예정일이 확인되지 않아 추정 한도와 충족 판정을 보류했어요.',
+      registry: PURCHASE_POLICY_REGISTRY,
+    };
+  }
+
+  const dsrSelection = getDsrPolicyFor(applicationDate);
+
+  if (dsrSelection.isOutdated) {
+    return {
+      applicationDate,
+      dsrStatus: 'needs-verification',
+      dsrEffectiveTo: dsrSelection.effectiveTo,
+      dsrNotice:
+        '신청 예정일에 적용할 대출 기준을 확인 중이에요. 입력한 대출액으로 월 상환액을 먼저 볼 수 있어요.',
+      regionSupported,
+      canJudgeMortgageLimit: false,
+      canShowManualRepayment: true,
+      mortgageLimitHoldReason: `현재 DSR 정책표는 ${dsrSelection.effectiveTo}까지 확인되어 ${applicationDate} 기준 한도와 충족 판정을 보류했어요.`,
+      registry: PURCHASE_POLICY_REGISTRY,
+    };
+  }
+
+  if (!region) {
+    return {
+      applicationDate,
+      dsrStatus: 'verified',
+      dsrEffectiveTo: dsrSelection.effectiveTo,
+      dsrNotice: null,
+      regionSupported: false,
+      canJudgeMortgageLimit: false,
+      canShowManualRepayment: true,
+      mortgageLimitHoldReason:
+        '선택한 지역 코드의 규제·방공제 기준을 확인할 수 없어 한도 판정을 보류했어요.',
+      registry: PURCHASE_POLICY_REGISTRY,
+    };
+  }
+
+  if (region.isCapitalArea && normalizedHouseCount >= 1) {
+    return {
+      applicationDate,
+      dsrStatus: 'verified',
+      dsrEffectiveTo: dsrSelection.effectiveTo,
+      dsrNotice: null,
+      regionSupported: true,
+      canJudgeMortgageLimit: false,
+      canShowManualRepayment: true,
+      mortgageLimitHoldReason:
+        '수도권 유주택·갈아타기 조건은 기존 주택 처분 기한·예외 기준 확인이 필요해 한도 판정을 보류했어요.',
+      registry: PURCHASE_POLICY_REGISTRY,
+    };
+  }
+
+  return {
+    applicationDate,
+    dsrStatus: 'verified',
+    dsrEffectiveTo: dsrSelection.effectiveTo,
+    dsrNotice: null,
+    regionSupported: true,
+    canJudgeMortgageLimit: true,
+    canShowManualRepayment: true,
+    mortgageLimitHoldReason: null,
+    registry: PURCHASE_POLICY_REGISTRY,
+  };
+}

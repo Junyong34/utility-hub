@@ -452,3 +452,61 @@ test('clearHandoff와 clearAllHandoffs는 저장소 접근이 차단되면 false
   assert.equal(clearHandoff(KEY), false);
   assert.equal(clearAllHandoffs(), false);
 });
+
+const APARTMENT_REPORT_KEY = 'zento:apartment-report-handoff:v1';
+const APARTMENT_REPORT_FULL = {
+  complexName: '송도 센트럴파크 1차',
+  address: '인천광역시 연수구 컨벤시아대로 160',
+  regionCode: '28185',
+  exclusiveAreaM2: 84.9,
+  purchasePriceWon: 600_000_000,
+  priceSourceLabel: '최근 실거래가 (2026-11)',
+  priceModified: false,
+  isSampleData: true,
+  estimatedMonthlyManagementFeeWon: 245_000,
+  managementFeeReferenceMonth: '2026-10',
+  managementFeeStatus: 'fresh',
+  ownedHouseCount: 0,
+  isFirstTime: false,
+  desiredLoanWon: 400_000_000,
+  annualRate: 4.0,
+  termMonths: 360,
+  repaymentMethod: 'equal-payment',
+};
+
+test('apartment report handoff round-trips non-personal apartment selection and strips extra personal fields', t => {
+  const storage = setupBrowser(t);
+
+  assert.equal(
+    writeHandoff(APARTMENT_REPORT_KEY, {
+      ...APARTMENT_REPORT_FULL,
+      annualIncome: 90_000_000,
+      heldCashWon: 230_000_000,
+    }),
+    true
+  );
+  assert.deepEqual(consumeHandoff(APARTMENT_REPORT_KEY), APARTMENT_REPORT_FULL);
+  assert.equal(consumeHandoff(APARTMENT_REPORT_KEY), null);
+
+  assert.equal(writeHandoff(APARTMENT_REPORT_KEY, APARTMENT_REPORT_FULL), true);
+  assert.equal(clearAllHandoffs(), true);
+  assert.equal(storage.getItem(APARTMENT_REPORT_KEY), null);
+});
+
+test('apartment report handoff rejects invalid regionCode or purchasePriceWon', t => {
+  setupBrowser(t);
+  assert.equal(
+    writeHandoff(APARTMENT_REPORT_KEY, {
+      ...APARTMENT_REPORT_FULL,
+      regionCode: '   ',
+    }),
+    false
+  );
+  assert.equal(
+    writeHandoff(APARTMENT_REPORT_KEY, {
+      ...APARTMENT_REPORT_FULL,
+      purchasePriceWon: -100,
+    }),
+    false
+  );
+});

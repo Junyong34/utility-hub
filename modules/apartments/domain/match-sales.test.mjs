@@ -1,0 +1,503 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { normalizeCollectedComplexes } from './normalize.ts';
+import {
+  attachSalesToComplexes,
+  buildRecentContractMonths,
+} from './match-sales.ts';
+
+function createFixtureComplexes() {
+  return normalizeCollectedComplexes({
+    listItems: [
+      {
+        kaptCode: 'A10026879',
+        kaptName: '마곡13단지 힐스테이트마스터 아파트',
+        bjdCode: '1150010500',
+        sidoName: '서울특별시',
+        sigunguName: '강서구',
+        legalDongName: '마곡동',
+        riName: null,
+      },
+      {
+        kaptCode: 'A15785507',
+        kaptName: '마곡현대1차',
+        bjdCode: '1150010900',
+        sidoName: '서울특별시',
+        sigunguName: '강서구',
+        legalDongName: '방화동',
+        riName: null,
+      },
+      {
+        kaptCode: 'A15784601',
+        kaptName: '마곡현대아파트',
+        bjdCode: '1150010900',
+        sidoName: '서울특별시',
+        sigunguName: '강서구',
+        legalDongName: '방화동',
+        riName: null,
+      },
+      {
+        kaptCode: 'A15722306',
+        kaptName: '마곡서광',
+        bjdCode: '1150010900',
+        sidoName: '서울특별시',
+        sigunguName: '강서구',
+        legalDongName: '방화동',
+        riName: null,
+      },
+      {
+        kaptCode: 'A15722201',
+        kaptName: '마곡서광2차아파트',
+        bjdCode: '1150010900',
+        sidoName: '서울특별시',
+        sigunguName: '강서구',
+        legalDongName: '방화동',
+        riName: null,
+      },
+      {
+        kaptCode: 'A15780401',
+        kaptName: '가양강나루현대',
+        bjdCode: '1150010400',
+        sidoName: '서울특별시',
+        sigunguName: '강서구',
+        legalDongName: '가양동',
+        riName: null,
+      },
+      {
+        kaptCode: 'A10024367',
+        kaptName: '가양동 강나루 2차현대아파트',
+        bjdCode: '1150010400',
+        sidoName: '서울특별시',
+        sigunguName: '강서구',
+        legalDongName: '가양동',
+        riName: null,
+      },
+      {
+        kaptCode: 'A10027452',
+        kaptName: '마곡엠밸리10단지 아파트',
+        bjdCode: '1150010500',
+        sidoName: '서울특별시',
+        sigunguName: '강서구',
+        legalDongName: '마곡동',
+        riName: null,
+      },
+      {
+        kaptCode: 'A10027371',
+        kaptName: '마곡엠밸리11단지',
+        bjdCode: '1150010500',
+        sidoName: '서울특별시',
+        sigunguName: '강서구',
+        legalDongName: '마곡동',
+        riName: null,
+      },
+      {
+        kaptCode: 'A15781002',
+        kaptName: '가양9-1',
+        bjdCode: '1150010400',
+        sidoName: '서울특별시',
+        sigunguName: '강서구',
+        legalDongName: '가양동',
+        riName: null,
+      },
+      {
+        kaptCode: 'A15781003',
+        kaptName: '가양9-2',
+        bjdCode: '1150010400',
+        sidoName: '서울특별시',
+        sigunguName: '강서구',
+        legalDongName: '가양동',
+        riName: null,
+      },
+      {
+        kaptCode: 'A15722314',
+        kaptName: '방화2단지',
+        bjdCode: '1150010900',
+        sidoName: '서울특별시',
+        sigunguName: '강서구',
+        legalDongName: '방화동',
+        riName: null,
+      },
+      {
+        kaptCode: 'A15785711',
+        kaptName: '방화2-2 그린',
+        bjdCode: '1150010900',
+        sidoName: '서울특별시',
+        sigunguName: '강서구',
+        legalDongName: '방화동',
+        riName: null,
+      },
+      {
+        kaptCode: 'A10019816',
+        kaptName: '마곡이음스테이',
+        bjdCode: '1150010500',
+        sidoName: '서울특별시',
+        sigunguName: '강서구',
+        legalDongName: '마곡동',
+        riName: null,
+      },
+    ],
+    profilesByCode: new Map([
+      [
+        'A10026879',
+        {
+          kaptCode: 'A10026879',
+          kaptName: '마곡13단지 힐스테이트마스터 아파트',
+          bjdCode: '1150010500',
+          jibunAddress: '서울특별시 강서구 마곡동 748',
+          roadAddress: '서울특별시 강서구 마곡중앙1로 71',
+          approvalDate: '2017-01-01',
+          approvalYear: 2017,
+          buildingsCount: 10,
+          households: 1194,
+          heatingType: '지역난방',
+          saleType: '분양',
+          hallType: '계단식',
+          areaBuckets: { upTo60: 400, upTo85: 794, upTo135: 0, over135: 0 },
+        },
+      ],
+      [
+        'A15781002',
+        {
+          kaptCode: 'A15781002',
+          kaptName: '가양9-1',
+          bjdCode: '1150010400',
+          jibunAddress: '서울특별시 강서구 가양동 1489 가양9-1',
+          roadAddress: '서울특별시 강서구 허준로 224',
+          approvalDate: '1992-11-01',
+          approvalYear: 1992,
+          buildingsCount: 5,
+          households: 900,
+          heatingType: '지역난방',
+          saleType: '임대',
+          hallType: '복도식',
+          areaBuckets: { upTo60: 900, upTo85: 0, upTo135: 0, over135: 0 },
+        },
+      ],
+    ]),
+    facilitiesByCode: new Map(),
+    asOfDate: '2026-12-15',
+  });
+}
+
+function makeSale(overrides) {
+  return {
+    sourceRecordKey: `key-${Math.random()}`,
+    aptSeq: '11500-1',
+    districtCode: '11500',
+    legalDongCode: '10500',
+    legalDongName: '마곡동',
+    aptName: '마곡13단지힐스테이트마스터',
+    jibun: '748',
+    bonbun: '0748',
+    bubun: '0000',
+    roadName: '마곡중앙1로',
+    roadBuildingNumber: '71',
+    buildYear: 2017,
+    contractDate: '2026-11-15',
+    exclusiveAreaM2: 84.95,
+    floor: 7,
+    priceWon: 1_480_000_000,
+    status: 'active',
+    cancelDate: null,
+    dealingType: '중개거래',
+    ...overrides,
+  };
+}
+
+test('buildRecentContractMonths builds 12 KST YYYYMM values across year boundaries', () => {
+  assert.deepEqual(
+    buildRecentContractMonths(new Date('2026-12-15T06:00:00Z'), 12),
+    [
+      '202601',
+      '202602',
+      '202603',
+      '202604',
+      '202605',
+      '202606',
+      '202607',
+      '202608',
+      '202609',
+      '202610',
+      '202611',
+      '202612',
+    ]
+  );
+
+  assert.deepEqual(
+    buildRecentContractMonths(new Date('2026-03-01T00:00:00Z'), 12),
+    [
+      '202504',
+      '202505',
+      '202506',
+      '202507',
+      '202508',
+      '202509',
+      '202510',
+      '202511',
+      '202512',
+      '202601',
+      '202602',
+      '202603',
+    ]
+  );
+});
+
+test('attachSalesToComplexes matches by road address, jibun, and unique name while excluding cancelled trades', () => {
+  const complexes = createFixtureComplexes();
+  const sales = [
+    // Tier 1: 도로명 + 건물번호 매칭 (이름 띄어쓰기/접미사 달라도 매칭)
+    makeSale({
+      sourceRecordKey: 's1',
+      aptName: '마곡13단지힐스테이트마스터',
+      roadName: '마곡중앙1로',
+      roadBuildingNumber: '71',
+      contractDate: '2026-10-10',
+      exclusiveAreaM2: 59.98,
+      priceWon: 1_210_000_000,
+    }),
+    // 동일 단지 활성 거래 (최신)
+    makeSale({
+      sourceRecordKey: 's2',
+      aptName: '마곡13단지힐스테이트마스터',
+      roadName: '마곡중앙1로',
+      roadBuildingNumber: '71',
+      contractDate: '2026-11-20',
+      exclusiveAreaM2: 84.95,
+      priceWon: 1_510_000_000,
+    }),
+    // 동일 단지 해제 거래 -> 제외 및 excludedCancelledCount 증가
+    makeSale({
+      sourceRecordKey: 's3',
+      aptName: '마곡13단지힐스테이트마스터',
+      roadName: '마곡중앙1로',
+      roadBuildingNumber: '71',
+      contractDate: '2026-11-25',
+      exclusiveAreaM2: 84.95,
+      priceWon: 1_600_000_000,
+      status: 'cancelled',
+      cancelDate: '26.11.28',
+    }),
+    // Tier 3: D2 주소 없는 단지 이름 매칭
+    makeSale({
+      sourceRecordKey: 's4',
+      legalDongName: '방화동',
+      aptName: '마곡현대',
+      roadName: '방화대로45길',
+      roadBuildingNumber: '12',
+      jibun: '830',
+      bonbun: '0830',
+      bubun: '0000',
+      buildYear: 1995,
+      contractDate: '2026-11-11',
+      exclusiveAreaM2: 84.9,
+      priceWon: 780_000_000,
+    }),
+  ];
+
+  const result = attachSalesToComplexes({
+    complexes,
+    sales,
+    asOfDate: '2026-12-15',
+    salesCollectionSucceeded: true,
+  });
+
+  const byId = new Map(result.complexes.map(item => [item.id, item]));
+  const hill = byId.get('kapt-A10026879');
+  assert.ok(hill);
+  assert.equal(hill.sales.status, 'fresh');
+  assert.equal(hill.sales.excludedCancelledCount, 1);
+  assert.deepEqual(hill.sales.exclusiveAreasM2, [59.98, 84.95]);
+  assert.equal(hill.sales.records.length, 2);
+  assert.equal(hill.sales.records[0].contractDate, '2026-11-20');
+  assert.equal(hill.sales.records[0].priceWon, 1_510_000_000);
+
+  const hyundai = byId.get('kapt-A15784601');
+  const hyundai1 = byId.get('kapt-A15785507');
+  assert.ok(hyundai && hyundai1);
+  assert.equal(hyundai.sales.status, 'fresh');
+  assert.equal(hyundai.sales.records.length, 1);
+  // 마곡현대 거래가 마곡현대1차로 오연결되지 않아야 함
+  assert.equal(hyundai1.sales.status, 'empty');
+  assert.deepEqual(hyundai1.sales.records, []);
+
+  // 거래가 없는 단지는 0원이 아닌 empty 상태
+  const eieum = byId.get('kapt-A10019816');
+  assert.ok(eieum);
+  assert.equal(eieum.sales.status, 'empty');
+  assert.deepEqual(eieum.sales.records, []);
+  assert.deepEqual(eieum.sales.exclusiveAreasM2, []);
+});
+
+test('attachSalesToComplexes prevents phase, complex-number, sub-number, dong, and buildYear mismatches', () => {
+  const complexes = createFixtureComplexes();
+  const sales = [
+    // 방화동 마곡서광1차 거래 -> 마곡서광 또는 마곡서광2차에 잘못 붙으면 안 됨
+    makeSale({
+      sourceRecordKey: 'c1',
+      legalDongName: '방화동',
+      aptName: '마곡서광1차',
+      roadName: null,
+      roadBuildingNumber: null,
+      jibun: null,
+      bonbun: null,
+      bubun: null,
+    }),
+    // 가양동 강나루현대1차 -> 가양강나루현대(차수 없음)에 붙지 않고, 가양동 강나루 2차에도 붙지 않아야 함
+    makeSale({
+      sourceRecordKey: 'c2',
+      legalDongName: '가양동',
+      aptName: '강나루현대3차',
+      roadName: null,
+      roadBuildingNumber: null,
+      jibun: null,
+      bonbun: null,
+      bubun: null,
+    }),
+    // 마곡엠밸리1단지 -> 10단지/11단지에 붙으면 안 됨
+    makeSale({
+      sourceRecordKey: 'c3',
+      legalDongName: '마곡동',
+      aptName: '마곡엠밸리1단지',
+      roadName: null,
+      roadBuildingNumber: null,
+      jibun: null,
+      bonbun: null,
+      bubun: null,
+    }),
+    // 가양9-2 거래 -> 가양9-1 도로명이나 이름으로 붙으면 안 됨
+    makeSale({
+      sourceRecordKey: 'c4',
+      legalDongName: '가양동',
+      aptName: '가양9-2',
+      roadName: '허준로',
+      roadBuildingNumber: '224',
+      jibun: '1489',
+      bonbun: '1489',
+      bubun: '0000',
+    }),
+    // 방화2단지 거래 -> 방화2-2 그린에 붙으면 안 됨
+    makeSale({
+      sourceRecordKey: 'c5',
+      legalDongName: '방화동',
+      aptName: '방화2단지(삼익)',
+      roadName: null,
+      roadBuildingNumber: null,
+      jibun: null,
+      bonbun: null,
+      bubun: null,
+    }),
+    // 다른 법정동(공항동)의 동명 단지 -> 마곡13단지에 붙으면 안 됨
+    makeSale({
+      sourceRecordKey: 'c6',
+      legalDongName: '공항동',
+      aptName: '마곡13단지 힐스테이트마스터',
+      roadName: '마곡중앙1로',
+      roadBuildingNumber: '71',
+      jibun: '748',
+      bonbun: '0748',
+      bubun: '0000',
+    }),
+    // 준공연도 차이가 2년 초과(2017 vs 2024)인 경우 이름·도로명이 겹쳐도 오연결 차단
+    makeSale({
+      sourceRecordKey: 'c7',
+      legalDongName: '마곡동',
+      aptName: '마곡13단지 힐스테이트마스터',
+      roadName: '마곡중앙1로',
+      roadBuildingNumber: '71',
+      buildYear: 2024,
+    }),
+    // 존재하지 않는 가양9-3 거래 -> 가양9-1, 가양9-2 모두에 붙으면 안 됨
+    makeSale({
+      sourceRecordKey: 'c8',
+      legalDongName: '가양동',
+      aptName: '가양9-3',
+      roadName: null,
+      roadBuildingNumber: null,
+      jibun: null,
+      bonbun: null,
+      bubun: null,
+    }),
+  ];
+
+  const result = attachSalesToComplexes({
+    complexes,
+    sales,
+    asOfDate: '2026-12-15',
+    salesCollectionSucceeded: true,
+  });
+
+  // c5(방화2단지(삼익)) -> 방화2단지, c4(가양9-2) -> 가양9-2만 매칭되고 오연결은 0건
+  const byId = new Map(result.complexes.map(item => [item.id, item]));
+  assert.equal(byId.get('kapt-A15722314')?.sales.records.length, 1);
+  assert.equal(byId.get('kapt-A15785711')?.sales.records.length, 0);
+  assert.equal(byId.get('kapt-A15781002')?.sales.records.length, 0);
+  assert.equal(byId.get('kapt-A15781003')?.sales.records.length, 1);
+  assert.equal(byId.get('kapt-A10027452')?.sales.records.length, 0);
+  assert.equal(byId.get('kapt-A10027371')?.sales.records.length, 0);
+  assert.equal(byId.get('kapt-A15722306')?.sales.records.length, 0);
+  assert.equal(byId.get('kapt-A15722201')?.sales.records.length, 0);
+  assert.equal(byId.get('kapt-A15780401')?.sales.records.length, 0);
+  assert.equal(byId.get('kapt-A10024367')?.sales.records.length, 0);
+  assert.equal(byId.get('kapt-A10026879')?.sales.records.length, 0);
+});
+
+test('attachSalesToComplexes matches unique road/jibun + buildYear complexes even when D3 omits danji/phase suffix', () => {
+  const complexes = normalizeCollectedComplexes({
+    listItems: [
+      {
+        kaptCode: 'A15780704',
+        kaptName: '가양3단지(강변)',
+        bjdCode: '1150010400',
+        sidoName: '서울특별시',
+        sigunguName: '강서구',
+        legalDongName: '가양동',
+        riName: null,
+      },
+    ],
+    profilesByCode: new Map([
+      [
+        'A15780704',
+        {
+          kaptCode: 'A15780704',
+          kaptName: '가양3단지(강변)',
+          bjdCode: '1150010400',
+          jibunAddress: '서울특별시 강서구 가양동 1475 가양3단지(강변)',
+          roadAddress: '서울특별시 강서구 허준로 139',
+          approvalDate: '1992-01-01',
+          approvalYear: 1992,
+          buildingsCount: 12,
+          households: 1556,
+          heatingType: '지역난방',
+          saleType: '분양',
+          hallType: '복도식',
+          areaBuckets: { upTo60: 1556, upTo85: 0, upTo135: 0, over135: 0 },
+        },
+      ],
+    ]),
+    facilitiesByCode: new Map(),
+    asOfDate: '2026-12-15',
+  });
+
+  const result = attachSalesToComplexes({
+    complexes,
+    sales: [
+      makeSale({
+        sourceRecordKey: 'gangbyeon-1',
+        legalDongName: '가양동',
+        aptName: '강변',
+        roadName: '허준로',
+        roadBuildingNumber: '139',
+        jibun: '1475',
+        bonbun: '1475',
+        bubun: '0000',
+        buildYear: 1992,
+      }),
+    ],
+    asOfDate: '2026-12-15',
+    salesCollectionSucceeded: true,
+  });
+
+  assert.equal(result.complexes[0].sales.status, 'fresh');
+  assert.equal(result.complexes[0].sales.records.length, 1);
+});

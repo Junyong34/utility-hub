@@ -223,7 +223,14 @@ test('catalog 등록은 유일한 공개 route와 존재하는 related tool만 �
   for (const manifest of TOOL_MANIFESTS) {
     assert.equal(
       existsSync(
-        path.join(REPOSITORY_ROOT, 'app', 'tools', manifest.id, 'page.tsx')
+        path.join(
+          REPOSITORY_ROOT,
+          'app',
+          '(site)',
+          'tools',
+          manifest.id,
+          'page.tsx'
+        )
       ),
       true,
       `${manifest.id} 공개 route가 없습니다.`

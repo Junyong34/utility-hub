@@ -5,9 +5,9 @@
 ## 현재 확인한 내용
 
 - 로컬 초기 HTML에 `<title>`, 설명, `https://www.zento.kr/home-buying`을 가리키는 canonical, `index, follow`, `WebPage`와 `BreadcrumbList`가 있다. `X-Robots-Tag` 헤더는 없고, 로컬 `robots.txt`는 `/home-buying` 접근을 허용한다. 로컬 사이트맵에 같은 정규 URL이 등록돼 있다.
-- `<title>`은 매매 준비와 세 가지 계산을 설명한다. 화면의 H1은 ‘계약 전에 확인할 세 가지’다. 면적·필요한 현금·월 상환액 카드의 제목은 `<div>`이고, 계약 이후 안내가 본문의 유일한 H2다. [매매 준비 페이지 구현](../../app/home-buying/page.tsx) · [CardTitle 구현](../../shared/ui/card.tsx)
+- `<title>`은 매매 준비와 세 가지 계산을 설명한다. 화면의 H1은 ‘계약 전에 확인할 세 가지’다. 면적·필요한 현금·월 상환액 카드의 제목은 `<div>`이고, 계약 이후 안내가 본문의 유일한 H2다. [매매 준비 페이지 구현](<../../app/(site)/home-buying/page.tsx>) · [CardTitle 구현](../../shared/ui/card.tsx)
 - 기본 평수 환산 결과와 계산기 링크는 초기 HTML에 있다. 확인한 본문 링크의 로컬 목적지는 모두 `200`을 반환한다. 평수 계산기 공유 주소 `?area=84`의 canonical은 쿼리 없는 계산기 주소다. 홈 본문에는 매매 준비로 들어오는 링크가 두 곳 있다.
-- ‘현재 금리 보기’가 여는 `/mortgage-rates`는 예시 데이터를 표시한다. 금리 페이지와 입주·이사 플래너는 `noindex, nofollow`이며 로컬 사이트맵에서 빠져 있다. [금리 페이지](../../app/mortgage-rates/page.tsx) · [플래너 메타데이터](../../app/tools/move-in-planner/layout.tsx)
+- ‘현재 금리 보기’가 여는 `/mortgage-rates`는 예시 데이터를 표시한다. 금리 페이지와 입주·이사 플래너는 `noindex, nofollow`이며 로컬 사이트맵에서 빠져 있다. [금리 페이지](<../../app/(site)/mortgage-rates/page.tsx>) · [플래너 메타데이터](<../../app/(site)/tools/move-in-planner/layout.tsx>)
 
 ## 수정 순서
 
