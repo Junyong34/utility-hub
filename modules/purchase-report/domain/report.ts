@@ -4,6 +4,7 @@ import type {
   DsrRateType,
 } from '../../tools/dsr-calculator/public.ts';
 import {
+  calculateDefenseFundAmount,
   calculateHomeBuyingFunds,
   type AcquisitionTaxReliefType,
   type CostBreakdownItem,
@@ -18,7 +19,12 @@ import {
   type BlockingReason,
 } from '../../tools/mortgage-limit-calculator/public.ts';
 import {
+  buildCashflowTimeline,
+  type CashflowTimelineResult,
+} from './cashflow-timeline.ts';
+import {
   evaluatePolicyScope,
+  type DisposalPlan,
   type PolicyScopeEvaluation,
 } from './policy-scope.ts';
 import {
@@ -84,6 +90,7 @@ export interface PurchaseReportInput {
   priceModified: boolean;
   isSampleData: boolean;
   ownedHouseCount: number;
+  disposalPlan?: DisposalPlan;
   isFirstTime: boolean;
   acquisitionTaxReliefType: AcquisitionTaxReliefType;
   applicationDate: string;
@@ -92,8 +99,15 @@ export interface PurchaseReportInput {
   heldCashWon: number;
   emergencyFundWon: number;
   paidDownPaymentWon: number;
+  interimPaymentWon?: number;
   expectedInflowWon: number;
   inflowTiming: InflowTiming;
+  contractDate?: string;
+  interimDate?: string;
+  balanceDate?: string;
+  loanDisbursementDate?: string;
+  expectedInflowDate?: string;
+  moveInDate?: string;
 
   // 소득과 빚
   annualIncomeWon: number | null;
@@ -158,6 +172,23 @@ export interface MortgageLimitScenarioSummary {
   desiredLoanExceedsLimitByWon: number;
 }
 
+export interface LoanScheduleRow {
+  month: number;
+  paymentWon: number;
+  principalWon: number;
+  interestWon: number;
+  remainingBalanceWon: number;
+}
+
+export interface MaxLimitComparisonSummary {
+  commitmentAmountWon: number;
+  netDisbursementAmountWon: number;
+  firstMonthPaymentWon: number;
+  totalInterestWon: number;
+  cashGapDeltaFromDesiredWon: number;
+  desiredLoanExceedsLimitByWon: number;
+}
+
 export interface ScenarioResult {
   preset: ScenarioPreset;
   appliedAnnualRate: number;
@@ -179,13 +210,17 @@ export interface ScenarioResult {
     firstMonthInterestWon: number;
     firstMonthPaymentWon: number;
     maxMonthlyPaymentWon: number;
+    maxMonthlyPaymentMonth: number;
     totalInterestWon: number;
     yearlyCheckpoints: Array<{
       year: number;
       remainingBalanceWon: number;
     }>;
+    scheduleRows: LoanScheduleRow[];
   };
   mortgageLimit: MortgageLimitScenarioSummary | null;
+  maxLimitComparison: MaxLimitComparisonSummary | null;
+  cashflowTimeline: CashflowTimelineResult;
   monthlyCashflow: {
     surplusWon: number;
     goalGapWon: number;
@@ -197,6 +232,7 @@ export interface ScenarioResult {
 
 export interface PurchaseReportResult {
   policyScope: PolicyScopeEvaluation;
+  regionalDefenseFundWon: number;
   preCalcNotices: PreCalcNotice[];
   missingRequiredFields: string[];
   statusBadges: ReportStatusBadge[];
@@ -216,6 +252,7 @@ export const SAMPLE_FEASIBILITY_INPUT: PurchaseReportInput = {
   priceModified: false,
   isSampleData: true,
   ownedHouseCount: 0,
+  disposalPlan: 'none',
   isFirstTime: false,
   acquisitionTaxReliefType: 'none',
   applicationDate: '2026-12-15',
@@ -223,8 +260,15 @@ export const SAMPLE_FEASIBILITY_INPUT: PurchaseReportInput = {
   heldCashWon: 230_000_000,
   emergencyFundWon: 0,
   paidDownPaymentWon: 0,
+  interimPaymentWon: 0,
   expectedInflowWon: 0,
   inflowTiming: 'before-balance',
+  contractDate: '2026-12-20',
+  interimDate: '',
+  balanceDate: '2027-02-20',
+  loanDisbursementDate: '',
+  expectedInflowDate: '',
+  moveInDate: '2027-02-25',
 
   annualIncomeWon: 90_000_000,
   monthlyNetIncomeWon: 5_500_000,
@@ -318,6 +362,10 @@ function calculateSingleScenario({
     Math.max(0, input.heldCashWon - input.emergencyFundWon) +
     availableInflowWon;
 
+  const isTempTwoHouse =
+    input.ownedHouseCount === 1 &&
+    input.disposalPlan === 'dispose-within-deadline';
+
   const fundsResult = calculateHomeBuyingFunds({
     purchaseType: 'resale',
     salePrice: Math.max(0, input.purchasePriceWon),
@@ -334,7 +382,7 @@ function calculateSingleScenario({
     isOver85m2: input.exclusiveAreaM2 > 85,
     isFirstTime: input.isFirstTime,
     acquisitionTaxReliefType: input.acquisitionTaxReliefType,
-    isTempTwoHouse: false,
+    isTempTwoHouse,
     standardPrice: Math.max(0, input.standardPriceWon),
     ...(region ? { regionCode: input.regionCode } : {}),
     regionalType: region?.defenseFundZone ?? 'overconcentration',
@@ -373,10 +421,18 @@ function calculateSingleScenario({
   );
   const schedule = loanResult.schedule ?? [];
   const firstMonth = schedule[0];
-  const maxMonthlyPaymentWon =
-    schedule.length > 0
-      ? Math.max(...schedule.map(item => item.monthlyPayment))
-      : loanResult.monthlyPayment;
+  let maxMonthlyPaymentWon = loanResult.monthlyPayment;
+  let maxMonthlyPaymentMonth = 1;
+  if (schedule.length > 0) {
+    maxMonthlyPaymentWon = schedule[0].monthlyPayment;
+    maxMonthlyPaymentMonth = 1;
+    for (let index = 1; index < schedule.length; index++) {
+      if (schedule[index].monthlyPayment > maxMonthlyPaymentWon) {
+        maxMonthlyPaymentWon = schedule[index].monthlyPayment;
+        maxMonthlyPaymentMonth = index + 1;
+      }
+    }
+  }
 
   const checkpointYears = [1, 5, 10, 20, 30];
   const yearlyCheckpoints = checkpointYears
@@ -389,6 +445,31 @@ function calculateSingleScenario({
       (item): item is { year: number; remainingBalanceWon: number } =>
         item !== null
     );
+
+  const selectedMonths = new Set<number>();
+  for (let m = 1; m <= Math.min(12, schedule.length); m++) {
+    selectedMonths.add(m);
+  }
+  for (const milestone of [24, 36, 60, 120, 180, 240, 300, 360]) {
+    if (milestone <= schedule.length) {
+      selectedMonths.add(milestone);
+    }
+  }
+  if (schedule.length > 0) {
+    selectedMonths.add(schedule.length);
+  }
+  const scheduleRows: LoanScheduleRow[] = [...selectedMonths]
+    .sort((a, b) => a - b)
+    .map(installmentMonth => {
+      const item = schedule[installmentMonth - 1];
+      return {
+        month: installmentMonth,
+        paymentWon: item.monthlyPayment,
+        principalWon: item.principal,
+        interestWon: item.interest,
+        remainingBalanceWon: item.remainingBalance,
+      };
+    });
 
   const effectiveLoans =
     input.debtStatus === 'has-debt' ? input.existingLoans : [];
@@ -469,6 +550,60 @@ function calculateSingleScenario({
     ? contingencyWon - baseScenario.funds.contingencyWon
     : 0;
 
+  const regionalDefenseFundWon = region
+    ? calculateDefenseFundAmount(region.defenseFundZone)
+    : 0;
+
+  let maxLimitComparison: MaxLimitComparisonSummary | null = null;
+  if (mortgageLimit) {
+    const limitLoan = calculateLoan(
+      mortgageLimit.commitmentAmount,
+      appliedAnnualRate,
+      Math.max(1, input.termMonths),
+      input.repaymentMethod,
+      false
+    );
+    const desiredLoanAmount = Math.max(0, input.desiredLoanWon);
+    const desiredNetDisbursementWon =
+      desiredLoanAmount === 0
+        ? 0
+        : input.hasDefenseFundInsurance
+          ? desiredLoanAmount
+          : Math.max(0, desiredLoanAmount - regionalDefenseFundWon);
+
+    maxLimitComparison = {
+      commitmentAmountWon: mortgageLimit.commitmentAmount,
+      netDisbursementAmountWon: mortgageLimit.netDisbursementAmount,
+      firstMonthPaymentWon: limitLoan.monthlyPayment,
+      totalInterestWon: limitLoan.totalInterest,
+      cashGapDeltaFromDesiredWon:
+        mortgageLimit.netDisbursementAmount - desiredNetDisbursementWon,
+      desiredLoanExceedsLimitByWon: mortgageLimit.desiredLoanExceedsLimitByWon,
+    };
+  }
+
+  const cashflowTimeline = buildCashflowTimeline({
+    purchasePriceWon: input.purchasePriceWon,
+    heldCashWon: input.heldCashWon,
+    emergencyFundWon: input.emergencyFundWon,
+    paidDownPaymentWon: input.paidDownPaymentWon,
+    interimPaymentWon: input.interimPaymentWon ?? 0,
+    desiredLoanWon: input.desiredLoanWon,
+    hasDefenseFundInsurance: input.hasDefenseFundInsurance,
+    regionalDefenseFundWon,
+    expectedInflowWon: input.expectedInflowWon,
+    inflowTiming: input.inflowTiming,
+    breakdown: fundsResult.breakdown,
+    schedule: {
+      contractDate: input.contractDate,
+      interimDate: input.interimDate,
+      balanceDate: input.balanceDate,
+      loanDisbursementDate: input.loanDisbursementDate,
+      expectedInflowDate: input.expectedInflowDate,
+      moveInDate: input.moveInDate,
+    },
+  });
+
   return {
     preset,
     appliedAnnualRate,
@@ -490,10 +625,14 @@ function calculateSingleScenario({
       firstMonthInterestWon: firstMonth?.interest ?? 0,
       firstMonthPaymentWon: loanResult.monthlyPayment,
       maxMonthlyPaymentWon,
+      maxMonthlyPaymentMonth,
       totalInterestWon: loanResult.totalInterest,
       yearlyCheckpoints,
+      scheduleRows,
     },
     mortgageLimit,
+    maxLimitComparison,
+    cashflowTimeline,
     monthlyCashflow: {
       surplusWon,
       goalGapWon,
@@ -599,10 +738,15 @@ function buildStatusBadges({
 export function calculatePurchaseReport(
   input: PurchaseReportInput
 ): PurchaseReportResult {
+  const region = resolveHousingRegion(input.regionCode);
+  const regionalDefenseFundWon = region
+    ? calculateDefenseFundAmount(region.defenseFundZone)
+    : 0;
   const policyScope = evaluatePolicyScope({
     applicationDate: input.applicationDate,
     regionCode: input.regionCode,
     ownedHouseCount: input.ownedHouseCount,
+    disposalPlan: input.disposalPlan ?? 'none',
   });
 
   const preCalcNotices = buildPreCalcNotices({
@@ -644,6 +788,7 @@ export function calculatePurchaseReport(
 
   return {
     policyScope,
+    regionalDefenseFundWon,
     preCalcNotices,
     missingRequiredFields,
     statusBadges,

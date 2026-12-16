@@ -53,63 +53,123 @@ import { usePlanner } from './PlannerProvider';
 type ScheduleView = 'month' | 'week' | 'list';
 const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'];
 
-function EntryRow({
+function formatEntryDday(
+  startDate: string,
+  endDate: string,
+  today: string
+): { label: string; urgent: boolean } | null {
+  const startDays = calculateDday(startDate, today);
+  if (startDays === null) return null;
+
+  if (startDays > 0) {
+    return { label: `D-${startDays}`, urgent: startDays <= 3 };
+  }
+
+  const endDays = calculateDday(endDate || startDate, today);
+  if (startDays === 0 || (endDays !== null && endDays >= 0)) {
+    return { label: startDays === 0 ? '오늘' : '진행 중', urgent: true };
+  }
+
+  return null;
+}
+
+function EntryCard({
   entry,
+  today,
+  compact = false,
   onOpen,
   onToggleDone,
 }: {
   entry: TimelineEntry;
+  today: string;
+  compact?: boolean;
   onOpen: (entry: TimelineEntry) => void;
   onToggleDone: (entry: TimelineEntry) => void;
 }) {
   const isUser = entry.source === 'user';
+  const dday = entry.done
+    ? null
+    : formatEntryDday(entry.startDate, entry.endDate, today);
 
   return (
     <li
       data-testid="schedule-entry"
       className={cn(
-        'flex items-center gap-3 rounded-md border border-l-4 border-hairline-soft bg-card px-3 py-2.5',
-        SCHEDULE_COLOR_CLASS[entry.category].bar
+        'group flex h-full flex-col justify-between rounded-xl border border-hairline-soft bg-card transition-colors',
+        compact ? 'p-3' : 'p-4',
+        isUser && 'hover:border-hairline-strong hover:bg-surface/40',
+        entry.done && 'bg-surface/50'
       )}
     >
-      {isUser ? (
-        <Checkbox
-          checked={entry.done}
-          onCheckedChange={() => onToggleDone(entry)}
-          aria-label={`${entry.title} 완료`}
-        />
-      ) : null}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-1.5 text-xs tabular-nums">
+          <span className="font-medium text-foreground/80">
+            {formatDateRange(entry.startDate, entry.endDate)}
+          </span>
+          {!entry.allDay && entry.startTime ? (
+            <span className="text-muted-foreground">· {entry.startTime}</span>
+          ) : null}
+          {dday ? (
+            <span
+              className={cn(
+                'ml-0.5 text-[0.7rem] font-semibold',
+                dday.urgent ? 'text-primary-deep' : 'text-muted-foreground'
+              )}
+            >
+              {dday.label}
+            </span>
+          ) : null}
+        </div>
+        {isUser ? (
+          <Checkbox
+            checked={entry.done}
+            onCheckedChange={() => onToggleDone(entry)}
+            aria-label={`${entry.title} 완료`}
+          />
+        ) : (
+          <span className="shrink-0 text-[0.7rem] text-muted-foreground">
+            기본 일정
+          </span>
+        )}
+      </div>
+
       <button
         type="button"
         onClick={() => onOpen(entry)}
         disabled={!isUser}
-        className="flex min-w-0 flex-1 flex-col items-start text-left disabled:cursor-default"
+        className={cn(
+          'flex min-w-0 flex-1 flex-col items-start rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:cursor-default',
+          compact ? 'mt-1.5' : 'mt-2.5'
+        )}
       >
-        <span className="text-xs text-muted-foreground tabular-nums">
-          {formatDateRange(entry.startDate, entry.endDate)}
-          {!entry.allDay && entry.startTime ? ` · ${entry.startTime}` : ''}
-        </span>
         <span
           className={cn(
-            'truncate font-medium',
+            'line-clamp-2 text-[0.95rem] leading-snug font-semibold tracking-[-0.01em] text-foreground',
             entry.done && 'text-muted-foreground line-through'
           )}
         >
           {entry.title}
         </span>
-        <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-          <ScheduleCategoryLabel category={entry.category} />
-          {entry.vendor ? (
-            <span className="truncate">{entry.vendor}</span>
-          ) : null}
-          {!isUser ? <span>현황에서 날짜를 바꿀 수 있어요</span> : null}
-        </span>
         {entry.memo ? (
-          <span className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+          <span className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
             {entry.memo}
           </span>
         ) : null}
       </button>
+
+      <div
+        className={cn(
+          'flex items-center justify-between gap-2 border-t border-hairline-soft/80 text-xs text-muted-foreground',
+          compact ? 'mt-2.5 pt-2' : 'mt-3.5 pt-2.5'
+        )}
+      >
+        <ScheduleCategoryLabel category={entry.category} />
+        {entry.vendor ? (
+          <span className="truncate text-right">{entry.vendor}</span>
+        ) : !isUser ? (
+          <span className="truncate text-right">현황에서 날짜 변경</span>
+        ) : null}
+      </div>
     </li>
   );
 }
@@ -119,13 +179,21 @@ function MonthView({
   onMonthChange,
   byDate,
   today,
+  selectedDate,
+  onSelectDate,
   onOpenDay,
+  onOpenEntry,
+  onAdd,
 }: {
   month: string;
   onMonthChange: (month: string) => void;
   byDate: Map<string, TimelineEntry[]>;
   today: string;
+  selectedDate: string | null;
+  onSelectDate: (date: string) => void;
   onOpenDay: (date: string) => void;
+  onOpenEntry: (entry: TimelineEntry) => void;
+  onAdd: (date: string) => void;
 }) {
   const weeks = useMemo(() => buildMonthGrid(month), [month]);
   const shift = (offset: number) =>
@@ -133,10 +201,12 @@ function MonthView({
       format(addMonths(parseISO(`${month}-01`), offset), 'yyyy-MM')
     );
   const title = format(parseISO(`${month}-01`), 'yyyy년 M월');
+  const todayMonth = today.slice(0, 7);
+  const selectedEntries = selectedDate ? (byDate.get(selectedDate) ?? []) : [];
 
   return (
-    <div className="rounded-lg border border-hairline-soft bg-card p-2 sm:p-3">
-      <div className="mb-2 flex items-center justify-between">
+    <div className="rounded-xl border border-hairline-soft bg-card p-2.5 sm:p-3.5">
+      <div className="mb-2.5 flex items-center justify-between gap-2">
         <Button
           type="button"
           variant="ghost"
@@ -146,9 +216,21 @@ function MonthView({
         >
           <ChevronLeftIcon aria-hidden="true" />
         </Button>
-        <h2 className="font-semibold" aria-live="polite">
-          {title}
-        </h2>
+        <div className="flex items-center gap-2">
+          <h2 className="font-semibold" aria-live="polite">
+            {title}
+          </h2>
+          {month !== todayMonth ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={() => onMonthChange(todayMonth)}
+            >
+              오늘
+            </Button>
+          ) : null}
+        </div>
         <Button
           type="button"
           variant="ghost"
@@ -162,14 +244,14 @@ function MonthView({
       <div
         role="grid"
         aria-label={`${title} 일정 달력`}
-        className="grid grid-cols-7 gap-px overflow-hidden rounded-md bg-hairline-soft"
+        className="grid grid-cols-7 gap-px overflow-hidden rounded-lg bg-hairline-soft"
       >
         <div role="row" className="contents">
           {WEEKDAY_LABELS.map(label => (
             <div
               role="columnheader"
               key={label}
-              className="bg-surface py-1 text-center text-xs text-muted-foreground"
+              className="bg-surface py-1.5 text-center text-xs font-medium text-muted-foreground"
             >
               {label}
             </div>
@@ -180,50 +262,102 @@ function MonthView({
             {week.map(day => {
               const entries = byDate.get(day.date) ?? [];
               const { visible, hiddenCount } = summarizeDayCell(entries);
-              const label = `${formatShortDate(day.date)} 일정 ${entries.length}건`;
+              const isSelected = selectedDate === day.date;
+              const isToday = day.date === today;
+              const dateButtonLabel = `${formatShortDate(day.date)} 일정 ${entries.length}건`;
+
+              const handleCellClick = () => {
+                onSelectDate(day.date);
+                if (entries.length === 0) {
+                  onAdd(day.date);
+                } else {
+                  onOpenDay(day.date);
+                }
+              };
 
               return (
                 <div
                   role="gridcell"
                   key={day.date}
                   data-date={day.date}
+                  data-selected={isSelected || undefined}
+                  onClick={handleCellClick}
                   className={cn(
-                    'min-h-20 bg-card p-1 sm:min-h-24',
-                    !day.inMonth && 'bg-surface/60 text-muted-foreground'
+                    'group relative flex min-h-20 cursor-pointer flex-col bg-card p-1 transition-colors hover:bg-cream-soft/70 sm:min-h-24 sm:p-1.5',
+                    !day.inMonth && 'bg-surface/60 text-muted-foreground',
+                    isSelected &&
+                      'bg-cream-soft/80 ring-1 ring-inset ring-primary/50'
                   )}
                 >
-                  <button
-                    type="button"
-                    onClick={() => onOpenDay(day.date)}
-                    aria-label={label}
-                    className={cn(
-                      'mb-0.5 flex size-6 items-center justify-center rounded-full text-xs tabular-nums hover:bg-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60',
-                      day.date === today &&
-                        'bg-primary font-semibold text-primary-foreground hover:bg-primary-deep'
-                    )}
-                  >
-                    {day.dayOfMonth}
-                  </button>
+                  <div className="mb-1 flex items-center justify-between gap-0.5">
+                    <button
+                      type="button"
+                      onClick={event => {
+                        event.stopPropagation();
+                        handleCellClick();
+                      }}
+                      aria-label={dateButtonLabel}
+                      className={cn(
+                        'flex size-6 items-center justify-center rounded-full text-xs tabular-nums transition-colors hover:bg-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60',
+                        isToday &&
+                          'bg-primary font-semibold text-primary-foreground hover:bg-primary-deep'
+                      )}
+                    >
+                      {day.dayOfMonth}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={event => {
+                        event.stopPropagation();
+                        onSelectDate(day.date);
+                        onAdd(day.date);
+                      }}
+                      aria-label={`${formatShortDate(day.date)} 일정 등록`}
+                      className={cn(
+                        'hidden size-5 items-center justify-center rounded text-muted-foreground transition-opacity hover:bg-cream hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 sm:inline-flex',
+                        isSelected
+                          ? 'opacity-100'
+                          : 'opacity-0 group-hover:opacity-100'
+                      )}
+                    >
+                      <PlusIcon className="size-3" aria-hidden="true" />
+                    </button>
+                  </div>
                   <ul className="flex flex-col gap-0.5">
                     {visible.map(entry => (
-                      <li
-                        key={entry.id}
-                        className={cn(
-                          'truncate rounded-[3px] border-l-2 px-1 text-[0.68rem] leading-4',
-                          SCHEDULE_COLOR_CLASS[entry.category].bar,
-                          SCHEDULE_COLOR_CLASS[entry.category].soft,
-                          entry.done && 'line-through opacity-70'
-                        )}
-                      >
-                        {entry.title}
+                      <li key={entry.id} className="min-w-0">
+                        <button
+                          type="button"
+                          onClick={event => {
+                            event.stopPropagation();
+                            onSelectDate(day.date);
+                            if (entry.source === 'user') {
+                              onOpenEntry(entry);
+                            } else {
+                              onOpenDay(day.date);
+                            }
+                          }}
+                          className={cn(
+                            'block w-full truncate rounded-[3px] border-l-2 px-1 text-left text-[0.68rem] leading-4 transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/60',
+                            SCHEDULE_COLOR_CLASS[entry.category].bar,
+                            SCHEDULE_COLOR_CLASS[entry.category].soft,
+                            entry.done && 'line-through opacity-70'
+                          )}
+                        >
+                          {entry.title}
+                        </button>
                       </li>
                     ))}
                   </ul>
                   {hiddenCount > 0 ? (
                     <button
                       type="button"
-                      onClick={() => onOpenDay(day.date)}
-                      className="mt-0.5 rounded-sm px-1 text-[0.68rem] font-semibold text-primary-deep hover:underline"
+                      onClick={event => {
+                        event.stopPropagation();
+                        onSelectDate(day.date);
+                        onOpenDay(day.date);
+                      }}
+                      className="mt-0.5 self-start rounded-sm px-1 text-[0.68rem] font-semibold text-primary-deep hover:underline"
                       aria-label={`${formatShortDate(day.date)} 일정 ${hiddenCount}건 더 보기`}
                     >
                       +{hiddenCount}
@@ -234,6 +368,32 @@ function MonthView({
             })}
           </div>
         ))}
+      </div>
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-0.5 text-xs text-muted-foreground">
+        {selectedDate ? (
+          <>
+            <span className="tabular-nums">
+              <strong className="font-semibold text-foreground">
+                {formatShortDate(selectedDate)}
+              </strong>{' '}
+              ·{' '}
+              {selectedEntries.length > 0
+                ? `일정 ${selectedEntries.length}건`
+                : '등록된 일정 없음'}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() => onAdd(selectedDate)}
+            >
+              <PlusIcon aria-hidden="true" />
+              {formatShortDate(selectedDate, false)} 일정 등록
+            </Button>
+          </>
+        ) : (
+          <span>날짜 칸을 누르면 바로 일정을 등록할 수 있어요.</span>
+        )}
       </div>
     </div>
   );
@@ -314,11 +474,13 @@ function WeekView({
               {entries.length === 0 ? (
                 <p className="text-xs text-muted-foreground">일정 없음</p>
               ) : (
-                <ul className="flex flex-col gap-1.5">
+                <ul className="flex flex-col gap-2">
                   {entries.map(entry => (
-                    <EntryRow
+                    <EntryCard
                       key={entry.id}
                       entry={entry}
+                      today={today}
+                      compact
                       onOpen={onOpen}
                       onToggleDone={onToggleDone}
                     />
@@ -341,6 +503,7 @@ export function ScheduleScreen() {
   const [hidden, setHidden] = useState<ScheduleCategoryId[]>([]);
   const [showPast, setShowPast] = useState(false);
   const [dayListDate, setDayListDate] = useState<string | null>(null);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [form, setForm] = useState<{
     open: boolean;
     editing: ScheduleEvent | null;
@@ -434,7 +597,7 @@ export function ScheduleScreen() {
       <PlannerScreenIntro
         description="시공·청소·배송 일정을 모아 보고 겹치는 날을 확인해요."
         actions={
-          <Button type="button" onClick={() => openNew(today)}>
+          <Button type="button" onClick={() => openNew(selectedDate ?? today)}>
             <PlusIcon aria-hidden="true" />
             일정 등록
           </Button>
@@ -610,7 +773,11 @@ export function ScheduleScreen() {
           onMonthChange={setMonth}
           byDate={byDate}
           today={today}
+          selectedDate={selectedDate}
+          onSelectDate={setSelectedDate}
           onOpenDay={setDayListDate}
+          onOpenEntry={openEntry}
+          onAdd={openNew}
         />
       ) : null}
       {view === 'week' ? (
@@ -649,11 +816,12 @@ export function ScheduleScreen() {
               보세요.
             </p>
           ) : (
-            <ul className="flex flex-col gap-2">
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {listEntries.map(entry => (
-                <EntryRow
+                <EntryCard
                   key={entry.id}
                   entry={entry}
+                  today={today}
                   onOpen={openEntry}
                   onToggleDone={toggleDone}
                 />
@@ -681,9 +849,11 @@ export function ScheduleScreen() {
           ) : (
             <ul className="flex flex-col gap-2">
               {dayEntries.map(entry => (
-                <EntryRow
+                <EntryCard
                   key={entry.id}
                   entry={entry}
+                  today={today}
+                  compact
                   onOpen={openEntry}
                   onToggleDone={toggleDone}
                 />
@@ -719,7 +889,7 @@ export function ScheduleScreen() {
           type="button"
           size="icon-lg"
           className="rounded-full shadow-mockup"
-          onClick={() => openNew(today)}
+          onClick={() => openNew(selectedDate ?? today)}
           aria-label="일정 등록"
         >
           <PlusIcon aria-hidden="true" />

@@ -51,6 +51,49 @@ test('evaluatePolicyScope withholds mortgage limit judgment on 2027-01-01 while 
   assert.ok(scope.mortgageLimitHoldReason !== null);
 });
 
+test('evaluatePolicyScope distinguishes capital-area disposal plan from keep/multi-house while allowing non-capital 1-house', () => {
+  const disposal = evaluatePolicyScope({
+    applicationDate: '2026-12-15',
+    regionCode: '11500',
+    ownedHouseCount: 1,
+    disposalPlan: 'dispose-within-deadline',
+  });
+  const keep = evaluatePolicyScope({
+    applicationDate: '2026-12-15',
+    regionCode: '11500',
+    ownedHouseCount: 1,
+    disposalPlan: 'keep',
+  });
+  const multi = evaluatePolicyScope({
+    applicationDate: '2026-12-15',
+    regionCode: '11500',
+    ownedHouseCount: 2,
+    disposalPlan: 'none',
+  });
+  const nonCapitalOneHouse = evaluatePolicyScope({
+    applicationDate: '2026-12-15',
+    regionCode: '26350',
+    ownedHouseCount: 1,
+    disposalPlan: 'none',
+  });
+
+  assert.equal(disposal.dsrStatus, 'verified');
+  assert.equal(disposal.canJudgeMortgageLimit, false);
+  assert.equal(disposal.canShowManualRepayment, true);
+  assert.match(disposal.mortgageLimitHoldReason ?? '', /처분 조건|6개월/);
+
+  assert.equal(keep.canJudgeMortgageLimit, false);
+  assert.equal(keep.canShowManualRepayment, true);
+  assert.match(keep.mortgageLimitHoldReason ?? '', /수도권 유주택·다주택/);
+
+  assert.equal(multi.canJudgeMortgageLimit, false);
+  assert.match(multi.mortgageLimitHoldReason ?? '', /수도권 유주택·다주택/);
+
+  assert.equal(nonCapitalOneHouse.dsrStatus, 'verified');
+  assert.equal(nonCapitalOneHouse.canJudgeMortgageLimit, true);
+  assert.equal(nonCapitalOneHouse.mortgageLimitHoldReason, null);
+});
+
 test('evaluatePolicyScope holds mortgage limit judgment for capital-area multi-house buyers until disposal rules are verified', () => {
   const scope = evaluatePolicyScope({
     applicationDate: '2026-12-15',

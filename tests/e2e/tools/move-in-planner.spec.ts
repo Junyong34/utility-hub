@@ -189,6 +189,42 @@ test.describe('입주·이사 플래너', () => {
     await expect(scheduleTile).toContainText('다음:');
   });
 
+  test('캘린더에서 날짜를 선택해 일정을 등록하고 다가오는 일정이 2열 그리드로 표시된다', async ({
+    page,
+  }) => {
+    const today = localDateKey();
+    await openPlanner(page, `${PLANNER}/schedule`);
+
+    const todayCell = page.locator(`[role="gridcell"][data-date="${today}"]`);
+    await todayCell.click();
+
+    const sheet = page.getByRole('dialog', { name: '일정 등록' });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByLabel('시작일')).toHaveValue(today);
+    await expect(sheet.getByLabel('종료일')).toHaveValue(today);
+    await sheet.getByRole('button', { name: '줄눈', exact: true }).click();
+    await sheet.getByRole('button', { name: '저장' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(todayCell).toContainText('줄눈 시공');
+
+    // 일정이 이미 있는 날짜에서도 셀의 + 버튼으로 바로 해당 날짜 일정을 추가할 수 있다.
+    await todayCell.getByRole('button', { name: /일정 등록$/ }).click();
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByLabel('시작일')).toHaveValue(today);
+    await sheet.getByRole('button', { name: '입주청소', exact: true }).click();
+    await sheet.getByRole('button', { name: '저장' }).click();
+    await expect(sheet).toBeHidden();
+
+    const upcomingList = page
+      .locator('section[aria-labelledby="schedule-list-title"] ul')
+      .first();
+    await expect(upcomingList.getByTestId('schedule-entry')).toHaveCount(2);
+    const columns = await upcomingList.evaluate(
+      el => getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length
+    );
+    expect(columns).toBe(2);
+  });
+
   test('기본 할 일을 삭제하면 진행률에서 빠지고 새로고침 후에도 되돌릴 수 있다', async ({
     page,
   }) => {

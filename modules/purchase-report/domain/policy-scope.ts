@@ -3,6 +3,7 @@ import { getDsrPolicyFor } from '../../tools/dsr-calculator/public.ts';
 import { MORTGAGE_LIMIT_POLICY } from '../../tools/mortgage-limit-calculator/public.ts';
 
 export type PolicyDomainId = 'dsr' | 'ltv' | 'price-cap' | 'acquisition-tax';
+export type DisposalPlan = 'none' | 'dispose-within-deadline' | 'keep';
 
 export interface PolicySourceLink {
   label: string;
@@ -93,6 +94,7 @@ export interface EvaluatePolicyScopeInput {
   applicationDate: string;
   regionCode: string;
   ownedHouseCount: number;
+  disposalPlan?: DisposalPlan;
 }
 
 export interface PolicyScopeEvaluation {
@@ -125,6 +127,7 @@ export function evaluatePolicyScope({
   applicationDate,
   regionCode,
   ownedHouseCount,
+  disposalPlan = 'none',
 }: EvaluatePolicyScopeInput): PolicyScopeEvaluation {
   const region = resolveHousingRegion(regionCode);
   const regionSupported = region !== null;
@@ -179,6 +182,11 @@ export function evaluatePolicyScope({
   }
 
   if (region.isCapitalArea && normalizedHouseCount >= 1) {
+    const mortgageLimitHoldReason =
+      normalizedHouseCount === 1 && disposalPlan === 'dispose-within-deadline'
+        ? '수도권 1주택 갈아타기(기존 주택 처분 조건)는 6개월 내 처분 약정·규제지역 예외 심사 확인이 필요해 한도 판정을 보류했어요.'
+        : '수도권 유주택·다주택 보유 조건은 주담대 제한 및 예외 기준 확인이 필요해 한도 판정을 보류했어요.';
+
     return {
       applicationDate,
       dsrStatus: 'verified',
@@ -187,8 +195,7 @@ export function evaluatePolicyScope({
       regionSupported: true,
       canJudgeMortgageLimit: false,
       canShowManualRepayment: true,
-      mortgageLimitHoldReason:
-        '수도권 유주택·갈아타기 조건은 기존 주택 처분 기한·예외 기준 확인이 필요해 한도 판정을 보류했어요.',
+      mortgageLimitHoldReason,
       registry: PURCHASE_POLICY_REGISTRY,
     };
   }

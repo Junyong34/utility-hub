@@ -27,6 +27,9 @@ async function selectHeroRegion(
 const RATE_SUMMARY_NAME = /오늘의 금리 지표|은행 공시 금리/;
 
 test.describe('주거·생활비 홈', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/maps.js?*', route => route.abort());
+  });
   test('H1 매매가 히어로는 초기에 비어 있고, 입력 시 3줄 결과와 가정을 표시한다', async ({
     page,
   }) => {
@@ -47,7 +50,7 @@ test.describe('주거·생활비 홈', () => {
       '무주택→1주택, 85㎡ 이하, 감면 미적용'
     );
     await expect(resultBox).toContainText('취득세·지방교육세 등 세금');
-    await expect(resultBox).toContainText('5,575,000원');
+    await expect(resultBox).toContainText('5,650,000원');
     await expect(resultBox).toContainText('중개보수·채권 등 기타 부대비용');
     await expect(resultBox).toContainText('예상 부대비용 합계');
   });
@@ -156,7 +159,7 @@ test.describe('주거·생활비 홈', () => {
     await expect(rateSummary).toContainText(/금융감독원|한국은행/);
   });
 
-  test('플래너 이어서 하기 카드는 플래너에 입력한 뒤에만 최상단에 나타난다', async ({
+  test('플래너 요약 행은 저장 시에만 보이고 잔금일·할일 진행률·높이·간격 규칙을 지킨다', async ({
     page,
   }) => {
     await clearPlannerStorage(page);
@@ -179,6 +182,7 @@ test.describe('주거·생활비 홈', () => {
     ).toBeVisible();
     await expect(resumeCard).toHaveCount(0);
 
+    // 잔금일 없이 동·호만 입력한 경우: 할 일 진행률로 대체 표시
     await page.goto('/tools/move-in-planner');
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
     await page.getByLabel('동·호 (선택)').fill('101동 1001호');
@@ -191,9 +195,231 @@ test.describe('주거·생활비 홈', () => {
       )
       .toContain('101동 1001호');
 
+    await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/');
     await expect(resumeCard).toBeVisible();
-    await resumeCard.getByRole('link', { name: '내 플래너 열기' }).click();
+    await expect(resumeCard).toContainText('내 플래너');
+    await expect(resumeCard).toContainText(/할 일 \d+\/\d+/);
+    await expect(resumeCard).not.toContainText('필요한 현금');
+    await expect(resumeCard).not.toContainText(
+      '이 브라우저에 기록한 잔금과 할 일을 바로 이어서 정리합니다.'
+    );
+
+    const mobileMetricsNoDate = await page.evaluate(() => {
+      const card = document.querySelector(
+        '[data-testid="planner-resume-card"]'
+      );
+      const h1 = document.querySelector('h1');
+      if (!card || !h1) return null;
+      const cardRect = card.getBoundingClientRect();
+      const h1Rect = h1.getBoundingClientRect();
+      return {
+        height: cardRect.height,
+        gapToNext: h1Rect.top - cardRect.bottom,
+      };
+    });
+    expect(mobileMetricsNoDate).not.toBeNull();
+    expect(mobileMetricsNoDate!.height).toBeLessThanOrEqual(64);
+    expect(mobileMetricsNoDate!.gapToNext).toBeGreaterThanOrEqual(10);
+    expect(mobileMetricsNoDate!.gapToNext).toBeLessThanOrEqual(20);
+
+    // 잔금일 설정 시 D-day 표기 + 데스크톱 높이 <= 56px 확인
+    await page.evaluate(key => {
+      const raw = window.localStorage.getItem(key);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      const future = new Date(Date.now() + 12 * 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+      parsed.basics.balanceDate = future;
+      window.localStorage.setItem(key, JSON.stringify(parsed));
+    }, PLANNER_STORAGE_KEY);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    await expect(resumeCard).toBeVisible();
+    await expect(resumeCard).toContainText(/잔금 D-/);
+
+    const desktopMetrics = await page.evaluate(() => {
+      const card = document.querySelector(
+        '[data-testid="planner-resume-card"]'
+      );
+      const h1 = document.querySelector('h1');
+      if (!card || !h1) return null;
+      const cardRect = card.getBoundingClientRect();
+      const h1Rect = h1.getBoundingClientRect();
+      return {
+        height: cardRect.height,
+        gapToNext: h1Rect.top - cardRect.bottom,
+      };
+    });
+    expect(desktopMetrics).not.toBeNull();
+    expect(desktopMetrics!.height).toBeLessThanOrEqual(56);
+    expect(desktopMetrics!.gapToNext).toBeGreaterThanOrEqual(10);
+    expect(desktopMetrics!.gapToNext).toBeLessThanOrEqual(20);
+
+    await resumeCard.getByRole('link', { name: '이어서 하기' }).click();
     await expect(page).toHaveURL('/tools/move-in-planner');
+  });
+
+  test('375x812 첫 화면에서 플래너가 있어도 단지 검색과 매매가 입력이 스크롤 전에 보인다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/tools/move-in-planner');
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+    await page.getByLabel('동·호 (선택)').fill('101동 1001호');
+    await expect
+      .poll(() =>
+        page.evaluate(
+          key => window.localStorage.getItem(key) ?? '',
+          PLANNER_STORAGE_KEY
+        )
+      )
+      .toContain('101동 1001호');
+    await page.evaluate(key => {
+      const raw = window.localStorage.getItem(key);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      parsed.basics.balanceDate = new Date(Date.now() + 12 * 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+      window.localStorage.setItem(key, JSON.stringify(parsed));
+    }, PLANNER_STORAGE_KEY);
+
+    for (const path of ['/', '/home-buying']) {
+      await page.goto(path);
+      if (path === '/') {
+        await expect(page.getByTestId('planner-resume-card')).toBeVisible();
+      }
+      await expect(
+        page.getByTestId('home-apartment-map-preview-card')
+      ).not.toBeVisible();
+
+      const searchLink = page.getByTestId('home-apartment-map-search-link');
+      const priceInput = page.locator('#home-hero-sale-price');
+      await expect(searchLink).toBeVisible();
+      await expect(priceInput).toBeVisible();
+
+      const foldMetrics = await page.evaluate(() => {
+        const searchEl = document.querySelector(
+          '[data-testid="home-apartment-map-search-link"]'
+        );
+        const inputEl = document.querySelector('#home-hero-sale-price');
+        if (!searchEl || !inputEl) return null;
+        return {
+          scrollY: window.scrollY,
+          searchBottom: searchEl.getBoundingClientRect().bottom,
+          inputBottom: inputEl.getBoundingClientRect().bottom,
+        };
+      });
+      expect(foldMetrics).not.toBeNull();
+      expect(foldMetrics!.scrollY).toBe(0);
+      expect(foldMetrics!.searchBottom).toBeLessThanOrEqual(812);
+      expect(foldMetrics!.inputBottom).toBeLessThanOrEqual(812);
+    }
+  });
+
+  test('자료 상태(collected·sample·unavailable)에 따라 홈과 매매의 안내와 우선순위가 바뀐다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // 1) collected 홈 도식 표시(동의 전) -> 동의 후 지도 전환
+    await page.goto('/');
+    const homeSearch = page.getByTestId('home-apartment-map-search-link');
+    await expect(homeSearch).toContainText('아파트 단지 검색');
+    await expect(page.getByTestId('home-apartment-map-preview')).toContainText(
+      '마곡나루역 주변'
+    );
+    await expect(
+      page.getByTestId('home-apartment-map-preview-card')
+    ).toBeVisible();
+    await expect(page.getByTestId('home-live-map')).toHaveCount(0);
+
+    await page.getByRole('button', { name: '동의하고 지도 보기' }).click();
+    await expect(page.getByTestId('home-live-map')).toBeVisible();
+
+    // 2) sample 모드: 예시 구분 표시
+    for (const path of ['/?dataset=sample', '/home-buying?dataset=sample']) {
+      await page.goto(path);
+      await expect(
+        page.getByTestId('home-apartment-map-preview')
+      ).toContainText(/예시 데이터/);
+    }
+
+    // 3) unavailable 모드: 빈 검색 대신 계산기가 먼저 배치됨
+    for (const path of [
+      '/?dataset=unavailable',
+      '/home-buying?dataset=unavailable',
+    ]) {
+      await page.goto(path);
+      const calcFirst = await page.evaluate(() => {
+        const calc = document.querySelector('#home-hero-sale-price');
+        const preview = document.querySelector(
+          '[data-testid="home-apartment-map-preview"]'
+        );
+        if (!calc) return false;
+        if (!preview) return true;
+        return Boolean(
+          calc.compareDocumentPosition(preview) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+        );
+      });
+      expect(calcFirst).toBe(true);
+    }
+  });
+
+  test('매매 페이지는 단지 검색·매매가 바로가기·순서·앵커를 제공하고 홈과 동일한 부대비용을 계산한다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/home-buying');
+
+    await expect(
+      page.getByRole('heading', { name: '계약 전에 확인할 세 가지' })
+    ).toHaveCount(0);
+
+    // 모바일 검색 행 옆 매매가 입력 바로가기 → #price 이동 및 입력 초점
+    const priceJump = page.getByRole('button', { name: '매매가 입력' });
+    await expect(priceJump).toBeVisible();
+    await priceJump.click();
+    await expect(page.locator('#home-hero-sale-price')).toBeFocused();
+
+    // 기존 앵커 존재 및 순서 (#cash → #repayment → #area)
+    const anchorOrderValid = await page.evaluate(() => {
+      const cash = document.getElementById('cash');
+      const repayment = document.getElementById('repayment');
+      const area = document.getElementById('area');
+      if (!cash || !repayment || !area) return false;
+      return (
+        Boolean(
+          cash.compareDocumentPosition(repayment) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+        ) &&
+        Boolean(
+          repayment.compareDocumentPosition(area) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+        )
+      );
+    });
+    expect(anchorOrderValid).toBe(true);
+
+    // 홈과 매매에서 같은 입력으로 같은 부대비용 합계를 계산하고 URL에 금액을 남기지 않음
+    await selectHeroRegion(page, '서울특별시', '강남구');
+    await page.locator('#home-hero-sale-price').fill('500000000');
+    const homeBuyingResultText = await page
+      .getByTestId('home-hero-result')
+      .innerText();
+    expect(new URL(page.url()).search).toBe('');
+
+    await page.goto('/');
+    await selectHeroRegion(page, '서울특별시', '강남구');
+    await page.locator('#home-hero-sale-price').fill('500000000');
+    const homeResultText = await page
+      .getByTestId('home-hero-result')
+      .innerText();
+    expect(homeResultText).toBe(homeBuyingResultText);
+    expect(new URL(page.url()).search).toBe('');
   });
 });

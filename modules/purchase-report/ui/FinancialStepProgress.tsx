@@ -67,7 +67,7 @@ export function FinancialStepProgress({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'pointer-events-none absolute top-[18px] start-0 end-1/2 h-0.5 -translate-y-1/2 transition-colors',
+                    'pointer-events-none absolute top-[18px] start-0 end-1/2 h-0.5 -translate-y-1/2',
                     prevLineDone ? 'bg-primary' : 'bg-hairline-soft'
                   )}
                 />
@@ -76,7 +76,7 @@ export function FinancialStepProgress({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'pointer-events-none absolute top-[18px] start-1/2 end-0 h-0.5 -translate-y-1/2 transition-colors',
+                    'pointer-events-none absolute top-[18px] start-1/2 end-0 h-0.5 -translate-y-1/2',
                     nextLineDone ? 'bg-primary' : 'bg-hairline-soft'
                   )}
                 />
@@ -89,16 +89,16 @@ export function FinancialStepProgress({
                 aria-current={isActive ? 'step' : undefined}
                 aria-label={step.accessibleLabel}
                 onClick={() => onSelectStep(step.id)}
-                className="group relative z-10 flex w-full min-w-0 flex-col items-center gap-2 rounded-lg px-1 py-0.5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="group relative z-10 flex w-full min-w-0 appearance-none flex-col items-center gap-2 rounded-lg border-0 bg-transparent px-1 py-0.5 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span
                   className={cn(
-                    'flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all',
+                    'flex size-8 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold',
                     isActive
-                      ? 'bg-primary text-primary-foreground shadow-xs ring-4 ring-primary/15'
+                      ? 'border-transparent bg-primary text-primary-foreground shadow-xs ring-4 ring-primary/15'
                       : showCheck
-                        ? 'bg-foreground text-canvas ring-4 ring-canvas'
-                        : 'border-2 border-hairline-soft bg-canvas text-muted-foreground ring-4 ring-canvas group-hover:border-primary/50 group-hover:text-foreground'
+                        ? 'border-transparent bg-foreground text-canvas ring-4 ring-canvas'
+                        : 'border-hairline-soft bg-canvas text-muted-foreground ring-4 ring-canvas group-hover:border-primary/50 group-hover:text-foreground'
                   )}
                 >
                   {showCheck ? (

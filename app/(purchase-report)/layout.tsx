@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '../globals.css';
+import { Logo } from '@/components/layout/logo';
 
 export const metadata: Metadata = {
   title: {
@@ -42,11 +43,8 @@ export default function PurchaseReportRootLayout({
           <div className="mx-auto flex h-14 max-w-[72rem] items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 다중 루트 레이아웃 스크립트 격리를 위한 전체 문서 이동 */}
-              <a
-                href="/"
-                className="text-lg font-extrabold tracking-normal text-primary"
-              >
-                Zento
+              <a href="/" aria-label="Zento 홈" className="flex">
+                <Logo className="text-lg" />
               </a>
               <span className="rounded-full bg-cream-soft border border-hairline-soft px-2.5 py-0.5 text-xs font-semibold text-foreground">
                 브라우저 내부 계산 · 외부 전송 없음

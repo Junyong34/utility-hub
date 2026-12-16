@@ -1,4 +1,8 @@
 export {
+  CashflowTimelineCard,
+  type CashflowTimelineCardProps,
+} from './ui/CashflowTimelineCard.tsx';
+export {
   CostBreakdownList,
   type CostBreakdownListProps,
 } from './ui/CostBreakdownList.tsx';

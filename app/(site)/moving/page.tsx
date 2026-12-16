@@ -190,44 +190,58 @@ export default function MovingGuidePage() {
   return (
     <>
       <JsonLdMultiple data={[webPage, breadcrumb, howToSchema]} />
-      <PaperPageShell>
+      <PaperPageShell className="pt-4 pb-16 sm:pt-6 sm:pb-24 md:pt-24 xl:pt-28">
+        <div className={pageContainerClassName('wide', 'mb-3 sm:mb-4')}>
+          <Breadcrumb items={[{ name: PAGE_TITLE }]} />
+        </div>
         <div
-          className={pageContainerClassName(
-            'narrow',
-            'space-y-8 pt-10 pb-16 sm:pb-24 md:pt-24 xl:pt-32'
-          )}
+          className={pageContainerClassName('wide', 'space-y-10 lg:space-y-12')}
         >
           <header className="space-y-3">
-            <Breadcrumb items={[{ name: PAGE_TITLE }]} />
-            <h1 className="text-3xl font-bold text-foreground">
-              계약부터 전입신고까지,
-              <br />
-              4단계로 정리했어요
+            <h1 className="text-[1.45rem] leading-tight font-bold tracking-tight text-foreground break-keep sm:text-3xl">
+              계약부터 전입신고까지 4단계로 정리했어요
             </h1>
-            <p className="text-muted-foreground">
+            <p className="max-w-[44rem] text-sm leading-relaxed text-muted-foreground sm:text-base">
               단계별 할 일과 공식 신청 경로를 확인하세요.
             </p>
+            <nav aria-label="이사 준비 단계">
+              <ol className="flex flex-wrap gap-2">
+                {MOVING_CHECKLIST_STAGES.map(stage => (
+                  <li key={stage.id}>
+                    <a
+                      href={`#stage-${stage.id}`}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-hairline-soft bg-card px-4 text-sm font-medium hover:border-primary/40"
+                    >
+                      <span className="text-primary">{stage.order}</span>
+                      {stage.title}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
           </header>
 
           <section
             aria-labelledby="planner-cta-title"
-            className="flex flex-col gap-3 rounded-xl border border-primary/25 bg-cream-soft px-5 py-5"
+            className="flex flex-col gap-4 rounded-2xl border border-primary/25 bg-cream-soft p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6"
           >
-            <h2
-              id="planner-cta-title"
-              className="flex items-center gap-2 text-lg font-bold"
-            >
-              <ClipboardList
-                aria-hidden="true"
-                className="size-5 text-primary"
-              />
-              내 일정과 비용을 직접 관리하려면
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              잔금·납부 내역·인테리어 일정·부대비용을 입력하고 한 장으로
-              인쇄합니다. 입력값은 이 기기에만 저장돼요.
-            </p>
-            <Button asChild className="self-start">
+            <div className="space-y-1.5">
+              <h2
+                id="planner-cta-title"
+                className="flex items-center gap-2 text-lg font-bold"
+              >
+                <ClipboardList
+                  aria-hidden="true"
+                  className="size-5 text-primary"
+                />
+                내 일정과 비용을 직접 관리하려면
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                잔금·납부 내역·인테리어 일정·부대비용을 입력하고 한 장으로
+                인쇄합니다. 입력값은 이 기기에만 저장돼요.
+              </p>
+            </div>
+            <Button asChild className="w-full shrink-0 sm:w-auto">
               <Link href={PLANNER_PATH}>
                 입주·이사 플래너 열기
                 <ArrowRight aria-hidden="true" className="size-4" />
@@ -235,23 +249,7 @@ export default function MovingGuidePage() {
             </Button>
           </section>
 
-          <nav aria-label="이사 준비 단계">
-            <ol className="flex flex-wrap gap-2">
-              {MOVING_CHECKLIST_STAGES.map(stage => (
-                <li key={stage.id}>
-                  <a
-                    href={`#stage-${stage.id}`}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-hairline-soft bg-card px-4 text-sm font-medium hover:border-primary/40"
-                  >
-                    <span className="text-primary">{stage.order}</span>
-                    {stage.title}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
-
-          <div className="flex flex-col gap-4">
+          <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-5">
             {MOVING_CHECKLIST_STAGES.map(stage => {
               const collapsible = stage.items.length > 6;
               const meta = [stage.period, `${stage.items.length}개 항목`]
@@ -263,7 +261,7 @@ export default function MovingGuidePage() {
                   key={stage.id}
                   id={`stage-${stage.id}`}
                   aria-labelledby={`stage-${stage.id}-title`}
-                  className="scroll-mt-24 rounded-lg border border-hairline-soft bg-card px-5 py-5"
+                  className="min-w-0 scroll-mt-24 rounded-xl border border-hairline-soft bg-card px-5 py-5"
                 >
                   <div className="flex items-baseline justify-between gap-3">
                     <h2

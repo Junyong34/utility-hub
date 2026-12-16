@@ -1,6 +1,16 @@
 export {
+  buildCashflowTimeline,
+  type CashflowEventDirection,
+  type CashflowTimelineEvent,
+  type CashflowTimelineInput,
+  type CashflowTimelineResult,
+  type CashflowTimelineStatus,
+  type PurchaseScheduleInput,
+} from './domain/cashflow-timeline.ts';
+export {
   PURCHASE_POLICY_REGISTRY,
   evaluatePolicyScope,
+  type DisposalPlan,
   type EvaluatePolicyScopeInput,
   type PolicyDomainId,
   type PolicyRegistryEntry,
@@ -19,6 +29,8 @@ export {
   SCENARIO_PRESETS,
   calculatePurchaseReport,
   type DebtStatus,
+  type LoanScheduleRow,
+  type MaxLimitComparisonSummary,
   type MortgageLimitScenarioSummary,
   type PurchaseReportInput,
   type PurchaseReportResult,

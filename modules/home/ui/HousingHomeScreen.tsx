@@ -6,7 +6,9 @@ import {
   type HomeGuideItem,
   type HomeStageToolGroup,
 } from '../domain/home-content.ts';
+import type { ApartmentMapPreviewSummary } from './ApartmentMapPreviewCard.tsx';
 import { HomeGuidesSection } from './HomeGuidesSection.tsx';
+import { HomeSearchAndCostSection } from './HomeSearchAndCostSection.tsx';
 import {
   RateSummaryCard,
   type RateSummaryCardProps,
@@ -17,14 +19,17 @@ export interface HousingHomeScreenProps {
   rateSummary: RateSummaryCardProps['summary'];
   stageToolGroups: readonly HomeStageToolGroup[];
   guides: HomeGuideItem[];
-  /** H1 매매가 한 칸 히어로 계산기 (client 컴포넌트) */
+  /** 매매가 한 칸 히어로 계산기 (client 컴포넌트) */
   heroCalculator: ReactNode;
-  /** H2 단계 선택 (client 컴포넌트) */
+  /** 단계 선택 (client 컴포넌트) */
   stageSelector: ReactNode;
-  /** 브라우저 저장소를 읽는 "이어서 하기" 카드 자리 (client 컴포넌트) */
+  /** 브라우저 저장소를 읽는 한 줄 "이어서 하기" 요약 바 (client 컴포넌트) */
   plannerResume?: ReactNode;
-  /** 마곡나루역 주변 경량 아파트 지도 프리뷰 카드 */
-  apartmentMapPreview?: ReactNode;
+  /** 아파트 시범 단지 요약 */
+  apartmentPilot: ApartmentMapPreviewSummary;
+  /** 실제 지도 SDK 연결 여부 */
+  heroMap?: ReactNode;
+  mapReady?: boolean;
 }
 
 /** 주거·생활비 홈 */
@@ -35,60 +40,67 @@ export function HousingHomeScreen({
   heroCalculator,
   stageSelector,
   plannerResume,
-  apartmentMapPreview,
+  apartmentPilot,
+  heroMap,
+  mapReady = false,
 }: HousingHomeScreenProps) {
   return (
     <div
       className={pageContainerClassName(
         'wide',
-        'space-y-10 pt-6 pb-28 md:pt-28 md:pb-24 lg:space-y-14 xl:pt-32'
+        'space-y-10 pt-4 pb-28 sm:pt-6 md:pt-24 md:pb-24 lg:space-y-14 xl:pt-28'
       )}
     >
-      {plannerResume}
+      <div className="space-y-3 sm:space-y-4">
+        {plannerResume}
 
-      <section
-        aria-labelledby="home-hero-title"
-        className="grid gap-7 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-start lg:gap-10"
-      >
-        <header className="space-y-5">
-          <p className="text-sm font-semibold text-primary-deep dark:text-primary">
-            주거·생활비
+        <header className="space-y-1">
+          <h1
+            id="home-hero-title"
+            className="text-[1.45rem] leading-tight font-bold tracking-tight text-foreground break-keep sm:text-3xl lg:text-4xl"
+          >
+            집을 찾고 매매 비용을 확인하세요
+          </h1>
+          <p className="hidden max-w-[44rem] text-sm leading-relaxed text-muted-foreground break-keep sm:block sm:text-base">
+            단지를 찾아 실거래와 필요 자금을 보거나, 알고 있는 매매가를 넣어
+            취득세·중개보수 부대비용 합계부터 계산할 수 있습니다.
           </p>
-
-          <div className="space-y-3">
-            <h1
-              id="home-hero-title"
-              className="text-[1.85rem] leading-[1.22] font-bold tracking-tight text-foreground break-keep sm:text-4xl lg:text-[2.65rem] lg:leading-[1.15]"
-            >
-              매매가만 넣으면
-              <br />
-              필요한 부대비용이 바로 나옵니다
-            </h1>
-            <p className="max-w-[34rem] text-[15px] leading-relaxed text-muted-foreground break-keep sm:text-base sm:leading-7">
-              소재지를 고르고 매매가를 입력하면 취득세·중개보수·채권까지
-              부대비용 합계를 계산하고, 필요한 현금과 대출 한도로 바로 이어갈 수
-              있습니다.
-            </p>
-          </div>
-
-          <ul className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-hairline-soft pt-4 text-xs text-muted-foreground">
-            {HOME_HERO_TRUST_SIGNALS.map((signal, index) => (
-              <li key={signal} className="inline-flex items-center gap-2">
-                {index > 0 ? (
-                  <span aria-hidden="true" className="text-hairline-strong">
-                    ·
-                  </span>
-                ) : null}
-                <span>{signal}</span>
-              </li>
-            ))}
-          </ul>
         </header>
 
-        {heroCalculator}
-      </section>
+        <HomeSearchAndCostSection
+          apartmentPilot={apartmentPilot}
+          heroMap={heroMap}
+          mapReady={mapReady}
+          heroCalculator={heroCalculator}
+        />
+      </div>
 
-      {apartmentMapPreview}
+      <section
+        aria-label="주거·생활비 안내"
+        className="flex flex-col gap-2 rounded-xl border border-hairline-soft bg-surface/65 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+      >
+        <div className="space-y-0.5">
+          <p className="text-xs font-semibold text-primary-deep dark:text-primary">
+            주거·생활비
+          </p>
+          <p className="text-sm text-foreground break-keep">
+            집을 찾는 단계부터 계약·대출·입주 이사까지 순서대로 계산하고
+            정리합니다.
+          </p>
+        </div>
+        <ul className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          {HOME_HERO_TRUST_SIGNALS.map((signal, index) => (
+            <li key={signal} className="inline-flex items-center gap-2">
+              {index > 0 ? (
+                <span aria-hidden="true" className="text-hairline-strong">
+                  ·
+                </span>
+              ) : null}
+              <span>{signal}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       {stageSelector}
 

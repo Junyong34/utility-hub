@@ -130,7 +130,10 @@ function MarketIndicators({
   return (
     <>
       <MarketFreshnessNotice freshness={freshness} asOf={asOf} />
-      <ul aria-label="시장 금리 지표" className="grid grid-cols-2 gap-2">
+      <ul
+        aria-label="시장 금리 지표"
+        className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 lg:grid-cols-4"
+      >
         {market.map(series => (
           <MarketIndicatorCard
             key={series.indicator.id}
@@ -159,21 +162,23 @@ function MarketSection({
   renderTrend: MortgageRatesViewProps['renderTrend'];
 }) {
   return (
-    <section aria-labelledby="market-heading" className="space-y-3">
-      <div className="space-y-1.5">
-        <h2 id="market-heading" className="text-base font-bold">
-          시장 금리 지표
-        </h2>
-        <p className="text-sm leading-6 text-muted-foreground">
-          금융채(은행채 AAA)는 은행 대출 기준금리로 쓰이는 시장금리라 은행 간
-          차이가 거의 없습니다. 만기별 금융채 금리는 신한은행이 공시한 값으로
-          확인할 수 있습니다.
-        </p>
+    <section aria-labelledby="market-heading" className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="max-w-2xl space-y-1.5">
+          <h2 id="market-heading" className="text-base font-bold">
+            시장 금리 지표
+          </h2>
+          <p className="text-sm leading-6 text-muted-foreground">
+            금융채(은행채 AAA)는 은행 대출 기준금리로 쓰이는 시장금리라 은행 간
+            차이가 거의 없습니다. 만기별 금융채 금리는 신한은행이 공시한 값으로
+            확인할 수 있습니다.
+          </p>
+        </div>
         <a
           href={BANK_BOND_RATES_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 self-start text-sm font-semibold text-primary hover:underline sm:self-auto"
         >
           신한은행 시장금리에서 금융채 금리 보기
           <ExternalLinkIcon aria-hidden="true" className="size-4" />
@@ -197,15 +202,19 @@ function MarketSection({
 
 function RepaymentCallToAction() {
   return (
-    <section className="rounded-2xl bg-ink p-4 text-surface">
-      <h2 className="text-[15px] font-bold">이 금리면 매달 얼마?</h2>
-      <p className="mt-1.5 text-sm leading-5 opacity-80">
-        대출 계산기에서 금리를 직접 입력해 월 상환액을 확인하세요. 이 페이지의
-        값은 자동으로 들어가지 않습니다.
-      </p>
+    <section className="flex flex-col gap-4 rounded-2xl bg-ink p-5 text-surface sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <div className="space-y-1.5">
+        <h2 className="text-[15px] font-bold sm:text-base">
+          이 금리면 매달 얼마?
+        </h2>
+        <p className="text-sm leading-5 opacity-80">
+          대출 계산기에서 금리를 직접 입력해 월 상환액을 확인하세요. 이 페이지의
+          값은 자동으로 들어가지 않습니다.
+        </p>
+      </div>
       <Link
         href={LOAN_CALCULATOR_PATH}
-        className="mt-3 flex h-11 items-center justify-center rounded-lg bg-primary text-[15px] font-bold text-ink transition-opacity hover:opacity-90 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+        className="flex h-11 w-full items-center justify-center rounded-lg bg-primary px-5 text-[15px] font-bold text-ink transition-opacity hover:opacity-90 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:w-auto sm:shrink-0"
       >
         월 상환액 계산하기
       </Link>
@@ -240,15 +249,15 @@ export function MortgageRatesView({
   return (
     <div
       className={pageContainerClassName(
-        'narrow',
-        'flex flex-col gap-4 pt-6 pb-16 sm:pt-10 md:pt-24 xl:pt-32'
+        'wide',
+        'flex flex-col gap-8 lg:gap-10'
       )}
     >
       <header className="space-y-1.5">
-        <h1 className="text-[22px] leading-8 font-bold sm:text-2xl">
+        <h1 className="text-[1.45rem] leading-tight font-bold tracking-tight text-foreground sm:text-3xl">
           은행별 주택담보대출·전세자금대출 금리
         </h1>
-        <p className="text-sm leading-6 text-muted-foreground">
+        <p className="max-w-[44rem] text-sm leading-6 text-muted-foreground">
           은행이 공시한 최저·최고금리를 한눈에 비교하세요.
         </p>
       </header>

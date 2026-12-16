@@ -8,13 +8,17 @@ import {
   Printer,
   RotateCcw,
 } from 'lucide-react';
-import { readCalculatorSession } from '@/modules/calculator-session/client';
+import {
+  readCalculatorSession,
+  resetAllCalculatorSessions,
+} from '@/modules/calculator-session/client';
 import { CALCULATOR_TOOL_LABELS } from '@/modules/calculator-session/public';
 import { listRegionOptions } from '@/modules/housing-region/public';
 import type {
   DsrLoanInput,
   DsrRateType,
 } from '@/modules/tools/dsr-calculator/public';
+import type { AcquisitionTaxReliefType } from '@/modules/tools/home-buying-funds-calculator/public';
 import type { RepaymentMethod } from '@/modules/tools/loan-calculator/public';
 import { consumeHandoff } from '@/shared/client/session-handoff';
 import {
@@ -35,6 +39,7 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { Separator } from '@/shared/ui/separator';
 import { WonInput } from '@/shared/ui/won-input';
+import type { DisposalPlan } from '../domain/policy-scope.ts';
 import type {
   InflowTiming,
   PreCalcNoticeId,
@@ -45,6 +50,7 @@ import {
   type DebtStatus,
   type PurchaseReportInput,
 } from '../domain/report.ts';
+import { CashflowTimelineCard } from '../ui/CashflowTimelineCard.tsx';
 import { CostBreakdownList } from '../ui/CostBreakdownList.tsx';
 import {
   FinancialStepProgress,
@@ -119,6 +125,7 @@ function createBlankInput(): PurchaseReportInput {
     priceModified: false,
     isSampleData: false,
     ownedHouseCount: 0,
+    disposalPlan: 'none',
     isFirstTime: false,
     acquisitionTaxReliefType: 'none',
     applicationDate: '2026-12-15',
@@ -126,8 +133,15 @@ function createBlankInput(): PurchaseReportInput {
     heldCashWon: 0,
     emergencyFundWon: 0,
     paidDownPaymentWon: 0,
+    interimPaymentWon: 0,
     expectedInflowWon: 0,
     inflowTiming: 'before-balance',
+    contractDate: '',
+    interimDate: '',
+    balanceDate: '',
+    loanDisbursementDate: '',
+    expectedInflowDate: '',
+    moveInDate: '',
 
     annualIncomeWon: null,
     monthlyNetIncomeWon: null,
@@ -171,7 +185,9 @@ export function PurchaseReportWorkspace() {
   const [showCrisis, setShowCrisis] = React.useState(false);
   const [sampleCaseLoaded, setSampleCaseLoaded] = React.useState(false);
   const [handoffImported, setHandoffImported] = React.useState(false);
+  const [resetNotice, setResetNotice] = React.useState(false);
   const [formVersion, setFormVersion] = React.useState(0);
+  const editedFieldsRef = React.useRef<Set<string>>(new Set());
   const [sessionSuggestion, setSessionSuggestion] =
     React.useState<SessionImportSuggestion | null>(null);
   const [existingDebtBalanceText, setExistingDebtBalanceText] =
@@ -186,6 +202,13 @@ export function PurchaseReportWorkspace() {
     const handoff = consumeHandoff('zento:apartment-report-handoff:v1');
     if (handoff) {
       setHandoffImported(true);
+      const resolvedReliefType: AcquisitionTaxReliefType =
+        handoff.acquisitionTaxReliefType ??
+        (handoff.isFirstTime ? 'first-time' : 'none');
+      const resolvedIsFirstTime =
+        handoff.acquisitionTaxReliefType !== undefined
+          ? resolvedReliefType === 'first-time'
+          : (handoff.isFirstTime ?? false);
       setInput(prev => ({
         ...prev,
         ...(handoff.complexName ? { complexName: handoff.complexName } : {}),
@@ -199,8 +222,11 @@ export function PurchaseReportWorkspace() {
         priceModified: handoff.priceModified,
         isSampleData: handoff.isSampleData,
         ownedHouseCount: handoff.ownedHouseCount ?? prev.ownedHouseCount,
-        isFirstTime: handoff.isFirstTime ?? prev.isFirstTime,
-        acquisitionTaxReliefType: handoff.isFirstTime ? 'first-time' : 'none',
+        isFirstTime:
+          handoff.acquisitionTaxReliefType !== undefined
+            ? resolvedIsFirstTime
+            : (handoff.isFirstTime ?? prev.isFirstTime),
+        acquisitionTaxReliefType: resolvedReliefType,
         desiredLoanWon: handoff.desiredLoanWon ?? prev.desiredLoanWon,
         newLoanRate: handoff.annualRate ?? prev.newLoanRate,
         termMonths: handoff.termMonths ?? prev.termMonths,
@@ -263,7 +289,9 @@ export function PurchaseReportWorkspace() {
   const handleNoticeAction = (id: PreCalcNoticeId) => {
     switch (id) {
       case 'collateral-and-rate':
-        jumpToStep(1);
+        jumpToStep(
+          input.collateralConfirmed && !input.loanRateConfirmed ? 4 : 1
+        );
         return;
       case 'policy-scope':
         jumpToStep(1);
@@ -280,12 +308,18 @@ export function PurchaseReportWorkspace() {
   const handleApplySessionSuggestion = () => {
     if (!sessionSuggestion) return;
 
+    const edited = editedFieldsRef.current;
+
     setInput(prev => ({
       ...prev,
-      ...(sessionSuggestion.annualIncomeWon !== undefined
+      ...(sessionSuggestion.annualIncomeWon !== undefined &&
+      !edited.has('annualIncomeWon') &&
+      prev.annualIncomeWon === null
         ? { annualIncomeWon: sessionSuggestion.annualIncomeWon }
         : {}),
-      ...(sessionSuggestion.purchasePriceWon !== undefined
+      ...(sessionSuggestion.purchasePriceWon !== undefined &&
+      !edited.has('purchasePriceWon') &&
+      !prev.priceModified
         ? {
             purchasePriceWon: sessionSuggestion.purchasePriceWon,
             collateralValueWon: sessionSuggestion.purchasePriceWon,
@@ -295,31 +329,42 @@ export function PurchaseReportWorkspace() {
             priceSourceLabel: `다른 계산기에서 불러옴 (${sessionSuggestion.sourceLabels.join(', ')})`,
           }
         : {}),
-      ...(sessionSuggestion.regionCode
+      ...(sessionSuggestion.regionCode && !edited.has('regionCode')
         ? { regionCode: sessionSuggestion.regionCode }
         : {}),
-      ...(sessionSuggestion.annualRate !== undefined
+      ...(sessionSuggestion.annualRate !== undefined &&
+      !edited.has('newLoanRate')
         ? { newLoanRate: sessionSuggestion.annualRate }
         : {}),
     }));
     setSessionSuggestion(null);
+    setResetNotice(false);
     setFormVersion(prev => prev + 1);
   };
 
   const handleLoadSampleCase = () => {
     setSampleCaseLoaded(true);
+    setResetNotice(false);
+    editedFieldsRef.current.clear();
     setInput(SAMPLE_FEASIBILITY_INPUT);
     setExistingDebtBalanceText('');
     setExistingDebtMonthlyText('');
+    setExistingDebtRateText('4.5');
     setFormVersion(prev => prev + 1);
   };
 
   const handleResetInputs = () => {
+    resetAllCalculatorSessions();
+    editedFieldsRef.current.clear();
+    setSessionSuggestion(null);
     setSampleCaseLoaded(false);
     setHandoffImported(false);
+    setShowCrisis(false);
+    setResetNotice(true);
     setInput(createBlankInput());
     setExistingDebtBalanceText('');
     setExistingDebtMonthlyText('');
+    setExistingDebtRateText('4.5');
     setActiveStep(1);
     setFormVersion(prev => prev + 1);
   };
@@ -340,6 +385,8 @@ export function PurchaseReportWorkspace() {
     field: keyof PurchaseReportInput,
     rawValue: string
   ) => {
+    editedFieldsRef.current.add(String(field));
+    setResetNotice(false);
     const parsed = parseWonAmount(rawValue);
     if (parsed !== null) {
       setInput(prev => ({
@@ -469,6 +516,20 @@ export function PurchaseReportWorkspace() {
       </div>
 
       {/* 안내 배너 */}
+      {resetNotice ? (
+        <div
+          role="status"
+          data-testid="report-reset-notice"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline-soft bg-surface px-4 py-2.5 text-xs text-foreground print:hidden"
+        >
+          <span>
+            입력한 개인 조건과 같은 탭 계산기 공유값을 모두 초기화했습니다.
+            새로고침해도 이전 입력은 복원되지 않습니다.
+          </span>
+          <Badge variant="outline">초기화 완료</Badge>
+        </div>
+      ) : null}
+
       {sampleCaseLoaded ? (
         <div
           role="note"
@@ -558,6 +619,8 @@ export function PurchaseReportWorkspace() {
                       item => item.code === event.target.value
                     );
                     if (nextSido?.districts[0]) {
+                      editedFieldsRef.current.add('regionCode');
+                      setResetNotice(false);
                       setInput(prev => ({
                         ...prev,
                         regionCode: nextSido.districts[0].code,
@@ -579,12 +642,14 @@ export function PurchaseReportWorkspace() {
                 <select
                   id="report-district"
                   value={input.regionCode}
-                  onChange={event =>
+                  onChange={event => {
+                    editedFieldsRef.current.add('regionCode');
+                    setResetNotice(false);
                     setInput(prev => ({
                       ...prev,
                       regionCode: event.target.value,
-                    }))
-                  }
+                    }));
+                  }}
                   className="flex h-11 w-full rounded-md border border-input bg-canvas px-3 text-sm"
                 >
                   {(activeSido?.districts ?? []).map(district => (
@@ -610,6 +675,8 @@ export function PurchaseReportWorkspace() {
                   onInput={event => {
                     const parsed = parseWonAmount(event.currentTarget.value);
                     if (parsed !== null) {
+                      editedFieldsRef.current.add('purchasePriceWon');
+                      setResetNotice(false);
                       setInput(prev => ({
                         ...prev,
                         purchasePriceWon: parsed,
@@ -645,6 +712,7 @@ export function PurchaseReportWorkspace() {
                 />
                 <label className="flex items-center gap-2 text-xs text-muted-foreground">
                   <input
+                    id="report-collateral-confirmed"
                     type="checkbox"
                     checked={input.collateralConfirmed}
                     onChange={event =>
@@ -663,18 +731,123 @@ export function PurchaseReportWorkspace() {
                 <select
                   id="report-house-count"
                   value={input.ownedHouseCount}
-                  onChange={event =>
+                  onChange={event => {
+                    const nextCount = Number(event.target.value);
                     setInput(prev => ({
                       ...prev,
-                      ownedHouseCount: Number(event.target.value),
-                    }))
-                  }
+                      ownedHouseCount: nextCount,
+                      disposalPlan:
+                        nextCount === 1
+                          ? prev.disposalPlan && prev.disposalPlan !== 'none'
+                            ? prev.disposalPlan
+                            : 'dispose-within-deadline'
+                          : 'none',
+                      ...(nextCount > 0
+                        ? {
+                            isFirstTime: false,
+                            acquisitionTaxReliefType:
+                              prev.acquisitionTaxReliefType === 'first-time'
+                                ? 'none'
+                                : prev.acquisitionTaxReliefType,
+                          }
+                        : {}),
+                    }));
+                  }}
                   className="flex h-11 w-full rounded-md border border-input bg-canvas px-3 text-sm"
                 >
                   <option value={0}>무주택 (0채)</option>
                   <option value={1}>1주택 보유</option>
                   <option value={2}>2주택 이상</option>
                 </select>
+              </div>
+
+              {input.ownedHouseCount === 1 ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="report-disposal-plan">
+                    기존 1주택 처분 계획 (갈아타기 여부)
+                  </Label>
+                  <select
+                    id="report-disposal-plan"
+                    value={input.disposalPlan ?? 'dispose-within-deadline'}
+                    onChange={event =>
+                      setInput(prev => ({
+                        ...prev,
+                        disposalPlan: event.target.value as DisposalPlan,
+                      }))
+                    }
+                    className="flex h-11 w-full rounded-md border border-input bg-canvas px-3 text-sm"
+                  >
+                    <option value="dispose-within-deadline">
+                      기한 내 처분 예정 (일시적 2주택)
+                    </option>
+                    <option value="keep">기존 주택 유지 (추가 매수)</option>
+                  </select>
+                  <p className="text-xs text-muted-foreground">
+                    일시적 2주택 처분 조건은 취득세 표준세율에 반영되며,
+                    수도권은 처분 기한·예외 심사 확인이 필요해 한도 판정을
+                    보류합니다.
+                  </p>
+                </div>
+              ) : null}
+
+              <div className="space-y-1.5">
+                <Label htmlFor="report-exclusive-area">전용면적 (㎡)</Label>
+                <Input
+                  id="report-exclusive-area"
+                  type="number"
+                  min={10}
+                  max={300}
+                  step="0.01"
+                  value={input.exclusiveAreaM2}
+                  onChange={event => {
+                    const parsed = Number.parseFloat(event.target.value);
+                    if (!Number.isNaN(parsed) && parsed > 0) {
+                      setInput(prev => ({
+                        ...prev,
+                        exclusiveAreaM2: parsed,
+                      }));
+                    }
+                  }}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {input.exclusiveAreaM2 > 85
+                    ? '85㎡ 초과 주택으로 농어촌특별세가 포함됩니다.'
+                    : '국민주택규모(85㎡ 이하) 기준입니다.'}
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="report-tax-relief">
+                  생애최초·취득세 감면 유형
+                </Label>
+                <select
+                  id="report-tax-relief"
+                  value={input.acquisitionTaxReliefType}
+                  onChange={event => {
+                    const nextType = event.target
+                      .value as AcquisitionTaxReliefType;
+                    setInput(prev => ({
+                      ...prev,
+                      acquisitionTaxReliefType: nextType,
+                      isFirstTime: nextType === 'first-time',
+                    }));
+                  }}
+                  className="flex h-11 w-full rounded-md border border-input bg-canvas px-3 text-sm"
+                >
+                  <option value="none">해당 없음</option>
+                  {input.ownedHouseCount === 0 ? (
+                    <option value="first-time">
+                      생애최초 주택 구입 (LTV 70% · 취득세 감면 검토)
+                    </option>
+                  ) : null}
+                  <option value="newborn">
+                    출산·양육 가구 (취득세 감면 검토)
+                  </option>
+                </select>
+                <p className="text-xs text-muted-foreground">
+                  실거래가·보유 주택 수 요건을 함께 반영해 취득세 감면과
+                  생애최초 LTV 기준을 계산합니다.
+                </p>
               </div>
 
               <div className="space-y-1.5">
@@ -798,6 +971,170 @@ export function PurchaseReportWorkspace() {
                   앞당겨 더하지 않습니다.
                 </p>
               </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="report-paid-down-payment">
+                  이미 낸 계약금·중도금 (기납부액, 원)
+                </Label>
+                <WonInput
+                  key={`paid-${formVersion}`}
+                  id="report-paid-down-payment"
+                  defaultValue={
+                    input.paidDownPaymentWon > 0
+                      ? formatNumberWithCommas(input.paidDownPaymentWon)
+                      : ''
+                  }
+                  onInput={event =>
+                    updateWonField(
+                      'paidDownPaymentWon',
+                      event.currentTarget.value
+                    )
+                  }
+                  placeholder="없으면 0 (이미 낸 금액은 1회만 차감)"
+                />
+                <p className="text-xs text-muted-foreground">
+                  {input.paidDownPaymentWon > 0
+                    ? `${formatCurrencyToKoreanUnits(input.paidDownPaymentWon)} (계약금·중도금·잔금 지출에서 1회만 차감)`
+                    : '이미 납부한 계약금·중도금이 있으면 남은 지출에서 한 번만 뺍니다.'}
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="report-interim-payment">
+                  중도금 예정액 (원 · 없으면 0)
+                </Label>
+                <WonInput
+                  key={`interim-${formVersion}`}
+                  id="report-interim-payment"
+                  defaultValue={
+                    (input.interimPaymentWon ?? 0) > 0
+                      ? formatNumberWithCommas(input.interimPaymentWon ?? 0)
+                      : ''
+                  }
+                  onInput={event =>
+                    updateWonField(
+                      'interimPaymentWon',
+                      event.currentTarget.value
+                    )
+                  }
+                  placeholder="예: 0 (중도금 없으면 비워두기)"
+                />
+              </div>
+
+              <div className="space-y-3 rounded-lg border border-hairline-soft bg-surface p-3.5 sm:col-span-2">
+                <div>
+                  <p className="text-xs font-semibold text-foreground">
+                    계약·중도금·잔금·입주 일정 (날짜별 부족액 계산용)
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    날짜를 비워두면 총액 요약만 보여드리고, 날짜와 입금 순서를
+                    확인하면 최저 잔액과 최초 부족일을 계산합니다.
+                  </p>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="report-contract-date">계약일</Label>
+                    <Input
+                      id="report-contract-date"
+                      type="date"
+                      value={input.contractDate ?? ''}
+                      onChange={event =>
+                        setInput(prev => ({
+                          ...prev,
+                          contractDate: event.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+
+                  {(input.interimPaymentWon ?? 0) > 0 ? (
+                    <div className="space-y-1">
+                      <Label htmlFor="report-interim-date">중도금 납부일</Label>
+                      <Input
+                        id="report-interim-date"
+                        type="date"
+                        value={input.interimDate ?? ''}
+                        onChange={event =>
+                          setInput(prev => ({
+                            ...prev,
+                            interimDate: event.target.value,
+                          }))
+                        }
+                      />
+                    </div>
+                  ) : null}
+
+                  <div className="space-y-1">
+                    <Label htmlFor="report-balance-date">잔금일</Label>
+                    <Input
+                      id="report-balance-date"
+                      type="date"
+                      value={input.balanceDate ?? ''}
+                      onChange={event =>
+                        setInput(prev => ({
+                          ...prev,
+                          balanceDate: event.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label htmlFor="report-loan-disbursement-date">
+                      대출 실행일 (비우면 잔금일)
+                    </Label>
+                    <Input
+                      id="report-loan-disbursement-date"
+                      type="date"
+                      value={input.loanDisbursementDate ?? ''}
+                      onChange={event =>
+                        setInput(prev => ({
+                          ...prev,
+                          loanDisbursementDate: event.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+
+                  {input.expectedInflowWon > 0 &&
+                  input.inflowTiming !== 'same-day-unknown' ? (
+                    <div className="space-y-1">
+                      <Label htmlFor="report-expected-inflow-date">
+                        보증금·매각대금 수령일
+                      </Label>
+                      <Input
+                        id="report-expected-inflow-date"
+                        type="date"
+                        value={input.expectedInflowDate ?? ''}
+                        onChange={event =>
+                          setInput(prev => ({
+                            ...prev,
+                            expectedInflowDate: event.target.value,
+                          }))
+                        }
+                      />
+                    </div>
+                  ) : null}
+
+                  <div className="space-y-1">
+                    <Label htmlFor="report-move-in-date">
+                      이사·입주일 (비우면 잔금일)
+                    </Label>
+                    <Input
+                      id="report-move-in-date"
+                      type="date"
+                      value={input.moveInDate ?? ''}
+                      onChange={event =>
+                        setInput(prev => ({
+                          ...prev,
+                          moveInDate: event.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
           ) : null}
 
@@ -883,7 +1220,7 @@ export function PurchaseReportWorkspace() {
               </div>
 
               {input.debtStatus === 'has-debt' ? (
-                <div className="grid gap-4 rounded-lg border border-hairline-soft bg-surface p-4 sm:grid-cols-3">
+                <div className="grid gap-4 rounded-lg border border-hairline-soft bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
                   <div className="space-y-1.5">
                     <Label htmlFor="report-debt-balance">
                       기존 대출 잔액 합계 (원)
@@ -942,6 +1279,27 @@ export function PurchaseReportWorkspace() {
                       }}
                     />
                   </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="report-overdraft-limit">
+                      마이너스통장·한도대출 약정 한도 (원)
+                    </Label>
+                    <WonInput
+                      key={`overdraft-${input.debtStatus}-${formVersion}`}
+                      id="report-overdraft-limit"
+                      defaultValue={
+                        input.overdraftLimitWon > 0
+                          ? formatNumberWithCommas(input.overdraftLimitWon)
+                          : ''
+                      }
+                      onInput={event =>
+                        updateWonField(
+                          'overdraftLimitWon',
+                          event.currentTarget.value
+                        )
+                      }
+                      placeholder="없으면 0 (한도 기준 DSR 반영)"
+                    />
+                  </div>
                 </div>
               ) : null}
             </div>
@@ -977,18 +1335,21 @@ export function PurchaseReportWorkspace() {
                   max={20}
                   step="0.1"
                   value={input.newLoanRate}
-                  onChange={event =>
+                  onChange={event => {
+                    editedFieldsRef.current.add('newLoanRate');
+                    setResetNotice(false);
                     setInput(prev => ({
                       ...prev,
                       newLoanRate: Math.max(
                         0,
                         Number.parseFloat(event.target.value) || 0
                       ),
-                    }))
-                  }
+                    }));
+                  }}
                 />
                 <label className="flex items-center gap-2 text-xs text-muted-foreground">
                   <input
+                    id="report-loan-rate-confirmed"
                     type="checkbox"
                     checked={input.loanRateConfirmed}
                     onChange={event =>
@@ -1058,9 +1419,32 @@ export function PurchaseReportWorkspace() {
                 </div>
               </div>
 
-              <div className="sm:col-span-2">
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="report-senior-debt">
+                  선순위 채권·기존 임차보증금 (원 · 없으면 0)
+                </Label>
+                <WonInput
+                  key={`senior-${formVersion}`}
+                  id="report-senior-debt"
+                  defaultValue={
+                    input.seniorDebtWon > 0
+                      ? formatNumberWithCommas(input.seniorDebtWon)
+                      : ''
+                  }
+                  onInput={event =>
+                    updateWonField('seniorDebtWon', event.currentTarget.value)
+                  }
+                  placeholder="예: 0 (끼고 사는 임차보증금·선순위 근저당)"
+                />
+                <p className="text-xs text-muted-foreground">
+                  LTV 가능 한도에서 먼저 차감되며, 방공제와는 별도 항목입니다.
+                </p>
+              </div>
+
+              <div className="space-y-1 sm:col-span-2">
                 <label className="flex items-center gap-2 text-xs text-foreground">
                   <input
+                    id="report-defense-fund-insurance"
                     type="checkbox"
                     checked={input.hasDefenseFundInsurance}
                     onChange={event =>
@@ -1073,6 +1457,14 @@ export function PurchaseReportWorkspace() {
                   소액임차보증금(방공제) 보증보험(MCI/MCG) 가입으로 차감 면제
                   가정
                 </label>
+                <p className="ps-5 text-xs text-muted-foreground">
+                  선택 지역 기준 방공제:{' '}
+                  <strong className="font-medium text-foreground">
+                    {formatCurrencyToKoreanUnits(report.regionalDefenseFundWon)}
+                  </strong>
+                  {' · '}미가입 시 약정 한도가 아닌 잔금일 순유입액과 필요
+                  현금에서 1회만 차감합니다.
+                </p>
               </div>
             </div>
           ) : null}
@@ -1239,6 +1631,12 @@ export function PurchaseReportWorkspace() {
         onToggleCrisis={() => setShowCrisis(prev => !prev)}
       />
 
+      {/* 날짜별 현금흐름 타임라인 */}
+      <CashflowTimelineCard
+        timeline={base.cashflowTimeline}
+        onEditSchedule={() => jumpToStep(2)}
+      />
+
       {/* 대출 한도 & 상환 체크포인트 */}
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
@@ -1319,6 +1717,66 @@ export function PurchaseReportWorkspace() {
                     )}
                   </span>
                 </div>
+                {base.maxLimitComparison ? (
+                  <div
+                    data-testid="max-limit-comparison"
+                    className="space-y-1.5 rounded-md border border-hairline-soft bg-surface p-3 text-xs"
+                  >
+                    <p className="font-semibold text-foreground">
+                      희망 대출 vs 유효한 추정 상한 비교
+                    </p>
+                    <div className="flex justify-between text-muted-foreground">
+                      <span>희망 원금 첫 달 원리금</span>
+                      <span className="font-medium text-foreground">
+                        {formatCurrencyToKoreanUnits(
+                          base.loanSchedule.principalWon
+                        )}{' '}
+                        기준 월{' '}
+                        {formatCurrencyToKoreanUnits(
+                          base.loanSchedule.firstMonthPaymentWon
+                        )}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-muted-foreground">
+                      <span>추정 상한 첫 달 원리금</span>
+                      <span className="font-medium text-foreground">
+                        {formatCurrencyToKoreanUnits(
+                          base.maxLimitComparison.commitmentAmountWon
+                        )}{' '}
+                        기준 월{' '}
+                        {formatCurrencyToKoreanUnits(
+                          base.maxLimitComparison.firstMonthPaymentWon
+                        )}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-muted-foreground">
+                      <span>상한 적용 시 순유입 차이</span>
+                      <span className="font-medium text-foreground">
+                        {base.maxLimitComparison.cashGapDeltaFromDesiredWon > 0
+                          ? '+'
+                          : base.maxLimitComparison.cashGapDeltaFromDesiredWon <
+                              0
+                            ? '−'
+                            : ''}
+                        {formatCurrencyToKoreanUnits(
+                          Math.abs(
+                            base.maxLimitComparison.cashGapDeltaFromDesiredWon
+                          )
+                        )}
+                      </span>
+                    </div>
+                    {base.maxLimitComparison.desiredLoanExceedsLimitByWon >
+                    0 ? (
+                      <p className="font-medium text-destructive">
+                        입력한 희망 대출이 추정 상한보다{' '}
+                        {formatCurrencyToKoreanUnits(
+                          base.maxLimitComparison.desiredLoanExceedsLimitByWon
+                        )}{' '}
+                        많습니다. (입력값은 그대로 보존했습니다)
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
                 <p className="rounded-md bg-surface p-2.5 text-xs text-muted-foreground">
                   {base.mortgageLimit.improvementTip}
                 </p>
@@ -1372,7 +1830,10 @@ export function PurchaseReportWorkspace() {
               <span className="font-medium">
                 {formatCurrencyToKoreanUnits(
                   base.loanSchedule.maxMonthlyPaymentWon
-                )}
+                )}{' '}
+                <span className="text-xs text-muted-foreground">
+                  ({base.loanSchedule.maxMonthlyPaymentMonth}회차)
+                </span>
               </span>
             </div>
             <div className="flex justify-between">
@@ -1400,6 +1861,52 @@ export function PurchaseReportWorkspace() {
                 </div>
               ))}
             </div>
+            {base.loanSchedule.scheduleRows.length > 0 ? (
+              <details
+                data-testid="loan-schedule-details"
+                className="rounded-md border border-hairline-soft bg-surface px-3 py-2 text-xs"
+              >
+                <summary className="cursor-pointer font-medium text-foreground">
+                  회차별 원리금 상환표 보기 (초기 1~12회차 · 주요 연차)
+                </summary>
+                <div className="mt-2 overflow-x-auto">
+                  <table className="w-full min-w-[26rem] border-collapse text-right text-[11px]">
+                    <thead>
+                      <tr className="border-b border-hairline-soft text-muted-foreground">
+                        <th className="py-1.5 text-left font-medium">회차</th>
+                        <th className="py-1.5 font-medium">월 납입</th>
+                        <th className="py-1.5 font-medium">원금</th>
+                        <th className="py-1.5 font-medium">이자</th>
+                        <th className="py-1.5 font-medium">남은 원금</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-hairline-soft">
+                      {base.loanSchedule.scheduleRows.map(row => (
+                        <tr key={row.month}>
+                          <td className="py-1.5 text-left font-medium text-foreground">
+                            {row.month}회차
+                          </td>
+                          <td className="py-1.5">
+                            {formatCurrencyToKoreanUnits(row.paymentWon)}
+                          </td>
+                          <td className="py-1.5 text-muted-foreground">
+                            {formatCurrencyToKoreanUnits(row.principalWon)}
+                          </td>
+                          <td className="py-1.5 text-muted-foreground">
+                            {formatCurrencyToKoreanUnits(row.interestWon)}
+                          </td>
+                          <td className="py-1.5 font-medium">
+                            {formatCurrencyToKoreanUnits(
+                              row.remainingBalanceWon
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            ) : null}
           </CardContent>
         </Card>
       </div>
@@ -1411,7 +1918,10 @@ export function PurchaseReportWorkspace() {
       />
 
       {/* 인쇄용 기준 및 출처 푸터 */}
-      <footer className="rounded-xl border border-hairline-soft bg-surface p-4 text-xs text-muted-foreground">
+      <footer
+        data-testid="report-print-footer"
+        className="rounded-xl border border-hairline-soft bg-surface p-4 text-xs text-muted-foreground"
+      >
         <p className="font-semibold text-foreground">
           리포트 출력 기준 및 안내 (Zento)
         </p>
@@ -1419,7 +1929,23 @@ export function PurchaseReportWorkspace() {
           <li>
             대상·가격 출처: {input.complexName ? `${input.complexName} · ` : ''}
             {input.priceSourceLabel} (
-            {formatCurrencyToKoreanUnits(input.purchasePriceWon)})
+            {formatCurrencyToKoreanUnits(input.purchasePriceWon)} · 전용{' '}
+            {input.exclusiveAreaM2}㎡)
+          </li>
+          <li>
+            적용 가정:{' '}
+            {input.ownedHouseCount === 0
+              ? '무주택'
+              : `${input.ownedHouseCount}주택`}
+            {' · '}대출 {input.newLoanRate.toFixed(1)}% (
+            {input.repaymentMethod === 'equal-payment'
+              ? '원리금균등'
+              : input.repaymentMethod === 'equal-principal'
+                ? '원금균등'
+                : '만기일시'}{' '}
+            {Math.round(input.termMonths / 12)}년) · 방공제 보증보험{' '}
+            {input.hasDefenseFundInsurance ? '가입 가정' : '미가입 차감'} ·
+            예비비율 기본 5% / 보수적 10%
           </li>
           <li>
             적용 정책 기준일: {report.policyScope.applicationDate} (DSR 확인
@@ -1430,6 +1956,12 @@ export function PurchaseReportWorkspace() {
             {report.missingRequiredFields.length > 0
               ? report.missingRequiredFields.join(', ')
               : '필수 입력값 모두 입력됨'}
+          </li>
+          <li>
+            주의·사전 확인 안내:{' '}
+            {report.preCalcNotices.length > 0
+              ? report.preCalcNotices.map(notice => notice.title).join(', ')
+              : '미확정 외부 변수 없음'}
           </li>
         </ul>
       </footer>

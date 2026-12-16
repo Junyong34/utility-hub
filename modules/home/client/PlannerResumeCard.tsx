@@ -6,7 +6,6 @@ import { format } from 'date-fns';
 import { ArrowRightIcon, CalendarCheckIcon } from 'lucide-react';
 
 import { PLANNER_STORAGE_KEY } from '@/modules/tools/move-in-planner/public';
-import { StatTile } from '@/shared/ui/stat-tile';
 
 import {
   digestSavedPlanner,
@@ -27,8 +26,8 @@ function readSavedPlanner(): SavedPlannerDigest | null {
 }
 
 /**
- * 브라우저에 입력한 플래너가 있을 때만 보이는 "이어서 하기" 카드.
- * 저장소는 마운트 후에만 읽어 서버 렌더링 결과(카드 없음)와 어긋나지 않게 한다.
+ * 브라우저에 입력한 플래너가 있을 때만 최상단에 보이는 한 줄 "이어서 하기" 요약 바.
+ * 저장소는 마운트 후에만 읽어 서버 렌더링 결과(표시 없음)와 어긋나지 않게 한다.
  */
 export function PlannerResumeCard() {
   const [digest, setDigest] = useState<SavedPlannerDigest | null>(null);
@@ -42,67 +41,45 @@ export function PlannerResumeCard() {
 
   return (
     <section
-      aria-labelledby="planner-resume-title"
+      aria-label="내 입주·이사 플래너 이어서 하기"
       data-testid="planner-resume-card"
-      className="flex flex-col gap-4 rounded-2xl border border-primary/30 bg-cream-soft/90 p-5 shadow-subtle dark:bg-cream/35 lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:px-6"
+      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-xl border border-primary/30 bg-cream-soft/90 px-3.5 py-2 shadow-subtle dark:bg-cream/35 sm:px-4 sm:py-2"
     >
-      <div className="space-y-1 lg:max-w-xs">
-        <p className="text-xs font-semibold text-primary-deep dark:text-primary">
-          저장된 플래너
-        </p>
-        <h2
-          id="planner-resume-title"
-          className="flex items-center gap-2 text-base font-bold text-foreground sm:text-lg"
-        >
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
+        <span className="inline-flex items-center gap-1.5 font-bold text-foreground">
           <CalendarCheckIcon
             aria-hidden="true"
-            className="size-5 shrink-0 text-primary"
+            className="size-4 shrink-0 text-primary"
           />
-          내 입주·이사 플래너 이어서 하기
-        </h2>
-        <p className="text-xs text-muted-foreground">
-          이 브라우저에 기록한 잔금과 할 일을 바로 이어서 정리합니다.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-3 gap-2 sm:gap-2.5 lg:max-w-md lg:flex-1">
-        <StatTile
-          label="잔금일"
-          value={
-            <span className="text-sm whitespace-nowrap sm:text-base">
-              {digest.balanceDday ?? '미입력'}
+          내 플래너
+        </span>
+        <span aria-hidden="true" className="text-hairline-strong">
+          ·
+        </span>
+        {digest.balanceDday ? (
+          <>
+            <span className="font-semibold text-primary-deep tabular-nums dark:text-primary">
+              잔금 {digest.balanceDday}
             </span>
-          }
-          className="bg-card/95 px-2.5 py-2.5 sm:px-3"
-        />
-        <StatTile
-          label="필요한 현금"
-          value={
-            <span className="text-sm whitespace-nowrap sm:text-base">
-              {digest.cashNeeded}
+            <span className="hidden text-muted-foreground tabular-nums sm:inline">
+              · 할 일 {digest.todoProgress}
             </span>
-          }
-          className="bg-card/95 px-2.5 py-2.5 sm:px-3"
-        />
-        <StatTile
-          label="할 일"
-          value={
-            <span className="text-sm whitespace-nowrap sm:text-base">
-              {digest.todoProgress}
-            </span>
-          }
-          className="bg-card/95 px-2.5 py-2.5 sm:px-3"
-        />
+          </>
+        ) : (
+          <span className="font-medium text-foreground tabular-nums">
+            할 일 {digest.todoProgress}
+          </span>
+        )}
       </div>
 
       <Link
         href={PLANNER_PATH}
-        className="group inline-flex h-10 shrink-0 items-center justify-center gap-1.5 self-start rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-deep focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none lg:self-center"
+        className="group inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-deep focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:h-9 sm:px-3.5 sm:text-sm"
       >
-        내 플래너 열기
+        이어서 하기
         <ArrowRightIcon
           aria-hidden="true"
-          className="size-4 transition-transform group-hover:translate-x-0.5"
+          className="size-3.5 transition-transform group-hover:translate-x-0.5"
         />
       </Link>
     </section>

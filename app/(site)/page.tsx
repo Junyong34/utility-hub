@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { allowsFixtureScenarioOverride } from '@/config/runtime/verification.server';
 import { JsonLdMultiple } from '@/components/seo';
 import { getAllPosts } from '@/lib/blog/posts';
 import {
@@ -7,6 +8,7 @@ import {
   SITE_CONFIG,
 } from '@/lib/seo';
 import { createHomeMetadataInput } from '@/lib/seo/site-section-seo';
+import { ApartmentHeroMap } from '@/modules/apartments/client';
 import { getApartmentPilotSummary } from '@/modules/apartments/server';
 import {
   HomeHeroCalculator,
@@ -18,7 +20,10 @@ import {
   selectHomeStageOptions,
   selectStageRepresentativeToolGroups,
 } from '@/modules/home/public';
-import { ApartmentMapPreviewCard, HousingHomeScreen } from '@/modules/home/ui';
+import {
+  ApartmentMapSchematicPreview,
+  HousingHomeScreen,
+} from '@/modules/home/ui';
 import { loadMortgageRateSummary } from '@/modules/mortgage-rates/server';
 import {
   isValidToolId,
@@ -33,10 +38,26 @@ const HOME_METADATA_INPUT = createHomeMetadataInput(SITE_CONFIG.url);
 
 export const metadata: Metadata = createMetadata(HOME_METADATA_INPUT);
 
-export default async function Page() {
+interface HomePageProps {
+  searchParams?: Promise<{ dataset?: string | string[] }>;
+}
+
+export default async function Page({ searchParams }: HomePageProps) {
+  const allowOverride = allowsFixtureScenarioOverride();
+  const resolvedSearchParams =
+    allowOverride && searchParams ? await searchParams : undefined;
+  const rawDataset = resolvedSearchParams?.dataset;
+  const datasetMode = Array.isArray(rawDataset) ? rawDataset[0] : rawDataset;
+
   const [rateSummary, apartmentPilot] = await Promise.all([
     loadMortgageRateSummary(),
-    getApartmentPilotSummary(),
+    getApartmentPilotSummary(
+      datasetMode === 'unavailable'
+        ? { forceUnavailable: true }
+        : datasetMode === 'sample'
+          ? { preferSampleData: true }
+          : {}
+    ),
   ]);
   const hasMortgageLimitCalculator = isValidToolId('mortgage-limit-calculator');
   const stageToolGroups =
@@ -59,15 +80,21 @@ export default async function Page() {
           stageToolGroups={stageToolGroups}
           guides={guides}
           plannerResume={<PlannerResumeCard />}
+          apartmentPilot={apartmentPilot}
+          heroMap={
+            apartmentPilot.mapComplexes.length ? (
+              <ApartmentHeroMap
+                complexes={apartmentPilot.mapComplexes}
+                fallbackPreview={
+                  <ApartmentMapSchematicPreview summary={apartmentPilot} />
+                }
+              />
+            ) : null
+          }
           heroCalculator={
             <HomeHeroCalculator
               hasMortgageLimitCalculator={hasMortgageLimitCalculator}
             />
-          }
-          apartmentMapPreview={
-            apartmentPilot.mode !== 'unavailable' ? (
-              <ApartmentMapPreviewCard summary={apartmentPilot} />
-            ) : undefined
           }
           stageSelector={<HomeStageSelector stages={stages} />}
         />

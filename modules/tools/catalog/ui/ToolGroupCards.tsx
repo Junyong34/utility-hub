@@ -29,12 +29,16 @@ export function ToolGroupCards({
   }
 
   const resolvedHeadingId = headingId ?? `tool-group-${group.id}-title`;
+  const gridColumnsClass =
+    group.tools.length === 4
+      ? 'sm:grid-cols-2'
+      : 'sm:grid-cols-2 lg:grid-cols-3';
 
   return (
     <section
       aria-labelledby={resolvedHeadingId}
       className={cn(
-        'space-y-4 rounded-xl border border-hairline-soft bg-surface/60 p-5',
+        'space-y-4 rounded-2xl border border-hairline-soft bg-surface/60 p-5 sm:p-6',
         className
       )}
     >
@@ -65,7 +69,7 @@ export function ToolGroupCards({
         <p className="text-sm text-muted-foreground">{group.description}</p>
       </div>
 
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className={cn('grid gap-3.5', gridColumnsClass)}>
         {group.tools.map(tool => {
           const Icon = getToolIcon(tool.iconName);
 
