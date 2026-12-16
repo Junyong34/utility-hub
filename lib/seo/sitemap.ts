@@ -47,6 +47,16 @@ export function collectStaticPageEntries(): SitemapEntry[] {
       priority: 0.9,
     },
     {
+      url: `${SITE_CONFIG.url}/home-buying/apartments`,
+      changeFrequency: 'weekly',
+      priority: 0.9,
+    },
+    {
+      url: `${SITE_CONFIG.url}/home-buying/apartments/report`,
+      changeFrequency: 'monthly',
+      priority: 0.85,
+    },
+    {
       url: `${SITE_CONFIG.url}/moving`,
       changeFrequency: 'monthly',
       priority: 0.9,

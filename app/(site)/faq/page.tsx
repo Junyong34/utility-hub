@@ -52,7 +52,12 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: '어떤 계산기 도구를 제공하나요?',
     answer:
-      '평수 계산기, 주택 구입 비용 계산기, 취득세·중개보수(복비)·임대수익률 계산기, 주담대 한도·DSR·대출 상환·정책대출 조건 확인, 전월세 전환·월세 세액공제·전세보증보험 계산기, 청약가점·1순위 확인, 증여세·상속세 계산기 등 부동산·금융 계산기 17종과 예금·적금·뽀모도로·로또·스톱워치 게임 등 생활 도구 4종을 무료로 제공합니다.',
+      '평수 계산기, 주택 구입 비용 계산기, 취득세·중개보수(복비)·임대수익률 계산기, 주담대 한도·DSR·대출 상환·정책대출 조건 확인, 전월세 전환·월세 세액공제·전세보증보험 계산기, 청약가점·1순위 확인, 증여세·상속세·양도소득세·보유세 계산기 등 부동산·금융 계산기 19종과 예금·적금·뽀모도로·로또·스톱워치 게임 등 생활 도구 4종을 무료로 제공합니다.',
+  },
+  {
+    question: '아파트 단지 탐색과 매수 자금 리포트에서는 무엇을 볼 수 있나요?',
+    answer:
+      '서울 강서구·양천구 등 아파트를 지도와 목록으로 검색해 전용면적별 최근 12개월 실거래가·관리비·주변시설을 확인하고, 매수 자금 리포트에서 보유 현금과 연소득 기준으로 잔금 일정·주담대 한도·금리 상승 시나리오별 월 여유까지 브라우저 안에서 바로 분석할 수 있습니다.',
   },
   {
     question: 'AI 로또 번호 추천은 어떻게 작동하나요?',
@@ -245,6 +250,16 @@ const FINANCE_TOOL_FAQ_GROUPS: ToolFAQGroup[] = [
     key: 'inheritance-tax-calculator',
     title: '상속세 계산기 FAQ',
     toolId: 'inheritance-tax-calculator',
+  },
+  {
+    key: 'capital-gains-tax-calculator',
+    title: '양도소득세 계산기 FAQ',
+    toolId: 'capital-gains-tax-calculator',
+  },
+  {
+    key: 'holding-tax-calculator',
+    title: '보유세 계산기 FAQ',
+    toolId: 'holding-tax-calculator',
   },
   {
     key: 'savings-calculator',
@@ -526,6 +541,20 @@ export default function FaqPage() {
               >
                 매매 준비
               </Link>
+              {/* 다중 루트 레이아웃 스크립트 격리를 위한 전체 문서 이동 */}
+              <a
+                href="/home-buying/apartments"
+                className="text-primary hover:underline"
+              >
+                아파트 단지 탐색
+              </a>
+              {/* 다중 루트 레이아웃 스크립트 격리를 위한 전체 문서 이동 */}
+              <a
+                href="/home-buying/apartments/report"
+                className="text-primary hover:underline"
+              >
+                매수 자금 리포트
+              </a>
               <Link href="/moving" className="text-primary hover:underline">
                 입주·이사 준비
               </Link>
@@ -594,6 +623,18 @@ export default function FaqPage() {
                 className="text-primary hover:underline"
               >
                 증여세 계산기
+              </Link>
+              <Link
+                href="/tools/capital-gains-tax-calculator"
+                className="text-primary hover:underline"
+              >
+                양도소득세 계산기
+              </Link>
+              <Link
+                href="/tools/holding-tax-calculator"
+                className="text-primary hover:underline"
+              >
+                보유세 계산기
               </Link>
               <Link href="/blog" className="text-primary hover:underline">
                 블로그 전체 보기

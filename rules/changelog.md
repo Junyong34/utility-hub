@@ -4,9 +4,30 @@
 
 ## 2026-12-16
 
-### 아파트 검색 목록과 단지 상세 재배치 계획
+### 신규 화면 SEO·색인·사이트맵·OG 정비 및 시범 문구 제거
 
-- [재배치 계획](../docs/plans/2026-12-16-apartment-panel-layout-plan.md)에 좁은 패널의 줄바꿈과 거래 선택 후 계산 기준 표시 문제를 기록했다. 단지 정보·관리비·시설의 정렬, 필수 안내와 선택 설명 구분, 접근성 검증 기준을 정리했다. 화면 동작은 그대로다.
+- **아파트 단지 탐색(`/home-buying/apartments`)·매수 자금 리포트(`/home-buying/apartments/report`) 색인·사이트맵·OG 개편**:
+  - `scripts/generate-section-og-images.mjs`에 Warm Editorial 전용 섹션 OG 이미지 2종(`apartments-og-image.webp`, `apartments-report-og-image.webp`)을 추가하고 `public/og-images/`에 생성했다.
+  - `lib/seo/site-section-seo.ts`에 `createApartmentsExploreMetadataInput`, `createPurchaseReportMetadataInput`과 구글 검색 키워드를 추가하고, 홈(`/`)·매매(`/home-buying`) 키워드도 보강했다.
+  - `lib/seo/sitemap.ts`의 정적 사이트맵에 `/home-buying/apartments`(weekly, 0.9)와 `/home-buying/apartments/report`(monthly, 0.85)를 포함했다.
+  - `app/(apartments-explore)/layout.tsx`, `app/(purchase-report)/layout.tsx`에서 `noindex/nofollow`를 제거하고, 외부 광고·GA4·지도 SDK 격리는 유지한 채 파비콘·manifest·검색엔진 인증 메타·`WebSite`/`Organization` JSON-LD를 추가했다. 각 페이지(`page.tsx`)에는 `metadata`(canonical, OG, Twitter, keywords, `index, follow`)와 `WebPage`·`BreadcrumbList`·`WebApplication` JSON-LD를 연결했다.
+- **세금 계산기 2종 SEO·내부 링크 보강**:
+  - `capital-gains-tax-calculator`, `holding-tax-calculator` 매니페스트에 `seoTitle`, `estimatedTime`, 구글 검색 키워드 12개, 실무 FAQ(총 4개), `relatedTools`를 보강했다.
+  - `app/(site)/faq/page.tsx`에 양도소득세·보유세 FAQ 그룹과 아파트 탐색·매수 자금 리포트 안내·바로가기 링크를 추가하고, `app/(site)/about/page.tsx` 바로가기에도 두 경로를 연결했다.
+- **시범 텍스트 전면 제거**:
+  - 헤더 배지(`단지 탐색 · 시범` → `단지 탐색`), 홈·탐색·리포트 UI·저장소·샘플 데이터·테스트에서 `'시범'` 문구를 제거했다.
+
+### 실거래 매칭 누락 수정과 차트 미표시 안내
+
+- 단지 정보와 실거래 자료의 법정동이 달라도 같은 시군구의 도로명주소와 준공연도가 맞으면 연결한다. 마곡현대·마곡푸르지오 등 강서구 6곳의 거래가 0건으로 보이던 문제를 고쳤다.
+- `1,2단지`처럼 묶어 적은 이름을 인식한다. 거래명이 같은 주소의 여러 단지를 함께 적으면 어느 단지인지 구분할 수 없어 해당 단지에 모두 연결한다(등촌주공1·2단지).
+- 선택한 면적의 거래가 5건 미만이면 차트를 표시하지 않는 이유를 안내한다.
+
+### 아파트 검색 목록과 단지 상세 재배치 · 주소 복사
+
+- [재배치 계획](../docs/plans/2026-12-16-apartment-panel-layout-plan.md)에 따라 지역 선택과 검색을 이어 배치하고 필터 옆에 초기화를 뒀다. 최근 실거래와 실제 계산 가격·면적·대출 조건을 구분하고 좁은 화면의 거래가와 평당가 잘림을 고쳤다.
+- 단지 정보와 주변시설을 항목별로 정렬하고 관리비·시설을 세로로 배치했다. 관리비 산식은 팝오버, 포함·제외 항목과 긴 시설 목록은 펼치기로 옮겼다. 기준월·누락·거리 기준·학교 배정 주의는 본문에 유지했다.
+- 도로명과 지번 오른쪽의 버튼으로 각 주소를 복사할 수 있다. 복사 성공은 체크 표시와 읽기 안내로 전달하고 실패하면 직접 선택 방법을 표시한다.
 
 ### 아파트 탐색: 지역 선택과 버튼을 눌렀을 때의 공공데이터 조회
 

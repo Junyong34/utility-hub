@@ -216,6 +216,44 @@ const pages = [
     titleSize: 56,
     visual: 'faq',
   },
+  {
+    filename: 'apartments-og-image.webp',
+    label: 'APARTMENTS',
+    title: '아파트 단지 탐색\n실거래가·매수 자금 계산',
+    description:
+      '전용면적별 최근 12개월 실거래가·관리비·주변시설과\n취득세·중개보수·필요 현금을 한 화면에서 확인하세요.',
+    footerPath: 'zento.kr/home-buying/apartments',
+    background: TOKENS.creamSoft,
+    cardBg: TOKENS.canvas,
+    panel: TOKENS.cream,
+    badgeBg: TOKENS.primaryDeep,
+    badgeText: TOKENS.onPrimary,
+    accent: TOKENS.primary,
+    accentDeep: TOKENS.primaryDeep,
+    accentSoft: TOKENS.sunshine300,
+    border: TOKENS.beigeDeep,
+    titleSize: 45,
+    visual: 'apartments',
+  },
+  {
+    filename: 'apartments-report-og-image.webp',
+    label: 'PURCHASE REPORT',
+    title: '매수 자금 리포트\n현금 일정·대출 한도·월 여유',
+    description:
+      '보유 현금과 연소득 기준으로 잔금 부족액, LTV·DSR 한도,\n금리 상승 시나리오까지 브라우저 안에서 분석합니다.',
+    footerPath: 'zento.kr/home-buying/apartments/report',
+    background: TOKENS.surface,
+    cardBg: TOKENS.canvas,
+    panel: TOKENS.creamSoft,
+    badgeBg: TOKENS.ink,
+    badgeText: TOKENS.onPrimary,
+    accent: TOKENS.primary,
+    accentDeep: TOKENS.primaryDeep,
+    accentSoft: TOKENS.sunshine300,
+    border: TOKENS.hairline,
+    titleSize: 45,
+    visual: 'purchase-report',
+  },
 ];
 
 function createElement(type, props, ...children) {
@@ -1059,6 +1097,269 @@ function Visual({ page }) {
             box({
               width: 120,
               height: 10,
+              borderRadius: 999,
+              backgroundColor: TOKENS.primaryDeep,
+            })
+          )
+        )
+      )
+    );
+  }
+
+  if (page.visual === 'apartments') {
+    return box(
+      {
+        width: '100%',
+        height: '100%',
+        alignItems: 'center',
+        justifyContent: 'center',
+      },
+      box(
+        {
+          flexDirection: 'column',
+          gap: 14,
+          width: 286,
+        },
+        // 상단 지도 핀 + 실거래가 요약 카드
+        box(
+          {
+            flexDirection: 'column',
+            gap: 10,
+            padding: 16,
+            borderRadius: 20,
+            backgroundColor: TOKENS.canvas,
+            border: `3px solid ${TOKENS.ink}`,
+          },
+          box(
+            {
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            },
+            box(
+              {
+                alignItems: 'center',
+                gap: 8,
+              },
+              box({
+                width: 14,
+                height: 14,
+                borderRadius: 999,
+                backgroundColor: TOKENS.primary,
+                border: `2px solid ${TOKENS.ink}`,
+              }),
+              box({
+                width: 112,
+                height: 12,
+                borderRadius: 999,
+                backgroundColor: TOKENS.ink,
+              })
+            ),
+            box(
+              {
+                padding: '4px 10px',
+                borderRadius: 999,
+                backgroundColor: TOKENS.cream,
+                border: `2px solid ${TOKENS.beigeDeep}`,
+                fontSize: 13,
+                fontWeight: 700,
+                color: TOKENS.primaryDeep,
+              },
+              '84m²'
+            )
+          ),
+          box({
+            width: 170,
+            height: 20,
+            borderRadius: 8,
+            backgroundColor: TOKENS.primaryDeep,
+          }),
+          // 전용면적 칩 행
+          box(
+            {
+              gap: 8,
+            },
+            box(
+              {
+                padding: '4px 10px',
+                borderRadius: 10,
+                backgroundColor: TOKENS.creamSoft,
+                border: `2px solid ${TOKENS.beigeDeep}`,
+                fontSize: 12,
+                fontWeight: 700,
+                color: TOKENS.ink,
+              },
+              '59m²'
+            ),
+            box(
+              {
+                padding: '4px 10px',
+                borderRadius: 10,
+                backgroundColor: TOKENS.primary,
+                fontSize: 12,
+                fontWeight: 700,
+                color: TOKENS.onPrimary,
+              },
+              '84m²'
+            ),
+            box(
+              {
+                padding: '4px 10px',
+                borderRadius: 10,
+                backgroundColor: TOKENS.creamSoft,
+                border: `2px solid ${TOKENS.beigeDeep}`,
+                fontSize: 12,
+                fontWeight: 700,
+                color: TOKENS.ink,
+              },
+              '114m²'
+            )
+          )
+        ),
+        // 하단 부대비용·필요 현금 요약 바
+        box(
+          {
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '12px 16px',
+            borderRadius: 16,
+            backgroundColor: TOKENS.cream,
+            border: `3px solid ${TOKENS.ink}`,
+          },
+          box({
+            width: 96,
+            height: 12,
+            borderRadius: 999,
+            backgroundColor: TOKENS.ink,
+          }),
+          box({
+            width: 72,
+            height: 14,
+            borderRadius: 999,
+            backgroundColor: TOKENS.primary,
+          })
+        )
+      )
+    );
+  }
+
+  if (page.visual === 'purchase-report') {
+    return box(
+      {
+        width: '100%',
+        height: '100%',
+        alignItems: 'center',
+        justifyContent: 'center',
+      },
+      box(
+        {
+          flexDirection: 'column',
+          gap: 12,
+          width: 286,
+        },
+        // 자금 일정 막대 카드
+        box(
+          {
+            flexDirection: 'column',
+            gap: 10,
+            padding: 16,
+            borderRadius: 20,
+            backgroundColor: TOKENS.canvas,
+            border: `3px solid ${TOKENS.ink}`,
+          },
+          box(
+            {
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            },
+            box({
+              width: 96,
+              height: 12,
+              borderRadius: 999,
+              backgroundColor: TOKENS.ink,
+            }),
+            box({
+              width: 56,
+              height: 12,
+              borderRadius: 999,
+              backgroundColor: TOKENS.primary,
+            })
+          ),
+          box(
+            {
+              gap: 8,
+              alignItems: 'flex-end',
+              height: 58,
+            },
+            box({
+              flex: 1,
+              height: 26,
+              borderRadius: 8,
+              backgroundColor: TOKENS.sunshine300,
+              border: `2px solid ${TOKENS.ink}`,
+            }),
+            box({
+              flex: 1,
+              height: 40,
+              borderRadius: 8,
+              backgroundColor: TOKENS.sunshine500,
+              border: `2px solid ${TOKENS.ink}`,
+            }),
+            box({
+              flex: 1,
+              height: 54,
+              borderRadius: 8,
+              backgroundColor: TOKENS.primary,
+              border: `2px solid ${TOKENS.ink}`,
+            })
+          )
+        ),
+        // 기본 / 보수적 비교 카드
+        box(
+          {
+            gap: 10,
+          },
+          box(
+            {
+              flex: 1,
+              flexDirection: 'column',
+              gap: 8,
+              padding: 12,
+              borderRadius: 16,
+              backgroundColor: TOKENS.creamSoft,
+              border: `3px solid ${TOKENS.ink}`,
+            },
+            box({
+              width: 58,
+              height: 10,
+              borderRadius: 999,
+              backgroundColor: TOKENS.slate,
+            }),
+            box({
+              width: 82,
+              height: 14,
+              borderRadius: 999,
+              backgroundColor: TOKENS.ink,
+            })
+          ),
+          box(
+            {
+              flex: 1,
+              flexDirection: 'column',
+              gap: 8,
+              padding: 12,
+              borderRadius: 16,
+              backgroundColor: TOKENS.cream,
+              border: `3px solid ${TOKENS.ink}`,
+            },
+            box({
+              width: 62,
+              height: 10,
+              borderRadius: 999,
+              backgroundColor: TOKENS.primaryDeep,
+            }),
+            box({
+              width: 84,
+              height: 14,
               borderRadius: 999,
               backgroundColor: TOKENS.primaryDeep,
             })

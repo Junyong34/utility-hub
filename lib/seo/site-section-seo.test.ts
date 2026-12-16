@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   SECTION_OG_IMAGES,
   createAboutMetadataInput,
+  createApartmentsExploreMetadataInput,
   createBlogCategoryMetadataInput,
   createBlogIndexMetadataInput,
   createBenefitsMetadataInput,
@@ -12,6 +13,7 @@ import {
   createHomeMetadataInput,
   createMortgageRatesMetadataInput,
   createMovingMetadataInput,
+  createPurchaseReportMetadataInput,
   createToolsMainMetadataInput,
 } from './site-section-seo.ts';
 
@@ -95,7 +97,7 @@ test('createBlogCategoryMetadataInput은 카테고리 맞춤 제목과 페이지
 
 test('SECTION_OG_IMAGES는 모든 섹션에 중복 없는 비어 있지 않은 정적 경로를 제공한다', () => {
   const entries = Object.entries(SECTION_OG_IMAGES);
-  assert.equal(entries.length, 9);
+  assert.equal(entries.length, 11);
 
   for (const [key, ogPath] of entries) {
     assert.equal(
@@ -128,6 +130,16 @@ test('모든 섹션 메타데이터 헬퍼는 화면별 고유 OG 이미지와 c
       metadata: createHomeBuyingMetadataInput(baseUrl),
       expectedOgImage: SECTION_OG_IMAGES.homeBuying,
       expectedCanonical: 'https://www.zento.kr/home-buying',
+    },
+    '/home-buying/apartments': {
+      metadata: createApartmentsExploreMetadataInput(baseUrl),
+      expectedOgImage: SECTION_OG_IMAGES.apartments,
+      expectedCanonical: 'https://www.zento.kr/home-buying/apartments',
+    },
+    '/home-buying/apartments/report': {
+      metadata: createPurchaseReportMetadataInput(baseUrl),
+      expectedOgImage: SECTION_OG_IMAGES.apartmentsReport,
+      expectedCanonical: 'https://www.zento.kr/home-buying/apartments/report',
     },
     '/mortgage-rates': {
       metadata: createMortgageRatesMetadataInput(baseUrl),
@@ -193,4 +205,20 @@ test('모든 섹션 메타데이터 헬퍼는 화면별 고유 OG 이미지와 c
     index: false,
     follow: false,
   });
+  assert.equal(
+    allSectionMetadata['/home-buying/apartments'].metadata.robots,
+    undefined
+  );
+  assert.equal(
+    allSectionMetadata['/home-buying/apartments/report'].metadata.robots,
+    undefined
+  );
+  assert.ok(
+    (allSectionMetadata['/home-buying/apartments'].metadata.keywords?.length ??
+      0) >= 8
+  );
+  assert.ok(
+    (allSectionMetadata['/home-buying/apartments/report'].metadata.keywords
+      ?.length ?? 0) >= 8
+  );
 });

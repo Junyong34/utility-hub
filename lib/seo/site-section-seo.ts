@@ -41,6 +41,8 @@ export const SECTION_OG_IMAGES = {
   blog: '/og-images/blog-og-image.webp',
   about: '/og-images/about-og-image.webp',
   faq: '/og-images/faq-og-image.webp',
+  apartments: '/og-images/apartments-og-image.webp',
+  apartmentsReport: '/og-images/apartments-report-og-image.webp',
 } as const;
 
 export function createHomeMetadataInput(baseUrl: string): MetadataInput {
@@ -62,6 +64,11 @@ export function createHomeMetadataInput(baseUrl: string): MetadataInput {
       '청약가점 계산기',
       '이사 준비 체크리스트',
       '주택담보대출 금리',
+      '아파트 실거래가 조회',
+      '아파트 단지 검색',
+      '아파트 매수 자금 리포트',
+      '마곡 아파트 실거래가',
+      '내집마련 자금 계획',
     ],
     ogImage: SECTION_OG_IMAGES.home,
   };
@@ -310,6 +317,10 @@ export function createHomeBuyingMetadataInput(baseUrl: string): MetadataInput {
     keywords: [
       '아파트 매매 준비',
       '아파트 단지 검색',
+      '아파트 실거래가 조회',
+      '아파트 매수 자금 리포트',
+      '마곡 아파트 실거래가',
+      '내집마련 자금 계획',
       '집 살 때 필요한 돈',
       '주택 구입 비용 계산기',
       '취득세 계산기',
@@ -319,6 +330,61 @@ export function createHomeBuyingMetadataInput(baseUrl: string): MetadataInput {
       '평수 계산기',
     ],
     ogImage: SECTION_OG_IMAGES.homeBuying,
+  };
+}
+
+export function createApartmentsExploreMetadataInput(
+  baseUrl: string
+): MetadataInput {
+  const siteUrl = normalizeBaseUrl(baseUrl);
+
+  return {
+    title: '아파트 실거래가 조회·단지 탐색 – 매수 필요 현금·취득세·대출 계산',
+    description:
+      '서울 강서구·양천구 등 아파트 단지를 지도와 목록으로 검색하고 전용면적별 최근 12개월 실거래가·관리비·주변시설과 매수가 기준 취득세·중개보수·필요 현금·대출 상환액을 바로 계산하세요.',
+    canonical: `${siteUrl}/home-buying/apartments`,
+    keywords: [
+      '아파트 실거래가 조회',
+      '아파트 단지 검색',
+      '아파트 매수 자금 계산',
+      '아파트 매매 부대비용 계산',
+      '전용면적별 실거래가',
+      '아파트 관리비 조회',
+      '서울 강서구 아파트 실거래가',
+      '마곡 아파트 실거래가',
+      '서울 양천구 아파트 실거래가',
+      '목동 아파트 실거래가',
+      '내집마련 자금 계산',
+      '집 살 때 필요한 현금',
+    ],
+    ogImage: SECTION_OG_IMAGES.apartments,
+  };
+}
+
+export function createPurchaseReportMetadataInput(
+  baseUrl: string
+): MetadataInput {
+  const siteUrl = normalizeBaseUrl(baseUrl);
+
+  return {
+    title:
+      '아파트 매수 자금 리포트 – 필요 현금·대출 한도·금리 상승 시나리오 분석',
+    description:
+      '선택한 아파트 매수가와 보유 현금·연소득·기존 대출·생활비로 계약부터 잔금·입주까지 자금 일정, LTV·DSR 주담대 한도, 금리 상승 보수적 시나리오별 월 여유를 브라우저 안에서 바로 분석합니다.',
+    canonical: `${siteUrl}/home-buying/apartments/report`,
+    keywords: [
+      '아파트 매수 자금 리포트',
+      '내집마련 자금 계획',
+      '주택 매수 적합성 분석',
+      '잔금 자금 일정표',
+      '주담대 한도 LTV DSR 분석',
+      '금리 상승 월 상환액 시뮬레이션',
+      '아파트 구입 필요 현금 계산',
+      '매수 후 월 현금흐름',
+      '계약금 중도금 잔금 계획',
+      '내집마련 현금 부족 계산',
+    ],
+    ogImage: SECTION_OG_IMAGES.apartmentsReport,
   };
 }
 

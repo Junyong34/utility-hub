@@ -3,6 +3,8 @@ import { CAPITAL_GAINS_TAX_POLICY } from './policies.ts';
 export const CAPITAL_GAINS_TAX_CALCULATOR_MANIFEST = {
   id: 'capital-gains-tax-calculator',
   name: '양도소득세 계산기',
+  seoTitle:
+    '양도소득세 계산기 – 2026 1세대 1주택 비과세·장기보유특별공제·다주택 중과 계산',
   shortName: '양도세',
   description:
     '2026년 국내 주택을 팔 때 1세대 1주택 비과세와 장기보유특별공제, 다주택 중과를 반영해 양도소득세와 지방소득세, 예정신고 기한을 확인하세요.',
@@ -11,12 +13,20 @@ export const CAPITAL_GAINS_TAX_CALCULATOR_MANIFEST = {
   category: 'calculator',
   icon: 'Calculator',
   applicationCategory: 'FinanceApplication',
+  estimatedTime: 'PT2M',
   keywords: [
     '양도소득세 계산기',
     '양도세 계산기',
-    '1세대 1주택 비과세',
-    '장기보유특별공제',
-    '다주택 중과',
+    '2026 양도소득세 계산',
+    '1세대 1주택 비과세 12억',
+    '장기보유특별공제 계산',
+    '다주택자 양도세 중과',
+    '고가주택 양도세 계산',
+    '일시적 2주택 비과세',
+    '조정대상지역 양도소득세',
+    '양도소득세 예정신고 기한',
+    '양도소득세 필요경비 공제',
+    '지방소득세 양도세 계산',
   ],
   features: [
     '고가주택의 과세 대상 양도차익 계산',
@@ -34,6 +44,16 @@ export const CAPITAL_GAINS_TAX_CALCULATOR_MANIFEST = {
       answer:
         '취득 당시의 지정 여부는 1주택 비과세에 필요한 거주 기간을 판단할 때 씁니다. 양도 당시 지정 여부는 다주택 중과를 적용할 때 확인합니다.',
     },
+    {
+      question: '양도소득세 예정신고는 언제까지 해야 하나요?',
+      answer:
+        '주택을 양도한 날(잔금 청산일 또는 등기접수일 중 빠른 날)이 속하는 달의 말일부터 2개월 이내에 양도소득세와 지방소득세를 신고·납부해야 합니다.',
+    },
+    {
+      question: '1세대 1주택 장기보유특별공제는 최대 몇 %까지 받나요?',
+      answer:
+        '보유 기간에 따른 공제(연 4%, 최대 40%)와 실거주 기간에 따른 공제(연 4%, 최대 40%)를 합산해 10년 이상 보유·거주 시 최대 80%까지 적용됩니다.',
+    },
   ],
   howTo: [
     {
@@ -49,5 +69,10 @@ export const CAPITAL_GAINS_TAX_CALCULATOR_MANIFEST = {
       text: '과세 대상 차익에서 공제를 뺀 과세표준과 예상 세금, 예정신고 기한을 확인합니다.',
     },
   ],
-  relatedTools: ['home-buying-funds-calculator'],
+  relatedTools: [
+    'home-buying-funds-calculator',
+    'holding-tax-calculator',
+    'acquisition-tax-calculator',
+    'gift-tax-calculator',
+  ],
 } satisfies ToolManifest;

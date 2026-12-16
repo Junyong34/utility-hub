@@ -93,9 +93,9 @@ const EXPECTED_MANIFEST_DIGESTS = {
   'inheritance-tax-calculator':
     'c048e6f761c60ec9e05c6d8d5c7e1b59241f53e9d6bb105ba8e8e1fbc299b212',
   'capital-gains-tax-calculator':
-    'd629a68b5499c6ec48c16894220be38abfcca70f1d8c9938101c630dbce3eca8',
+    'c07ea549be99daa2ada2bea5a6088866af063fe1370b69c270e4dae634d631d0',
   'holding-tax-calculator':
-    '81913d28ff0b53540876d7ea595a11d9e9bc92986834ab993d5f8555aae857d2',
+    'a4167ff9d197f1a41026aaa5bcbe1431919c945939c6d5984e450ec32b77c5e4',
 };
 
 const EXPECTED_LEGACY_RUNTIME_EXPORTS = [

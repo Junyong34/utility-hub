@@ -13,7 +13,7 @@ function readRepoFile(relativePath) {
   return readFileSync(path.join(REPOSITORY_ROOT, relativePath), 'utf8');
 }
 
-test('A01 신규 탐색·리포트 경로는 sitemap, nav, footer, tool catalog에 노출되지 않는다', () => {
+test('A01 신규 탐색·리포트 경로는 sitemap에 포함되고 nav, footer, tool catalog에 중복 등록되지 않는다', () => {
   const newRoutes = [
     '/home-buying/apartments',
     '/home-buying/apartments/report',
@@ -27,7 +27,7 @@ test('A01 신규 탐색·리포트 경로는 sitemap, nav, footer, tool catalog�
   const footerSource = readRepoFile('components/layout/site-footer.tsx');
 
   for (const route of newRoutes) {
-    assert.equal(sitemapPaths.includes(route), false);
+    assert.equal(sitemapPaths.includes(route), true);
     assert.equal(toolHrefs.includes(route), false);
     assert.equal(navSource.includes(route), false);
     assert.equal(footerSource.includes(route), false);
@@ -63,8 +63,10 @@ test('신규 탐색·리포트 독립 루트 레이아웃은 AdSense·GA4·지�
     false,
     '리포트 레이아웃에는 네이버 지도 SDK가 포함되면 안 됩니다.'
   );
-  assert.match(exploreLayout, /index:\s*false/);
-  assert.match(reportLayout, /index:\s*false/);
+  assert.equal(exploreLayout.includes('index: false'), false);
+  assert.equal(reportLayout.includes('index: false'), false);
+  assert.match(exploreLayout, /createApartmentsExploreMetadataInput/);
+  assert.match(reportLayout, /createPurchaseReportMetadataInput/);
 });
 
 test('개인 리포트 및 탐색 화면은 URL이나 GA4에 검색어·단지 ID·금융정보를 노출하지 않는다', () => {

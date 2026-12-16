@@ -250,6 +250,14 @@ test('public routes and move-in-planner emit non-legacy OG and Twitter image met
       path: '/home-buying',
       expectedSubstring: '/og-images/home-buying-og-image.webp',
     },
+    {
+      path: '/home-buying/apartments',
+      expectedSubstring: '/og-images/apartments-og-image.webp',
+    },
+    {
+      path: '/home-buying/apartments/report',
+      expectedSubstring: '/og-images/apartments-report-og-image.webp',
+    },
     { path: '/moving', expectedSubstring: '/og-images/moving-og-image.webp' },
     {
       path: '/mortgage-rates',
@@ -404,4 +412,48 @@ test('/moving emits HowTo JSON-LD and /blog/parking emits ItemList JSON-LD', asy
     ),
   ].map(([, json]) => JSON.parse(json)['@type']);
   expect(parkingSchemas).toContain('ItemList');
+});
+
+test('apartments explore and purchase report emit indexable SEO, canonical, JSON-LD, sitemap entries, and no pilot copy', async ({
+  request,
+}) => {
+  const sitemapXml = await (await request.get('/sitemap.xml')).text();
+
+  for (const routePath of [
+    '/home-buying/apartments',
+    '/home-buying/apartments/report',
+  ]) {
+    expect(sitemapXml).toContain(routePath);
+
+    const response = await request.get(routePath);
+    expect(response.ok(), routePath).toBe(true);
+    const html = await response.text();
+
+    const directives = robotsDirectives(html);
+    expect(directives, `${routePath} robots`).toContain('index');
+    expect(directives, `${routePath} robots`).toContain('follow');
+    expect(directives, `${routePath} robots`).not.toContain('noindex');
+
+    expect(html, `${routePath} canonical`).toMatch(
+      new RegExp(
+        `<link\\b[^>]*\\brel=["']canonical["'][^>]*\\bhref=["'][^"']*${routePath}["']`,
+        'i'
+      )
+    );
+    expect(extractMetaContent(html, 'property', 'og:url')).toContain(routePath);
+    expect(extractMetaContent(html, 'name', 'keywords')).toBeTruthy();
+
+    const schemaTypes = [
+      ...html.matchAll(
+        /<script\b[^>]*\stype=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi
+      ),
+    ].map(([, json]) => JSON.parse(json)['@type']);
+    expect(schemaTypes, `${routePath} schemas`).toContain('WebSite');
+    expect(schemaTypes, `${routePath} schemas`).toContain('Organization');
+    expect(schemaTypes, `${routePath} schemas`).toContain('WebPage');
+    expect(schemaTypes, `${routePath} schemas`).toContain('BreadcrumbList');
+    expect(schemaTypes, `${routePath} schemas`).toContain('WebApplication');
+
+    expect(html, `${routePath} pilot copy`).not.toContain('시범');
+  }
 });

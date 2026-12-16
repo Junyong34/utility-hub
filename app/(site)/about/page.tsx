@@ -121,8 +121,22 @@ const STATS_HIGHLIGHTS: Highlight[] = [
   },
 ];
 
-const QUICK_LINKS = [
+const QUICK_LINKS: Array<{
+  label: string;
+  href: string;
+  externalDocument?: boolean;
+}> = [
   { label: '매매 준비', href: '/home-buying' },
+  {
+    label: '아파트 단지 탐색',
+    href: '/home-buying/apartments',
+    externalDocument: true,
+  },
+  {
+    label: '매수 자금 리포트',
+    href: '/home-buying/apartments/report',
+    externalDocument: true,
+  },
   { label: '주택담보대출 금리', href: '/mortgage-rates' },
   { label: '입주·이사 준비', href: '/moving' },
   { label: '생활·육아·주거 혜택', href: '/benefits' },
@@ -295,15 +309,26 @@ export default function AboutPage() {
               원하는 기능으로 이동해 바로 시작하세요.
             </p>
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
-              {QUICK_LINKS.map(link => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="text-primary underline-offset-4 hover:underline"
-                >
-                  {link.label}
-                </Link>
-              ))}
+              {QUICK_LINKS.map(link =>
+                link.externalDocument ? (
+                  /* 다중 루트 레이아웃 스크립트 격리를 위한 전체 문서 이동 */
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    className="text-primary underline-offset-4 hover:underline"
+                  >
+                    {link.label}
+                  </a>
+                ) : (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className="text-primary underline-offset-4 hover:underline"
+                  >
+                    {link.label}
+                  </Link>
+                )
+              )}
             </div>
           </Card>
         </div>
