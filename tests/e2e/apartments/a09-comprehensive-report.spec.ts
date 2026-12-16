@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openReportSection } from './report-sections';
 
 test.describe('A09 종합 리포트, 상한 비교, 상환표 및 인쇄 검증', () => {
   test('직접 입력 기본·보수적·위기 비교 · 희망액 vs 상한 비교(2027 제외) · 상환표·가정 수정 · 인쇄 미디어 검증', async ({
@@ -29,7 +30,7 @@ test.describe('A09 종합 리포트, 상한 비교, 상환표 및 인쇄 검증'
     await page.locator('#report-living-cost').fill('3000000');
 
     // 2. 기본 vs 보수적 나란히 비교 + 월 여유 분해 + 예비비 증가 + 위기 조건 토글
-    await expect(page.getByText('기본 조건 vs 보수적 비교')).toBeVisible();
+    await openReportSection(page, '기본 조건 vs 보수적 비교');
     await expect(page.getByText(/예비비 증가/)).toBeVisible();
     await expect(page.getByText(/금리 .* \/ 소득 .* \/ 생활비 /)).toBeVisible();
 
@@ -39,6 +40,7 @@ test.describe('A09 종합 리포트, 상한 비교, 상환표 및 인쇄 검증'
     await expect(page.getByText('위기 조건', { exact: true })).toBeVisible();
 
     // 3. 희망액(5억) 보존 + 유효한 상한(4.2억) 비교 → 2027-01-01 시 상한 비교 제외
+    await openReportSection(page, '대출 한도 판단');
     const maxLimitBox = page.getByTestId('max-limit-comparison');
     await expect(maxLimitBox).toBeVisible();
     await expect(maxLimitBox).toContainText('5억원');
@@ -50,6 +52,7 @@ test.describe('A09 종합 리포트, 상한 비교, 상환표 및 인쇄 검증'
       .click();
     await page.locator('#report-application-date').fill('2027-01-01');
     await expect(maxLimitBox).toHaveCount(0);
+    await openReportSection(page, '희망 대출 상환 요약');
     await expect(page.getByTestId('loan-schedule-details')).toBeVisible();
 
     // 2026-12-31 복귀 후 회차별 상환표 및 가정 수정 재계산

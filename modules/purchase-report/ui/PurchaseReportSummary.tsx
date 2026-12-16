@@ -32,6 +32,25 @@ function mapStatusTone(
   }
 }
 
+function PendingMetric({
+  testId,
+  requiredInputs,
+}: {
+  testId: string;
+  requiredInputs: readonly string[];
+}) {
+  return (
+    <div data-testid={testId}>
+      <p className="mt-1 text-base font-medium text-muted-foreground">
+        입력하면 계산돼요
+      </p>
+      <p className="mt-0.5 text-[11px] text-muted-foreground">
+        필요한 입력: {requiredInputs.join(', ')}
+      </p>
+    </div>
+  );
+}
+
 export function PurchaseReportSummary({
   report,
   complexName,
@@ -39,6 +58,8 @@ export function PurchaseReportSummary({
   isSampleData,
 }: PurchaseReportSummaryProps) {
   const base = report.scenarios.base;
+  const { cashGap } = base.funds;
+  const { surplusWon } = base.monthlyCashflow;
 
   return (
     <Card className="border-beige-deep">
@@ -47,9 +68,11 @@ export function PurchaseReportSummary({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <CardTitle className="text-xl">
-                {complexName
-                  ? `${complexName} 매수 자금 리포트`
-                  : '개인 맞춤 매수 자금 리포트'}
+                <h2>
+                  {complexName
+                    ? `${complexName} 매수 자금 리포트`
+                    : '개인 맞춤 매수 자금 리포트'}
+                </h2>
               </CardTitle>
               {isSampleData ? (
                 <Badge variant="cream">예시 조건·가상 단지 포함</Badge>
@@ -88,36 +111,56 @@ export function PurchaseReportSummary({
             <p className="text-xs text-muted-foreground">
               구입·입주 후 현금 (기본)
             </p>
-            <p
-              data-testid="summary-cash-gap"
-              className="mt-1 text-lg font-bold text-foreground"
-            >
-              {base.funds.cashGap >= 0 ? '+' : ''}
-              {formatCurrencyToKoreanUnits(base.funds.cashGap)}
-            </p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
-              가용 현금{' '}
-              {formatCurrencyToKoreanUnits(base.availableCashBeforeBalanceWon)}
-            </p>
+            {cashGap === null || base.availableCashBeforeBalanceWon === null ? (
+              <PendingMetric
+                testId="summary-cash-gap-pending"
+                requiredInputs={['보유 현금']}
+              />
+            ) : (
+              <>
+                <p
+                  data-testid="summary-cash-gap"
+                  className="mt-1 text-lg font-bold text-foreground"
+                >
+                  {cashGap >= 0 ? '+' : ''}
+                  {formatCurrencyToKoreanUnits(cashGap)}
+                </p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  가용 현금{' '}
+                  {formatCurrencyToKoreanUnits(
+                    base.availableCashBeforeBalanceWon
+                  )}
+                </p>
+              </>
+            )}
           </div>
 
           <div className="rounded-lg border border-hairline-soft bg-surface p-3.5">
             <p className="text-xs text-muted-foreground">
               입주 후 월 여유 (기본)
             </p>
-            <p
-              data-testid="summary-monthly-surplus"
-              className="mt-1 text-lg font-bold text-foreground"
-            >
-              {base.monthlyCashflow.surplusWon >= 0 ? '+' : ''}
-              {formatCurrencyToKoreanUnits(base.monthlyCashflow.surplusWon)}
-            </p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
-              첫 달 원리금{' '}
-              {formatCurrencyToKoreanUnits(
-                base.loanSchedule.firstMonthPaymentWon
-              )}
-            </p>
+            {surplusWon === null ? (
+              <PendingMetric
+                testId="summary-monthly-surplus-pending"
+                requiredInputs={report.missingMonthlyFields}
+              />
+            ) : (
+              <>
+                <p
+                  data-testid="summary-monthly-surplus"
+                  className="mt-1 text-lg font-bold text-foreground"
+                >
+                  {surplusWon >= 0 ? '+' : ''}
+                  {formatCurrencyToKoreanUnits(surplusWon)}
+                </p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  첫 달 원리금{' '}
+                  {formatCurrencyToKoreanUnits(
+                    base.loanSchedule.firstMonthPaymentWon
+                  )}
+                </p>
+              </>
+            )}
           </div>
 
           <div className="rounded-lg border border-hairline-soft bg-surface p-3.5">
@@ -141,6 +184,11 @@ export function PurchaseReportSummary({
                   )}
                 </p>
               </>
+            ) : report.policyScope.mortgageLimitHoldReason === null ? (
+              <PendingMetric
+                testId="summary-mortgage-limit-pending"
+                requiredInputs={['심사용 연소득']}
+              />
             ) : (
               <>
                 <p
@@ -150,8 +198,7 @@ export function PurchaseReportSummary({
                   한도 판정 보류
                 </p>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">
-                  {report.policyScope.mortgageLimitHoldReason ??
-                    '필수 입력 확인 후 산출됩니다.'}
+                  {report.policyScope.mortgageLimitHoldReason}
                 </p>
               </>
             )}

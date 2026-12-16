@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openReportSection } from './report-sections';
 
 function attachDocumentScopedExternalRequestGuard(page: Page) {
   const exploreExternal: string[] = [];
@@ -128,6 +129,7 @@ test.describe('A01 아파트 지도 검색 및 개인 맞춤 매수 자금 리�
     );
 
     // 보수적 비교 + 위기 조건 토글
+    await openReportSection(page, '기본 조건 vs 보수적 비교');
     await expect(page.getByText('보수적 비교', { exact: true })).toBeVisible();
     await page
       .getByRole('button', { name: '위기 조건(+2%p) 함께 보기' })
@@ -138,8 +140,9 @@ test.describe('A01 아파트 지도 검색 및 개인 맞춤 매수 자금 리�
     await page.getByRole('tab', { name: '1. 집·계약' }).click();
     await page.locator('#report-application-date').fill('2027-01-01');
     await expect(page.getByTestId('summary-mortgage-limit-held')).toBeVisible();
+    await openReportSection(page, '대출 한도 판단');
     await expect(page.getByTestId('policy-hold-box')).toBeVisible();
-    await expect(page.getByText('희망 대출 상환 요약')).toBeVisible();
+    await openReportSection(page, '희망 대출 상환 요약');
 
     // 7. 결과에서 입력 수정 후 재계산
     await page.getByRole('button', { name: '대출 조건 수정하기' }).click();

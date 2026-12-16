@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openReportSection } from './report-sections';
 
 test.describe('A07 계산기 연결과 정책 검증', () => {
   test('직접 입력(면적·감면·수도권 처분조건·방공제·선순위채권)과 2026-12-31 / 2027-01-01 경계 검증', async ({
@@ -8,6 +9,7 @@ test.describe('A07 계산기 연결과 정책 검증', () => {
     await page.goto('/home-buying/apartments/report');
 
     await page.getByRole('button', { name: /가상 사례로 체험하기/ }).click();
+    await openReportSection(page, '대출 한도 판단');
 
     // 1. 보유 현금을 늘려 충족 상태(2026-12-31 경계) 확인 후 2027-01-01 전환 시 한도·충족 보류 + 원리금 유지
     await page.getByRole('tab', { name: '2. 현금·일정' }).click();

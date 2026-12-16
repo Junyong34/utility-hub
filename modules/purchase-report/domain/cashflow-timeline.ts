@@ -4,6 +4,7 @@ import type { InflowTiming } from './pre-calc-notices.ts';
 export type CashflowTimelineStatus =
   | 'calculated'
   | 'missing-dates'
+  | 'missing-cash'
   | 'unconfirmed-order';
 
 export type CashflowEventDirection = 'inflow' | 'outflow' | 'reserve';
@@ -30,7 +31,8 @@ export interface PurchaseScheduleInput {
 
 export interface CashflowTimelineInput {
   purchasePriceWon: number;
-  heldCashWon: number;
+  /** null은 미입력이다. 잔액과 부족일을 계산하지 않는다. */
+  heldCashWon: number | null;
   emergencyFundWon: number;
   paidDownPaymentWon: number;
   interimPaymentWon?: number;
@@ -45,15 +47,15 @@ export interface CashflowTimelineInput {
 
 export interface CashflowTimelineResult {
   status: CashflowTimelineStatus;
-  startingCashWon: number;
+  startingCashWon: number | null;
   contingencyReserveWon: number;
-  startingCashAfterContingencyWon: number;
+  startingCashAfterContingencyWon: number | null;
   loanNetInflowWon: number;
   paidAmountAppliedWon: number;
   totalConfirmedInflowWon: number;
   unconfirmedInflowWon: number;
   totalPlannedOutflowWon: number;
-  endingBalanceWon: number;
+  endingBalanceWon: number | null;
   lowestBalanceWon: number | null;
   lowestBalanceDate: string | null;
   firstShortageDate: string | null;
@@ -103,16 +105,18 @@ export function buildCashflowTimeline(
   const moveInDate = parseValidDate(schedule.moveInDate) ?? balanceDate;
 
   const purchasePriceWon = Math.max(0, Math.round(input.purchasePriceWon));
-  const heldCashWon = Math.max(0, Math.round(input.heldCashWon));
   const emergencyFundWon = Math.max(0, Math.round(input.emergencyFundWon));
-  const startingCashWon = Math.max(0, heldCashWon - emergencyFundWon);
+  const startingCashWon =
+    input.heldCashWon === null
+      ? null
+      : Math.max(0, Math.round(input.heldCashWon) - emergencyFundWon);
 
   const downPaymentWon =
     input.breakdown.find(item => item.id === 'down-payment')?.amount ?? 0;
   const contingencyReserveWon =
     input.breakdown.find(item => item.id === 'contingency')?.amount ?? 0;
   const startingCashAfterContingencyWon =
-    startingCashWon - contingencyReserveWon;
+    startingCashWon === null ? null : startingCashWon - contingencyReserveWon;
 
   const maxInterimWon = Math.max(0, purchasePriceWon - downPaymentWon);
   const interimPaymentWon = Math.min(
@@ -154,6 +158,11 @@ export function buildCashflowTimeline(
   let hasMissingDates = false;
   let hasUnconfirmedOrder = false;
 
+  if (startingCashAfterContingencyWon === null) {
+    unconfirmedChecks.push(
+      '보유 현금을 입력하면 날짜별 잔액과 부족 여부를 계산할 수 있습니다.'
+    );
+  }
   const contractItems = input.breakdown.filter(
     item => CONTRACT_COST_IDS.has(item.id) && item.amount > 0
   );
@@ -347,15 +356,19 @@ export function buildCashflowTimeline(
     unpaidGrossBalanceWon +
     otherPlannedCostsSum;
   const endingBalanceWon =
-    startingCashAfterContingencyWon +
-    totalConfirmedInflowWon -
-    totalPlannedOutflowWon;
+    startingCashAfterContingencyWon === null
+      ? null
+      : startingCashAfterContingencyWon +
+        totalConfirmedInflowWon -
+        totalPlannedOutflowWon;
 
   const status: CashflowTimelineStatus = hasMissingDates
     ? 'missing-dates'
-    : hasUnconfirmedOrder
-      ? 'unconfirmed-order'
-      : 'calculated';
+    : startingCashAfterContingencyWon === null
+      ? 'missing-cash'
+      : hasUnconfirmedOrder
+        ? 'unconfirmed-order'
+        : 'calculated';
 
   const sortedDrafts = [...draftEvents].sort((left, right) => {
     const leftDate = left.date ?? '9999-99-99';
@@ -369,7 +382,7 @@ export function buildCashflowTimeline(
     return left.id.localeCompare(right.id);
   });
 
-  if (status !== 'calculated') {
+  if (status !== 'calculated' || startingCashAfterContingencyWon === null) {
     return {
       status,
       startingCashWon,

@@ -1,7 +1,8 @@
 import { Check } from 'lucide-react';
 import { cn } from '@/shared/ui/class-names';
+import type { ReportStepId } from '../domain/step-completion.ts';
 
-export type FinancialStepId = 1 | 2 | 3 | 4 | 5;
+export type FinancialStepId = ReportStepId;
 
 export interface FinancialStepItem {
   id: FinancialStepId;
