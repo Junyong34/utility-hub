@@ -2,6 +2,104 @@
   "schemaVersion": 1,
   "districts": [
     {
+      "districtCode": "11110",
+      "regionLabel": "서울 종로구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 39,
+      "locatedCount": 38
+    },
+    {
+      "districtCode": "11140",
+      "regionLabel": "서울 중구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 49,
+      "locatedCount": 37
+    },
+    {
+      "districtCode": "11170",
+      "regionLabel": "서울 용산구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 86,
+      "locatedCount": 86
+    },
+    {
+      "districtCode": "11200",
+      "regionLabel": "서울 성동구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 132,
+      "locatedCount": 108
+    },
+    {
+      "districtCode": "11215",
+      "regionLabel": "서울 광진구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 97,
+      "locatedCount": 95
+    },
+    {
+      "districtCode": "11230",
+      "regionLabel": "서울 동대문구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 135,
+      "locatedCount": 131
+    },
+    {
+      "districtCode": "11260",
+      "regionLabel": "서울 중랑구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 138,
+      "locatedCount": 135
+    },
+    {
+      "districtCode": "11290",
+      "regionLabel": "서울 성북구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 148,
+      "locatedCount": 113
+    },
+    {
+      "districtCode": "11305",
+      "regionLabel": "서울 강북구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 58,
+      "locatedCount": 50
+    },
+    {
+      "districtCode": "11320",
+      "regionLabel": "서울 도봉구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 120,
+      "locatedCount": 119
+    },
+    {
+      "districtCode": "11350",
+      "regionLabel": "서울 노원구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 231,
+      "locatedCount": 222
+    },
+    {
+      "districtCode": "11380",
+      "regionLabel": "서울 은평구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 163,
+      "locatedCount": 155
+    },
+    {
+      "districtCode": "11410",
+      "regionLabel": "서울 서대문구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 97,
+      "locatedCount": 81
+    },
+    {
+      "districtCode": "11440",
+      "regionLabel": "서울 마포구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 144,
+      "locatedCount": 132
+    },
+    {
       "districtCode": "11470",
       "regionLabel": "서울 양천구",
       "asOfDate": "2026-12-16",
@@ -14,6 +112,69 @@
       "asOfDate": "2026-12-16",
       "complexCount": 216,
       "locatedCount": 208
+    },
+    {
+      "districtCode": "11530",
+      "regionLabel": "서울 구로구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 179,
+      "locatedCount": 174
+    },
+    {
+      "districtCode": "11545",
+      "regionLabel": "서울 금천구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 55,
+      "locatedCount": 53
+    },
+    {
+      "districtCode": "11560",
+      "regionLabel": "서울 영등포구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 180,
+      "locatedCount": 179
+    },
+    {
+      "districtCode": "11590",
+      "regionLabel": "서울 동작구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 138,
+      "locatedCount": 126
+    },
+    {
+      "districtCode": "11620",
+      "regionLabel": "서울 관악구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 94,
+      "locatedCount": 93
+    },
+    {
+      "districtCode": "11650",
+      "regionLabel": "서울 서초구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 203,
+      "locatedCount": 201
+    },
+    {
+      "districtCode": "11680",
+      "regionLabel": "서울 강남구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 236,
+      "locatedCount": 227
+    },
+    {
+      "districtCode": "11710",
+      "regionLabel": "서울 송파구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 178,
+      "locatedCount": 177
+    },
+    {
+      "districtCode": "11740",
+      "regionLabel": "서울 강동구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 153,
+      "locatedCount": 149
     }
   ]
 }

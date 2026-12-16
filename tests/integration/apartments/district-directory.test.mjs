@@ -10,6 +10,25 @@ import {
   listApartmentDistricts,
   searchApartments,
 } from '../../../modules/apartments/server.ts';
+import { listRegionOptions } from '../../../modules/housing-region/public.ts';
+
+test('서울 모든 자치구를 선택하면 해당 구의 법정동과 단지를 검색할 수 있다', async () => {
+  const seoul = listRegionOptions().find(region => region.code === '11');
+  const published = listApartmentDistricts();
+  for (const { code, name } of seoul.districts) {
+    const district = published.find(item => item.districtCode === code);
+    assert.equal(district?.regionLabel, `서울 ${name}`);
+    const result = await searchApartments({ districtCode: code });
+    assert.ok(result.complexes.length > 0, name);
+    assert.equal(result.complexes.length, district.complexCount, name);
+    assert.ok(
+      result.complexes.every(
+        item => item.districtCode === code && item.legalDong.trim()
+      ),
+      name
+    );
+  }
+});
 
 const COMPLEXES = {
   A1: { name: '목동하나', number: 10, easting: 946000 },
