@@ -1,6 +1,7 @@
 import type { DistrictIndexEntry } from '../domain/district-directory.ts';
 
 export interface ApartmentRegionSelectProps {
+  disabled?: boolean;
   districts: readonly DistrictIndexEntry[];
   districtCode: string;
   onChangeDistrict: (districtCode: string) => void;
@@ -23,9 +24,10 @@ function groupBySido(districts: readonly DistrictIndexEntry[]): SidoGroup[] {
 }
 
 const SELECT_CLASS =
-  'h-9 min-w-0 flex-1 rounded-md border border-hairline-strong bg-canvas px-2.5 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'h-9 min-w-0 flex-1 rounded-md border border-hairline-strong bg-canvas px-2 text-base md:text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 export function ApartmentRegionSelect({
+  disabled,
   districts,
   districtCode,
   onChangeDistrict,
@@ -37,8 +39,13 @@ export function ApartmentRegionSelect({
   if (!activeGroup) return null;
 
   return (
-    <div role="group" aria-label="지역 선택" className="flex gap-2">
+    <div
+      role="group"
+      aria-label="지역 선택"
+      className="flex min-w-0 flex-1 gap-2"
+    >
       <select
+        disabled={disabled}
         aria-label="시·도"
         value={activeGroup.name}
         onChange={event => {
@@ -54,6 +61,7 @@ export function ApartmentRegionSelect({
         ))}
       </select>
       <select
+        disabled={disabled}
         aria-label="시·군·구"
         value={districtCode}
         onChange={event => onChangeDistrict(event.target.value)}

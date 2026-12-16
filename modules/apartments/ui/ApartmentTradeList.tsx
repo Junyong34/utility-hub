@@ -14,6 +14,7 @@ export interface ApartmentTradeListProps {
   records: readonly ApartmentSaleRecord[];
   totalCount: number;
   selectedSaleId: string | null;
+  priceModified?: boolean;
   maxPriceWon: number | null;
   canHighlightMaxPrice: boolean;
   showAllTrades: boolean;
@@ -24,15 +25,16 @@ export interface ApartmentTradeListProps {
 }
 
 const GRID_COLUMNS_CLASS =
-  'grid w-full grid-cols-[62px_minmax(0,1fr)_56px_34px_20px] items-center gap-x-2 px-3';
+  'grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-3 @min-[23rem]/trades:grid-cols-[4rem_minmax(0,1fr)_4rem_2rem_1rem]';
 
 /**
- * 계약일·거래가·면적·층수 4열 고정 그리드와 행 선택 UI를 제공하는 실거래 목록.
+ * 넓은 거래 목록은 열을 맞추고, 좁을 때는 거래 조건을 금액 아래에 배치한다.
  */
 export function ApartmentTradeList({
   records,
   totalCount,
   selectedSaleId,
+  priceModified,
   maxPriceWon,
   canHighlightMaxPrice,
   showAllTrades,
@@ -46,7 +48,10 @@ export function ApartmentTradeList({
     uniqueAreas.size === 1 ? records[0]?.exclusiveAreaM2 : null;
 
   return (
-    <div className="space-y-2" data-testid="apartment-trade-list">
+    <div
+      className="@container/trades space-y-2"
+      data-testid="apartment-trade-list"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span className="tabular-nums">
           거래 목록 {totalCount}건
@@ -67,19 +72,20 @@ export function ApartmentTradeList({
             aria-hidden="true"
             className={cn(
               GRID_COLUMNS_CLASS,
-              'sticky top-0 z-10 border-b border-hairline-soft bg-surface/95 py-2 text-[11px] font-medium text-muted-foreground backdrop-blur'
+              'sticky top-0 z-10 hidden border-b @min-[23rem]/trades:grid border-hairline-soft bg-surface/95 py-2 text-caption font-medium text-muted-foreground backdrop-blur'
             )}
           >
             <span>계약일</span>
             <span>거래가</span>
-            <span className="text-right">면적</span>
-            <span className="text-right">층</span>
+            <span className="text-end">면적</span>
+            <span className="text-end">층</span>
             <span className="sr-only">선택</span>
           </div>
 
           <ul className="divide-y divide-hairline-soft">
             {records.map(record => {
-              const isActive = selectedSaleId === record.id;
+              const isProtected = priceModified && selectedSaleId === record.id;
+              const isActive = !priceModified && selectedSaleId === record.id;
               const directDeal = isDirectDeal(record.dealingType);
               const isHighest =
                 canHighlightMaxPrice &&
@@ -97,26 +103,27 @@ export function ApartmentTradeList({
                 record.registrationDate ? '등기완료' : null,
               ].filter((part): part is string => part !== null);
 
-              const ariaLabel = `${record.contractDate} ${formatCurrencyToKoreanUnits(record.priceWon)} 전용 ${record.exclusiveAreaM2}㎡ ${record.floor}층${directDeal ? ' 직거래' : ''} ${isActive ? '적용됨' : '이 가격으로 계산'}`;
+              const ariaLabel = `${record.contractDate} ${formatCurrencyToKoreanUnits(record.priceWon)} 전용 ${record.exclusiveAreaM2}㎡ ${record.floor}층${directDeal ? ' 직거래' : ''} ${isActive ? '적용됨' : isProtected ? '직접 수정한 가격 유지' : '이 가격으로 계산'}`;
 
               return (
                 <li key={record.id}>
                   <button
                     type="button"
                     aria-pressed={isActive}
+                    disabled={isProtected}
                     aria-label={ariaLabel}
                     onClick={() => onSelectSalePrice(record)}
                     className={cn(
                       GRID_COLUMNS_CLASS,
-                      'border-l-2 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                      'border-s-2 py-2.5 text-start motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
                       isActive
-                        ? 'border-l-primary bg-cream-soft/85'
-                        : 'border-l-transparent hover:bg-surface/80'
+                        ? 'border-s-primary bg-cream-soft/85'
+                        : 'border-s-transparent hover:bg-surface/80'
                     )}
                   >
                     <span
                       title={record.contractDate}
-                      className="text-xs text-muted-foreground tabular-nums"
+                      className="col-span-2 text-caption text-muted-foreground tabular-nums @min-[23rem]/trades:col-auto"
                     >
                       {formatShortContractDate(record.contractDate)}
                     </span>
@@ -127,12 +134,12 @@ export function ApartmentTradeList({
                           {formatCompactKoreanWon(record.priceWon)}
                         </span>
                         {directDeal ? (
-                          <span className="rounded bg-cream px-1.5 py-0.5 text-[10px] font-semibold text-primary-deep">
+                          <span className="rounded bg-cream px-1.5 py-0.5 text-xs font-semibold text-sunshine-900 dark:text-primary">
                             직거래
                           </span>
                         ) : null}
                         {isHighest ? (
-                          <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary-deep">
+                          <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-sunshine-900 dark:text-primary">
                             최고
                           </span>
                         ) : null}
@@ -142,18 +149,26 @@ export function ApartmentTradeList({
                           </span>
                         ) : null}
                       </div>
+                      {isProtected && (
+                        <span className="text-caption text-muted-foreground">
+                          수정가 유지
+                        </span>
+                      )}
+                      <span className="block text-caption tabular-nums @min-[23rem]/trades:hidden">
+                        전용 {record.exclusiveAreaM2}㎡ · {record.floor}층
+                      </span>
                       {metaParts.length > 0 ? (
-                        <p className="mt-0.5 truncate text-[11px] text-muted-foreground tabular-nums">
+                        <p className="mt-0.5 text-caption text-muted-foreground tabular-nums">
                           {metaParts.join(' · ')}
                         </p>
                       ) : null}
                     </div>
 
-                    <span className="text-right text-xs text-muted-foreground tabular-nums">
+                    <span className="hidden text-end text-caption @min-[23rem]/trades:block text-muted-foreground tabular-nums">
                       {record.exclusiveAreaM2}㎡
                     </span>
 
-                    <span className="text-right text-xs font-medium text-foreground/80 tabular-nums">
+                    <span className="hidden text-end text-caption @min-[23rem]/trades:block font-medium text-foreground/80 tabular-nums">
                       {record.floor}층
                     </span>
 

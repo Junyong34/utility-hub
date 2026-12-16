@@ -14,6 +14,7 @@ import {
 } from '../domain/explore-filters.ts';
 
 export interface ApartmentFilterBarProps {
+  resetControl: React.ReactNode;
   dongs: readonly string[];
   dong: string;
   areaFilter: ApartmentAreaFilter;
@@ -66,6 +67,7 @@ function renderDraftHelperText(draft: string): string {
 }
 
 export function ApartmentFilterBar({
+  resetControl,
   dongs,
   dong,
   areaFilter,
@@ -104,7 +106,7 @@ export function ApartmentFilterBar({
   const maxHelperText = renderDraftHelperText(maxPriceDraft);
 
   return (
-    <div className="space-y-1.5 border-t border-hairline-soft pt-1.5">
+    <div className="space-y-2">
       {/* 1줄 고정 높이 필터 레일 */}
       <div className="flex items-center gap-1">
         {canScrollPrev ? (
@@ -223,9 +225,10 @@ export function ApartmentFilterBar({
                 </Button>
               </PopoverTrigger>
               <PopoverContent
+                aria-label="거래가 범위 (천만 원 단위)"
                 align="start"
                 sideOffset={8}
-                className="w-[min(21rem,calc(100vw-24px))] space-y-3 p-3.5 text-xs"
+                className="max-h-[var(--radix-popover-content-available-height)] w-[min(21rem,calc(100vw-24px))] space-y-3 overflow-y-auto p-3.5 text-xs"
               >
                 <div className="space-y-1">
                   <p className="font-semibold text-foreground">
@@ -402,11 +405,12 @@ export function ApartmentFilterBar({
             <ChevronRight aria-hidden="true" className="size-3.5" />
           </Button>
         ) : null}
+        {resetControl}
       </div>
 
       {/* 결과 요약 & 정렬 */}
-      <div className="flex items-center justify-between gap-2 border-t border-hairline-soft pt-1.5 text-xs text-muted-foreground">
-        <span className="truncate">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline-soft pt-2 text-caption text-muted-foreground">
+        <span role="status">
           검색 결과{' '}
           <strong className="font-semibold text-foreground tabular-nums">
             {totalFilteredCount}곳

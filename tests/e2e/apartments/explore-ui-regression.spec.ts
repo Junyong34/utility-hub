@@ -319,29 +319,16 @@ test.describe('아파트 탐색 화면 UI 개선 회귀 검증 (U0-1 ~ U5)', () 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/home-buying/apartments');
 
-    // 1) U2: 상단 행 배치(좌측 강서구 주소·자료 안내, 우측 초기화, 인라인 날짜 미노출) + 필터 레일 검증
-    const regionHeaderRow = page.getByTestId('explore-region-header-row');
     const { total } = await readDistrictCounts('11500');
-    const regionText = `서울 강서구 ${total}곳`;
-    await expect(regionHeaderRow).toContainText(regionText);
-    await expect(regionHeaderRow).not.toContainText('기준');
-
-    const resetBtn = regionHeaderRow.getByRole('button', { name: '초기화' });
+    await expect(page.getByText(`검색 결과 ${total}곳`)).toBeVisible();
+    const resetBtn = page.getByRole('button', { name: '필터 초기화' });
     await expect(resetBtn).toBeDisabled();
     const initialResetBox = await resetBtn.boundingBox();
-    const regionTextBox = await regionHeaderRow
-      .getByText(regionText)
-      .boundingBox();
     const filterRailBox = await page
       .getByRole('group', { name: '단지 조건 필터' })
       .boundingBox();
-    expect(initialResetBox).not.toBeNull();
-    expect(regionTextBox).not.toBeNull();
-    expect(filterRailBox).not.toBeNull();
-    expect(regionTextBox!.x).toBeLessThan(initialResetBox!.x);
-    expect(initialResetBox!.y + initialResetBox!.height).toBeLessThanOrEqual(
-      filterRailBox!.y + 1
-    );
+    expect(initialResetBox!.x).toBeGreaterThan(filterRailBox!.x);
+    expect(Math.abs(initialResetBox!.y - filterRailBox!.y)).toBeLessThan(8);
 
     // PC 380px에서 줄바꿈 없이 화살표로 넘친 필터 이동 및 초기화 버튼 위치 불변 확인
     const nextArrow = page.getByRole('button', { name: '다음 필터 보기' });
@@ -537,7 +524,9 @@ test.describe('아파트 탐색 화면 UI 개선 회귀 검증 (U0-1 ~ U5)', () 
     const sourceTrigger = page.getByRole('button', { name: '자료 출처' });
     await expect(sourceTrigger).toBeVisible();
     await sourceTrigger.click();
-    const sourceDialog = page.getByRole('dialog');
+    const sourceDialog = page.getByRole('dialog', {
+      name: /마곡엠밸리6단지 자료 출처/,
+    });
     await expect(sourceDialog).toBeVisible();
     await expect(sourceDialog).toContainText('마곡엠밸리6단지');
     await expect(sourceDialog).toContainText(/실거래/);
@@ -624,7 +613,7 @@ test.describe('아파트 탐색 화면 UI 개선 회귀 검증 (U0-1 ~ U5)', () 
     await dot.hover();
     await expect(chart.locator('.recharts-tooltip-wrapper')).toBeVisible();
 
-    // 2) 관리비 보유 단지(가양5단지): 양쪽 자료가 있을 때 2열 상단 정렬
+    // 2) 관리비 보유 단지(가양5단지): 자료가 모두 있을 때도 각 영역을 전체 폭으로 표시
     await page.getByRole('searchbox').fill('가양5단지');
     await page.locator('[data-complex-id="kapt-A15780806"]').click();
     await openSection(page, '관리비');
@@ -638,8 +627,112 @@ test.describe('아파트 탐색 화면 UI 개선 회귀 검증 (U0-1 ~ U5)', () 
       feeCard.boundingBox(),
       facilitiesCard2.boundingBox(),
     ]);
-    expect(Math.abs(feeBox!.y - facilitiesBox2!.y)).toBeLessThanOrEqual(2);
-    expect(feeBox!.x).toBeLessThan(facilitiesBox2!.x);
+    expect(facilitiesBox2!.y).toBeGreaterThanOrEqual(
+      feeBox!.y + feeBox!.height
+    );
+    expect(feeBox!.width).toEqual(facilitiesBox2!.width);
+    await expect(infoCard).toContainText('총 596대');
+    await expect(feeCard).toContainText('일부 항목 누락');
+    await expect(feeCard).toContainText('7,993원');
+    await expect(feeCard.getByText(/19,279,350원/)).not.toBeVisible();
+    const basis = feeCard.getByRole('button', { name: '산정 기준' });
+    await basis.press('Enter');
+    await expect(
+      page.getByRole('dialog', { name: '관리비 산정 기준' })
+    ).toContainText('19,279,350원');
+    await page.keyboard.press('Escape');
+    await expect(basis).toBeFocused();
+    await expect(facilitiesCard2).toContainText('배정');
+    await expect(facilitiesCard2.getByText(/세현고등학교/)).not.toBeVisible();
+    await facilitiesCard2.getByText(/학교 전체 보기/).click();
+    await expect(facilitiesCard2.getByText(/세현고등학교/)).toBeVisible();
+  });
+
+  test('주소 복사는 해당 행의 전체 주소만 복사하고 실패하면 직접 복사를 안내한다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    // 브라우저 경계만 대체해 사용자의 실제 클립보드를 건드리지 않는다.
+    await page.addInitScript(() => {
+      let copied = '';
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async (text: string) => {
+            copied = text;
+          },
+          readText: async () => copied,
+        },
+      });
+    });
+    await page.goto('/home-buying/apartments');
+    await page.getByRole('searchbox').fill('등촌부영');
+    await page.locator('[data-complex-id="kapt-A15703004"]').click();
+    const info = page.getByTestId('detail-complex-info-card');
+    const road = info.getByRole('button', { name: '도로명 주소 복사' });
+    const lot = info.getByRole('button', { name: '지번 주소 복사' });
+    await expect(road).toBeVisible();
+    await road.press('Enter');
+    await expect(
+      info.getByRole('status').filter({ hasText: '도로명 주소를 복사했어요' })
+    ).toBeAttached();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      '서울특별시 강서구 강서로56나길 110'
+    );
+    await lot.click();
+    await expect(
+      info.getByRole('status').filter({ hasText: '지번 주소를 복사했어요' })
+    ).toBeAttached();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      '서울특별시 강서구 등촌동 691-3 등촌부영'
+    );
+    const [a, b] = await Promise.all([road.boundingBox(), lot.boundingBox()]);
+    expect(a!.x + a!.width).toBe(b!.x + b!.width);
+    expect(b!.x + b!.width).toBeLessThanOrEqual(320);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: undefined });
+      document.execCommand = () => false;
+    });
+    await road.press('Space');
+    await expect(info.getByText(/주소를 직접 선택/)).toBeVisible();
+    await expect(road).toBeFocused();
+  });
+
+  test('320px에서 거래 금액과 평당가를 읽고 선택한 가격과 수정한 가격을 구분한다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto('/home-buying/apartments');
+    await page.getByRole('searchbox').fill('방화삼성꽃마을');
+    await page.locator('[data-complex-id="kapt-A15722007"]').click();
+    await openSection(page, '실거래가');
+    await page
+      .getByRole('group', { name: '전용면적 선택' })
+      .getByRole('button', { name: '84㎡대' })
+      .click();
+    const rows = page.getByTestId('apartment-trade-list');
+    const unit = rows.getByText('평당 2,842만', { exact: true });
+    expect(await unit.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(
+      true
+    );
+    const selected = rows.getByRole('button', { name: /2026-05-08.*6억원/ });
+    await selected.press('Space');
+    const preview = page.getByTestId('detail-quick-fund-preview');
+    await expect(page.getByTestId('detail-latest-price')).toHaveText(
+      '7억 3,000만원'
+    );
+    await expect(preview).toContainText('계산 기준 6억원');
+    await expect(preview).toContainText('84.68㎡');
+    await preview.getByRole('button', { name: '조건 수정' }).click();
+    const price = page.locator('#explore-purchase-price');
+    await expect(price).toBeFocused();
+    await price.fill('615000000');
+    await expect(preview).toContainText('계산 기준 6억 1,500만원');
+    await expect(preview).toContainText('직접 수정');
+    await expect(selected).toHaveAttribute('aria-pressed', 'false');
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(320);
   });
 
   test('실거래 테이블 행 클릭·직거래 배지 및 A안 상단/하단/카드 CTA 한 줄 정렬 확인', async ({

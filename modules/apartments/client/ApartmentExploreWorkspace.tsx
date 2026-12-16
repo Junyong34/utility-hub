@@ -4,6 +4,7 @@ import Link from 'next/link';
 import * as React from 'react';
 import dynamic from 'next/dynamic';
 import { ArrowLeft, Edit3, RotateCcw, Search } from 'lucide-react';
+import { useHydrated } from '@/shared/client/use-hydrated';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import {
@@ -110,6 +111,7 @@ export function ApartmentExploreWorkspace({
   initialDistrictCode,
   districts = [],
 }: ApartmentExploreWorkspaceProps) {
+  const hydrated = useHydrated();
   const preferSampleData = initialSearch.mode === 'sample';
   const [searchResponse, setSearchResponse] =
     React.useState<ApartmentSearchResponse>(initialSearch);
@@ -442,7 +444,10 @@ export function ApartmentExploreWorkspace({
 
   const canRestoreDistrict = (code: string | undefined): code is string =>
     code !== undefined &&
-    code !== districtCodeRef.current &&
+    // 복원 중 요청이 취소된 경우 선택값만 바뀌고 목록은 이전 지역일 수 있다.
+    (code !== districtCodeRef.current ||
+      (code !== region.districtCode &&
+        searchAbortRef.current?.signal.aborted === true)) &&
     districts.some(item => item.districtCode === code);
 
   // 이 브라우저에서 3일 안에 조회한 실거래가가 있으면 요청 없이 다시 보여준다.
@@ -652,7 +657,7 @@ export function ApartmentExploreWorkspace({
     searchResponse.mode === 'collected'
       ? `${searchResponse.regionLabel} ${searchResponse.totalCount}곳`
       : searchResponse.mode === 'sample'
-        ? `시범 지역 ${searchResponse.totalCount}곳`
+        ? `예시 지역 ${searchResponse.totalCount}곳`
         : '자료 준비 중';
 
   const handleMapViewChange = React.useCallback(
@@ -831,15 +836,15 @@ export function ApartmentExploreWorkspace({
             : 'flex flex-col lg:h-full lg:w-[380px] lg:shrink-0 lg:border-r lg:border-hairline-soft lg:bg-canvas'
         }
       >
-        <div className="space-y-2.5 border-b border-hairline-soft bg-canvas px-4 py-3">
+        <div className="space-y-2 border-b border-hairline-soft bg-canvas px-4 py-3 lg:max-h-[75dvh] lg:overflow-y-auto">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <h1 className="truncate text-base font-bold tracking-tight text-foreground">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <h1 className="break-keep text-base font-bold tracking-tight text-foreground">
                 아파트 찾아 자금 계산하기
               </h1>
               {searchResponse.mode === 'sample' ? (
                 <Badge variant="cream" className="shrink-0 text-[10px]">
-                  가상 시범 데이터
+                  가상 예시 데이터
                 </Badge>
               ) : null}
             </div>
@@ -865,113 +870,107 @@ export function ApartmentExploreWorkspace({
             data-testid="explore-region-header-row"
             className="flex items-center justify-between gap-2 text-xs text-muted-foreground"
           >
-            <div className="flex min-w-0 items-center gap-1.5">
-              <span className="truncate font-medium text-muted-foreground">
-                {regionHeadline}
-              </span>
-              <ApartmentInfoPopover
-                triggerLabel="자료 안내"
-                title="단지 탐색 자료 안내"
-                align="start"
-              >
-                <dl className="space-y-1.5">
+            {isLiveMode ? (
+              <ApartmentRegionSelect
+                disabled={!hydrated}
+                districts={districts}
+                districtCode={districtCode}
+                onChangeDistrict={handleChangeDistrict}
+              />
+            ) : (
+              <span className="font-medium">{regionHeadline}</span>
+            )}
+
+            <ApartmentInfoPopover
+              triggerLabel="자료 안내"
+              title="단지 탐색 자료 안내"
+              align="start"
+            >
+              <dl className="space-y-1.5">
+                <div>
+                  <dt className="font-medium text-foreground">단지 기준</dt>
+                  <dd>
+                    {searchResponse.sourceLabel} · 기준일{' '}
+                    {searchResponse.asOfDate}
+                  </dd>
+                </div>
+                {isLiveMode ? (
                   <div>
-                    <dt className="font-medium text-foreground">단지 기준</dt>
-                    <dd>
-                      {searchResponse.sourceLabel} · 기준일{' '}
-                      {searchResponse.asOfDate}
+                    <dt className="font-medium text-foreground">
+                      실거래가·관리비·주변시설
+                    </dt>
+                    <dd className="space-y-1.5">
+                      <p>
+                        {districtSales.sales
+                          ? `목록 실거래가 기준일 ${districtSales.sales.asOfDate}. `
+                          : ''}
+                        버튼을 누를 때 공공데이터를 조회하고, 조회한 자료는 이
+                        브라우저에 3일 동안 보관합니다.
+                      </p>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        onClick={() => {
+                          clearApartmentCache();
+                          districtSales.reset();
+                        }}
+                      >
+                        이 브라우저의 조회 자료 지우기
+                      </Button>
                     </dd>
                   </div>
-                  {isLiveMode ? (
-                    <div>
-                      <dt className="font-medium text-foreground">
-                        실거래가·관리비·주변시설
-                      </dt>
-                      <dd className="space-y-1.5">
-                        <p>
-                          {districtSales.sales
-                            ? `목록 실거래가 기준일 ${districtSales.sales.asOfDate}. `
-                            : ''}
-                          버튼을 누를 때 공공데이터를 조회하고, 조회한 자료는 이
-                          브라우저에 3일 동안 보관합니다.
-                        </p>
+                ) : null}
+                <div>
+                  <dt className="font-medium text-foreground">
+                    개인정보·직접 입력 안내
+                  </dt>
+                  <dd>
+                    검색어·단지 ID·입력 금액은 URL이나 외부로 전송되지 않습니다.
+                    관리비나 최근 거래가 없는 단지는 계산 패널에서 직접 입력할
+                    수 있습니다.
+                  </dd>
+                </div>
+                {!preferSampleData ? (
+                  <div>
+                    <dt className="font-medium text-foreground">
+                      네이버 지도 연결
+                    </dt>
+                    <dd className="space-y-1.5">
+                      <p>
+                        {mapConsent.consented
+                          ? '지도 표시 동의가 저장되어 있습니다.'
+                          : '아직 지도 표시 전입니다. 동의 후 지도를 볼 수 있습니다.'}
+                      </p>
+                      {mapConsent.consented ? (
                         <Button
                           type="button"
                           size="xs"
                           variant="outline"
                           onClick={() => {
-                            clearApartmentCache();
-                            districtSales.reset();
+                            mapConsent.revoke();
+                            savedMapView.current = null;
+                            setInitialMapView(null);
+                            setCurrentMapView(null);
+                            setMapFailed(false);
                           }}
                         >
-                          이 브라우저의 조회 자료 지우기
+                          네이버 지도 동의 철회
                         </Button>
-                      </dd>
-                    </div>
-                  ) : null}
-                  <div>
-                    <dt className="font-medium text-foreground">
-                      개인정보·직접 입력 안내
-                    </dt>
-                    <dd>
-                      검색어·단지 ID·입력 금액은 URL이나 외부로 전송되지
-                      않습니다. 관리비나 최근 거래가 없는 단지는 계산 패널에서
-                      직접 입력할 수 있습니다.
+                      ) : null}
                     </dd>
                   </div>
-                  {!preferSampleData ? (
-                    <div>
-                      <dt className="font-medium text-foreground">
-                        네이버 지도 연결
-                      </dt>
-                      <dd className="space-y-1.5">
-                        <p>
-                          {mapConsent.consented
-                            ? '지도 표시 동의가 저장되어 있습니다.'
-                            : '아직 지도 표시 전입니다. 동의 후 지도를 볼 수 있습니다.'}
-                        </p>
-                        {mapConsent.consented ? (
-                          <Button
-                            type="button"
-                            size="xs"
-                            variant="outline"
-                            onClick={() => {
-                              mapConsent.revoke();
-                              savedMapView.current = null;
-                              setInitialMapView(null);
-                              setCurrentMapView(null);
-                              setMapFailed(false);
-                            }}
-                          >
-                            네이버 지도 동의 철회
-                          </Button>
-                        ) : null}
-                      </dd>
-                    </div>
-                  ) : null}
-                </dl>
-                <p className="border-t border-hairline-soft pt-2">
-                  <Link
-                    href="/about"
-                    className="font-medium text-primary underline underline-offset-2"
-                  >
-                    공통 수집·운영 기준 보기
-                  </Link>
-                </p>
-              </ApartmentInfoPopover>
-            </div>
-
-            <Button
-              type="button"
-              size="xs"
-              variant="ghost"
-              disabled={!hasActiveFilters}
-              onClick={handleResetFilters}
-              className="h-6 shrink-0 gap-1 rounded-full border border-hairline-soft bg-surface/70 px-2 text-xs text-muted-foreground hover:border-hairline-strong hover:bg-surface hover:text-foreground disabled:opacity-40"
-            >
-              <RotateCcw aria-hidden="true" className="size-3" />
-              초기화
-            </Button>
+                ) : null}
+              </dl>
+              <p className="border-t border-hairline-soft pt-2">
+                <Link
+                  href="/about"
+                  className="font-medium text-foreground underline underline-offset-2"
+                >
+                  공통 수집·운영 기준 보기
+                </Link>
+              </p>
+            </ApartmentInfoPopover>
           </div>
 
           {mapFailed && (
@@ -983,7 +982,7 @@ export function ApartmentExploreWorkspace({
             <div
               role="status"
               data-testid="map-list-only-banner"
-              className="flex items-center justify-between gap-2 rounded-lg border border-hairline-soft bg-surface px-3 py-2 text-xs text-muted-foreground"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface px-3 py-1.5 text-caption text-muted-foreground"
             >
               <span>지도 없이 목록만 보고 있어요.</span>
               <Button
@@ -1004,14 +1003,6 @@ export function ApartmentExploreWorkspace({
               </Button>
             </div>
           ) : null}
-          {isLiveMode ? (
-            <ApartmentRegionSelect
-              districts={districts}
-              districtCode={districtCode}
-              onChangeDistrict={handleChangeDistrict}
-            />
-          ) : null}
-
           {/* 검색 폼 (고정 높이, 레이아웃 시프트 방지) */}
           <form
             onSubmit={event => {
@@ -1026,10 +1017,11 @@ export function ApartmentExploreWorkspace({
               </Label>
               <Search
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground"
               />
               <Input
                 ref={searchInputRef}
+                disabled={!hydrated}
                 id="apartment-search-input"
                 type="search"
                 value={query}
@@ -1044,12 +1036,12 @@ export function ApartmentExploreWorkspace({
                     ? '단지명·초성(ㅅㅌㄹㅍㅋ)·동 검색'
                     : '단지명·초성(ㅁㄱㅇㅂㄹ)·동 검색'
                 }
-                className="h-10 pr-16 pl-9 text-sm"
+                className="h-10 pe-12 ps-9 text-base md:text-sm"
               />
               {isSearching ? (
                 <span
                   role="status"
-                  className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] text-muted-foreground"
+                  className="pointer-events-none absolute top-1/2 end-3 -translate-y-1/2 text-caption text-muted-foreground"
                 >
                   검색 중
                 </span>
@@ -1058,6 +1050,19 @@ export function ApartmentExploreWorkspace({
           </form>
 
           <ApartmentFilterBar
+            resetControl={
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                disabled={!hasActiveFilters}
+                onClick={handleResetFilters}
+                className="h-8 shrink-0 gap-1 rounded-full border border-hairline-soft bg-surface/70 px-2 text-xs text-muted-foreground hover:border-hairline-strong hover:bg-surface hover:text-foreground disabled:opacity-40"
+              >
+                <RotateCcw aria-hidden="true" className="size-3" />
+                <span className="sr-only">필터 </span>초기화
+              </Button>
+            }
             dongs={availableDongs}
             dong={filterState.dong}
             areaFilter={filterState.areaFilter}
@@ -1107,13 +1112,12 @@ export function ApartmentExploreWorkspace({
           {isLiveMode && districtSales.sales === null ? (
             <div
               data-testid="district-sales-loader"
-              className="flex items-center justify-between gap-2 rounded-lg border border-hairline-soft bg-surface px-3 py-2 text-xs text-muted-foreground"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface px-3 py-1.5 text-caption text-muted-foreground"
             >
               <span role={districtSales.error ? 'alert' : 'status'}>
                 {districtSales.status === 'loading'
                   ? '최근 12개월 실거래가를 불러오는 중이에요.'
-                  : (districtSales.error ??
-                    '가격을 보려면 실거래가를 불러오세요.')}
+                  : (districtSales.error ?? '최근 12개월 거래')}
               </span>
               <Button
                 type="button"
@@ -1123,7 +1127,7 @@ export function ApartmentExploreWorkspace({
                 disabled={districtSales.status === 'loading'}
                 onClick={() => void loadDistrictSales()}
               >
-                {districtSales.error ? '다시 시도' : '실거래가 불러오기'}
+                {districtSales.error ? '다시 시도' : '지역 실거래가 불러오기'}
               </Button>
             </div>
           ) : null}

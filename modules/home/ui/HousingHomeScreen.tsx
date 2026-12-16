@@ -25,7 +25,7 @@ export interface HousingHomeScreenProps {
   stageSelector: ReactNode;
   /** 브라우저 저장소를 읽는 한 줄 "이어서 하기" 요약 바 (client 컴포넌트) */
   plannerResume?: ReactNode;
-  /** 아파트 시범 단지 요약 */
+  /** 아파트 단지 요약 */
   apartmentPilot: ApartmentMapPreviewSummary;
   /** 실제 지도 SDK 연결 여부 */
   heroMap?: ReactNode;

@@ -56,7 +56,13 @@ export async function mockApartmentLiveData(page: Page): Promise<string[]> {
     }
     await route.fulfill({
       json: {
-        payload: { section, [section]: detail.complex[section] },
+        payload: {
+          section,
+          [section]: detail.complex[section],
+          ...(section === 'facilities'
+            ? { parkingInfo: detail.complex.parkingInfo }
+            : {}),
+        },
         cacheable: true,
       },
     });

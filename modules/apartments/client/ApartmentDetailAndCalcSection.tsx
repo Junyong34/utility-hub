@@ -23,6 +23,7 @@ import {
   useApartmentQuickCalc,
 } from './use-apartment-quick-calc.ts';
 import type { SectionLoadStates } from './use-apartment-detail.ts';
+import { ApartmentAddress } from './ApartmentAddress.tsx';
 import { useVirtualKeyboardHidden } from './use-virtual-keyboard-hidden.ts';
 
 const DynamicApartmentPriceChart = dynamic(
@@ -143,6 +144,7 @@ export default function ApartmentDetailAndCalcSection({
     quickFundsResult,
     quickAcquisitionCosts,
     quickLoanResult,
+    parsedRate,
   } = useApartmentQuickCalc({
     searchMode,
     directInputMode,
@@ -168,6 +170,7 @@ export default function ApartmentDetailAndCalcSection({
     }
   }, [selectedComplexId]);
 
+  const detailId = selectedDetail?.id;
   // 모바일 상세 진입 완료 시 상세 제목으로 포커스 이동
   React.useEffect(() => {
     if (
@@ -175,11 +178,11 @@ export default function ApartmentDetailAndCalcSection({
       window.innerWidth < 1024 &&
       mobileView === 'detail' &&
       !isLoadingDetail &&
-      selectedDetail !== null
+      detailId
     ) {
       detailHeadingRef.current?.focus({ preventScroll: true });
     }
-  }, [mobileView, isLoadingDetail, selectedDetail]);
+  }, [mobileView, isLoadingDetail, detailId]);
 
   // 사전 안내가 화면에 노출되면 결과를 이어서 볼 수 있게 전환
   React.useEffect(() => {
@@ -248,19 +251,18 @@ export default function ApartmentDetailAndCalcSection({
     el.focus();
   };
 
-  const scrollToCalcPanel = () => {
-    const el = document.getElementById('explore-calc-panel');
-    if (!el) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
   const quickFundPreview =
     validAreaM2 !== null && purchasePriceWon > 0 && quickFundsResult !== null
       ? {
+          priceWon: purchasePriceWon,
+          priceModified,
+          loanWon: desiredLoanWon,
+          annualRate: parsedRate,
+          termYears,
           requiredCashWon: quickFundsResult.minRequiredCash,
           monthlyPaymentWon: quickLoanResult?.monthlyPayment ?? 0,
           onGoToReport: handleGoToPersonalReport,
-          onScrollToCalc: scrollToCalcPanel,
+          onScrollToCalc: () => focusFieldById('explore-purchase-price'),
         }
       : null;
 
@@ -269,9 +271,9 @@ export default function ApartmentDetailAndCalcSection({
       <div
         ref={detailScrollRef}
         data-testid="explore-detail-scroll"
-        className="flex-1 lg:overflow-y-auto"
+        className="min-w-0 flex-1 lg:scroll-pt-40 lg:overflow-y-auto"
       >
-        <div className="mx-auto w-full max-w-[760px] space-y-4 px-4 py-4 pb-28 sm:px-6 lg:py-5 lg:pb-8">
+        <div className="mx-auto w-full max-w-[760px] space-y-4 px-4 pt-2 pb-40 lg:pb-8">
           {mapSlot}
 
           {detailError ? (
@@ -331,6 +333,13 @@ export default function ApartmentDetailAndCalcSection({
           ) : !directInputMode && selectedDetail ? (
             <ApartmentDetailView
               complex={selectedDetail}
+              renderAddress={(label, address) => (
+                <ApartmentAddress
+                  key={address}
+                  label={label}
+                  address={address}
+                />
+              )}
               searchSourceLabel={searchSourceLabel}
               searchAsOfDate={searchAsOfDate}
               selectedAreaGroupKey={selectedAreaGroupKey}
@@ -346,7 +355,7 @@ export default function ApartmentDetailAndCalcSection({
                 detailScopedTrades.length >= 5 ? (
                   <DynamicApartmentPriceChart
                     records={detailScopedTrades}
-                    selectedSaleId={selectedSaleId}
+                    selectedSaleId={priceModified ? null : selectedSaleId}
                     onSelectSalePrice={onSelectSalePrice}
                   />
                 ) : undefined

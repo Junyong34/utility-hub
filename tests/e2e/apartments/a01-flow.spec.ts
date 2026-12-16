@@ -42,7 +42,7 @@ test.describe('A01 아파트 지도 검색 및 개인 맞춤 매수 자금 리�
     await expect(
       page.getByRole('heading', { name: '아파트 찾아 자금 계산하기' })
     ).toBeVisible();
-    await expect(page.getByText('가상 시범 데이터').first()).toBeVisible();
+    await expect(page.getByText('가상 예시 데이터').first()).toBeVisible();
 
     // 좌표 누락 단지(송도 자이 리버뷰)는 목록에는 보이지만 지도 핀은 생략됨
     await expect(
@@ -82,9 +82,7 @@ test.describe('A01 아파트 지도 검색 및 개인 맞춤 매수 자금 리�
 
     await searchInput.fill('청라');
     await page.locator('[data-complex-id="apt-cheongna-lake"]').click();
-    await expect(
-      page.getByText('해제된 계약 1건은 비교에서 자동 제외했습니다.')
-    ).toBeVisible();
+    await expect(page.getByText('해제 계약 1건 제외')).toBeVisible();
 
     // 4. 송도 센트럴파크 1차 선택 → 실거래 선택 → 가격 수정 보호 → 사전 안내 → 내 자금으로 분석하기
     await searchInput.fill('센트럴 파크');
@@ -120,7 +118,7 @@ test.describe('A01 아파트 지도 검색 및 개인 맞춤 매수 자금 리�
     await page.getByRole('button', { name: /가상 사례로 체험하기/ }).click();
 
     await expect(page.getByTestId('summary-cash-gap')).toContainText(
-      '-534만 3,420원'
+      '-544만 8,840원'
     );
     await expect(page.getByTestId('summary-monthly-surplus')).toContainText(
       '+29만 339원'

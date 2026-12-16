@@ -17,7 +17,7 @@ import {
   type CollectedApartmentRecord,
 } from '../domain/normalize.ts';
 import {
-  normalizeRoadAddress,
+  complexRoadAddress,
   resolveApartmentCoordinates,
 } from './coordinates.ts';
 import {
@@ -101,8 +101,17 @@ export async function collectApartmentDistrict({
     known.set(complex.kaptCode, complex);
   }
 
+  // 2026-12-16 구로구 오류동 목록에만 있고 기본정보가 없는 시험 항목 두 건.
+  const listItems = list.data.filter(
+    item =>
+      item.bjdCode !== '1153010800' ||
+      !(
+        (item.kaptCode === 'A10019934' && item.kaptName === '테슽002') ||
+        (item.kaptCode === 'A10020277' && item.kaptName === '테스트')
+      )
+  );
   const baseRecords = normalizeCollectedComplexes({
-    listItems: list.data,
+    listItems,
     profilesByCode: new Map(),
     facilitiesByCode: new Map(),
     asOfDate: today,
@@ -188,15 +197,14 @@ export async function collectApartmentDistrict({
 
   const roadCounts = new Map<string, number>();
   for (const complex of complexes) {
-    const road = normalizeRoadAddress(complex.roadAddress);
+    const road = complexRoadAddress(complex);
     roadCounts.set(road, (roadCounts.get(road) ?? 0) + 1);
   }
 
   failures = 0;
   for (const [index, complex] of complexes.entries()) {
     if (!complex.profileCheckedAt) continue;
-    const isSharedRoad =
-      (roadCounts.get(normalizeRoadAddress(complex.roadAddress)) ?? 0) > 1;
+    const isSharedRoad = (roadCounts.get(complexRoadAddress(complex)) ?? 0) > 1;
     if (isSharedRoad) {
       // 같은 도로명주소를 쓰는 단지는 어느 쪽 출입구인지 확정할 수 없다.
       complexes[index] = {

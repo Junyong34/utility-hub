@@ -51,6 +51,46 @@ function options(addresses, points) {
 function resolve(a, p) {
   return resolveApartmentCoordinates(complex, options(a, p));
 }
+test('서울 도로명 앞에 단지의 법정동이 들어 있어도 같은 출입구를 표시한다', async () => {
+  const result = await resolveApartmentCoordinates(
+    { ...complex, roadAddress: '서울특별시 강서구 가양동 허준로 47' },
+    options([address], [point])
+  );
+  assert.deepEqual(result, await resolve([address], [point]));
+});
+
+test('서울 도로명 앞에 다른 법정동이 적혀 있으면 핀을 표시하지 않는다', async () => {
+  const result = await resolveApartmentCoordinates(
+    { ...complex, roadAddress: '서울특별시 강서구 등촌동 허준로 47' },
+    options([address], [point])
+  );
+  assert.deepEqual(result, { coordinateStatus: 'missing', coordinates: null });
+});
+
+test('법정동 표기만 다른 같은 도로명주소에 두 단지가 있으면 모두 핀을 보류한다', async t => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'zento-shared-road-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const datasetPath = path.join(dir, 'apartments.json');
+  writeFileSync(
+    datasetPath,
+    JSON.stringify({
+      schemaVersion: 1,
+      complexes: [
+        complex,
+        {
+          ...complex,
+          name: '다른아파트',
+          roadAddress: '서울특별시 강서구 가양동 허준로 47',
+        },
+      ],
+    })
+  );
+  assert.deepEqual(
+    await refreshApartmentCoordinates(datasetPath, options([address], [point])),
+    { ok: true, verified: 0, missing: 2 }
+  );
+});
+
 test('동명 타 지역을 제외하고 동일 출입구의 UTM-K 동·북 좌표를 WGS84로 한 번 연결한다', async () => {
   const result = await resolve(
     [{ ...address, admCd: '1100010100' }, address],

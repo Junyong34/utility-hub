@@ -29,7 +29,7 @@ function UnavailableApartmentNotice({ regionLabel }: { regionLabel: string }) {
       <div className="space-y-2">
         <Badge variant="outline">{regionLabel}</Badge>
         <h2 className="text-base font-bold text-foreground sm:text-lg">
-          시범 단지 자료를 준비하고 있습니다
+          단지 자료를 준비하고 있습니다
         </h2>
         <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
           먼저 오른쪽(모바일은 위) 계산기에서 매매가만 넣어 취득세·중개보수

@@ -1,25 +1,18 @@
-import type * as React from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/shared/ui/card';
+import { Card } from '@/shared/ui/card';
 
 export interface DeferredSectionCardProps {
   testId: string;
-  title: React.ReactNode;
+  title: string;
   description: string;
   actionLabel: string;
   loading: boolean;
   error: string | null;
   onLoad: () => void;
+  onManualInput?: () => void;
 }
 
-/** 아직 조회하지 않은 구역. 버튼을 눌러야 공공데이터를 조회한다. */
 export function DeferredSectionCard({
   testId,
   title,
@@ -28,24 +21,26 @@ export function DeferredSectionCard({
   loading,
   error,
   onLoad,
+  onManualInput,
 }: DeferredSectionCardProps) {
   return (
-    <Card data-testid={testId} aria-busy={loading}>
-      <CardHeader className="px-4 pb-3 sm:px-6">
-        <CardTitle className="text-base">{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-2 px-4 sm:px-6">
-        {error ? (
-          <p role="alert" className="text-xs font-medium text-destructive">
-            {error}
+    <Card data-testid={testId} aria-busy={loading} className="gap-2 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-base font-semibold">{title}</h3>
+          <p className="mt-1 text-caption text-muted-foreground">
+            {description}
           </p>
-        ) : null}
+        </div>
         <Button
           type="button"
           size="sm"
-          variant="outline"
-          className="w-full"
+          variant={onManualInput ? 'default' : 'outline'}
+          className={
+            onManualInput
+              ? 'h-auto min-h-9 max-w-full whitespace-normal bg-primary-deep text-canvas dark:bg-primary dark:text-on-primary'
+              : 'h-auto min-h-9 max-w-full whitespace-normal'
+          }
           disabled={loading}
           onClick={onLoad}
         >
@@ -56,11 +51,27 @@ export function DeferredSectionCard({
           ) : (
             <>
               {actionLabel}
-              <ChevronDown aria-hidden="true" className="size-4" />
+              <ChevronDown aria-hidden="true" />
             </>
           )}
         </Button>
-      </CardContent>
+      </div>
+      {error && (
+        <p role="alert" className="text-caption text-destructive">
+          {error}
+        </p>
+      )}
+      {onManualInput && (
+        <Button
+          type="button"
+          variant="link"
+          size="xs"
+          className="h-auto min-h-8 w-fit max-w-full px-0 whitespace-normal text-foreground underline"
+          onClick={onManualInput}
+        >
+          매수 희망가 직접 입력하기
+        </Button>
+      )}
     </Card>
   );
 }

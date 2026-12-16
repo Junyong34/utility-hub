@@ -4,7 +4,7 @@ import type {
 } from '../domain/contract.ts';
 
 export const SAMPLE_APARTMENT_AS_OF_DATE = '2026-12-15';
-export const SAMPLE_APARTMENT_SOURCE_LABEL = '가상 시범 데이터';
+export const SAMPLE_APARTMENT_SOURCE_LABEL = '가상 예시 데이터';
 
 const SAMPLE_MONTHS_12 = [
   '202601',
@@ -56,7 +56,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
     sales: {
       status: 'fresh',
       asOfDate: '2026-12-14',
-      sourceLabel: '가상 시범 실거래 (해제 제외)',
+      sourceLabel: '가상 예시 실거래 (해제 제외)',
       coverage: SAMPLE_COMPLETE_COVERAGE,
       exclusiveAreasM2: [59, 84, 102],
       excludedCancelledCount: 0,
@@ -102,7 +102,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
     managementFee: {
       status: 'fresh',
       referenceMonth: '2026-10',
-      sourceLabel: '가상 시범 관리비 참고',
+      sourceLabel: '가상 예시 관리비 참고',
       unitLabel: '전용 84㎡ 가구 참고 월부과액',
       items: [
         { label: '공용관리비', amountWon: 142_000, unit: '월' },
@@ -184,7 +184,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
     sales: {
       status: 'fresh',
       asOfDate: '2026-12-14',
-      sourceLabel: '가상 시범 실거래',
+      sourceLabel: '가상 예시 실거래',
       coverage: SAMPLE_COMPLETE_COVERAGE,
       exclusiveAreasM2: [59, 84],
       excludedCancelledCount: 0,
@@ -210,7 +210,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
     managementFee: {
       status: 'fresh',
       referenceMonth: '2026-10',
-      sourceLabel: '가상 시범 관리비 참고',
+      sourceLabel: '가상 예시 관리비 참고',
       unitLabel: '전용 84㎡ 가구 참고 월부과액',
       items: [
         { label: '공용관리비', amountWon: 155_000, unit: '월' },
@@ -270,7 +270,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
     sales: {
       status: 'fresh',
       asOfDate: '2026-12-14',
-      sourceLabel: '가상 시범 실거래',
+      sourceLabel: '가상 예시 실거래',
       coverage: SAMPLE_COMPLETE_COVERAGE,
       exclusiveAreasM2: [59, 84],
       excludedCancelledCount: 0,
@@ -288,7 +288,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
     managementFee: {
       status: 'fresh',
       referenceMonth: '2026-10',
-      sourceLabel: '가상 시범 관리비 참고',
+      sourceLabel: '가상 예시 관리비 참고',
       unitLabel: '전용 84㎡ 가구 참고 월부과액',
       items: [
         { label: '공용관리비', amountWon: 118_000, unit: '월' },
@@ -340,7 +340,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
     sales: {
       status: 'empty',
       asOfDate: '2026-12-14',
-      sourceLabel: '가상 시범 실거래',
+      sourceLabel: '가상 예시 실거래',
       coverage: SAMPLE_COMPLETE_COVERAGE,
       exclusiveAreasM2: [59, 84],
       excludedCancelledCount: 0,
@@ -349,7 +349,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
     managementFee: {
       status: 'empty',
       referenceMonth: null,
-      sourceLabel: '가상 시범 관리비 참고',
+      sourceLabel: '가상 예시 관리비 참고',
       unitLabel: '미집계 (신축 입주 초기)',
       items: [],
       includedItems: [],
@@ -397,7 +397,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
     sales: {
       status: 'fresh',
       asOfDate: '2026-12-14',
-      sourceLabel: '가상 시범 실거래',
+      sourceLabel: '가상 예시 실거래',
       coverage: SAMPLE_COMPLETE_COVERAGE,
       exclusiveAreasM2: [84],
       excludedCancelledCount: 0,
@@ -415,7 +415,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
     managementFee: {
       status: 'missing',
       referenceMonth: null,
-      sourceLabel: '가상 시범 관리비 참고',
+      sourceLabel: '가상 예시 관리비 참고',
       unitLabel: '관리비 자료 누락',
       items: [],
       includedItems: [],
@@ -452,7 +452,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
     sales: {
       status: 'fresh',
       asOfDate: '2026-12-14',
-      sourceLabel: '가상 시범 실거래',
+      sourceLabel: '가상 예시 실거래',
       coverage: SAMPLE_COMPLETE_COVERAGE,
       exclusiveAreasM2: [84, 114],
       excludedCancelledCount: 0,
@@ -478,7 +478,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
     managementFee: {
       status: 'fresh',
       referenceMonth: '2026-10',
-      sourceLabel: '가상 시범 관리비 참고',
+      sourceLabel: '가상 예시 관리비 참고',
       unitLabel: '전용 84㎡ 가구 참고 월부과액',
       items: [
         { label: '공용관리비', amountWon: 148_000, unit: '월' },
@@ -530,7 +530,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
     sales: {
       status: 'fresh',
       asOfDate: '2026-12-14',
-      sourceLabel: '가상 시범 실거래 (해제 거래 자동 제외)',
+      sourceLabel: '가상 예시 실거래 (해제 거래 자동 제외)',
       coverage: SAMPLE_COMPLETE_COVERAGE,
       exclusiveAreasM2: [59, 84],
       excludedCancelledCount: 1,
@@ -564,7 +564,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
     managementFee: {
       status: 'partial',
       referenceMonth: '2026-10',
-      sourceLabel: '가상 시범 관리비 참고',
+      sourceLabel: '가상 예시 관리비 참고',
       unitLabel: '단지 공용부 일부 항목만 확인됨',
       items: [
         { label: '공용관리비(확인분)', amountWon: 131_000, unit: '월' },

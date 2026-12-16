@@ -46,9 +46,9 @@ test.describe('A02 마곡나루역 주변 실데이터 탐색 및 홈 지도 장
 
     const externalExploreRequests = attachZeroExternalRequestGuard(page);
 
-    await expect(
-      page.getByText(`서울 강서구 ${total}곳`).first()
-    ).toBeVisible();
+    await expect(page.getByLabel('시·군·구', { exact: true })).toHaveValue(
+      '11500'
+    );
     await expect(page.getByText(`검색 결과 ${total}곳`)).toBeVisible();
 
     const searchInput = page.getByRole('searchbox');
@@ -107,9 +107,7 @@ test.describe('A02 마곡나루역 주변 실데이터 탐색 및 홈 지도 장
     // 상세 정보(준공·세대수·난방·주차·해제 제외·관리비 참고·주변시설) 확인
     await expect(page.getByText('준공', { exact: true })).toBeVisible();
     await expect(page.getByText('세대수', { exact: true })).toBeVisible();
-    await expect(
-      page.getByText(/해제된 계약 \d+건은 비교에서 자동 제외했습니다/)
-    ).toBeVisible();
+    await expect(page.getByText(/해제 계약 \d+건 제외/)).toBeVisible();
     await expect(page.getByText('관리비 참고', { exact: true })).toBeVisible();
     await expect(
       page.getByText('주변 교통·생활시설', { exact: true })

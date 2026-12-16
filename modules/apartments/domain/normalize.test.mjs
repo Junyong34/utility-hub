@@ -143,8 +143,8 @@ test('normalizeCollectedComplexes generates stable kapt IDs, tracks address chan
 
 test('sanitizePublicLabel removes internal work and source IDs while preserving user-facing wording', () => {
   assert.equal(
-    sanitizePublicLabel('가상 시범 데이터 (A01 검증용)'),
-    '가상 시범 데이터'
+    sanitizePublicLabel('가상 예시 데이터 (A01 검증용)'),
+    '가상 예시 데이터'
   );
   assert.equal(
     sanitizePublicLabel('지도 영역 (A04 네이버 지도 SDK 연동 예정)'),
@@ -166,4 +166,45 @@ test('sanitizePublicLabel removes internal work and source IDs while preserving 
     sanitizePublicLabel('공용관리비·개별사용료(A06 연동 전)'),
     '공용관리비·개별사용료(자료 없음)'
   );
+});
+
+test('normalizeCollectedComplexes leaves households unknown when the source reports zero', () => {
+  const [complex] = normalizeCollectedComplexes({
+    listItems: [
+      {
+        kaptCode: 'A2001',
+        kaptName: '나이아가라아파트',
+        bjdCode: '1147010300',
+        sidoName: '서울특별시',
+        sigunguName: '양천구',
+        legalDongName: '신월동',
+        riName: null,
+      },
+    ],
+    profilesByCode: new Map([
+      [
+        'A2001',
+        {
+          kaptCode: 'A2001',
+          kaptName: '나이아가라아파트',
+          bjdCode: '1147010300',
+          jibunAddress: '서울특별시 양천구 신월동 1',
+          roadAddress: '서울특별시 양천구 신월로 1',
+          approvalDate: '1999-01-01',
+          approvalYear: 1999,
+          buildingsCount: 1,
+          households: 0,
+          heatingType: null,
+          saleType: null,
+          hallType: null,
+          areaBuckets: { upTo60: 0, upTo85: 0, upTo135: 0, over135: 0 },
+        },
+      ],
+    ]),
+    facilitiesByCode: new Map(),
+    asOfDate: '2026-12-16',
+  });
+
+  assert.equal(complex.households, undefined);
+  assert.equal(complex.approvalYear, 1999);
 });

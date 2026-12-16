@@ -1282,7 +1282,6 @@
       "roadAddress": "서울특별시 양천구 오목로 88",
       "jibunAddress": "서울특별시 양천구 신월동 507-3 나이아가라아파트",
       "approvalYear": 1999,
-      "households": 0,
       "buildingsCount": 1,
       "heatingType": "개별난방",
       "coordinates": {
@@ -1378,7 +1377,6 @@
       "roadAddress": "서울특별시 양천구 월정로8길 8 (신월동 1030)",
       "jibunAddress": "서울특별시 양천구 신월동 1030- 방주기픈샘1차아파트",
       "approvalYear": 2023,
-      "households": 0,
       "buildingsCount": 2,
       "heatingType": "개별난방",
       "coordinates": null,

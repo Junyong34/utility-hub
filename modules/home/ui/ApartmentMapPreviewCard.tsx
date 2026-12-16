@@ -227,7 +227,7 @@ export function ApartmentMapPreviewCard({
           </h2>
           <p className="hidden text-sm leading-relaxed text-muted-foreground lg:block">
             {isSample
-              ? '실제 수집 자료가 아닌 시범 예시 데이터입니다. 단지를 고르고 매수가와 대출 조건에 맞춘 필요 자금을 확인하세요.'
+              ? '실제 수집 자료가 아닌 예시 데이터입니다. 단지를 고르고 매수가와 대출 조건에 맞춘 필요 자금을 확인하세요.'
               : '마곡동·방화동·가양동·공항동 공공단지 실거래를 확인하고, 희망 매수가에 맞춘 취득세·대출·필요 현금을 바로 계산하세요.'}
           </p>
         </div>

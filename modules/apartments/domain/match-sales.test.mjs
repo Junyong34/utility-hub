@@ -387,13 +387,13 @@ test('attachSalesToComplexes prevents phase, complex-number, sub-number, dong, a
       bonbun: null,
       bubun: null,
     }),
-    // 다른 법정동(공항동)의 동명 단지 -> 마곡13단지에 붙으면 안 됨
+    // 도로명주소가 다른 법정동(공항동)의 동명 단지 -> 마곡13단지에 붙으면 안 됨
     makeSale({
       sourceRecordKey: 'c6',
       legalDongName: '공항동',
       aptName: '마곡13단지 힐스테이트마스터',
-      roadName: '마곡중앙1로',
-      roadBuildingNumber: '71',
+      roadName: '송정로',
+      roadBuildingNumber: '67',
       jibun: '748',
       bonbun: '0748',
       bubun: '0000',
@@ -657,4 +657,181 @@ test('attachSalesToComplexes preserves dealingType, aptDong, registrationDate, a
   assert.equal('aptDong' in (matched?.sales.records[1] ?? {}), false);
   assert.equal('registrationDate' in (matched?.sales.records[1] ?? {}), false);
   assert.equal('landLeasehold' in (matched?.sales.records[1] ?? {}), false);
+});
+
+function createAddressedComplexes(items) {
+  return normalizeCollectedComplexes({
+    listItems: items.map(item => ({
+      kaptCode: item.kaptCode,
+      kaptName: item.name,
+      bjdCode: '1150010900',
+      sidoName: '서울특별시',
+      sigunguName: '강서구',
+      legalDongName: item.legalDong,
+      riName: null,
+    })),
+    profilesByCode: new Map(
+      items.map(item => [
+        item.kaptCode,
+        {
+          kaptCode: item.kaptCode,
+          kaptName: item.name,
+          bjdCode: '1150010900',
+          jibunAddress: `서울특별시 강서구 ${item.legalDong} ${item.jibun} ${item.name}`,
+          roadAddress: `서울특별시 강서구 ${item.road}`,
+          approvalDate: null,
+          approvalYear: item.approvalYear,
+          buildingsCount: 1,
+          households: 100,
+          heatingType: '개별난방',
+          saleType: '분양',
+          hallType: '계단식',
+          areaBuckets: { upTo60: 100, upTo85: 0, upTo135: 0, over135: 0 },
+        },
+      ])
+    ),
+    facilitiesByCode: new Map(),
+    asOfDate: '2026-12-15',
+  });
+}
+
+function matchedSaleIdsByName(complexes, sales) {
+  const result = attachSalesToComplexes({
+    complexes,
+    sales,
+    asOfDate: '2026-12-15',
+    salesCollectionSucceeded: true,
+  });
+  return Object.fromEntries(
+    result.complexes.map(item => [
+      item.name,
+      item.sales.records.map(record => record.id),
+    ])
+  );
+}
+
+const MAGOK_HYUNDAI = {
+  kaptCode: 'A15784601',
+  name: '마곡현대아파트',
+  legalDong: '방화동',
+  jibun: '863',
+  road: '양천로 140',
+  approvalYear: 1999,
+};
+
+const MAGOK_HYUNDAI_SALE = {
+  sourceRecordKey: 'hyundai',
+  legalDongName: '마곡동',
+  aptName: '마곡현대아파트',
+  jibun: '1171',
+  bonbun: '1171',
+  roadName: '양천로',
+  roadBuildingNumber: '140',
+  buildYear: 1999,
+};
+
+test('sale attaches by road address when the registered legal dong differs', () => {
+  assert.deepEqual(
+    matchedSaleIdsByName(createAddressedComplexes([MAGOK_HYUNDAI]), [
+      makeSale(MAGOK_HYUNDAI_SALE),
+    ]),
+    { 마곡현대아파트: ['hyundai'] }
+  );
+});
+
+test('sale from another legal dong stays unmatched when build year is unknown or the address is shared', () => {
+  const sale = makeSale(MAGOK_HYUNDAI_SALE);
+
+  assert.deepEqual(
+    matchedSaleIdsByName(createAddressedComplexes([MAGOK_HYUNDAI]), [
+      { ...sale, buildYear: null },
+    ]),
+    { 마곡현대아파트: [] }
+  );
+  assert.deepEqual(
+    matchedSaleIdsByName(
+      createAddressedComplexes([
+        MAGOK_HYUNDAI,
+        { ...MAGOK_HYUNDAI, kaptCode: 'A1', name: '양천로현대' },
+      ]),
+      [sale]
+    ),
+    { 마곡현대아파트: [], 양천로현대: [] }
+  );
+});
+
+const DEUNGCHON = {
+  legalDong: '등촌동',
+  jibun: '687',
+  road: '강서로68길 36',
+  approvalYear: 1994,
+};
+
+const DEUNGCHON_SALE = {
+  legalDongName: '등촌동',
+  jibun: '687',
+  bonbun: '0687',
+  roadName: '강서로68길',
+  roadBuildingNumber: '36',
+  buildYear: 1994,
+};
+
+test('combined sale name attaches to every listed complex sharing its address', () => {
+  assert.deepEqual(
+    matchedSaleIdsByName(
+      createAddressedComplexes([
+        { ...DEUNGCHON, kaptCode: 'A1', name: '등촌주공1단지' },
+        { ...DEUNGCHON, kaptCode: 'A2', name: '등촌주공2단지' },
+        { ...DEUNGCHON, kaptCode: 'A3', name: '등촌주공3단지' },
+      ]),
+      [
+        makeSale({
+          ...DEUNGCHON_SALE,
+          sourceRecordKey: 'combined',
+          aptName: '등촌1,2단지주공아파트',
+        }),
+        makeSale({
+          ...DEUNGCHON_SALE,
+          sourceRecordKey: 'second-only',
+          aptName: '등촌2단지주공아파트',
+          contractDate: '2026-10-01',
+        }),
+      ]
+    ),
+    {
+      등촌주공1단지: ['combined'],
+      등촌주공2단지: ['combined', 'second-only'],
+      등촌주공3단지: [],
+    }
+  );
+});
+
+test('single-complex sale attaches to a combined complex name only at the same address', () => {
+  const complexes = createAddressedComplexes([
+    { ...DEUNGCHON, kaptCode: 'A1', name: '벽산블루밍1단지,2단지' },
+  ]);
+
+  assert.deepEqual(
+    matchedSaleIdsByName(complexes, [
+      makeSale({
+        ...DEUNGCHON_SALE,
+        sourceRecordKey: 'first',
+        aptName: '벽산블루밍1단지',
+      }),
+      makeSale({
+        ...DEUNGCHON_SALE,
+        sourceRecordKey: 'third',
+        aptName: '벽산블루밍3단지',
+      }),
+      makeSale({
+        ...DEUNGCHON_SALE,
+        sourceRecordKey: 'other-address',
+        aptName: '벽산블루밍2단지',
+        jibun: '1023',
+        bonbun: '1023',
+        roadBuildingNumber: '51',
+      }),
+    ]),
+    { '벽산블루밍1단지,2단지': ['first'] }
+  );
 });

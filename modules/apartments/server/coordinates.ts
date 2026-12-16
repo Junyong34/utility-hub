@@ -9,12 +9,33 @@ import {
 import type { ApartmentSummary } from '../domain/contract.ts';
 
 const missing = { coordinates: null, coordinateStatus: 'missing' } as const;
-export function normalizeRoadAddress(value: string) {
+function normalizeRoadAddress(value: string): string {
   return value
     .trim()
     .replace(/\s+/g, ' ')
     .replace(/^서울시? /, '서울특별시 ');
 }
+
+export function complexRoadAddress({
+  roadAddress,
+  legalDong,
+}: Pick<ApartmentSummary, 'roadAddress' | 'legalDong'>): string {
+  const road = normalizeRoadAddress(roadAddress);
+  // K-apt의 '서울특별시 용산구 한강로1가 한강대로 211'에서 법정동만 분리한다.
+  const parts = road.split(' ');
+  if (
+    parts.length === 5 &&
+    parts[0] === '서울특별시' &&
+    parts[1].endsWith('구') &&
+    parts[2] === legalDong &&
+    /[로길]$/.test(parts[3]) &&
+    /^\d+(-\d+)?$/.test(parts[4])
+  ) {
+    return `${parts[0]} ${parts[1]} ${parts[3]} ${parts[4]}`;
+  }
+  return road;
+}
+
 // K-apt and J1 disagree on the legal dong for these six addresses (reviewed 2026-12-16).
 // Never generalize this to other buildings in 방화동.
 const reviewedLots: Record<string, readonly [number, number]> = {
@@ -51,7 +72,7 @@ export async function resolveApartmentCoordinates(
   options: JusoOptions = {}
 ) {
   if (!complex.roadAddress) return missing;
-  const road = normalizeRoadAddress(complex.roadAddress);
+  const road = complexRoadAddress(complex);
   const addresses = await findAddresses(road, options);
   if (!addresses.ok) return { ...missing, error: addresses.reason };
   const matches = addresses.data.filter(
@@ -107,7 +128,7 @@ export async function refreshApartmentCoordinates(
   const data = JSON.parse(original) as CollectedApartmentsDataset;
   if (data.schemaVersion !== 1 || !data.complexes.length)
     throw new Error('Invalid apartment dataset');
-  const roads = data.complexes.map(c => normalizeRoadAddress(c.roadAddress));
+  const roads = data.complexes.map(complexRoadAddress);
   let verified = 0;
   for (const [index, complex] of data.complexes.entries()) {
     const road = roads[index];

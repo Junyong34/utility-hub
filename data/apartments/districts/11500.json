@@ -947,7 +947,6 @@
       "roadAddress": "서울특별시 강서구 공항대로 302",
       "jibunAddress": "서울특별시 강서구 내발산동 767- 센터스퀘어 발산",
       "approvalYear": 2025,
-      "households": 0,
       "buildingsCount": 2,
       "heatingType": "개별난방",
       "coordinates": {
@@ -993,7 +992,6 @@
       "roadAddress": "서울특별시 강서구 강서로45길 92-27",
       "jibunAddress": "서울특별시 강서구 내발산동 765- 우장산동문디이스트아파트",
       "approvalYear": 2023,
-      "households": 0,
       "buildingsCount": 2,
       "heatingType": "개별난방",
       "coordinates": {
@@ -1089,7 +1087,6 @@
       "roadAddress": "서울특별시 강서구 공항대로42길 51-8",
       "jibunAddress": "서울특별시 강서구 내발산동 661-2 타워힐아파트",
       "approvalYear": 2002,
-      "households": 0,
       "buildingsCount": 1,
       "heatingType": "개별난방",
       "coordinates": {
@@ -2120,7 +2117,6 @@
         "서울특별시 강서구 마곡동 1513 마곡경남아너스빌아파트"
       ],
       "approvalYear": 2007,
-      "households": 0,
       "heatingType": "개별난방",
       "profileCheckedAt": "2026-12-16",
       "coordinatesCheckedAt": "2026-12-16"
@@ -4808,7 +4804,6 @@
       "roadAddress": "서울특별시 강서구 화곡로18길 24",
       "jibunAddress": "서울특별시 강서구 화곡동 1071-19 강서뉴타워아파트",
       "approvalYear": 2013,
-      "households": 0,
       "buildingsCount": 1,
       "heatingType": "개별난방",
       "coordinates": {
@@ -5142,7 +5137,6 @@
       "roadAddress": "서울특별시 강서구 강서로5나길 104",
       "jibunAddress": "서울특별시 강서구 화곡동 927-1 웰라이빌주상복합관리단",
       "approvalYear": 2000,
-      "households": 0,
       "buildingsCount": 1,
       "heatingType": "개별난방",
       "coordinates": {

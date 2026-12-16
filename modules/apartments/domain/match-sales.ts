@@ -78,11 +78,16 @@ function extractComplexNumbers(name: string): {
 
   const danjiTokens = [
     ...new Set(
-      [...name.matchAll(/(\d+(?:-\d+)?)\s*단지/g)].map(match =>
-        match[1]
-          .split('-')
-          .map(part => String(Number.parseInt(part, 10)))
-          .join('-')
+      // `1,2단지`처럼 묶어 적은 이름은 단지 번호를 모두 꺼낸다.
+      [
+        ...name.matchAll(/(\d+(?:-\d+)?(?:\s*[,·]\s*\d+(?:-\d+)?)*)\s*단지/g),
+      ].flatMap(match =>
+        match[1].split(/[,·]/).map(token =>
+          token
+            .split('-')
+            .map(part => String(Number.parseInt(part, 10)))
+            .join('-')
+        )
       )
     ),
   ].sort();
@@ -92,6 +97,13 @@ function extractComplexNumbers(name: string): {
 
 function sameStringArray(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((val, index) => val === b[index]);
+}
+
+/** 한쪽이 여러 단지를 묶은 이름이면 다른 쪽 번호가 그 안에 모두 들어 있는지 본다. */
+function isDanjiSubset(a: readonly string[], b: readonly string[]): boolean {
+  return (
+    a.every(token => b.includes(token)) || b.every(token => a.includes(token))
+  );
 }
 
 function hasExplicitQualifierConflict(
@@ -120,7 +132,7 @@ function hasExplicitQualifierConflict(
   }
 
   if (leftNum.danjiTokens.length > 0 && rightNum.danjiTokens.length > 0) {
-    if (!sameStringArray(leftNum.danjiTokens, rightNum.danjiTokens)) {
+    if (!isDanjiSubset(leftNum.danjiTokens, rightNum.danjiTokens)) {
       return true;
     }
   }
@@ -307,53 +319,77 @@ function isNameCompatibleCandidate(
   return !hasStrictQualifierConflict(complex.name, sale.aptName);
 }
 
-function matchSaleToComplex(
+/**
+ * 같은 주소의 후보 중 거래를 연결할 단지를 고른다.
+ * 후보가 여럿이면 거래명이 `1,2단지`처럼 그 단지들을 함께 적은 경우에만 모두 연결한다.
+ */
+function resolveAddressMatches(
   sale: PublicApartmentSaleItem,
-  dongCandidates: readonly IndexedComplex[]
-): IndexedComplex | null {
+  matches: readonly IndexedComplex[]
+): readonly IndexedComplex[] {
+  if (matches.length <= 1) {
+    return matches;
+  }
+  const saleDanji = extractComplexNumbers(sale.aptName).danjiTokens;
+  const matchDanji = matches.map(
+    match => extractComplexNumbers(match.record.name).danjiTokens
+  );
+  const isCombinedSale =
+    saleDanji.length > 1 &&
+    matchDanji.every(tokens => tokens.length === 1) &&
+    new Set(matchDanji.flat()).size === matches.length;
+  return isCombinedSale ? matches : [];
+}
+
+function matchSaleToComplexes(
+  sale: PublicApartmentSaleItem,
+  dongCandidates: readonly IndexedComplex[],
+  districtRoadCandidates: readonly IndexedComplex[]
+): readonly IndexedComplex[] {
   const addressCompatible = dongCandidates.filter(candidate =>
     isAddressCompatibleCandidate(candidate.record, sale)
   );
-  if (addressCompatible.length > 0) {
-    const saleRoadKey = buildSaleRoadKey(sale);
-    if (saleRoadKey) {
-      const roadMatches = addressCompatible.filter(candidate =>
-        candidate.roadKeys.has(saleRoadKey)
-      );
-      if (roadMatches.length === 1) {
-        return roadMatches[0];
-      }
-      if (roadMatches.length > 1) {
-        return null;
-      }
-    }
-
-    const saleJibunKey = buildSaleJibunKey(sale);
-    if (saleJibunKey) {
-      const jibunMatches = addressCompatible.filter(candidate =>
-        candidate.jibunKeys.has(saleJibunKey)
-      );
-      if (jibunMatches.length === 1) {
-        return jibunMatches[0];
-      }
-      if (jibunMatches.length > 1) {
-        return null;
-      }
+  const saleRoadKey = buildSaleRoadKey(sale);
+  if (saleRoadKey) {
+    const roadMatches = addressCompatible.filter(candidate =>
+      candidate.roadKeys.has(saleRoadKey)
+    );
+    if (roadMatches.length > 0) {
+      return resolveAddressMatches(sale, roadMatches);
     }
   }
 
-  const nameCompatible = dongCandidates.filter(candidate =>
-    isNameCompatibleCandidate(candidate.record, sale)
-  );
+  const saleJibunKey = buildSaleJibunKey(sale);
+  if (saleJibunKey) {
+    const jibunMatches = addressCompatible.filter(candidate =>
+      candidate.jibunKeys.has(saleJibunKey)
+    );
+    if (jibunMatches.length > 0) {
+      return resolveAddressMatches(sale, jibunMatches);
+    }
+  }
+
   const saleVariants = buildNameVariants(sale.aptName, sale.legalDongName);
-  const nameMatches = nameCompatible.filter(candidate =>
-    saleVariants.some(variant => candidate.nameVariants.has(variant))
+  const nameMatches = dongCandidates.filter(
+    candidate =>
+      isNameCompatibleCandidate(candidate.record, sale) &&
+      saleVariants.some(variant => candidate.nameVariants.has(variant))
   );
-  if (nameMatches.length === 1) {
-    return nameMatches[0];
+  if (nameMatches.length > 0) {
+    return nameMatches.length === 1 ? nameMatches : [];
   }
 
-  return null;
+  // K-apt와 실거래 자료의 법정동이 다른 단지가 있다. 도로명주소는 시군구 안에서
+  // 유일하므로, 준공연도까지 확인되면 법정동이 달라도 연결한다.
+  return resolveAddressMatches(
+    sale,
+    districtRoadCandidates.filter(
+      candidate =>
+        candidate.record.approvalYear !== undefined &&
+        sale.buildYear !== null &&
+        isAddressCompatibleCandidate(candidate.record, sale)
+    )
+  );
 }
 
 function resolvePriorCompleteDate(
@@ -464,6 +500,7 @@ export function attachSalesToComplexes({
   }
 
   const byDongKey = new Map<string, IndexedComplex[]>();
+  const byRoadKey = new Map<string, IndexedComplex[]>();
   const indexedList: IndexedComplex[] = [];
 
   for (const record of complexes) {
@@ -483,6 +520,12 @@ export function attachSalesToComplexes({
     const bucket = byDongKey.get(key) ?? [];
     bucket.push(indexed);
     byDongKey.set(key, bucket);
+    for (const roadKey of indexed.roadKeys) {
+      const districtRoadKey = `${record.districtCode}|${roadKey}`;
+      const roadBucket = byRoadKey.get(districtRoadKey) ?? [];
+      roadBucket.push(indexed);
+      byRoadKey.set(districtRoadKey, roadBucket);
+    }
   }
 
   const activeByComplexId = new Map<string, ApartmentSaleRecord[]>();
@@ -505,9 +548,13 @@ export function attachSalesToComplexes({
   for (const sale of sales) {
     const key = `${sale.districtCode}|${sale.legalDongName}`;
     const dongCandidates = byDongKey.get(key) ?? [];
-    const matched = matchSaleToComplex(sale, dongCandidates);
+    const matches = matchSaleToComplexes(
+      sale,
+      dongCandidates,
+      byRoadKey.get(`${sale.districtCode}|${buildSaleRoadKey(sale)}`) ?? []
+    );
 
-    if (!matched) {
+    if (matches.length === 0) {
       unmatchedRows += 1;
       const sampleKey = `${sale.legalDongName}|${sale.aptName}`;
       const existingSample = unmatchedMap.get(sampleKey);
@@ -529,19 +576,18 @@ export function attachSalesToComplexes({
     }
 
     matchedRows += 1;
-    const complexId = matched.record.id;
-
     if (sale.status === 'cancelled') {
       cancelledRows += 1;
-      cancelledCountByComplexId.set(
-        complexId,
-        (cancelledCountByComplexId.get(complexId) ?? 0) + 1
-      );
+      for (const { record } of matches) {
+        cancelledCountByComplexId.set(
+          record.id,
+          (cancelledCountByComplexId.get(record.id) ?? 0) + 1
+        );
+      }
       continue;
     }
 
-    const bucket = activeByComplexId.get(complexId) ?? [];
-    bucket.push({
+    const saleRecord: ApartmentSaleRecord = {
       id: sale.sourceRecordKey,
       contractDate: sale.contractDate,
       exclusiveAreaM2: sale.exclusiveAreaM2,
@@ -554,8 +600,12 @@ export function attachSalesToComplexes({
         ? { registrationDate: sale.registrationDate }
         : {}),
       ...(sale.landLeasehold === true ? { landLeasehold: true } : {}),
-    });
-    activeByComplexId.set(complexId, bucket);
+    };
+    for (const { record } of matches) {
+      const bucket = activeByComplexId.get(record.id) ?? [];
+      bucket.push(saleRecord);
+      activeByComplexId.set(record.id, bucket);
+    }
   }
 
   let complexesWithSales = 0;

@@ -219,9 +219,9 @@ function loadDataset({
   if (forceUnavailable && allowSampleData) {
     return {
       mode: 'unavailable',
-      regionLabel: '시범 단지 자료 준비 중',
+      regionLabel: '단지 자료 준비 중',
       asOfDate: SAMPLE_APARTMENT_AS_OF_DATE,
-      sourceLabel: '시범 단지 자료 준비 중',
+      sourceLabel: '단지 자료 준비 중',
       details: [],
     };
   }
@@ -229,7 +229,7 @@ function loadDataset({
   if (preferSampleData && allowSampleData) {
     return {
       mode: 'sample',
-      regionLabel: '가상 시범 지역',
+      regionLabel: '예시 지역',
       asOfDate: SAMPLE_APARTMENT_AS_OF_DATE,
       sourceLabel: sanitizePublicLabel(SAMPLE_APARTMENT_SOURCE_LABEL),
       details: SAMPLE_APARTMENT_DETAILS.map(normalizeDetail),
@@ -250,7 +250,7 @@ function loadDataset({
   if (allowSampleData) {
     return {
       mode: 'sample',
-      regionLabel: '가상 시범 지역',
+      regionLabel: '예시 지역',
       asOfDate: SAMPLE_APARTMENT_AS_OF_DATE,
       sourceLabel: sanitizePublicLabel(SAMPLE_APARTMENT_SOURCE_LABEL),
       details: SAMPLE_APARTMENT_DETAILS.map(normalizeDetail),
@@ -259,9 +259,9 @@ function loadDataset({
 
   return {
     mode: 'unavailable',
-    regionLabel: '시범 단지 자료 준비 중',
+    regionLabel: '단지 자료 준비 중',
     asOfDate: SAMPLE_APARTMENT_AS_OF_DATE,
-    sourceLabel: '시범 단지 자료 준비 중',
+    sourceLabel: '단지 자료 준비 중',
     details: [],
   };
 }

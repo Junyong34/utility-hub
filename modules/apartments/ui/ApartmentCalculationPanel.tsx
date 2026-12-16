@@ -145,16 +145,19 @@ export function ApartmentCalculationPanel({
   return (
     <Card
       id="explore-calc-panel"
-      className="border-beige-deep bg-cream-soft/45"
+      className="@container/calc gap-3 border-beige-deep bg-cream-soft/45 py-4 break-keep [overflow-wrap:anywhere]"
     >
-      <CardHeader className="px-4 pb-3 sm:px-6">
+      <CardHeader className="px-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-lg">
             <Calculator aria-hidden="true" className="size-5 text-primary" />
             매수 계산
           </CardTitle>
           {priceSourceLabel ? (
-            <StatusBadge tone={priceModified ? 'warning' : 'neutral'}>
+            <StatusBadge
+              className="max-w-full whitespace-normal"
+              tone={priceModified ? 'warning' : 'neutral'}
+            >
               {priceSourceLabel}
             </StatusBadge>
           ) : null}
@@ -165,16 +168,16 @@ export function ApartmentCalculationPanel({
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-4 px-4 sm:px-6">
+      <CardContent className="space-y-4 px-4">
         {directInputMode ? (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 @min-[32rem]/calc:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="direct-sido">시·도</Label>
               <select
                 id="direct-sido"
                 value={activeSidoCode}
                 onChange={event => onChangeSido(event.target.value)}
-                className="flex h-11 w-full rounded-md border border-input bg-canvas px-3 text-sm"
+                className="flex h-11 w-full rounded-md border border-input bg-canvas px-3 text-base md:text-sm"
               >
                 {regionOptions.map(sido => (
                   <option key={sido.code} value={sido.code}>
@@ -190,7 +193,7 @@ export function ApartmentCalculationPanel({
                 id="direct-district"
                 value={activeRegionCode}
                 onChange={event => onChangeDistrict(event.target.value)}
-                className="flex h-11 w-full rounded-md border border-input bg-canvas px-3 text-sm"
+                className="flex h-11 w-full rounded-md border border-input bg-canvas px-3 text-base md:text-sm"
               >
                 {activeDistricts.map(district => (
                   <option key={district.code} value={district.code}>
@@ -202,7 +205,7 @@ export function ApartmentCalculationPanel({
           </div>
         ) : null}
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 @min-[36rem]/calc:grid-cols-3">
           <div className="space-y-1.5">
             <Label htmlFor="explore-area-m2">전용면적 (㎡)</Label>
             <Input
@@ -264,10 +267,10 @@ export function ApartmentCalculationPanel({
               onClick={onToggleConditions}
               aria-expanded={conditionsExpanded}
               aria-controls="explore-secondary-conditions"
-              className="flex flex-1 items-center justify-between gap-2 text-left text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 text-start text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span>{conditionSummary}</span>
-              <span className="inline-flex shrink-0 items-center gap-1 text-primary-deep dark:text-primary">
+              <span className="inline-flex shrink-0 items-center gap-1 text-sunshine-900 dark:text-primary">
                 조건 바꾸기
                 {conditionsExpanded ? (
                   <ChevronUp aria-hidden="true" className="size-3.5" />
@@ -281,7 +284,7 @@ export function ApartmentCalculationPanel({
           {conditionsExpanded ? (
             <div
               id="explore-secondary-conditions"
-              className="mt-3 grid gap-3 border-t border-hairline-soft pt-3 sm:grid-cols-2"
+              className="mt-3 grid gap-3 border-t border-hairline-soft pt-3 @min-[32rem]/calc:grid-cols-2"
             >
               <div className="space-y-1.5">
                 <Label htmlFor="explore-house-count">현재 보유 주택 수</Label>
@@ -291,7 +294,7 @@ export function ApartmentCalculationPanel({
                   onChange={event =>
                     onChangeOwnedHouseCount(Number(event.target.value))
                   }
-                  className="flex h-10 w-full rounded-md border border-input bg-canvas px-3 text-sm"
+                  className="flex h-10 w-full rounded-md border border-input bg-canvas px-3 text-base md:text-sm"
                 >
                   <option value={0}>무주택 (0채)</option>
                   <option value={1}>1주택 보유</option>
@@ -307,7 +310,7 @@ export function ApartmentCalculationPanel({
                   onChange={event =>
                     onChangeReliefType(event.target.value as ExploreReliefType)
                   }
-                  className="flex h-10 w-full rounded-md border border-input bg-canvas px-3 text-sm"
+                  className="flex h-10 w-full rounded-md border border-input bg-canvas px-3 text-base md:text-sm"
                 >
                   <option value="none">감면 없음</option>
                   <option value="first-time">생애최초 (최대 200만 원)</option>
@@ -330,7 +333,7 @@ export function ApartmentCalculationPanel({
 
               <div className="space-y-1.5">
                 <Label htmlFor="explore-loan-term">기간·상환 방식</Label>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <select
                     id="explore-loan-term"
                     aria-label="대출 기간"
@@ -338,7 +341,7 @@ export function ApartmentCalculationPanel({
                     onChange={event =>
                       onChangeTermYears(Number(event.target.value))
                     }
-                    className="flex h-10 w-24 rounded-md border border-input bg-canvas px-2 text-sm"
+                    className="flex h-10 w-24 rounded-md border border-input bg-canvas px-2 text-base md:text-sm"
                   >
                     <option value={20}>20년</option>
                     <option value={30}>30년</option>
@@ -352,7 +355,7 @@ export function ApartmentCalculationPanel({
                         event.target.value as RepaymentMethod
                       )
                     }
-                    className="flex h-10 flex-1 rounded-md border border-input bg-canvas px-2 text-sm"
+                    className="flex h-10 max-w-full flex-auto rounded-md border border-input bg-canvas px-2 text-base md:text-sm"
                   >
                     <option value="equal-payment">원리금균등</option>
                     <option value="equal-principal">원금균등</option>
@@ -405,12 +408,12 @@ export function ApartmentCalculationPanel({
               <p className="text-sm font-semibold text-foreground">
                 간편 계산 요약
               </p>
-              <Badge variant="dark" className="text-[11px]">
+              <Badge variant="dark" className="text-caption">
                 입력 조건 기준 실시간 계산
               </Badge>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 @min-[36rem]/calc:grid-cols-3">
               <div className="rounded-md bg-surface p-3">
                 <p className="text-xs text-muted-foreground">
                   취득·중개·등기 등 부대비용
@@ -444,7 +447,8 @@ export function ApartmentCalculationPanel({
                 type="button"
                 size="default"
                 onClick={onGoToReport}
-                className="w-full bg-primary-deep font-semibold text-on-primary hover:bg-primary-deep/90 dark:bg-primary"
+                variant="outline"
+                className="h-auto min-h-10 w-full whitespace-normal font-semibold"
               >
                 내 조건으로 리포트 보기
                 <ArrowRight aria-hidden="true" className="size-4" />

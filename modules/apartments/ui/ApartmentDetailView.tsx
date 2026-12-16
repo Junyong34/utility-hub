@@ -1,34 +1,17 @@
 import * as React from 'react';
 import Link from 'next/link';
-import {
-  AlertCircle,
-  ArrowRight,
-  Building2,
-  Bus,
-  GraduationCap,
-  Receipt,
-  Store,
-  Train,
-} from 'lucide-react';
+import { ArrowRight, Building2 } from 'lucide-react';
+import { ApartmentPropertyDetails } from './ApartmentPropertyDetails.tsx';
 import { formatCurrencyToKoreanUnits } from '@/shared/domain/money-formatting';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/shared/ui/card';
-import { Separator } from '@/shared/ui/separator';
-import { StatusBadge } from '@/shared/ui/status-badge';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import {
   buildApartmentAreaGroups,
   matchesAreaFilter,
 } from '../domain/area-groups.ts';
 import type {
   ApartmentDetail,
-  ApartmentFacilityItem,
   ApartmentQuickAreaBand,
   ApartmentSaleRecord,
   ApartmentSectionKey,
@@ -37,7 +20,6 @@ import type {
 import {
   buildPriceSummary,
   formatCompactKoreanWon,
-  splitFacilityChips,
 } from '../domain/price-summary.ts';
 import { formatAreaWithPyeong } from '../domain/search.ts';
 import { ApartmentInfoPopover } from './ApartmentInfoPopover.tsx';
@@ -45,6 +27,11 @@ import { ApartmentTradeList } from './ApartmentTradeList.tsx';
 import { DeferredSectionCard } from './DeferredSectionCard.tsx';
 
 export interface ApartmentQuickFundPreview {
+  priceWon: number;
+  priceModified: boolean;
+  loanWon: number;
+  annualRate: number;
+  termYears: number;
   requiredCashWon: number;
   monthlyPaymentWon: number;
   onGoToReport: () => void;
@@ -53,6 +40,7 @@ export interface ApartmentQuickFundPreview {
 
 export interface ApartmentDetailViewProps {
   complex: ApartmentDetail;
+  renderAddress: (label: string, address: string) => React.ReactNode;
   searchSourceLabel?: string;
   searchAsOfDate?: string;
   selectedAreaGroupKey: string | null;
@@ -78,36 +66,9 @@ function asOfLabel(status: ApartmentSectionStatus, label: string): string {
   return status === 'deferred' ? '아직 조회하지 않음' : label;
 }
 
-function facilityIcon(category: ApartmentFacilityItem['category']) {
-  switch (category) {
-    case 'subway':
-      return <Train aria-hidden="true" className="size-4 text-primary" />;
-    case 'bus':
-      return <Bus aria-hidden="true" className="size-4 text-primary" />;
-    case 'school':
-      return (
-        <GraduationCap aria-hidden="true" className="size-4 text-primary" />
-      );
-    case 'convenience':
-      return <Store aria-hidden="true" className="size-4 text-primary" />;
-  }
-}
-
-function distanceTypeLabel(
-  type: ApartmentFacilityItem['distanceType']
-): string {
-  switch (type) {
-    case 'straight':
-      return '직선거리';
-    case 'registered':
-      return '등록 거리';
-    case 'walk':
-      return '도보 기준';
-  }
-}
-
 export function ApartmentDetailView({
   complex,
+  renderAddress,
   searchSourceLabel,
   searchAsOfDate,
   selectedAreaGroupKey,
@@ -165,10 +126,6 @@ export function ApartmentDetailView({
   const visibleTrades = showAllTrades
     ? scopedRecords
     : scopedRecords.slice(0, priceSummary.initialVisibleCount);
-  const hasManagementFee = complex.managementFee.items.length > 0;
-  const isFeeDeferred = complex.managementFee.status === 'deferred';
-  const showManagementFeeCard = hasManagementFee || isFeeDeferred;
-
   const subMetaParts = [
     complex.legalDong,
     complex.approvalYear ? `${complex.approvalYear}년` : null,
@@ -177,10 +134,76 @@ export function ApartmentDetailView({
       : null,
   ].filter(Boolean);
 
+  const fundPreview = quickFundPreview && (
+    <div
+      data-testid="detail-quick-fund-preview"
+      className="space-y-3 rounded-lg border border-hairline-strong bg-cream-soft/80 p-3"
+    >
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-caption tabular-nums">
+        <strong>
+          계산 기준 {formatCurrencyToKoreanUnits(quickFundPreview.priceWon)}
+        </strong>
+        <span className="text-muted-foreground">
+          {quickFundPreview.priceModified
+            ? '직접 수정'
+            : selectedSaleId === priceSummary.latestSale?.id
+              ? '최근 거래'
+              : '선택한 거래'}{' '}
+          · 전용 {selectedAreaM2}㎡
+        </span>
+      </div>
+      <dl className="flex flex-wrap gap-x-6 gap-y-2 tabular-nums">
+        <div>
+          <dt className="text-caption text-muted-foreground">예상 필요 현금</dt>
+          <dd className="text-heading-5 font-bold">
+            {formatCompactKoreanWon(quickFundPreview.requiredCashWon)}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-caption text-muted-foreground">첫 달 원리금</dt>
+          <dd className="text-heading-5 font-bold">
+            {formatCompactKoreanWon(quickFundPreview.monthlyPaymentWon)}
+          </dd>
+        </div>
+      </dl>
+      <p className="text-caption text-muted-foreground tabular-nums">
+        {quickFundPreview.loanWon > 0 ? (
+          <>
+            대출 {formatCurrencyToKoreanUnits(quickFundPreview.loanWon)} · 연{' '}
+            {quickFundPreview.annualRate}% · {quickFundPreview.termYears}년 가정
+          </>
+        ) : (
+          '대출 없음'
+        )}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-auto min-h-9 max-w-full whitespace-normal"
+          onClick={quickFundPreview.onScrollToCalc}
+        >
+          조건 수정
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          className="h-auto min-h-9 max-w-full flex-auto whitespace-normal"
+          onClick={quickFundPreview.onGoToReport}
+        >
+          자금 분석 바로가기
+          <ArrowRight aria-hidden="true" />
+        </Button>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="space-y-4">
+    <div className="@container/detail space-y-4 break-keep [overflow-wrap:anywhere]">
       {/* 고정 머리글: 단지명·기본정보·평형 묶음 탭 */}
-      <div className="sticky top-[calc(3.5rem+3rem)] z-20 -mx-1 rounded-xl border border-hairline-soft bg-canvas/95 px-4 py-3 backdrop-blur lg:top-0">
+      <div className="top-[calc(3.5rem+3rem)] z-20 border-b border-hairline bg-canvas pb-3 pt-2 @min-[23rem]/detail:sticky lg:top-0">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -191,7 +214,7 @@ export function ApartmentDetailView({
               <h2
                 ref={headingRef}
                 tabIndex={-1}
-                className="text-lg font-bold tracking-tight text-foreground outline-none sm:text-xl"
+                className="text-heading-5 font-bold text-foreground focus-visible:outline-2 @min-[23rem]/detail:text-xl"
               >
                 {title}
               </h2>
@@ -251,19 +274,19 @@ export function ApartmentDetailView({
                 <p className="border-t border-hairline-soft pt-2">
                   <Link
                     href="/about"
-                    className="font-medium text-primary underline underline-offset-2"
+                    className="font-medium text-foreground underline underline-offset-2"
                   >
                     공통 수집·운영 기준 보기
                   </Link>
                 </p>
               </ApartmentInfoPopover>
             </div>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {subMetaParts.join(' · ')} · {complex.roadAddress}
+            <p className="mt-0.5 text-caption text-muted-foreground tabular-nums">
+              {subMetaParts.join(' · ')}
             </p>
           </div>
           {complex.isSampleData ? (
-            <Badge variant="cream">가상 시범 데이터</Badge>
+            <Badge variant="cream">가상 예시 데이터</Badge>
           ) : null}
         </div>
 
@@ -292,7 +315,7 @@ export function ApartmentDetailView({
                   onClick={() => onSelectAreaGroup(group.groupKey)}
                   className={
                     isSelected
-                      ? 'bg-primary-deep text-on-primary dark:bg-primary'
+                      ? 'bg-primary-deep text-canvas dark:bg-primary dark:text-on-primary'
                       : ''
                   }
                 >
@@ -319,7 +342,7 @@ export function ApartmentDetailView({
                   onClick={() => onSelectAreaRaw?.(area)}
                   className={
                     isSelected
-                      ? 'bg-primary-deep text-on-primary dark:bg-primary'
+                      ? 'bg-primary-deep text-canvas dark:bg-primary dark:text-on-primary'
                       : ''
                   }
                 >
@@ -336,32 +359,27 @@ export function ApartmentDetailView({
         <DeferredSectionCard
           testId="detail-sales-deferred"
           title="최근 실거래"
-          description="최근 12개월 신고 거래를 조회해 매수 희망가에 반영합니다."
+          description="신고된 과거 거래로 현재 호가와 다릅니다."
+          onManualInput={onFocusManualInput}
           actionLabel="최근 12개월 실거래가 보기"
           loading={sectionLoads?.sales?.loading ?? false}
           error={sectionLoads?.sales?.error ?? null}
           onLoad={() => onLoadSection?.('sales')}
         />
       ) : (
-        <Card>
-          <CardHeader className="px-4 pb-3 sm:px-6">
+        <Card className="gap-2 py-4">
+          <CardHeader className="px-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <CardTitle className="text-base">최근 실거래</CardTitle>
-                <CardDescription>
-                  신고된 과거 거래이며 현재 판매 호가가 아닙니다. 거래를
-                  선택하면 매수 희망가에 반영됩니다.
-                </CardDescription>
-              </div>
+              <h3 className="text-base font-semibold">최근 실거래</h3>
               <div className="flex flex-wrap items-center gap-1.5">
                 {quickBandScope ? (
-                  <Badge variant="cream" className="text-[11px]">
+                  <Badge variant="cream" className="text-caption">
                     {quickBandScope === 'band-59'
                       ? '59㎡대 범위 적용 중'
                       : '84㎡대 범위 적용 중'}
                   </Badge>
                 ) : null}
-                <span className="text-xs text-muted-foreground">
+                <span className="text-caption text-muted-foreground">
                   기준일 {complex.sales.asOfDate}
                 </span>
               </div>
@@ -393,16 +411,9 @@ export function ApartmentDetailView({
                 표시합니다.
               </p>
             ) : null}
-
-            {complex.sales.excludedCancelledCount > 0 ? (
-              <p className="mt-1.5 text-xs font-medium text-muted-foreground">
-                해제된 계약 {complex.sales.excludedCancelledCount}건은 비교에서
-                자동 제외했습니다.
-              </p>
-            ) : null}
           </CardHeader>
 
-          <CardContent className="space-y-3 px-4 sm:px-6">
+          <CardContent className="space-y-3 px-4">
             {priceSummary.displayMode === 'empty' ||
             !priceSummary.latestSale ? (
               <div className="space-y-2.5 rounded-md border border-hairline-soft bg-surface p-4 text-sm">
@@ -419,6 +430,7 @@ export function ApartmentDetailView({
                   type="button"
                   size="xs"
                   variant="outline"
+                  className="h-auto min-h-8 max-w-full whitespace-normal"
                   onClick={onFocusManualInput}
                 >
                   매수 희망가 직접 입력하기
@@ -430,25 +442,30 @@ export function ApartmentDetailView({
                 <div className="space-y-1">
                   <p
                     data-testid="detail-latest-price"
-                    className="text-2xl font-bold tracking-tight text-foreground tabular-nums sm:text-[28px]"
+                    className="text-heading-3 font-bold text-foreground tabular-nums"
                   >
                     {formatCurrencyToKoreanUnits(
                       priceSummary.latestSale.priceWon
                     )}
                   </p>
-                  <p className="text-xs font-medium text-foreground tabular-nums">
+                  <p className="flex flex-wrap gap-x-2 text-body-sm font-medium text-foreground tabular-nums">
                     {formatAreaWithPyeong(
                       priceSummary.latestSale.exclusiveAreaM2
-                    )}
-                    <span className="font-normal text-muted-foreground">
-                      {' '}
-                      · {priceSummary.latestSale.contractDate} ·{' '}
+                    )}{' '}
+                    <span className="inline-block font-normal text-muted-foreground">
+                      {priceSummary.latestSale.contractDate} ·{' '}
                       {priceSummary.latestSale.floor}층
                     </span>
                   </p>
-                  <p className="text-[11px] text-muted-foreground tabular-nums">
-                    기준일 {complex.sales.asOfDate} ·{' '}
-                    {complex.sales.sourceLabel}
+                  <p className="text-caption text-muted-foreground">
+                    신고된 과거 거래 · 현재 호가 아님
+                    {complex.sales.excludedCancelledCount > 0 && (
+                      <span className="inline-block">
+                        {' '}
+                        · 해제 계약 {complex.sales.excludedCancelledCount}건
+                        제외
+                      </span>
+                    )}
                   </p>
                   {priceSummary.sameDayCount >= 2 &&
                   priceSummary.sameDayMinPriceWon !== null &&
@@ -467,53 +484,7 @@ export function ApartmentDetailView({
                   ) : null}
                 </div>
 
-                {/* 대표 실거래가 직후 예상 자금 미리보기 + 바로가기 (A안) */}
-                {quickFundPreview ? (
-                  <div
-                    data-testid="detail-quick-fund-preview"
-                    className="rounded-lg border border-hairline-strong bg-cream-soft/80 px-3.5 py-3"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-muted-foreground">
-                      <span className="font-medium text-foreground/80">
-                        이 가격 기준 예상 자금
-                      </span>
-                      <span>기본 대출 가정</span>
-                    </div>
-                    <p className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
-                      <span className="text-base font-bold text-foreground">
-                        필요 현금 약{' '}
-                        {formatCompactKoreanWon(
-                          quickFundPreview.requiredCashWon
-                        )}
-                      </span>
-                      <span className="text-xs font-medium text-muted-foreground">
-                        · 월{' '}
-                        {formatCompactKoreanWon(
-                          quickFundPreview.monthlyPaymentWon
-                        )}
-                      </span>
-                    </p>
-                    <div className="mt-2.5 flex items-center gap-2">
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="outline"
-                        onClick={quickFundPreview.onScrollToCalc}
-                      >
-                        조건 수정
-                      </Button>
-                      <Button
-                        type="button"
-                        size="xs"
-                        onClick={quickFundPreview.onGoToReport}
-                        className="flex-1 bg-primary-deep text-on-primary hover:bg-primary-deep/90 dark:bg-primary"
-                      >
-                        자금 분석 바로가기
-                        <ArrowRight aria-hidden="true" className="size-3.5" />
-                      </Button>
-                    </div>
-                  </div>
-                ) : null}
+                {fundPreview}
 
                 {/* 12개월 가격 범위 막대 (3건 이상 + 서로 다른 가격 + 완전 수집 기준선) */}
                 {(priceSummary.displayMode === 'range-and-list' ||
@@ -532,7 +503,7 @@ export function ApartmentDetailView({
                       data-testid="detail-price-range-bar"
                       className="space-y-1.5 rounded-md bg-surface px-3 py-2.5 text-xs"
                     >
-                      <div className="flex items-center justify-between gap-2 text-muted-foreground tabular-nums">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground tabular-nums">
                         <span>
                           12개월 최저{' '}
                           <strong className="font-semibold text-foreground">
@@ -564,16 +535,24 @@ export function ApartmentDetailView({
                 ) : null}
 
                 {/* 5건 이상일 때만 동적으로 불러온 거래 점 그래프 */}
-                {priceSummary.displayMode === 'chart-range-and-list' &&
-                chartSlot
-                  ? chartSlot
-                  : null}
+                {priceSummary.displayMode === 'chart-range-and-list' ? (
+                  chartSlot
+                ) : (
+                  <p
+                    data-testid="detail-chart-unavailable"
+                    className="text-caption text-muted-foreground"
+                  >
+                    이 면적은 확인된 거래가 5건 미만이라 차트를 표시하지
+                    않습니다.
+                  </p>
+                )}
 
-                {/* 거래 목록: 4열 고정 테이블 + 행 클릭 선택 */}
+                {/* 거래 내역 선택 */}
                 <ApartmentTradeList
                   records={visibleTrades}
                   totalCount={priceSummary.totalCount}
                   selectedSaleId={selectedSaleId}
+                  priceModified={quickFundPreview?.priceModified}
                   maxPriceWon={priceSummary.maxPriceWon}
                   canHighlightMaxPrice={
                     priceSummary.canConfirm12mRange &&
@@ -594,221 +573,15 @@ export function ApartmentDetailView({
         </Card>
       )}
 
-      {/* 단지 기본정보 표 */}
-      <Card data-testid="detail-complex-info-card">
-        <CardHeader className="px-4 pb-2 sm:px-6">
-          <CardTitle className="text-base">단지 정보</CardTitle>
-          <CardDescription>
-            {complex.roadAddress} · 지번 {complex.jibunAddress}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-2.5 px-4 sm:px-6">
-          <dl className="grid grid-cols-2 gap-3 rounded-md bg-surface p-3 text-sm sm:grid-cols-4">
-            <div>
-              <dt className="text-xs text-muted-foreground">준공</dt>
-              <dd className="font-medium tabular-nums">
-                {complex.approvalYear ? `${complex.approvalYear}년` : '미확인'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">세대수</dt>
-              <dd className="font-medium tabular-nums">
-                {complex.buildingsCount
-                  ? `${complex.buildingsCount}개동 · `
-                  : ''}
-                {complex.households
-                  ? `${complex.households.toLocaleString('ko-KR')}세대`
-                  : '미확인'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">난방</dt>
-              <dd className="font-medium">{complex.heatingType ?? '미확인'}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">주차</dt>
-              <dd className="font-medium">
-                {complex.parkingInfo ??
-                  (complex.facilities.status === 'deferred'
-                    ? '주변시설과 함께 조회'
-                    : '미확인')}
-              </dd>
-            </div>
-          </dl>
-
-          {!showManagementFeeCard ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface px-3 py-2 text-xs text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
-                <Receipt aria-hidden="true" className="size-3.5 text-primary" />
-                <span>관리비 참고</span>
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <AlertCircle aria-hidden="true" className="size-3.5 shrink-0" />
-                <span>관리비 자료 없음 · 리포트에서 고지서 금액 입력</span>
-              </span>
-            </div>
-          ) : null}
-        </CardContent>
-      </Card>
-
-      {/* 관리비 참고 & 주변시설 (양쪽 자료가 있을 때만 2열 상단 정렬) */}
-      <div
-        className={
-          showManagementFeeCard
-            ? 'grid items-start gap-4 md:grid-cols-2'
-            : undefined
-        }
-      >
-        {isFeeDeferred ? (
-          <DeferredSectionCard
-            testId="detail-management-fee-deferred"
-            title="관리비 참고"
-            description="K-apt에 공개된 최근 관리비를 조회합니다."
-            actionLabel="관리비 보기"
-            loading={sectionLoads?.managementFee?.loading ?? false}
-            error={sectionLoads?.managementFee?.error ?? null}
-            onLoad={() => onLoadSection?.('managementFee')}
-          />
-        ) : hasManagementFee ? (
-          <Card data-testid="detail-management-fee-card">
-            <CardHeader className="px-4 pb-3 sm:px-6">
-              <div className="flex items-center justify-between gap-2">
-                <CardTitle className="flex items-center gap-1.5 text-base">
-                  <Receipt aria-hidden="true" className="size-4 text-primary" />
-                  관리비 참고
-                </CardTitle>
-                <StatusBadge
-                  tone={
-                    complex.managementFee.status === 'fresh' ? 'ok' : 'warning'
-                  }
-                >
-                  {complex.managementFee.status === 'fresh'
-                    ? `기준월 ${complex.managementFee.referenceMonth}`
-                    : complex.managementFee.status === 'partial'
-                      ? `일부 항목 누락${complex.managementFee.referenceMonth ? ` (${complex.managementFee.referenceMonth})` : ''}`
-                      : `이전 자료 표시 중${complex.managementFee.referenceMonth ? ` (${complex.managementFee.referenceMonth})` : ''}`}
-                </StatusBadge>
-              </div>
-              <CardDescription>
-                {complex.managementFee.unitLabel} ·{' '}
-                {complex.managementFee.sourceLabel}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3 px-4 text-xs sm:px-6">
-              <ul className="space-y-2">
-                {complex.managementFee.items.map(item => (
-                  <li key={item.label} className="space-y-0.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-muted-foreground">
-                        {item.label}
-                      </span>
-                      <span className="font-medium text-foreground tabular-nums">
-                        {item.amountWon !== null
-                          ? `${item.amountWon.toLocaleString('ko-KR')}원 / ${item.unit}`
-                          : '미확인'}
-                      </span>
-                    </div>
-                    {item.note ? (
-                      <p className="text-[11px] text-muted-foreground">
-                        {item.note}
-                      </p>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-              <Separator />
-              <div className="space-y-1 text-muted-foreground">
-                {!complex.managementFee.canAutoConvert ? (
-                  <p className="font-medium text-foreground">
-                    세대별 부과 면적이 달라 자동 환산하지 않습니다. 리포트에서
-                    고지서 총액을 입력하면 포함 항목을 중복 합산하지 않아요.
-                  </p>
-                ) : null}
-                {complex.managementFee.includedItems.length > 0 ? (
-                  <p>포함: {complex.managementFee.includedItems.join(', ')}</p>
-                ) : null}
-                {complex.managementFee.excludedItems.length > 0 ? (
-                  <p>
-                    제외·주의: {complex.managementFee.excludedItems.join(', ')}
-                  </p>
-                ) : null}
-                <p>{complex.managementFee.note}</p>
-              </div>
-            </CardContent>
-          </Card>
-        ) : null}
-
-        {complex.facilities.status === 'deferred' ? (
-          <DeferredSectionCard
-            testId="detail-facilities-deferred"
-            title="주변 교통·생활시설"
-            description="지하철·버스·학교·편의시설과 주차 대수를 조회합니다."
-            actionLabel="주변시설·주차 보기"
-            loading={sectionLoads?.facilities?.loading ?? false}
-            error={sectionLoads?.facilities?.error ?? null}
-            onLoad={() => onLoadSection?.('facilities')}
-          />
-        ) : (
-          <Card data-testid="detail-facilities-card">
-            <CardHeader className="px-4 pb-3 sm:px-6">
-              <CardTitle className="text-base">주변 교통·생활시설</CardTitle>
-              <CardDescription>
-                기준일 {complex.facilities.asOfDate} ·{' '}
-                {complex.facilities.sourceLabel}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2 px-4 text-xs sm:px-6">
-              {complex.facilities.items.length === 0 ? (
-                <p className="rounded-md bg-surface p-3 text-muted-foreground">
-                  등록된 주변시설 정보가 없습니다.
-                </p>
-              ) : (
-                <ul className="space-y-2">
-                  {complex.facilities.items.map(item => {
-                    const chips = splitFacilityChips(item.name);
-                    return (
-                      <li
-                        key={`${item.category}-${item.name}`}
-                        className="space-y-1.5 rounded-md bg-surface p-2.5"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
-                            {facilityIcon(item.category)}
-                            {item.category === 'subway'
-                              ? '지하철'
-                              : item.category === 'bus'
-                                ? '버스'
-                                : item.category === 'school'
-                                  ? '학교'
-                                  : '생활·편의'}
-                          </span>
-                          <span className="text-muted-foreground">
-                            {distanceTypeLabel(item.distanceType)} ·{' '}
-                            {item.distanceLabel}
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {chips.map(chip => (
-                            <span
-                              key={chip}
-                              className="rounded-full border border-hairline-soft bg-canvas px-2.5 py-0.5 text-xs text-foreground"
-                            >
-                              {chip}
-                            </span>
-                          ))}
-                        </div>
-                        {item.note ? (
-                          <p className="text-muted-foreground">{item.note}</p>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-        )}
-      </div>
+      {(complex.sales.status === 'deferred' || !priceSummary.latestSale) &&
+        fundPreview}
+      <ApartmentPropertyDetails
+        key={complex.id}
+        complex={complex}
+        renderAddress={renderAddress}
+        sectionLoads={sectionLoads}
+        onLoadSection={onLoadSection}
+      />
     </div>
   );
 }

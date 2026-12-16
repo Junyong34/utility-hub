@@ -19,14 +19,14 @@ test('지역을 바꾸면 그 지역 단지만 보이고 새로고침해도 지�
   await page.goto('/home-buying/apartments');
 
   await page.getByLabel('시·군·구', { exact: true }).selectOption('11470');
-  await expect(page.getByText(`서울 양천구 ${total}곳`)).toBeVisible();
+  await expect(page.getByText(`검색 결과 ${total}곳`)).toBeVisible();
   await expect(page.locator('[data-complex-id]')).toHaveCount(total);
   await expect(page.locator(`[data-complex-id="${COMPLEX_ID}"]`)).toHaveCount(
     0
   );
 
   await page.reload();
-  await expect(page.getByText(`서울 양천구 ${total}곳`)).toBeVisible();
+  await expect(page.getByText(`검색 결과 ${total}곳`)).toBeVisible();
   await expect(page.getByLabel('시·군·구', { exact: true })).toHaveValue(
     '11470'
   );

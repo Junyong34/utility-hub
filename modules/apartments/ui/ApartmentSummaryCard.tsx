@@ -36,19 +36,10 @@ export function ApartmentSummaryCard({
     ? `${complex.name} (${complex.phaseLabel})`
     : complex.name;
 
-  const metaParts: string[] = [];
-  if (representativeSale) {
-    metaParts.push(formatCompactArea(representativeSale.exclusiveAreaM2));
-    metaParts.push(formatShortDate(representativeSale.contractDate));
-  } else {
-    metaParts.push(complex.legalDong);
-  }
-  if (complex.households !== undefined) {
+  const metaParts = [complex.legalDong];
+  if (complex.approvalYear) metaParts.push(`${complex.approvalYear}년`);
+  if (complex.households)
     metaParts.push(`${complex.households.toLocaleString('ko-KR')}세대`);
-  }
-  if (complex.approvalYear !== undefined) {
-    metaParts.push(`${complex.approvalYear}년`);
-  }
 
   const coverageState = complex.salesCoverageState ?? 'complete';
   const showEmptySales =
@@ -64,24 +55,24 @@ export function ApartmentSummaryCard({
       aria-pressed={selected}
       data-complex-id={complex.id}
       className={cn(
-        'w-full border-l-2 px-3.5 py-2.5 text-left transition-colors duration-180 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset motion-reduce:transition-none',
+        'w-full border-s-2 px-3.5 py-2.5 text-start transition-colors duration-180 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset motion-reduce:transition-none',
         selected
-          ? 'border-l-primary bg-cream-soft'
-          : 'border-l-transparent bg-canvas hover:bg-surface'
+          ? 'border-s-primary bg-cream-soft'
+          : 'border-s-transparent bg-canvas hover:bg-surface'
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-[15px] font-semibold text-foreground">
+        <span className="min-w-0 break-keep [overflow-wrap:anywhere] text-[0.9375rem] font-semibold text-foreground">
           {title}
         </span>
         <div className="flex shrink-0 items-center gap-1.5">
           {complex.isSampleData ? (
             <Badge variant="cream" className="px-1.5 py-0 text-[10px]">
-              가상 시범
+              예시 데이터
             </Badge>
           ) : null}
           {selected ? (
-            <span className="rounded bg-cream px-1.5 py-0.5 text-[10px] font-semibold text-primary-deep dark:text-primary">
+            <span className="rounded bg-cream px-1.5 py-0.5 text-[10px] font-semibold text-sunshine-900 dark:text-primary">
               선택됨
             </span>
           ) : null}
@@ -90,7 +81,11 @@ export function ApartmentSummaryCard({
 
       {representativeSale ? (
         <p className="mt-0.5 text-lg leading-snug font-bold tracking-tight text-foreground tabular-nums">
-          {formatCurrencyToKoreanUnits(representativeSale.priceWon)}
+          {formatCurrencyToKoreanUnits(representativeSale.priceWon)}{' '}
+          <span className="inline-block text-caption font-normal text-muted-foreground">
+            {formatCompactArea(representativeSale.exclusiveAreaM2)} ·{' '}
+            {formatShortDate(representativeSale.contractDate)}
+          </span>
         </p>
       ) : showEmptySales ? (
         <p className="mt-0.5 text-xs font-medium text-muted-foreground">
@@ -102,12 +97,12 @@ export function ApartmentSummaryCard({
         </p>
       )}
 
-      <p className="mt-0.5 truncate text-xs text-muted-foreground tabular-nums">
+      <p className="mt-0.5 text-caption text-muted-foreground tabular-nums">
         {metaParts.join(' · ')}
       </p>
 
       {complex.disambiguationNote ? (
-        <p className="mt-0.5 truncate text-[11px] font-medium text-foreground/75">
+        <p className="mt-0.5 text-caption font-medium text-foreground/75">
           {complex.disambiguationNote}
         </p>
       ) : null}

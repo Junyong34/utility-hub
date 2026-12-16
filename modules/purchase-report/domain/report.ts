@@ -241,14 +241,14 @@ export interface PurchaseReportResult {
 
 export const SAMPLE_FEASIBILITY_INPUT: PurchaseReportInput = {
   complexName: '송도 센트럴파크 1차 (가상 사례)',
-  address: '인천광역시 연수구 송도동 (시범 사례)',
+  address: '인천광역시 연수구 송도동 (예시 사례)',
   regionCode: '28185',
   exclusiveAreaM2: 84,
   purchasePriceWon: 600_000_000,
   collateralValueWon: 600_000_000,
   collateralConfirmed: false,
   standardPriceWon: 420_000_000,
-  priceSourceLabel: '가상 시범 사례 (인천 연수구 전용 84㎡)',
+  priceSourceLabel: '가상 예시 사례 (인천 연수구 전용 84㎡)',
   priceModified: false,
   isSampleData: true,
   ownedHouseCount: 0,

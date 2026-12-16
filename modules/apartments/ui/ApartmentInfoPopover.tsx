@@ -28,6 +28,7 @@ export function ApartmentInfoPopover({
   align = 'end',
   triggerClassName,
 }: ApartmentInfoPopoverProps) {
+  const titleId = React.useId();
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -36,7 +37,7 @@ export function ApartmentInfoPopover({
           size="xs"
           variant="ghost"
           className={cn(
-            'h-6 shrink-0 gap-1 px-1.5 text-xs font-medium text-foreground underline-offset-2 hover:bg-surface hover:underline',
+            'h-auto min-h-8 shrink-0 gap-1 px-1.5 text-caption font-medium text-foreground underline-offset-2 hover:bg-surface hover:underline',
             triggerClassName
           )}
         >
@@ -46,27 +47,33 @@ export function ApartmentInfoPopover({
       </PopoverTrigger>
 
       <PopoverContent
+        aria-labelledby={titleId}
         align={align}
         sideOffset={8}
         collisionPadding={12}
-        className="z-50 w-[min(22rem,calc(100vw-24px))] overflow-hidden p-0 text-xs shadow-card"
+        className="z-50 w-[min(22rem,calc(100vw-24px))] flex max-h-[var(--radix-popover-content-available-height)] flex-col overflow-hidden p-0 text-caption shadow-card"
       >
-        <div className="flex items-center justify-between gap-2 border-b border-hairline-soft bg-surface px-3.5 py-2.5">
-          <p className="truncate font-semibold text-foreground">{title}</p>
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-hairline-soft bg-surface px-3.5 py-2.5">
+          <p
+            id={titleId}
+            className="break-keep [overflow-wrap:anywhere] font-semibold text-foreground"
+          >
+            {title}
+          </p>
           <PopoverClose asChild>
             <Button
               type="button"
               size="icon-xs"
               variant="ghost"
               aria-label="닫기"
-              className="h-6 w-6 shrink-0 text-muted-foreground hover:text-foreground"
+              className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
             >
               <X aria-hidden="true" className="size-3.5" />
             </Button>
           </PopoverClose>
         </div>
 
-        <div className="max-h-[min(20rem,calc(var(--radix-popover-content-available-height,22rem)-3rem))] space-y-2.5 overflow-y-auto px-3.5 py-3 leading-relaxed text-muted-foreground">
+        <div className="max-h-80 min-h-0 space-y-2.5 overflow-y-auto px-3.5 py-3 leading-relaxed text-muted-foreground">
           {children}
         </div>
       </PopoverContent>

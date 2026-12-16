@@ -220,9 +220,8 @@ export function normalizeCollectedComplexes({
       ...(profile?.approvalYear !== null && profile?.approvalYear !== undefined
         ? { approvalYear: profile.approvalYear }
         : {}),
-      ...(profile?.households !== null && profile?.households !== undefined
-        ? { households: profile.households }
-        : {}),
+      // 공급처는 세대수를 등록하지 않은 단지를 0으로 보낸다.
+      ...(profile?.households ? { households: profile.households } : {}),
       ...(profile?.buildingsCount !== null &&
       profile?.buildingsCount !== undefined
         ? { buildingsCount: profile.buildingsCount }

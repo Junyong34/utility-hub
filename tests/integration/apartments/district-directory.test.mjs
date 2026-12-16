@@ -186,6 +186,49 @@ test('한도 오류로 멈춘 시군구는 공개하지 않고, 다시 실행하
   );
 });
 
+test('구로구 목록에서 확인된 시험 단지만 제외하고 기본정보가 없는 일반 단지는 유지한다', async t => {
+  const dataDir = tempDir(t);
+  const districtCode = '11530';
+  const items = [
+    ['A10019934', '테슽002'],
+    ['A10020277', '테스트'],
+    ['A3', '오류동아파트'],
+  ].map(([kaptCode, kaptName]) => ({
+    kaptCode,
+    kaptName,
+    bjdCode: '1153010800',
+    as1: '서울특별시',
+    as2: '구로구',
+    as3: '오류동',
+  }));
+  await collectApartmentDistrict({
+    districtCode,
+    dataDir,
+    profileDelayMs: 0,
+    dataGoKr: {
+      serviceKey: 'test-key',
+      maxRetries: 0,
+      fetchImpl: async url =>
+        Response.json({
+          response: {
+            header: { resultCode: '00' },
+            body: url.pathname.endsWith('getSigunguAptList4')
+              ? { totalCount: items.length, items }
+              : {},
+          },
+        }),
+    },
+  });
+  const result = await searchApartments({
+    districtDataDir: dataDir,
+    districtCode,
+  });
+  assert.deepEqual(
+    result.complexes.map(item => item.name),
+    ['오류동아파트']
+  );
+});
+
 test('시군구 코드가 아닌 값으로는 파일을 읽지 않는다', async t => {
   const response = await searchApartments({
     allowSampleData: false,
