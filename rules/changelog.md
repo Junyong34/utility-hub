@@ -2,6 +2,108 @@
 
 프로젝트의 주요 변경사항을 기록합니다.
 
+## 2026-12-16
+
+### 아파트 검색 목록과 단지 상세 재배치 계획
+
+- [재배치 계획](../docs/plans/2026-12-16-apartment-panel-layout-plan.md)에 좁은 패널의 줄바꿈과 거래 선택 후 계산 기준 표시 문제를 기록했다. 단지 정보·관리비·시설의 정렬, 필수 안내와 선택 설명 구분, 접근성 검증 기준을 정리했다. 화면 동작은 그대로다.
+
+### 아파트 탐색: 지역 선택과 버튼을 눌렀을 때의 공공데이터 조회
+
+- 시·도와 시·군·구를 골라 그 지역의 단지 목록과 지도 핀을 본다. 단지·좌표는 `pnpm collect-apartments -- --districts=<코드>`로 시군구별 파일에 미리 수집하고, 수집을 마친 지역만 공개한다.
+- 실거래가·관리비·주변시설은 버튼을 누르거나 가격·면적 조건을 쓸 때만 조회한다(`/api/apartments/section`, `/api/apartments/district-sales`). 서버 공용 캐시와 서비스별 호출 상한을 거친다.
+- 조회한 공개 자료는 브라우저에 3일 동안 보관하고 자료 안내에서 지울 수 있다. 입력 금액은 저장하지 않는다.
+
+### 지붕 Z 로고와 브랜드 아이콘 적용
+
+- 집 실루엣을 파내 Z를 만든 새 로고를 `config/brand.ts` 한 곳에 정의하고, `Logo` 컴포넌트로 공통 헤더·푸터와 아파트 탐색·리포트 헤더에 적용했다.
+- `scripts/generate-brand-assets.mjs`와 `pnpm generate-brand`를 추가해 파비콘(16·32·48px), 앱 아이콘, 검색엔진용 로고, 섹션 OG 이미지를 같은 도형에서 만든다. 16px에는 픽셀 격자에 맞춘 전용 도형을 쓴다.
+- 블로그·도구 OG 이미지의 임시 `Z` 칩을 새 로고로 바꾸고, `browserconfig.xml`의 존재하지 않는 타일 경로를 정리했다.
+- OG 글꼴에 없어 네모로 깨지던 `㎡`를 OG 이미지에서만 `m²`로 바꿔 표시한다(`lib/seo/og-text.ts`).
+- `DESIGN.md`에 로고 규칙을 추가하고, 개요의 육아 포지셔닝을 현재 주거 비용 서비스 기준으로 고쳤다.
+
+### 아파트 탐색 지도 중심 개편 1단계: 공용 동의 저장, 마곡 기본 위치, 전체 화면 지도
+
+- **공용 네이버 지도 동의 저장소 (`zento:map-consent:v1`)**:
+  - `modules/apartments/client/map-consent.ts`, `map-consent.test.mjs`, `use-map-consent.ts`를 신설해 안내문 버전과 동의 일시만 `localStorage`에 저장하고(차단 시 현재 방문 메모리 유지), `useSyncExternalStore`로 하이드레이션 깜빡임 없이 상태를 구독하도록 구성했다.
+  - 홈(`ApartmentHeroMap.tsx`, `app/(site)/page.tsx`)에도 동일 동의 기록을 적용하고, `ApartmentMapPreviewCard.tsx`에서 `ApartmentMapSchematicPreview`를 분리해 동의 전 홈에서는 네이버 요청 0건·도식을 표시하도록 변경했다.
+  - 탐색 화면 `자료 안내` 팝오버에 `네이버 지도 동의 철회` 버튼을 추가했다.
+- **마곡 기본 위치·배율 및 전체 화면 지도 전환**:
+  - `modules/apartments/client/naver-map.tsx`에서 전체 단지 `fitBounds`를 제거하고, 뒤로 가기 복원 위치 → 홈 선택 단지 → 마곡나루역(`37.5673, 126.8276`, PC 16 / 모바일 15) 우선순위로 시작 위치·배율을 설정했다.
+  - `ApartmentExploreHistoryState`와 `explore-history.ts`에 `mapView`를 추가해 지도 위치가 `history.state`에만 저장·복원되도록 했다(`localStorage`·URL 미저장 유지).
+  - `app/(apartments-explore)/layout.tsx`와 `ApartmentExploreWorkspace.tsx`, `map-adapter.tsx`를 전체 폭·전체 높이 지도 레이아웃으로 전환해 동의·지도 활성 시 지도가 우측 전체 화면을 채우고 상세 영역(480px)과 나란히 동작하도록 개편했다.
+- **테스트 갱신**:
+  - `tests/e2e/apartments/a04-map.spec.ts`의 미구현 `'지도 크게 보기'` 테스트를 공용 동의·철회·마곡 기본 위치/배율·전체 화면 높이·`history.state.mapView` 복원 검증으로 교체하고, `a02-magok-flow.spec.ts`·`home.spec.ts`·`tests/live/apartments/map.test.mjs`를 동의 전 도식 기준에 맞게 갱신했다.
+- **1단계 후속 UX 보완**:
+  - `map-adapter.tsx`에서 실지도 좌측 상단 `'네이버 지도'` 배지를 제거하고, `naver-map.tsx`의 탐색 지도 확대(`+`)·축소(`-`)·내 위치(`LocateFixed`) 3개 버튼을 우측 하단(`data-testid="map-controls-bottom-right"`)으로 이동했다.
+  - `ApartmentExploreWorkspace.tsx` 좌측 패널 상단에 `listOnlyFallback` 상태 배너(`지도 다시 보기`)를 추가해 단지를 선택한 상태에서도 언제든 지도를 다시 켤 수 있게 했다.
+
+### 아파트 탐색 지도 중심 개편 0단계: 구조 분리(무동작 리팩토링)
+
+- **계산·리포트 전달 공용 코드 분리**:
+  - `modules/apartments/domain/quick-calculation.ts`와 `quick-calculation.test.mjs`를 신설해 `computeApartmentQuickCalculation`, `buildApartmentReportHandoffPayload`, `findSidoForDistrict`를 순수 도메인으로 분리하고 `modules/apartments/public.ts`로 명시적 export를 추가했다.
+  - `modules/apartments/client/use-apartment-quick-calc.ts`를 신설해 `ApartmentDetailAndCalcSection.tsx`와 향후 Drawer·직접 입력 모달이 같은 계산 조건 상태·가격 입력 파싱(`parseApartmentPriceInput`)·`zento:apartment-report-handoff:v1` 전달(`submitApartmentReportHandoff`)을 공유하도록 정리했다.
+- **탐색 워크스페이스 hook 분리 (`ApartmentExploreWorkspace.tsx`)**:
+  - 상세 조회·평형/거래/가격 선택·직접 입력 모드·역순 응답/단지 전환 보호 장치를 `modules/apartments/client/use-apartment-detail.ts`로 분리했다.
+  - 마운트 `history.state`/홈 선택 복원, `popstate` 뒤로 가기 복원, 비금융 탐색 상태 동기화, 모바일 상세 히스토리 이동을 `modules/apartments/client/use-explore-history.ts`로 분리했다.
+- **무동작 검증**: 화면과 동작 변경 없이 정적 검사(`format:check`, `type-check`, `test:architecture`, `test:contracts`, `test:integration`, 단위 테스트)와 아파트 E2E 기준선 대비 신규 실패 0건을 확인했다(`a04-map.spec.ts` 마지막 미구현 테스트 1건은 기존과 동일하게 유지).
+
+### 홈 히어로 실지도와 탐색 마커
+
+- 홈은 마곡나루역 주변 네이버 지도를 자동으로 표시한다. 단지 선택 시 공개 ID만 같은 탭에서 일회성으로 전달해 탐색 상세를 연다. 지도 장애 시 검색 버튼을 유지한다.
+- 홈과 탐색에서 지도 범위를 벗어난 마커를 제거한다. 단지명은 다른 이름이나 핀과 겹치지 않는 자리에 표시하고, 선택한 단지명을 우선한다. 탐색의 지도 동의와 리포트 문서 분리를 유지했다.
+- 홈·탐색 실지도 인증은 `localhost:3000`에서 HTTP 200, 별도 운영 빌드 서버 `localhost:3394`에서 HTTP 401이었다. 전자에서 지도 이동·복귀를, 후자에서 목록 전환을 확인했다. 홈·아파트 E2E 28건과 운영 빌드를 통과했다.
+
+### 아파트 주소·좌표와 동의 기반 지도
+
+- [A03·A04 작업 기록](../docs/plans/2026-12-15-apartment-search-and-report-plan.md)에 마곡권 좌표 86곳 연결, 3곳 보류 근거를 남겼다. `pnpm collect-apartments -- --coordinates-only`로 주소·출입구만 다시 조회할 수 있다.
+- 탐색 화면에서 동의 후 네이버 지도를 불러오고 키보드와 모바일 선택을 목록에 동기화한다. 실제 로컬 인증은 HTTP 401로 거절됐다. 지연 거절 후에도 목록에서 가격을 입력하고 외부 지도·분석·광고가 없는 개인 리포트로 이동하는 경로를 검증했다.
+
+### 홈·매매·금리·이사 레이아웃 및 아파트 탐색 상단·필터 개선
+
+- **금리(`/mortgage-rates`)·이사(`/moving`) 콘텐츠 폭 `wide` 확장**:
+  - `app/(site)/mortgage-rates/page.tsx`, `modules/mortgage-rates/ui/MortgageRatesView.tsx`, `app/(site)/moving/page.tsx`를 `wide`(`max-w-[70rem]`) 컨테이너로 확장하고, 시장 금리 지표 4열 그리드(`lg:grid-cols-4`), 이사 4단계 체크리스트 2열 그리드(`lg:grid-cols-2 lg:items-start`), `ToolGroupCards` 균형 그리드를 적용했다(`DESIGN.md` 컨테이너 스케일 설명 동기화).
+- **매매(`/home-buying`) 하단 레이아웃 재구성 (`better-layout`)**:
+  - 하단 영역을 `wide` 정렬선으로 통일하고, **①·②·③ 핵심 확인(`#cash`·`#repayment` 2열 대칭 카드 + `#area` 2열 수평 분할) → 매매 비용 계산기 모음(`ToolGroupCards`) → 계약 이후 단계** 3개 대그룹 간격 위계로 재구성했다.
+  - 정적 비용 항목은 비클릭 안내 박스로 분리하고, `#repayment`의 DSR 보조 링크를 상단 보조 행으로 분리해 하단 버튼 행을 정렬했다.
+- **아파트 탐색(`/home-buying/apartments`) 상단 행·필터 레일 확장**:
+  - `ApartmentExploreWorkspace.tsx` 상단 행에서 인라인 날짜(`기준`) 표기를 제거하고 좌측에 지역명·`'자료 안내'` 팝오버, 우측에 `초기화` 버튼을 배치했다.
+  - `ApartmentFilterBar.tsx`의 세로 구분선과 `초기화` 버튼을 제거해 가로 스크롤 필터 레일이 좌측 패널 전체 폭을 쓰도록 넓혔다.
+
+### 홈·매매·아파트 탐색 및 메뉴 브레드크럼 정렬 개선 구현
+
+- **홈(`/`)·매매(`/home-buying`) 첫 화면 개선**:
+  - `PlannerResumeCard`를 한 줄 요약 바(PC ≤ 56px, 모바일 ≤ 64px)로 축소하고, 잔금일 미입력 시 할 일 진행률로 대체 표시하며 저장 내역이 없으면 행과 간격을 제거했다.
+  - `modules/home/ui/HomeSearchAndCostSection.tsx`와 `PriceInputJumpButton`을 추가해 홈과 매매가 같은 단지 검색·매매가 부대비용 계산 영역을 공유하도록 구성하고, `375×812` 첫 화면에 두 진입점이 모두 노출되도록 모바일 도식 SVG를 숨겼다.
+  - `repository.ts`·`app/(site)/page.tsx`·`app/(site)/home-buying/page.tsx`에 `collected`(`placeholder`)·`sample`·`unavailable` 자료 상태 분기를 맞추고, 매매 페이지 순서를 부대비용 → 필요 현금(`#cash`) → 월 상환액(`#repayment`) → 평수 환산(`#area`)으로 재정렬했다(`lib/seo/site-section-seo.ts` 포함).
+- **아파트 탐색 조건·가격 팝오버·출처·여백 개선**:
+  - `use-explore-filter-bar.ts`·`ApartmentFilterBar`에 고정 `초기화` 버튼(조건 없음 시 비활성화, 초기화 시 검색어 보존), 구분선/세로선, 넘칠 때만 켜지는 좌우 화살표·그라데이션, 빈 영역 드래그·Tab 자동 노출을 구현했다.
+  - 가격 필터를 포털 팝오버로 분리하고 `explore-filters.ts`에 천만 원 단위 정수 입력·검증·한글 금액 변환(`90`/`120`/`150` 프리셋)을 적용했다.
+  - `ApartmentInfoPopover`로 목록의 '자료 안내'와 상세의 '자료 출처'(단지 전환/실패 시 자동 초기화, 모바일 상세 접근)를 통일했다.
+  - `ApartmentDetailView`에서 관리비 미수집 시 `단지 정보` 하단 상태 행으로 합쳐 큰 공백을 제거하고 시설 카드에 전체 폭을 부여했으며, `ApartmentPriceChart` 툴팁에 `isAnimationActive={false}`를, 데스크톱 목록에 얇은 스크롤바(`.explore-list-scrollbar`)를 적용했다.
+- **5개 주 메뉴 브레드크럼 정렬과 본문 폭 분리**:
+  - 매매·금리(`홈 › 금리` 및 JSON-LD 추가)·이사·narrow 도구 상세(`CalculatorPage` + 9개 페이지)·블로그 상세(`BlogPostHeader` 뒤로가기 버튼 하단 이동 및 `postTitle` 연결)의 브레드크럼을 `wide(70rem)` 시작선에 맞추고 본문 폭(`narrow`/`max-w-4xl`)을 분리했다.
+
+- [홈·매매·아파트 탐색 화면 후속 개선 계획](../docs/plans/2026-12-16-home-buying-explore-ux-plan.md)에 메뉴 너비 기준, 필터·출처 개선안과 단지 상세 여백 실측 결과를 기록했다.
+
+## 2026-12-15
+
+### 아파트 탐색 화면 UI 개선 구현 (`U0 ~ U5`)
+
+- **치명 오류 수정 (`U0-1`)**:
+  - `ApartmentExploreWorkspace.tsx`에서 단지 전환·지연·실패(503)·역순 응답·직접 입력 전환 시 이전 단지의 가격·출처·관리비·분석 버튼 잔존을 차단하고 재시도·직접 입력 경로를 연결했다.
+  - `explore-history.ts`와 `contract.ts`에서 `history.state` 허용 항목을 비금융 탐색 상태로 제한하고 구형 `customPriceWon`·`priceSourceLabel`을 제거했다.
+  - `shared/client/session-handoff.ts`와 `PurchaseReportWorkspace.tsx`에 `acquisitionTaxReliefType`(`none` · `first-time` · `newborn`) 전달·검증을 추가하고 구형 `isFirstTime` 호환을 유지했다.
+  - `match-sales.ts`·`refresh.ts`·`repository.ts`에 월별 실거래 수집 범위(`requestedMonths` / `succeededMonths` / `failedMonths`) 추적을 도입해 부분·전체 실패 시 직전 정상 자료를 보존하도록 수정하고, `magok-complexes.json`을 12개월 `complete` 상태로 갱신했다.
+- **레이아웃·탐색·상세·계산·성능 개선 (`U1 ~ U5`)**:
+  - 데스크톱 두 패널 독립 스크롤(`380px` 목록 / `760px` 상세)과 모바일 상세 진입 스크롤 초기화·제목 포커스·양쪽 뒤로 가기 복원, 좌표 없는 데이터셋의 빈 지도 숨김, 내부 작업 ID(`A01`~`A06`, `D1`~`D6`) 정리를 적용했다.
+  - `area-groups.ts`·`explore-filters.ts`·`price-summary.ts` 도메인과 `ApartmentFilterBar`·`ApartmentSummaryCard`(축소 카드)·`ApartmentDetailView`(12개월 범위 막대, 5건+더보기, 동적 Recharts 산점도 `ApartmentPriceChart`, 시설 칩 분리)·`ApartmentCalculationPanel`·`ApartmentCalculationBar`를 구현하고 카드→상세→계산→리포트 거래 일치를 맞췄다.
+  - 상세·계산·지도를 `next/dynamic`으로 분리하고 검색 중 레이아웃 이동을 제거해 운영 빌드 기준 초기 JS gzip을 `206,292B → 187,176B`, `375×812` 첫 화면 온전한 카드 수를 `1곳 → 6곳`, CLS를 `0.000`으로 개선했다.
+
+### 아파트 탐색 화면 UI 개선 계획 검토
+
+- [개선 계획](../docs/plans/2026-12-15-apartment-explore-ui-plan.md)에 단지 전환 오류, 탐색 이력, 감면 유형 전달, 실거래 부분 수집의 재현 결과와 완료 조건을 추가했다. 계산 이동 버튼과 결과 고정 표시를 두 단계로 나누고 필터부터 리포트까지 같은 거래를 유지하는 기준을 정했다.
+
 ## 2026-12-12
 
 ### Next.js·React 보안 패치 업그레이드와 한국어 404

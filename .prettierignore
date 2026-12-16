@@ -8,3 +8,6 @@ coverage
 pnpm-lock.yaml
 package-lock.json
 yarn.lock
+
+# 수집 스크립트가 만드는 시군구별 단지 자료
+data/apartments/districts

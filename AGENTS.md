@@ -17,7 +17,7 @@ Zento는 집을 사고 옮기는 사람이 필요한 현금·대출·이사 비�
 라우트의 소유자와 import 방향은 `docs/architecture/project-map.md`가 기준입니다. 아래는 작업 위치를 고르기 위한 요약입니다.
 
 - **홈·매매·금리·이사**: `/`, `/home-buying`, `/mortgage-rates`, `/moving`
-- **아파트 탐색·리포트(1차 구현 중)**: `/home-buying/apartments`, `/home-buying/apartments/report`, API `/api/apartments/{search,detail}`
+- **아파트 탐색·리포트(1차 구현 중)**: `/home-buying/apartments`, `/home-buying/apartments/report`, API `/api/apartments/{search,detail,section,district-sales}`
 - **도구**: `/tools`와 `/tools/<tool-id>`. 부동산·세금·대출·청약 계산기와 생활 도구(로또, 끝자리 게임, 포모도로)
 - **블로그**: `/blog`, `/blog/[category]`, `/blog/[category]/[slug]`, `/api/posts`, `/rss.xml`
 - **보조 페이지**: `/benefits`(푸터에서만 연결), `/about`, `/faq`
@@ -127,7 +127,7 @@ Zento는 집을 사고 옮기는 사람이 필요한 현금·대출·이사 비�
 
 ### Data and Analytics
 
-- 아파트·금리 원천 데이터는 `data/apartments`, `data/mortgage-rates`에 있고 `pnpm collect-apartments`, `pnpm collect-rates`로 갱신합니다. 비공개 데이터는 `data/private`에 둡니다.
+- 아파트·금리 원천 데이터는 `data/apartments`, `data/mortgage-rates`에 있고 `pnpm collect-apartments`, `pnpm collect-rates`로 갱신합니다. 탐색 화면의 단지·좌표는 `pnpm collect-apartments -- --districts=<시군구코드>`로 `data/apartments/districts`에 수집하고, 실거래가·관리비·주변시설은 사용자가 펼칠 때 조회합니다. 비공개 데이터는 `data/private`에 둡니다.
 - 공공데이터·지도 키(`DATA_GO_KR_SERVICE_KEY`, `JUSO_SEARCH_KEY`, `JUSO_COORD_KEY`, `NEXT_PUBLIC_NAVER_MAP_CLIENT_ID`, `ECOS_API_KEY`)는 `.env.example`과 `config/env/*`로 확인합니다.
 - GA4(`lib/analytics/ga4.ts`)는 fresh cache와 stale fallback을 함께 씁니다. 단순 fetch 함수처럼 다루지 않고 `GA4_PROPERTY_ID`, `GA4_CLIENT_EMAIL`, `GA4_PRIVATE_KEY`를 함께 확인합니다.
 - 로또 데이터는 `pnpm update-lotto`가 `lib/lotto/lotto_draws.json`을 갱신합니다.

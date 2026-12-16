@@ -1,3 +1,11 @@
+---
+name: write-tropes
+description: >-
+  Checklist of common AI writing tropes to avoid (word choice, sentence/paragraph
+  structure, tone, formatting, and composition). Use when drafting, editing, or
+  reviewing English prose to remove obvious LLM patterns.
+---
+
 # AI Writing Tropes to Avoid
 
 Add this file to your AI assistant's system prompt or context to help it avoid

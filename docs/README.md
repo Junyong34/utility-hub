@@ -48,6 +48,10 @@
 - [Zento SEO 감사 기반 최적화 구현 계획](./plans/2026-12-13-zento-seo-audit-implementation-plan.md)
 - [아파트 지도 검색과 매수 자금 리포트 구현 계획·API 신청표](./plans/2026-12-15-apartment-search-and-report-plan.md)
   - [아파트 데이터·매수 적합성 타당성 조사](./plans/2026-12-15-apartment-purchase-feasibility.md)
+  - [아파트 탐색 화면 UI 개선 계획](./plans/2026-12-15-apartment-explore-ui-plan.md)
+- [홈·매매·아파트 탐색 화면 후속 개선 계획](./plans/2026-12-16-home-buying-explore-ux-plan.md)
+- [아파트 탐색 지도 중심 화면 개편 계획](./plans/2026-12-16-apartment-map-first-redesign-plan.md)
+- [아파트 검색 목록과 단지 상세 재배치 계획](./plans/2026-12-16-apartment-panel-layout-plan.md)
 
 ## Implementation
 
