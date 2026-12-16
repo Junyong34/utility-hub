@@ -57,9 +57,19 @@ export function BrokerageFeeResultView({
             {won(result.maxTotalWithVat)}까지 나올 수 있어요.
           </p>
         ) : (
-          <p className="text-sm tabular-nums text-muted-foreground">
-            중개보수 상한 {won(result.fee)} + 부가세 {won(result.vatAmount)}
-          </p>
+          <div className="space-y-1">
+            <p className="text-sm tabular-nums text-muted-foreground">
+              중개보수 상한 {won(result.fee)} + 부가세 {won(result.vatAmount)}
+            </p>
+            {result.taxType === 'simplified' ? (
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                연 매출 4,800만원 미만 납부면제 간이과세자는 부가세 0원입니다.
+                세금계산서 발급 가능 간이과세자는 업종별 부가가치율(40%) 구조로
+                실질 약 4% 수준({won(Math.floor(result.fee * 0.04))})이 발생할
+                수 있으며, 10% 청구는 부당합니다.
+              </p>
+            ) : null}
+          </div>
         )}
       </div>
 

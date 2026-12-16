@@ -18,14 +18,15 @@ test.describe('/tools/home-buying-funds-calculator', () => {
     const totalCost = page.getByText('총 비용', { exact: true }).locator('..');
 
     await expect(salePriceInput).toHaveValue('0');
-    await expect(totalCost).toContainText('1,575,000원');
+    await expect(totalCost).toContainText('1,050,000원');
 
     await salePriceInput.fill('500000000');
 
     await expect(salePriceInput).toHaveValue('500,000,000');
-    // 5억, 무주택, 85㎡ 이하, 시가표준액 0: 계약금 5천만 + 매매계약서 인지세 7.5만 + 취득세 500만
-    // + 지방교육세 50만 + 중개보수 200만 + 법무사 100만 + 이사 100만 + 예비비 47.875만 + 잔금 4.5억
-    await expect(totalCost).toContainText('510,053,750원');
+    // 5억, 무주택, 85㎡ 이하, 시가표준액 70%(3.5억) 자동 추정:
+    // 계약금 5천만 + 계약서 인지세 15만 + 취득세 500만 + 지방교육세 50만
+    // + 채권(14%) 127.4만 + 중개보수(VAT 포함) 220만 + 법무사 84만 + 이사 100만 + 예비비 54.82만 + 잔금 4.5억
+    await expect(totalCost).toContainText('511,512,200원');
 
     await expect(
       page
@@ -54,7 +55,7 @@ test.describe('/tools/home-buying-funds-calculator', () => {
     ).toHaveValue('500,000,000');
     await expect(
       restoredPage.getByText('총 비용', { exact: true }).locator('..')
-    ).toContainText('510,053,750원');
+    ).toContainText('511,512,200원');
     await expect(restoredPage).toHaveURL(
       url => !url.searchParams.has('salePrice')
     );
@@ -126,7 +127,7 @@ test.describe('/tools/home-buying-funds-calculator', () => {
     const bondLossInput = page.getByLabel('국민주택채권 예상 할인 손실', {
       exact: true,
     });
-    await expect(bondLossInput).toHaveValue('1,092,000');
+    await expect(bondLossInput).toHaveValue('1,274,000');
     await bondLossInput.fill('1000000');
     await expect(bondLossInput).toHaveValue('1,000,000');
 

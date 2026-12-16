@@ -22,19 +22,37 @@ export const BROKERAGE_FEE_RATES = [
   { below: Infinity, perMille: 7, limit: null },
 ] as const;
 
-// 법무사 비용 프리셋 (매매가 구간별)
-export const LAWYER_FEE_PRESETS = [
-  { max: 100_000_000, fee: 500_000 },
-  { max: 300_000_000, fee: 700_000 },
-  { max: 500_000_000, fee: 1_000_000 },
-  { max: Infinity, fee: 1_500_000 },
+// 중개보수 일반과세자 부가가치세율 (10%)
+export const BROKERAGE_GENERAL_VAT_RATE = 0.1;
+
+// 대한법무사협회 법무사 보수기준 소유권이전등기 기본보수 누진 구간 (2026-12-16 확인)
+// - 과세표준액(시가표준액·실거래가 기준) 구간별 기본보수 + 초과액 만분율
+// - 대행료·실비(거래신고·취득세신고·채권매입 대행 등) + 부가세 10% + 등기신청수수료(수입증지 1.5만원) 합산
+export const LAWYER_FEE_BRACKETS = [
+  { max: 50_000_000, base: 210_000, threshold: 0, per10000: 0 },
+  { max: 100_000_000, base: 210_000, threshold: 50_000_000, per10000: 10 },
+  { max: 300_000_000, base: 260_000, threshold: 100_000_000, per10000: 9 },
+  { max: 500_000_000, base: 440_000, threshold: 300_000_000, per10000: 8 },
+  { max: 1_000_000_000, base: 600_000, threshold: 500_000_000, per10000: 7 },
+  { max: 2_000_000_000, base: 950_000, threshold: 1_000_000_000, per10000: 5 },
+  {
+    max: 20_000_000_000,
+    base: 1_450_000,
+    threshold: 2_000_000_000,
+    per10000: 4,
+  },
+  { max: Infinity, base: 8_650_000, threshold: 20_000_000_000, per10000: 1 },
 ] as const;
 
-// 청소 비용 프리셋
+export const LAWYER_AGENCY_AND_EXPENSE_FEE = 150_000;
+export const LAWYER_VAT_RATE = 0.1;
+export const COURT_REGISTRATION_STAMP_FEE = 15_000;
+
+// 청소 비용 프리셋 (30평대 입주청소 시세 기준)
 export const CLEANING_FEE_PRESETS = {
   none: 0,
-  basic: 200_000,
-  premium: 500_000,
+  basic: 350_000,
+  premium: 550_000,
 } as const;
 
 // 이사 비용 프리셋
@@ -44,24 +62,15 @@ export const MOVING_FEE_PRESETS = {
   large: 2_000_000,
 } as const;
 
-// 인테리어 비용 프리셋 (매매가 대비 비율)
+// 인테리어 비용 프리셋 (30평대/전용 84㎡ 시공 범위별 정액 추정치)
 export const INTERIOR_FEE_PRESETS = {
   none: 0,
-  basic: 0.05, // 5%
-  standard: 0.1, // 10%
-  premium: 0.15, // 15%
+  basic: 15_000_000, // 부분 시공 (도배·장판·필름 등)
+  standard: 40_000_000, // 실속 올수리
+  premium: 65_000_000, // 전체 리모델링
 } as const;
 
-// 국민주택채권 매입 요율 (지역별)
-export const NATIONAL_HOUSING_BOND_RATES = {
-  seoul: 0.015, // 1.5%
-  other: 0.01, // 1.0%
-} as const;
-
-// 국민주택채권 할인율 (즉시 매각 시)
-export const NATIONAL_HOUSING_BOND_DISCOUNT_RATE = 0.1; // 10% 할인
-
-// 관리비예치금 프리셋
+// 관리비예치금 참고 범위 대표값 (자동 합산 기본값은 0원이며 참고 범위 안내용)
 export const MANAGEMENT_DEPOSIT_DEFAULT = 300_000; // 30만원
 
 // 인지세 세액 (「인지세법」 제3조제1항제1호·제2호, 2026-12-11 확인)

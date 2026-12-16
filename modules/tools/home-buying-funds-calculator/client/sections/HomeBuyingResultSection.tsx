@@ -9,6 +9,7 @@ import { writeHandoff } from '@/shared/client/session-handoff';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
 import {
+  DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE_PERCENT,
   calculateDefenseFundAmount,
   calculateNationalHousingBondBreakdown,
   getAcquisitionTaxDeadline,
@@ -103,9 +104,15 @@ export function HomeBuyingResultSection({
     input.regionCode && resolvedRegion
       ? isNationalHousingBondMetro(input.regionCode)
       : input.regionalType === 'seoul' || input.regionalType === 'metro';
+  const bondDiscountRatePercent =
+    typeof input.nationalHousingBondDiscountRatePercent === 'number' &&
+    Number.isFinite(input.nationalHousingBondDiscountRatePercent)
+      ? Math.min(50, Math.max(0, input.nationalHousingBondDiscountRatePercent))
+      : DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE_PERCENT;
   const bondBreakdown = calculateNationalHousingBondBreakdown(
     input.standardPrice,
-    isMetro
+    isMetro,
+    bondDiscountRatePercent / 100
   );
 
   let taxDeadline: AcquisitionTaxDeadline | null = null;
@@ -276,6 +283,7 @@ export function HomeBuyingResultSection({
             totalPaidAmount={paidSummary.totalPaidAmount}
             hasPaidDownPayment={paidSummary.paidDownPayment > 0}
             bondPurchaseAmount={bondBreakdown.purchaseAmount}
+            bondDiscountRatePercent={bondDiscountRatePercent}
             manualNationalHousingBond={input.manualNationalHousingBond}
             onManualBondLossChange={
               onChange

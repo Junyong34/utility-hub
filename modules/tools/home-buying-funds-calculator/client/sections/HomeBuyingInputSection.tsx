@@ -32,6 +32,8 @@ interface HomeBuyingInputSectionProps {
   onApplyShared?: () => void;
   autoFilledFields?: FundsAutoFilledFields;
   suggestionItems?: readonly SuggestionGroupItem[];
+  isStandardPriceAuto?: boolean;
+  onResetStandardPriceAuto?: () => void;
 }
 
 export function HomeBuyingInputSection({
@@ -46,6 +48,8 @@ export function HomeBuyingInputSection({
   onApplyShared,
   autoFilledFields,
   suggestionItems = [],
+  isStandardPriceAuto = false,
+  onResetStandardPriceAuto,
 }: HomeBuyingInputSectionProps) {
   const [isPracticalOpen, setIsPracticalOpen] = useState(false);
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
@@ -92,6 +96,8 @@ export function HomeBuyingInputSection({
         input={input}
         onChange={onChange}
         autoFilledFields={autoFilledFields}
+        isStandardPriceAuto={isStandardPriceAuto}
+        onResetStandardPriceAuto={onResetStandardPriceAuto}
       />
 
       {/* 실무 비용 - 접을 수 있음 */}

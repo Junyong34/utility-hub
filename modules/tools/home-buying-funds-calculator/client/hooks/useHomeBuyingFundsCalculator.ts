@@ -40,7 +40,10 @@ import {
 import { consumeHandoff, readHandoff } from '@/shared/client/session-handoff';
 import { formatCurrencyToKoreanUnits } from '@/shared/domain/money-formatting';
 import {
+  DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE_PERCENT,
+  DEFAULT_STANDARD_PRICE_RATIO,
   calculateHomeBuyingFunds,
+  resolvePurchasePrice,
   type HomeBuyingInput,
   type HomeBuyingResult,
 } from '../../public';
@@ -120,12 +123,21 @@ const RESET_URL_PATCH = {
   acquisitionDate: null,
   registrationDate: null,
   brokerageFeePreset: 'auto' as const,
+  includeBrokerageVat: true,
   lawyerFeePreset: 'auto' as const,
+  contractStampTaxShare: 'full' as const,
+  bondDiscountRate: DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE_PERCENT,
   cleaningFeePreset: 'none' as const,
   movingFeePreset: 'small' as const,
   interiorFeePreset: 'none' as const,
   contingencyRatio: 5,
 };
+
+function estimateStandardPrice(totalPrice: number): number {
+  return totalPrice > 0
+    ? Math.floor(totalPrice * DEFAULT_STANDARD_PRICE_RATIO)
+    : 0;
+}
 
 function readFundsDraft(): HomeBuyingPersonalAmountsState | null {
   if (typeof window === 'undefined') return null;
@@ -222,7 +234,10 @@ function buildInputFromState(
     acquisitionDate: state.acquisitionDate ?? undefined,
     registrationDate: state.registrationDate ?? undefined,
     brokerageFeePreset: state.brokerageFeePreset as 'auto' | 'manual',
+    includeBrokerageVat: state.includeBrokerageVat,
     lawyerFeePreset: state.lawyerFeePreset as 'auto' | 'manual',
+    contractStampTaxShare: state.contractStampTaxShare,
+    nationalHousingBondDiscountRatePercent: state.bondDiscountRate,
     cleaningFeePreset: state.cleaningFeePreset as
       | 'none'
       | 'basic'
@@ -273,6 +288,7 @@ export function useHomeBuyingFundsCalculator() {
     useState<FundsAutoFilledFields>({});
   const [suggestions, setSuggestions] = useState<FundsSuggestionsMap>({});
   const [sessionGeneration, setSessionGeneration] = useState<number>(0);
+  const [isStandardPriceManual, setIsStandardPriceManual] = useState(false);
 
   const didHydrateRef = useRef(false);
   const entrySourceRef = useRef<'home-hero' | 'handoff' | 'direct'>('direct');
@@ -280,6 +296,10 @@ export function useHomeBuyingFundsCalculator() {
   const generationRef = useRef(0);
   const explicitPreviewKeysRef = useRef<Set<SharedFundsFieldName>>(new Set());
   const purchaseTypeRef = useRef<'resale' | 'presale'>('resale');
+
+  const setStandardPriceManualMode = useCallback((manual: boolean) => {
+    setIsStandardPriceManual(manual);
+  }, []);
 
   const hydrateNormalSession = useCallback(
     (options?: {
@@ -528,13 +548,31 @@ export function useHomeBuyingFundsCalculator() {
         updateCalculatorSession(() => nextSession, initialSession.generation);
       }
 
+      const hydratedTotalPrice = resolvePurchasePrice({
+        purchaseType: mode,
+        salePrice: nextPersonal.salePrice,
+        balconyExtensionFee: nextPersonal.balconyExtensionFee,
+        optionFee: nextPersonal.optionFee,
+      }).totalPrice;
+      const estimatedStandard = estimateStandardPrice(hydratedTotalPrice);
+      let nextStandardPriceManual = false;
+      if (hydratedTotalPrice > 0) {
+        if (nextPersonal.standardPrice <= 0) {
+          nextPersonal.standardPrice = estimatedStandard;
+        } else if (nextPersonal.standardPrice !== estimatedStandard) {
+          nextStandardPriceManual = true;
+        }
+      }
+      setStandardPriceManualMode(nextStandardPriceManual);
+
       setAutoFilledFields(nextAutoFilled);
       setSuggestions(nextSuggestions);
       setPersonalAmounts(nextPersonal);
       if (
         options?.initialPersonal ||
         Object.keys(nextAutoFilled).length > 0 ||
-        legacyDraft
+        legacyDraft ||
+        (hydratedTotalPrice > 0 && nextPersonal.standardPrice > 0)
       ) {
         saveFundsDraft(nextPersonal);
       }
@@ -547,7 +585,7 @@ export function useHomeBuyingFundsCalculator() {
         setUrlState(finalUrlPatch);
       }
     },
-    [setUrlState]
+    [setStandardPriceManualMode, setUrlState]
   );
 
   // 전역 전체 초기화 또는 bfcache 뒤로 가기 감지
@@ -561,6 +599,7 @@ export function useHomeBuyingFundsCalculator() {
         setPersonalAmounts(DEFAULT_PERSONAL_AMOUNTS_STATE);
         setAutoFilledFields({});
         setSuggestions({});
+        setStandardPriceManualMode(false);
         clearFundsDraft();
         stripShareFlagFromCurrentUrl();
         setUrlState(RESET_URL_PATCH);
@@ -577,7 +616,7 @@ export function useHomeBuyingFundsCalculator() {
       unsubscribe();
       window.removeEventListener('pageshow', onPageShow);
     };
-  }, [setUrlState]);
+  }, [setStandardPriceManualMode, setUrlState]);
 
   useEffect(() => {
     let active = true;
@@ -633,12 +672,21 @@ export function useHomeBuyingFundsCalculator() {
         });
 
       if (shouldOpenSharePreview) {
-        const preview: HomeBuyingCalculatorState = {
+        const basePreview: HomeBuyingCalculatorState = {
           ...DEFAULT_NON_SENSITIVE_FUNDS_STATE,
           ...urlNonSensitivePatch,
           ...DEFAULT_PERSONAL_AMOUNTS_STATE,
           ...urlSensitivePatch,
         };
+        const previewTotalPrice = resolvePurchasePrice(basePreview).totalPrice;
+        const hasManualStandard = searchParams.has('standardPrice');
+        setStandardPriceManualMode(hasManualStandard);
+        const preview: HomeBuyingCalculatorState = hasManualStandard
+          ? basePreview
+          : {
+              ...basePreview,
+              standardPrice: estimateStandardPrice(previewTotalPrice),
+            };
         const explicitKeys = new Set<SharedFundsFieldName>();
         if (searchParams.has('salePrice')) explicitKeys.add('salePrice');
         if (searchParams.has('regionCode')) explicitKeys.add('regionCode');
@@ -821,7 +869,7 @@ export function useHomeBuyingFundsCalculator() {
     return () => {
       active = false;
     };
-  }, [hydrateNormalSession, setUrlState]);
+  }, [hydrateNormalSession, setStandardPriceManualMode, setUrlState]);
 
   // 현재 탭에서 nuqs가 관리하는 URL search를 기록해 새로고침과 공유 링크를 구분한다.
   useEffect(() => {
@@ -1201,14 +1249,25 @@ export function useHomeBuyingFundsCalculator() {
     for (const key of explicitPreviewKeysRef.current) {
       explicitPatch[key] = (full as Record<string, unknown>)[key];
     }
+    const fullTotalPrice = resolvePurchasePrice(full).totalPrice;
+    const estimatedFullStandard = estimateStandardPrice(fullTotalPrice);
+    setStandardPriceManualMode(
+      full.standardPrice > 0 && full.standardPrice !== estimatedFullStandard
+    );
     purchaseTypeRef.current = full.purchaseType;
     commitNormalSessionFields(explicitPatch, full.purchaseType);
-  }, [commitNormalSessionFields, previewState, setUrlState]);
+  }, [
+    commitNormalSessionFields,
+    previewState,
+    setStandardPriceManualMode,
+    setUrlState,
+  ]);
 
   const reset = useCallback(() => {
     stripShareFlagFromCurrentUrl();
     setIsSharePreview(false);
     setPreviewState(null);
+    setStandardPriceManualMode(false);
     clearFundsDraft();
     setPersonalAmounts(DEFAULT_PERSONAL_AMOUNTS_STATE);
     setAutoFilledFields({});
@@ -1240,30 +1299,67 @@ export function useHomeBuyingFundsCalculator() {
       }
     }
     setSuggestions(nextSuggestions);
-  }, [setUrlState]);
+  }, [setStandardPriceManualMode, setUrlState]);
 
   const resetAll = useCallback(() => {
     generationRef.current = readCalculatorSession().generation;
     stripShareFlagFromCurrentUrl();
     setIsSharePreview(false);
     setPreviewState(null);
+    setStandardPriceManualMode(false);
     clearFundsDraft();
     setPersonalAmounts(DEFAULT_PERSONAL_AMOUNTS_STATE);
     setAutoFilledFields({});
     setSuggestions({});
     purchaseTypeRef.current = 'resale';
     setUrlState(RESET_URL_PATCH);
-  }, [setUrlState]);
+  }, [setStandardPriceManualMode, setUrlState]);
 
   // 화면의 houseCount는 '현재 보유 주택 수'라서 새 query(ownedHouseCount)에 쓰고 예전 query는 지운다.
   const updateInput = useCallback(
     (updates: Partial<HomeBuyingInput>) => {
-      const { houseCount, ...rest } = updates;
+      const { houseCount, nationalHousingBondDiscountRatePercent, ...rest } =
+        updates;
       const nextPatch: Record<string, unknown> = { ...rest };
 
       if (houseCount !== undefined) {
         nextPatch.ownedHouseCount = houseCount;
         nextPatch.houseCount = null;
+      }
+
+      if (nationalHousingBondDiscountRatePercent !== undefined) {
+        const clamped = Math.min(
+          50,
+          Math.max(
+            0,
+            Math.round(nationalHousingBondDiscountRatePercent * 10) / 10
+          )
+        );
+        nextPatch.bondDiscountRate = clamped;
+        delete nextPatch.nationalHousingBondDiscountRatePercent;
+      }
+
+      if ('standardPrice' in rest) {
+        setStandardPriceManualMode(true);
+      } else if (
+        'salePrice' in rest ||
+        'balconyExtensionFee' in rest ||
+        'optionFee' in rest ||
+        'purchaseType' in rest
+      ) {
+        const nextTotalPrice = resolvePurchasePrice({
+          purchaseType: rest.purchaseType ?? state.purchaseType,
+          salePrice: rest.salePrice ?? state.salePrice,
+          balconyExtensionFee:
+            rest.balconyExtensionFee ?? state.balconyExtensionFee,
+          optionFee: rest.optionFee ?? state.optionFee,
+        }).totalPrice;
+        if (nextTotalPrice <= 0) {
+          nextPatch.standardPrice = 0;
+          setStandardPriceManualMode(false);
+        } else if (!isStandardPriceManual) {
+          nextPatch.standardPrice = estimateStandardPrice(nextTotalPrice);
+        }
       }
 
       if ('regionCode' in rest) {
@@ -1286,8 +1382,34 @@ export function useHomeBuyingFundsCalculator() {
 
       applyPatch(nextPatch);
     },
-    [applyPatch]
+    [
+      applyPatch,
+      isStandardPriceManual,
+      setStandardPriceManualMode,
+      state.balconyExtensionFee,
+      state.optionFee,
+      state.purchaseType,
+      state.salePrice,
+    ]
   );
+
+  const resetStandardPriceToAuto = useCallback(() => {
+    setStandardPriceManualMode(false);
+    const currentTotal = resolvePurchasePrice({
+      purchaseType: state.purchaseType,
+      salePrice: state.salePrice,
+      balconyExtensionFee: state.balconyExtensionFee,
+      optionFee: state.optionFee,
+    }).totalPrice;
+    applyPatch({ standardPrice: estimateStandardPrice(currentTotal) });
+  }, [
+    applyPatch,
+    setStandardPriceManualMode,
+    state.balconyExtensionFee,
+    state.optionFee,
+    state.purchaseType,
+    state.salePrice,
+  ]);
 
   const applyFundsSuggestionGroup = useCallback(
     (group: {
@@ -1307,6 +1429,16 @@ export function useHomeBuyingFundsCalculator() {
         let next = current;
         if (sPrice) {
           personalUpdate.salePrice = sPrice.value;
+          if (!isStandardPriceManual) {
+            const nextTotalPrice = resolvePurchasePrice({
+              purchaseType: state.purchaseType,
+              salePrice: sPrice.value,
+              balconyExtensionFee: state.balconyExtensionFee,
+              optionFee: state.optionFee,
+            }).totalPrice;
+            personalUpdate.standardPrice =
+              estimateStandardPrice(nextTotalPrice);
+          }
           next = applySuggestedField(next, {
             toolId: TOOL_ID,
             mode: 'resale',
@@ -1390,7 +1522,14 @@ export function useHomeBuyingFundsCalculator() {
         return next;
       });
     },
-    [sessionGeneration, setUrlState]
+    [
+      isStandardPriceManual,
+      sessionGeneration,
+      setUrlState,
+      state.balconyExtensionFee,
+      state.optionFee,
+      state.purchaseType,
+    ]
   );
 
   const dismissFundsSuggestionGroup = useCallback(
@@ -1506,6 +1645,9 @@ export function useHomeBuyingFundsCalculator() {
 
   const shareUrl = useMemo(() => buildHomeBuyingShareUrl(state), [state]);
 
+  const isStandardPriceAuto =
+    !isStandardPriceManual && resolvePurchasePrice(state).totalPrice > 0;
+
   return {
     input,
     result,
@@ -1521,6 +1663,8 @@ export function useHomeBuyingFundsCalculator() {
     applySharedConditions,
     autoFilledFields,
     suggestionItems,
+    isStandardPriceAuto,
+    resetStandardPriceToAuto,
     toolLabel: CALCULATOR_TOOL_LABELS[TOOL_ID],
   };
 }

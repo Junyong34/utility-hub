@@ -3,14 +3,21 @@
  */
 
 import { resolveHousingRegion } from '../../../housing-region/public.ts';
-import type { AcquisitionTaxReliefType, HomeBuyingInput } from './types.ts';
+import type {
+  AcquisitionTaxReliefType,
+  ContractStampTaxShareMode,
+  HomeBuyingInput,
+} from './types.ts';
 import {
   BUYER_STAMP_TAX_SHARE,
   CONTRACT_STAMP_TAX_RATES,
   STAMP_TAX_RATES,
 } from './presets.ts';
 
-export const DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE = 0.12;
+// 2026년 하반기~12월 즉시매도 할인율(13.3~15.9% 추이) 반영 기본 추정치 14%
+export const DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE_PERCENT = 14;
+export const DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE =
+  DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE_PERCENT / 100;
 
 const NATIONAL_BOND_METRO_SIDO_CODES = new Set([
   '11', // 서울특별시
@@ -387,12 +394,17 @@ export function calculateStampTax(loanAmount: number): number {
 
 /**
  * 매매계약서 인지세의 매수인 부담분
- * 「인지세법」 제3조제1항제1호·제6조제5호, 매도인과 통상 절반씩 부담
+ * 「인지세법」 제3조제1항제1호·제6조제5호
+ * 기본값 `'full'`은 등기 실무상 매수인이 전액 부담하는 관행, `'half'`는 매도인과 절반 분담 협의 시
  */
-export function calculateContractStampTax(salePrice: number): number {
-  return Math.floor(
-    findStampTax(salePrice, CONTRACT_STAMP_TAX_RATES) * BUYER_STAMP_TAX_SHARE
-  );
+export function calculateContractStampTax(
+  salePrice: number,
+  shareMode: ContractStampTaxShareMode = 'full'
+): number {
+  const fullTax = findStampTax(salePrice, CONTRACT_STAMP_TAX_RATES);
+  return shareMode === 'half'
+    ? Math.floor(fullTax * BUYER_STAMP_TAX_SHARE)
+    : fullTax;
 }
 
 export interface NationalHousingBondBreakdown {
@@ -410,7 +422,7 @@ export interface NationalHousingBondBreakdown {
  * 국민주택채권 매입액과 즉시 매각 시 예상 할인 손실을 분리 계산한다.
  * isMetro는 '특별시·광역시' 여부다. 서울 밖 과밀억제권역은 '그 외 지역' 요율을 쓴다
  * (KB Think 국민주택채권 매입률 표, 2026-12-11 확인). 즉시매도 할인율은 매일 바뀌므로
- * 기본값 12%(0.12)는 보수적 추정치다.
+ * 기본값 14%(0.14)는 최근 시장 추이를 반영한 추정치다.
  */
 export function calculateNationalHousingBondBreakdown(
   standardPrice: number,
@@ -450,8 +462,6 @@ export function calculateNationalHousingBondBreakdown(
   }
 
   const purchaseAmount = Math.floor(safePrice * purchaseRate);
-  // 즉시 매각 시 약 88~90% 가격으로 매도 = 약 10~12% 손실
-  // 보수적으로 12% 손실 기준 적용
   const discountLoss = Math.floor(purchaseAmount * safeDiscountRate);
 
   return {

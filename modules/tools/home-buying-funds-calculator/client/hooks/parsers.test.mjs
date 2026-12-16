@@ -20,7 +20,10 @@ const QUERY_PARSERS = {
   standardPrice: parsers.standardPriceParser,
   regionalType: parsers.regionalTypeParser,
   brokerageFeePreset: parsers.brokerageFeePresetParser,
+  includeBrokerageVat: parsers.includeBrokerageVatParser,
   lawyerFeePreset: parsers.lawyerFeePresetParser,
+  contractStampTaxShare: parsers.contractStampTaxShareParser,
+  bondDiscountRate: parsers.bondDiscountRateParser,
   cleaningFeePreset: parsers.cleaningFeePresetParser,
   movingFeePreset: parsers.movingFeePresetParser,
   interiorFeePreset: parsers.interiorFeePresetParser,
@@ -48,7 +51,7 @@ function decodeAbsentQuery() {
   );
 }
 
-test('query가 없으면 33개 입력을 현재 초기화 상태로 복구한다', () => {
+test('query가 없으면 36개 입력을 현재 초기화 상태로 복구한다', () => {
   assert.deepEqual(decodeAbsentQuery(), {
     salePrice: 0,
     loanAmount: 0,
@@ -66,7 +69,10 @@ test('query가 없으면 33개 입력을 현재 초기화 상태로 복구한다
     standardPrice: 0,
     regionalType: 'seoul',
     brokerageFeePreset: 'auto',
+    includeBrokerageVat: true,
     lawyerFeePreset: 'auto',
+    contractStampTaxShare: 'full',
+    bondDiscountRate: 14,
     cleaningFeePreset: 'none',
     movingFeePreset: 'small',
     interiorFeePreset: 'none',
@@ -86,7 +92,7 @@ test('query가 없으면 33개 입력을 현재 초기화 상태로 복구한다
   });
 });
 
-test('33개 공개 query key는 수동 0원 값을 포함해 URL 문자열로 왕복한다', () => {
+test('36개 공개 query key는 수동 0원 값을 포함해 URL 문자열로 왕복한다', () => {
   const state = {
     salePrice: 500_000_000,
     loanAmount: 350_000_000,
@@ -104,7 +110,10 @@ test('33개 공개 query key는 수동 0원 값을 포함해 URL 문자열로 �
     standardPrice: 350_000_000,
     regionalType: 'overconcentration',
     brokerageFeePreset: 'manual',
+    includeBrokerageVat: false,
     lawyerFeePreset: 'manual',
+    contractStampTaxShare: 'half',
+    bondDiscountRate: 12.5,
     cleaningFeePreset: 'premium',
     movingFeePreset: 'large',
     interiorFeePreset: 'standard',
@@ -140,7 +149,7 @@ test('33개 공개 query key는 수동 0원 값을 포함해 URL 문자열로 �
     },
     {
       serialized:
-        'salePrice=500000000&loanAmount=350000000&currentCash=150000000&downPaymentRatio=10.5&hasDefenseFund=true&hasDownPaymentPaid=true&isAdjustedArea=true&houseCount=2&ownedHouseCount=1&isHeavyTaxExcluded=true&isOver85m2=true&isFirstTime=true&isTempTwoHouse=true&standardPrice=350000000&regionalType=overconcentration&brokerageFeePreset=manual&lawyerFeePreset=manual&cleaningFeePreset=premium&movingFeePreset=large&interiorFeePreset=standard&manualAcquisitionTax=0&manualLocalEducationTax=10000&manualRuralSpecialTax=20000&manualRegistrationTax=30000&manualNationalHousingBond=40000&manualBrokerageFee=50000&manualLawyerFee=60000&manualManagementDeposit=70000&manualCleaningFee=80000&manualMovingFee=90000&manualInteriorFee=100000&manualDefenseFundAmount=0&contingencyRatio=7.5',
+        'salePrice=500000000&loanAmount=350000000&currentCash=150000000&downPaymentRatio=10.5&hasDefenseFund=true&hasDownPaymentPaid=true&isAdjustedArea=true&houseCount=2&ownedHouseCount=1&isHeavyTaxExcluded=true&isOver85m2=true&isFirstTime=true&isTempTwoHouse=true&standardPrice=350000000&regionalType=overconcentration&brokerageFeePreset=manual&includeBrokerageVat=false&lawyerFeePreset=manual&contractStampTaxShare=half&bondDiscountRate=12.5&cleaningFeePreset=premium&movingFeePreset=large&interiorFeePreset=standard&manualAcquisitionTax=0&manualLocalEducationTax=10000&manualRuralSpecialTax=20000&manualRegistrationTax=30000&manualNationalHousingBond=40000&manualBrokerageFee=50000&manualLawyerFee=60000&manualManagementDeposit=70000&manualCleaningFee=80000&manualMovingFee=90000&manualInteriorFee=100000&manualDefenseFundAmount=0&contingencyRatio=7.5',
       hydrated: state,
     }
   );
@@ -153,6 +162,10 @@ test('잘못된 enum과 숫자는 현재 parser별 기본값 또는 null로 복�
       brokerageFeePreset:
         parsers.brokerageFeePresetParser.parseServerSide('invalid'),
       lawyerFeePreset: parsers.lawyerFeePresetParser.parseServerSide('invalid'),
+      contractStampTaxShare:
+        parsers.contractStampTaxShareParser.parseServerSide('invalid'),
+      bondDiscountRate:
+        parsers.bondDiscountRateParser.parseServerSide('invalid'),
       cleaningFeePreset:
         parsers.cleaningFeePresetParser.parseServerSide('invalid'),
       movingFeePreset: parsers.movingFeePresetParser.parseServerSide('invalid'),
@@ -168,6 +181,8 @@ test('잘못된 enum과 숫자는 현재 parser별 기본값 또는 null로 복�
       regionalType: 'seoul',
       brokerageFeePreset: 'auto',
       lawyerFeePreset: 'auto',
+      contractStampTaxShare: 'full',
+      bondDiscountRate: 14,
       cleaningFeePreset: 'none',
       movingFeePreset: 'small',
       interiorFeePreset: 'none',
@@ -292,7 +307,7 @@ test('소재지 코드와 잔금일·등기 예정일 파서는 유효값만 통
   );
 });
 
-test('개인 금액 키와 비민감 URL 파서가 겹치지 않고 전체 44개 필드를 나눈다', () => {
+test('개인 금액 키와 비민감 URL 파서가 겹치지 않고 전체 47개 필드를 나눈다', () => {
   const sensitiveKeys = [...parsers.SENSITIVE_FUNDS_QUERY_KEYS];
   const nonSensitiveKeys = Object.keys(
     parsers.NON_SENSITIVE_FUNDS_QUERY_PARSERS
@@ -301,8 +316,8 @@ test('개인 금액 키와 비민감 URL 파서가 겹치지 않고 전체 44개
 
   assert.deepEqual(overlap, []);
   assert.equal(sensitiveKeys.length, 22);
-  assert.equal(nonSensitiveKeys.length, 22);
-  assert.equal(Object.keys(parsers.ALL_FUNDS_QUERY_PARSERS).length, 44);
+  assert.equal(nonSensitiveKeys.length, 25);
+  assert.equal(Object.keys(parsers.ALL_FUNDS_QUERY_PARSERS).length, 47);
 });
 
 test('parseSensitiveFundsFromSearchParams는 URL의 개인 금액 파라미터만 파싱하고 존재 여부를 알린다', () => {

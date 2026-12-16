@@ -2,6 +2,7 @@
 
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Checkbox } from '@/shared/ui/checkbox';
 import { Label } from '@/shared/ui/label';
 import { EditableNumberInput } from '@/shared/ui/editable-number-input';
 import {
@@ -137,6 +138,29 @@ export function PracticalCostCard({ input, onChange }: PracticalCostCardProps) {
               </SelectItem>
             </SelectContent>
           </Select>
+          {input.brokerageFeePreset === 'auto' &&
+          input.purchaseType !== 'presale' ? (
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="includeBrokerageVat"
+                  checked={input.includeBrokerageVat ?? true}
+                  onCheckedChange={checked =>
+                    onChange({ includeBrokerageVat: !!checked })
+                  }
+                />
+                <Label
+                  htmlFor="includeBrokerageVat"
+                  className="cursor-pointer text-xs font-medium"
+                >
+                  부가세 10% 포함 (일반과세자)
+                </Label>
+              </div>
+              <p className="pl-6 text-xs leading-relaxed text-muted-foreground">
+                간이과세자이거나 부가세 제외 금액만 보려면 체크를 해제하세요.
+              </p>
+            </div>
+          ) : null}
           {input.purchaseType === 'presale' &&
           input.brokerageFeePreset === 'auto' ? (
             <p className="text-xs text-muted-foreground">
@@ -188,9 +212,11 @@ export function PracticalCostCard({ input, onChange }: PracticalCostCardProps) {
             </SelectContent>
           </Select>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            대출을 받으면 금융기관이 정한 법무사를 쓰는 경우가 많고 근저당 설정
-            등기가 더해져 보수가 오를 수 있습니다. 견적은 보수와 세금·실비를
-            나눠 받아보세요.
+            대한법무사협회 보수기준(기본보수+대행료·부가세 10%·등기증지 1.5만원)
+            상한 기준으로 자동 계산하며, 비교견적 시 30~50% 줄어들 수 있습니다.
+            근저당 설정 비용은 은행 부담이지만 대출 시 지정 법무사로
+            소유권이전을 묶으면 할인이 어려울 수 있으니, 견적은 보수와
+            세금·실비를 나눠 받아보세요.
           </p>
           {input.lawyerFeePreset === 'manual' && (
             <ManualCostInput
@@ -355,6 +381,10 @@ export function PracticalCostCard({ input, onChange }: PracticalCostCardProps) {
               </SelectItem>
             </SelectContent>
           </Select>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            30평대(전용 84㎡) 평균 기준이며, 면적·샷시 교체 여부에 따라 직접
+            입력으로 조정하세요.
+          </p>
           {input.interiorFeePreset === 'manual' && (
             <ManualCostInput
               field="manualInteriorFee"
@@ -382,7 +412,8 @@ export function PracticalCostCard({ input, onChange }: PracticalCostCardProps) {
             onQuickAdd={handleQuickAdd}
           />
           <p className="text-xs text-muted-foreground">
-            기본 30만원, 단지마다 다를 수 있습니다
+            자동 합산하지 않습니다. 단지별 관리비예치금(보통 20~40만원)을 확인해
+            직접 입력하세요.
           </p>
         </div>
       </CardContent>

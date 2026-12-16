@@ -33,6 +33,8 @@ export interface CostBreakdownItem {
 
 export type PurchaseType = 'resale' | 'presale';
 
+export type ContractStampTaxShareMode = 'full' | 'half';
+
 export type AcquisitionTaxReliefType =
   | 'none'
   | 'first-time'
@@ -71,7 +73,10 @@ export interface HomeBuyingInput {
 
   // 실무 비용 프리셋
   brokerageFeePreset: 'auto' | 'manual';
+  includeBrokerageVat?: boolean; // 자동 계산 시 중개보수 부가세 10% 포함 여부 (기본 true)
   lawyerFeePreset: 'auto' | 'manual';
+  contractStampTaxShare?: ContractStampTaxShareMode; // 매매계약서 인지세 부담 방식 (기본 'full': 실무 관행 매수인 전액)
+  nationalHousingBondDiscountRatePercent?: number; // 국민주택채권 즉시매도 할인율(%, 기본 14)
   cleaningFeePreset: 'none' | 'basic' | 'premium' | 'manual';
   movingFeePreset: 'small' | 'medium' | 'large' | 'manual';
   interiorFeePreset: 'none' | 'basic' | 'standard' | 'premium' | 'manual';

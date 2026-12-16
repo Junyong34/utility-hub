@@ -9,6 +9,10 @@ import {
   parseAsBoolean,
 } from 'nuqs';
 import { resolveHousingRegion } from '../../../../housing-region/public.ts';
+import {
+  DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE_PERCENT,
+  type ContractStampTaxShareMode,
+} from '../../public.ts';
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -138,6 +142,15 @@ export const brokerageFeePresetParser = createParser({
   serialize: String,
 }).withDefault('auto' as 'auto' | 'manual');
 
+export const includeBrokerageVatParser = createParser<boolean>({
+  parse: (value: string) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return null;
+  },
+  serialize: String,
+}).withDefault(true);
+
 export const lawyerFeePresetParser = createParser({
   parse: (value: string) => {
     if (value === 'auto' || value === 'manual') return value;
@@ -145,6 +158,24 @@ export const lawyerFeePresetParser = createParser({
   },
   serialize: String,
 }).withDefault('auto' as 'auto' | 'manual');
+
+export const contractStampTaxShareParser =
+  createParser<ContractStampTaxShareMode>({
+    parse: (value: string) => {
+      if (value === 'full' || value === 'half') return value;
+      return 'full';
+    },
+    serialize: String,
+  }).withDefault('full');
+
+export const bondDiscountRateParser = createParser<number>({
+  parse: (value: string) => {
+    const parsed = Number.parseFloat(value);
+    if (!Number.isFinite(parsed) || parsed < 0 || parsed > 50) return null;
+    return Math.round(parsed * 10) / 10;
+  },
+  serialize: (value: number) => String(value),
+}).withDefault(DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE_PERCENT);
 
 export const cleaningFeePresetParser = createParser({
   parse: (value: string) => {
@@ -234,7 +265,10 @@ export const NON_SENSITIVE_FUNDS_QUERY_PARSERS = {
   acquisitionDate: acquisitionDateParser,
   registrationDate: registrationDateParser,
   brokerageFeePreset: brokerageFeePresetParser,
+  includeBrokerageVat: includeBrokerageVatParser,
   lawyerFeePreset: lawyerFeePresetParser,
+  contractStampTaxShare: contractStampTaxShareParser,
+  bondDiscountRate: bondDiscountRateParser,
   cleaningFeePreset: cleaningFeePresetParser,
   movingFeePreset: movingFeePresetParser,
   interiorFeePreset: interiorFeePresetParser,
@@ -494,7 +528,10 @@ export const DEFAULT_NON_SENSITIVE_FUNDS_STATE = {
   acquisitionDate: null as string | null,
   registrationDate: null as string | null,
   brokerageFeePreset: 'auto' as 'auto' | 'manual',
+  includeBrokerageVat: true,
   lawyerFeePreset: 'auto' as 'auto' | 'manual',
+  contractStampTaxShare: 'full' as ContractStampTaxShareMode,
+  bondDiscountRate: DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE_PERCENT,
   cleaningFeePreset: 'none' as 'none' | 'basic' | 'premium' | 'manual',
   movingFeePreset: 'small' as 'small' | 'medium' | 'large' | 'manual',
   interiorFeePreset: 'none' as

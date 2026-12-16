@@ -18,6 +18,7 @@ import {
 import { Toggle } from '@/shared/ui/toggle';
 import { cn } from '@/shared/ui/class-names';
 import {
+  DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE_PERCENT,
   calculateNationalHousingBondBreakdown,
   getAcquisitionTaxDeadline,
   isNationalHousingBondMetro,
@@ -26,6 +27,7 @@ import {
   resolvePurchasePrice,
   type AcquisitionTaxDeadline,
   type AcquisitionTaxReliefType,
+  type ContractStampTaxShareMode,
   type HomeBuyingInput,
 } from '../../public';
 import {
@@ -56,12 +58,16 @@ interface TaxRuleCardProps {
   input: HomeBuyingInput;
   onChange: (updates: Partial<HomeBuyingInput>) => void;
   autoFilledFields?: FundsAutoFilledFields;
+  isStandardPriceAuto?: boolean;
+  onResetStandardPriceAuto?: () => void;
 }
 
 export function TaxRuleCard({
   input,
   onChange,
   autoFilledFields,
+  isStandardPriceAuto = false,
+  onResetStandardPriceAuto,
 }: TaxRuleCardProps) {
   const handleAmountChange = (field: keyof HomeBuyingInput, value: string) => {
     const numericValue = value.replace(/[^\d]/g, '');
@@ -85,12 +91,20 @@ export function TaxRuleCard({
     input.regionCode && resolvedRegion
       ? isNationalHousingBondMetro(input.regionCode)
       : input.regionalType === 'seoul' || input.regionalType === 'metro';
+  const discountRatePercent =
+    typeof input.nationalHousingBondDiscountRatePercent === 'number' &&
+    Number.isFinite(input.nationalHousingBondDiscountRatePercent)
+      ? Math.min(50, Math.max(0, input.nationalHousingBondDiscountRatePercent))
+      : DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE_PERCENT;
   const bondBreakdown = calculateNationalHousingBondBreakdown(
     input.standardPrice,
-    isMetro
+    isMetro,
+    discountRatePercent / 100
   );
   const effectiveBondLoss =
     input.manualNationalHousingBond ?? bondBreakdown.discountLoss;
+  const contractStampTaxShare: ContractStampTaxShareMode =
+    input.contractStampTaxShare ?? 'full';
 
   let taxDeadline: AcquisitionTaxDeadline | null = null;
   if (input.acquisitionDate) {
@@ -410,11 +424,26 @@ export function TaxRuleCard({
         {/* 시가표준액 & 국민주택채권 매입액·할인 손실 분리 */}
         <div className="space-y-3">
           <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <Label htmlFor="standardPrice" className="text-base font-bold">
-                {FIELD_LABELS.standardPrice}
-              </Label>
-              <StandardPriceInfoDialog />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Label htmlFor="standardPrice" className="text-base font-bold">
+                  {FIELD_LABELS.standardPrice}
+                </Label>
+                <StandardPriceInfoDialog />
+              </div>
+              {!isStandardPriceAuto &&
+              priceSummary.totalPrice > 0 &&
+              onResetStandardPriceAuto ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={onResetStandardPriceAuto}
+                  className="h-6 px-2 text-[11px] text-primary-deep"
+                >
+                  매매가 70%로 자동 계산
+                </Button>
+              ) : null}
             </div>
             <div className="flex items-center gap-2">
               <EditableNumberInput
@@ -431,6 +460,11 @@ export function TaxRuleCard({
               />
               <span className="text-base font-semibold min-w-fit">원</span>
             </div>
+            {isStandardPriceAuto ? (
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                매매가의 70% 자동 추정 (공시가격 알리미 값으로 수정 가능)
+              </p>
+            ) : null}
           </div>
 
           <div className="space-y-3 rounded-lg border border-hairline-soft bg-surface/65 p-3.5">
@@ -442,6 +476,39 @@ export function TaxRuleCard({
               <span className="text-sm font-bold whitespace-nowrap text-foreground tabular-nums">
                 {bondBreakdown.purchaseAmount.toLocaleString('ko-KR')}원
               </span>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <Label
+                htmlFor="bondDiscountRate"
+                className="text-xs font-semibold text-foreground"
+              >
+                적용 할인율
+              </Label>
+              <div className="flex items-center gap-1.5">
+                <Input
+                  id="bondDiscountRate"
+                  type="number"
+                  min={0}
+                  max={50}
+                  step="0.1"
+                  inputMode="decimal"
+                  value={discountRatePercent}
+                  onChange={e => {
+                    const parsed = Number.parseFloat(e.target.value);
+                    const nextRate = Number.isFinite(parsed)
+                      ? Math.min(50, Math.max(0, parsed))
+                      : 0;
+                    onChange({
+                      nationalHousingBondDiscountRatePercent: nextRate,
+                      manualNationalHousingBond: undefined,
+                    });
+                  }}
+                  aria-label="국민주택채권 적용 할인율"
+                  className="h-8 w-20 bg-card px-2 text-right text-xs tabular-nums"
+                />
+                <span className="text-xs font-semibold text-foreground">%</span>
+              </div>
             </div>
 
             <div className="space-y-1.5">
@@ -462,7 +529,7 @@ export function TaxRuleCard({
                     }
                     className="h-6 px-2 text-[11px] text-primary-deep"
                   >
-                    자동 계산(12%)
+                    자동 계산({discountRatePercent}%)
                   </Button>
                 ) : null}
               </div>
@@ -484,10 +551,55 @@ export function TaxRuleCard({
                 </span>
               </div>
               <p className="text-xs leading-relaxed text-muted-foreground">
-                할인율은 매일 바뀌므로 그날 은행·법무사에 확인하세요. (기본 추정
-                12%)
+                할인율은 매일 바뀌므로 그날 은행·법무사에 확인하세요. (기본 추정{' '}
+                {DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE_PERCENT}%)
               </p>
             </div>
+          </div>
+        </div>
+
+        {/* 매매계약서 인지세 분담 */}
+        <div className="space-y-2 border-t border-hairline-soft pt-5">
+          <div className="flex items-center gap-2">
+            <span className="text-base font-bold text-foreground">
+              매매계약서 인지세 분담
+            </span>
+            <FieldHelpPopover
+              label="매매계약서 인지세 분담"
+              content="인지세법상 매도인·매수인 연대납부 대상이라 절반 분담을 협의할 수 있지만, 등기 실무에서는 매수인 견적에 전액(1억 초과~10억 이하 15만원, 10억 초과 35만원)을 넣는 관행이 흔합니다."
+            />
+          </div>
+          <div
+            role="group"
+            aria-label="매매계약서 인지세 분담 방식"
+            className="grid grid-cols-2 gap-2"
+          >
+            {(
+              [
+                { value: 'full', label: '매수인 전액 (실무 관행)' },
+                { value: 'half', label: '매도인과 절반 분담' },
+              ] as const
+            ).map(option => {
+              const active = contractStampTaxShare === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() =>
+                    onChange({ contractStampTaxShare: option.value })
+                  }
+                  className={cn(
+                    'rounded-md border px-3 py-2 text-left text-xs font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none sm:text-sm',
+                    active
+                      ? 'border-primary bg-cream-soft font-semibold text-foreground dark:bg-cream/40'
+                      : 'border-hairline-strong/80 bg-card text-muted-foreground hover:border-primary/45 hover:text-foreground'
+                  )}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 

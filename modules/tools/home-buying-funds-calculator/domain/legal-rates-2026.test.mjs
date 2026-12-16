@@ -112,12 +112,21 @@ test('대출 약정 인지세는 5천만원 이하 비과세이고 매수인은 
 });
 
 // 「인지세법」 제3조제1항제1호, 제6조제5호(주택 소유권 이전 증서 1억원 이하 비과세).
-// 등기원인서류로 내는 한 통만 과세되고 매도인·매수인이 통상 절반씩 부담한다.
-test('매매계약서 인지세는 1억원 이하 주택은 비과세이고 매수인 몫은 절반이다', () => {
+// 기본값('full')은 등기 실무상 매수인이 전액 부담하는 관행이며, 'half'는 매도인과 절반 분담 협의 시 적용한다.
+test('매매계약서 인지세는 1억원 이하 주택은 비과세이고 전액/절반 옵션을 지원한다', () => {
   const prices = [100_000_000, 100_000_001, 1_000_000_000, 1_000_000_001];
 
   assert.deepEqual(
     prices.map(price => [price, calculateContractStampTax(price)]),
+    [
+      [100_000_000, 0],
+      [100_000_001, 150_000],
+      [1_000_000_000, 150_000],
+      [1_000_000_001, 350_000],
+    ]
+  );
+  assert.deepEqual(
+    prices.map(price => [price, calculateContractStampTax(price, 'half')]),
     [
       [100_000_000, 0],
       [100_000_001, 75_000],
@@ -139,11 +148,29 @@ test('매매계약서 인지세는 계약 단계 필요자금에 포함된다', 
       stage: 'contract',
       category: 'public',
       label: '인지세(매매계약서)',
-      amount: 75_000,
+      amount: 150_000,
       calculationMode: 'auto',
       confidence: 'medium',
-      note: '15만원 중 매수인 절반 기준(관행)',
+      note: '실무 등기 관행(매수인 전액) 기준 · 매도인과 50% 분담 협의 가능',
     }
+  );
+});
+
+test('중개보수 자동 계산은 기본 부가세 10%를 포함하고 미포함 옵션을 지원한다', () => {
+  const withVat = calculateHomeBuyingFunds(
+    createInput({ salePrice: 500_000_000 })
+  );
+  const withoutVat = calculateHomeBuyingFunds(
+    createInput({ salePrice: 500_000_000, includeBrokerageVat: false })
+  );
+
+  assert.equal(
+    amountsOf(withVat, ['brokerage-fee'])['brokerage-fee'],
+    2_200_000
+  );
+  assert.equal(
+    amountsOf(withoutVat, ['brokerage-fee'])['brokerage-fee'],
+    2_000_000
   );
 });
 

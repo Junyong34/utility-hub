@@ -63,7 +63,7 @@ const EXPECTED_MANIFEST_DIGESTS = {
     '09d2627791e35ec5cd361096eddcfcb49db20303de100c136068f589f15af86d',
   pomodoro: '9e27c507b9a97df9bf69298e5aa19ead3cc02476533a7353512d6189516da6b5',
   'home-buying-funds-calculator':
-    'cf70cb235a285d2edc8428b92a2de9d0b426a4de4a1bcbf139a9091665786851',
+    'a41078f14e7f7c37a3e9df64e724e367a4adc3d346b8a9e5d3f660a1fab5a4a3',
   'pyeong-calculator':
     '6e82cea2e4917244b2ee4721683e513373be75de101a00f7dfec9bb0268d9abf',
   'rent-conversion-calculator':

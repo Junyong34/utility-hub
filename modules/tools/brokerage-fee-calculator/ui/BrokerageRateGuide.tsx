@@ -116,8 +116,10 @@ export function BrokerageRateGuide() {
           </li>
           <li>
             <strong className="text-foreground">부가가치세:</strong> 일반과세자
-            중개사무소는 중개보수의 10%가 별도로 부과되며, 간이과세자는
-            부가가치세가 붙지 않습니다.
+            중개사무소는 중개보수의 10%가 별도로 부과됩니다. 연 매출 4,800만 원
+            미만 납부면제 간이과세자는 부가세가 붙지 않으며, 세금계산서 발급
+            가능 간이과세자는 부가가치율(40%) 구조상 실질 약 4% 수준입니다(10%
+            청구 불가).
           </li>
           <li>
             <strong className="text-foreground">법정 상한 및 협의:</strong> 위

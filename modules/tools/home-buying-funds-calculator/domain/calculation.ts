@@ -10,6 +10,7 @@ import type {
   FlowChartNode,
 } from './types.ts';
 import {
+  DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE_PERCENT,
   calculateAcquisitionTax,
   calculateLocalEducationTax,
   calculateLocalEducationTaxBase,
@@ -23,9 +24,10 @@ import {
   isNationalHousingBondMetro,
   resolveAcquisitionTaxRelief,
 } from './taxes.ts';
+import { BROKERAGE_GENERAL_VAT_RATE } from './presets.ts';
 import { calculateBrokerageFee } from './brokerage-fee.ts';
 import {
-  calculateLawyerFee,
+  calculateLawyerFeeBreakdown,
   calculateCleaningFee,
   calculateMovingFee,
   calculateInteriorFee,
@@ -92,7 +94,11 @@ export function calculateHomeBuyingFunds(
   });
 
   // 매매계약서 인지세 (매수인 부담분)
-  const contractStampTax = calculateContractStampTax(totalPrice);
+  const contractStampTaxShare = input.contractStampTaxShare ?? 'full';
+  const contractStampTax = calculateContractStampTax(
+    totalPrice,
+    contractStampTaxShare
+  );
   breakdown.push({
     id: 'contract-stamp-tax',
     stage: 'contract',
@@ -104,7 +110,9 @@ export function calculateHomeBuyingFunds(
     note:
       contractStampTax === 0
         ? '주택 1억원 이하 비과세'
-        : `${(contractStampTax * 2) / 10_000}만원 중 매수인 절반 기준(관행)`,
+        : contractStampTaxShare === 'full'
+          ? '실무 등기 관행(매수인 전액) 기준 · 매도인과 50% 분담 협의 가능'
+          : `${(contractStampTax * 2) / 10_000}만원 중 매도인과 절반 분담(협의 시)`,
   });
 
   // 취득세
@@ -222,9 +230,15 @@ export function calculateHomeBuyingFunds(
       ? isNationalHousingBondMetro(input.regionCode)
       : effectiveInput.regionalType === 'seoul' ||
         effectiveInput.regionalType === 'metro';
+  const discountRatePercent =
+    typeof input.nationalHousingBondDiscountRatePercent === 'number' &&
+    Number.isFinite(input.nationalHousingBondDiscountRatePercent)
+      ? Math.min(50, Math.max(0, input.nationalHousingBondDiscountRatePercent))
+      : DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE_PERCENT;
   const bondBreakdown = calculateNationalHousingBondBreakdown(
     input.standardPrice,
-    isMetro
+    isMetro,
+    discountRatePercent / 100
   );
   const nationalHousingBond =
     input.manualNationalHousingBond ?? bondBreakdown.discountLoss;
@@ -238,7 +252,7 @@ export function calculateHomeBuyingFunds(
     confidence: 'medium',
     note:
       bondBreakdown.purchaseAmount > 0
-        ? `채권 매입액 ${bondBreakdown.purchaseAmount.toLocaleString('ko-KR')}원 · ${input.manualNationalHousingBond !== undefined ? '예상 할인 손실 직접 입력' : '즉시매도 12% 기준'} (할인율은 매일 바뀌므로 그날 은행·법무사에 확인)`
+        ? `채권 매입액 ${bondBreakdown.purchaseAmount.toLocaleString('ko-KR')}원 · ${input.manualNationalHousingBond !== undefined ? '예상 할인 손실 직접 입력' : `즉시매도 ${discountRatePercent}% 기준`} (할인율은 매일 바뀌므로 그날 은행·법무사에 확인)`
         : '즉시 매각 시 할인 반영 (할인율은 매일 바뀌므로 그날 은행·법무사에 확인)',
     ...(bondBreakdown.purchaseAmount > 0
       ? {
@@ -251,11 +265,16 @@ export function calculateHomeBuyingFunds(
   // (실제 지출이 아니라 대출 승인액과 실제 받는 금액의 차이일 뿐)
 
   // 중개보수 (분양 아파트는 자동 계산 시 0원, 전매 등 직접 입력 시 사용자 값 반영)
-  const brokerageFee =
-    input.manualBrokerageFee ??
-    (priceSummary.isPresale
-      ? 0
-      : calculateBrokerageFee({ dealType: 'sale', amount: totalPrice }).fee);
+  const includeBrokerageVat = input.includeBrokerageVat ?? true;
+  const brokerageCore = priceSummary.isPresale
+    ? null
+    : calculateBrokerageFee({ dealType: 'sale', amount: totalPrice });
+  const brokerageVat =
+    brokerageCore && includeBrokerageVat
+      ? Math.floor(brokerageCore.fee * BROKERAGE_GENERAL_VAT_RATE)
+      : 0;
+  const autoBrokerageFee = brokerageCore ? brokerageCore.fee + brokerageVat : 0;
+  const brokerageFee = input.manualBrokerageFee ?? autoBrokerageFee;
   breakdown.push({
     id: 'brokerage-fee',
     stage: 'contract',
@@ -269,11 +288,24 @@ export function calculateHomeBuyingFunds(
       ? '사용자 직접 입력'
       : priceSummary.isPresale
         ? '분양 아파트 중개보수 없음 (전매 시 직접 입력)'
-        : '법정 상한 요율 기준, 부가세 별도',
+        : includeBrokerageVat
+          ? '법정 상한 요율 + 일반과세자 부가세 10% 기준 (협의·간이과세자 시 감소)'
+          : '법정 상한 요율 기준, 부가세 별도 (일반과세자는 10% 추가)',
+    ...(input.manualBrokerageFee === undefined &&
+    !priceSummary.isPresale &&
+    brokerageCore &&
+    brokerageCore.fee > 0
+      ? {
+          formula: includeBrokerageVat
+            ? `상한액 ${brokerageCore.fee.toLocaleString('ko-KR')}원 + 부가세 10%(${brokerageVat.toLocaleString('ko-KR')}원)`
+            : `상한액 ${brokerageCore.fee.toLocaleString('ko-KR')}원 (부가세 미포함)`,
+        }
+      : {}),
   });
 
   // 법무사 비용
-  const lawyerFee = input.manualLawyerFee ?? calculateLawyerFee(totalPrice);
+  const lawyerBreakdown = calculateLawyerFeeBreakdown(totalPrice);
+  const lawyerFee = input.manualLawyerFee ?? lawyerBreakdown.totalFee;
   breakdown.push({
     id: 'lawyer-fee',
     stage: 'registration',
@@ -284,7 +316,12 @@ export function calculateHomeBuyingFunds(
     confidence: 'low',
     note: input.manualLawyerFee
       ? '사용자 직접 입력'
-      : '실제 견적은 법무사마다 차이 있음 · 대출 시 지정 법무사·근저당 설정 등기로 보수 상승 가능 (보수와 세금·실비 분리 견적 권장)',
+      : '대한법무사협회 보수기준 상한 추정치 · 비교견적 시 30~50% 절감 가능 · 대출 시 은행 지정 법무사를 쓰면 할인이 어려울 수 있음 (보수와 세금·실비 분리 견적 권장)',
+    ...(input.manualLawyerFee === undefined && lawyerBreakdown.totalFee > 0
+      ? {
+          formula: `기본보수 ${lawyerBreakdown.baseFee.toLocaleString('ko-KR')}원 + 대행·실비 ${(lawyerBreakdown.agencyFee / 10_000).toLocaleString('ko-KR')}만원 + 부가세 10% + 등기증지 ${(lawyerBreakdown.courtStampFee / 10_000).toLocaleString('ko-KR')}만원`,
+        }
+      : {}),
   });
 
   // 관리비예치금
@@ -350,6 +387,10 @@ export function calculateHomeBuyingFunds(
       amount: interiorFee,
       calculationMode: input.interiorFeePreset === 'manual' ? 'manual' : 'auto',
       confidence: 'low',
+      note:
+        input.interiorFeePreset === 'manual'
+          ? '사용자 직접 입력'
+          : '30평대(전용 84㎡) 기준 추정치',
     });
   }
 

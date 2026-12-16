@@ -151,7 +151,7 @@ test('regionCode가 없으면 기존 regionalType·isAdjustedArea fallback 동�
   );
 });
 
-test('calculateNationalHousingBondBreakdown은 매입액과 예상 할인 손실을 분리해 반환하고 기본 할인율은 12%다', () => {
+test('calculateNationalHousingBondBreakdown은 매입액과 예상 할인 손실을 분리해 반환하고 기본 할인율은 14%다', () => {
   const metro = calculateNationalHousingBondBreakdown(490_000_000, true);
   const customRate = calculateNationalHousingBondBreakdown(
     490_000_000,
@@ -159,12 +159,12 @@ test('calculateNationalHousingBondBreakdown은 매입액과 예상 할인 손실
     0.1
   );
 
-  assert.equal(DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE, 0.12);
+  assert.equal(DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE, 0.14);
   assert.deepEqual(metro, {
     purchaseRate: 0.026,
     purchaseAmount: 12_740_000,
-    discountRate: 0.12,
-    discountLoss: 1_528_800,
+    discountRate: 0.14,
+    discountLoss: 1_783_600,
   });
   assert.equal(
     metro.discountLoss,

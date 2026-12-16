@@ -30,6 +30,8 @@ export function HomeBuyingFundsCalculatorForm({
     applySharedConditions,
     autoFilledFields,
     suggestionItems,
+    isStandardPriceAuto,
+    resetStandardPriceToAuto,
   } = useHomeBuyingFundsCalculator();
 
   return (
@@ -55,6 +57,8 @@ export function HomeBuyingFundsCalculatorForm({
               onApplyShared={applySharedConditions}
               autoFilledFields={autoFilledFields}
               suggestionItems={suggestionItems}
+              isStandardPriceAuto={isStandardPriceAuto}
+              onResetStandardPriceAuto={resetStandardPriceToAuto}
             />
           </fieldset>
 

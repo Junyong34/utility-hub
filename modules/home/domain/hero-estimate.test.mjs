@@ -27,9 +27,9 @@ test('matches home-buying-funds-calculator breakdown and applies isMetro by regi
   assert.equal(seoulEstimate.assumptionLabel, HOME_HERO_ASSUMPTION_LABEL);
   assert.equal(seoulEstimate.acquisitionTax, 5_000_000);
   assert.equal(seoulEstimate.localEducationTax, 500_000);
-  assert.equal(seoulEstimate.contractStampTax, 75_000);
-  assert.equal(seoulEstimate.taxesTotal, 5_575_000);
-  assert.equal(seoulEstimate.brokerageFee, 2_000_000);
+  assert.equal(seoulEstimate.contractStampTax, 150_000);
+  assert.equal(seoulEstimate.taxesTotal, 5_650_000);
+  assert.equal(seoulEstimate.brokerageFee, 2_200_000);
   assert.equal(
     seoulEstimate.totalExtraCosts,
     seoulEstimate.taxesTotal + seoulEstimate.otherCostsTotal

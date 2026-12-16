@@ -528,9 +528,14 @@ export function HomeHeroCalculator({
     >
       <CardContent className="space-y-5 p-5 sm:p-6">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-muted-foreground">
-            조건 입력
-          </span>
+          <div className="min-w-0">
+            <span className="block text-xs font-bold text-foreground sm:text-sm">
+              매매가로 부대비용 간편 계산
+            </span>
+            <span className="block text-[11px] text-muted-foreground">
+              계약금·잔금을 뺀 세금·중개·채권 합계만 먼저 계산합니다
+            </span>
+          </div>
           <CalculatorResetMenu
             scopeLabel={CALCULATOR_TOOL_LABELS[TOOL_ID]}
             onResetCurrent={handleResetCurrent}
@@ -763,8 +768,9 @@ export function HomeHeroCalculator({
             </dl>
 
             <p className="text-[11px] leading-relaxed text-muted-foreground">
-              * 시가표준액은 매매가의 70% 가정, 법무사·관리비예치금·기본
-              이사비·예비비(5%)를 포함한 추정치입니다.
+              * 시가표준액은 매매가의 70% 가정, 중개보수(부가세 10%
+              포함)·법무사(보수기준 상한)·기본 이사비(100만원)·예비비(5%)를
+              포함한 추정치입니다.
             </p>
 
             <div className="space-y-2 pt-0.5">

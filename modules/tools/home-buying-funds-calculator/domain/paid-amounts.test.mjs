@@ -110,8 +110,8 @@ test('calculate_home_buying_funds_subtracts_total_paid_amount_from_cash_gap', ()
     })
   );
 
-  // 세금/부대비용: 취득세 500만 + 지방교육세 50만 + 인지세 15만 + 복비 200만 + 법무사 50만 + 이사 100만 = 915만
-  // 총 필요 현금 = 2억 915만, 기납부 1억 1천만 → 앞으로 필요 현금 9,915만, 보유 현금 1억 → cashGap = +85만
-  assert.equal(result.minRequiredCash, 209_150_000);
-  assert.equal(result.cashGap, 850_000);
+  // 세금/부대비용: 취득세 500만 + 지방교육세 50만 + 인지세 22.5만(매매 15만 + 대출 7.5만) + 복비 200만 + 법무사 50만 + 이사 100만 = 922.5만
+  // 총 필요 현금 = 2억 922.5만, 기납부 1억 1천만 → 앞으로 필요 현금 9,922.5만, 보유 현금 1억 → cashGap = +77.5만
+  assert.equal(result.minRequiredCash, 209_225_000);
+  assert.equal(result.cashGap, 775_000);
 });

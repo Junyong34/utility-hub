@@ -1,22 +1,25 @@
 export { HOME_BUYING_FUNDS_CALCULATOR_MANIFEST } from './domain/manifest.ts';
 export {
   BROKERAGE_FEE_RATES,
+  BROKERAGE_GENERAL_VAT_RATE,
   BUYER_STAMP_TAX_SHARE,
   CLEANING_FEE_PRESETS,
   CONTRACT_STAMP_TAX_RATES,
+  COURT_REGISTRATION_STAMP_FEE,
   DEFAULT_CONTINGENCY_RATIO,
   DEFAULT_DOWN_PAYMENT_RATIO,
   DEFAULT_STANDARD_PRICE_RATIO,
   INTERIOR_FEE_PRESETS,
-  LAWYER_FEE_PRESETS,
+  LAWYER_AGENCY_AND_EXPENSE_FEE,
+  LAWYER_FEE_BRACKETS,
+  LAWYER_VAT_RATE,
   MANAGEMENT_DEPOSIT_DEFAULT,
   MOVING_FEE_PRESETS,
-  NATIONAL_HOUSING_BOND_DISCOUNT_RATE,
-  NATIONAL_HOUSING_BOND_RATES,
   STAMP_TAX_RATES,
 } from './domain/presets.ts';
 export {
   DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE,
+  DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE_PERCENT,
   FIRST_TIME_RELIEF_LIMIT,
   NEWBORN_RELIEF_LIMIT,
   RELIEF_PRICE_CAP,
@@ -59,8 +62,10 @@ export {
   calculateCleaningFee,
   calculateInteriorFee,
   calculateLawyerFee,
+  calculateLawyerFeeBreakdown,
   calculateManagementDeposit,
   calculateMovingFee,
+  type LawyerFeeBreakdown,
 } from './domain/practical-costs.ts';
 export {
   calculateHomeBuyingFunds,
@@ -82,6 +87,7 @@ export type {
   CalculationMode,
   CalculationStage,
   Confidence,
+  ContractStampTaxShareMode,
   CostBreakdownItem,
   CostCategory,
   FlowChartNode,

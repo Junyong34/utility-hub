@@ -55,10 +55,10 @@ test('임대수익률에는 취득 관련 항목만 합산하고 매매 원금·
     })
   );
 
-  assert.equal(sumHomeAcquisitionCosts(result.breakdown), 6_675_000);
+  assert.equal(sumHomeAcquisitionCosts(result.breakdown), 6_750_000);
 });
 
-test('공개 기본 입력은 현재 157만5천원의 필요자금을 계산한다', () => {
+test('공개 기본 입력은 현재 105만원의 필요자금을 계산한다', () => {
   const result = calculateHomeBuyingFunds(createInput());
 
   assert.deepEqual(
@@ -75,11 +75,11 @@ test('공개 기본 입력은 현재 157만5천원의 필요자금을 계산한�
       })),
     },
     {
-      totalRequiredEquity: 1_575_000,
-      minRequiredCash: 1_575_000,
-      recommendedCash: 1_575_000,
-      cashWithoutLoan: 1_575_000,
-      cashGap: -1_575_000,
+      totalRequiredEquity: 1_050_000,
+      minRequiredCash: 1_050_000,
+      recommendedCash: 1_050_000,
+      cashWithoutLoan: 1_050_000,
+      cashGap: -1_050_000,
       breakdown: [
         { id: 'down-payment', amount: 0, calculationMode: 'auto' },
         { id: 'contract-stamp-tax', amount: 0, calculationMode: 'auto' },
@@ -90,10 +90,10 @@ test('공개 기본 입력은 현재 157만5천원의 필요자금을 계산한�
         { id: 'stamp-tax', amount: 0, calculationMode: 'auto' },
         { id: 'national-housing-bond', amount: 0, calculationMode: 'auto' },
         { id: 'brokerage-fee', amount: 0, calculationMode: 'auto' },
-        { id: 'lawyer-fee', amount: 500_000, calculationMode: 'auto' },
+        { id: 'lawyer-fee', amount: 0, calculationMode: 'auto' },
         { id: 'management-deposit', amount: 0, calculationMode: 'manual' },
         { id: 'moving-fee', amount: 1_000_000, calculationMode: 'auto' },
-        { id: 'contingency', amount: 75_000, calculationMode: 'auto' },
+        { id: 'contingency', amount: 50_000, calculationMode: 'auto' },
         { id: 'balance', amount: 0, calculationMode: 'auto' },
       ],
     }
@@ -186,31 +186,31 @@ test('국민주택채권은 수도권 여부와 모든 가격 구간 경계를 �
     {
       metro: [
         [19_999_999, 0],
-        [20_000_000, 31_200],
-        [49_999_999, 77_999],
-        [50_000_000, 114_000],
-        [99_999_999, 227_999],
-        [100_000_000, 252_000],
-        [159_999_999, 403_199],
-        [160_000_000, 441_600],
-        [259_999_999, 717_599],
-        [260_000_000, 811_200],
-        [599_999_999, 1_871_999],
-        [600_000_000, 2_232_000],
+        [20_000_000, 36_400],
+        [49_999_999, 90_999],
+        [50_000_000, 133_000],
+        [99_999_999, 265_999],
+        [100_000_000, 294_000],
+        [159_999_999, 470_399],
+        [160_000_000, 515_200],
+        [259_999_999, 837_199],
+        [260_000_000, 946_400],
+        [599_999_999, 2_183_999],
+        [600_000_000, 2_604_000],
       ],
       other: [
         [19_999_999, 0],
-        [20_000_000, 31_200],
-        [49_999_999, 77_999],
-        [50_000_000, 84_000],
-        [99_999_999, 167_999],
-        [100_000_000, 192_000],
-        [159_999_999, 307_199],
-        [160_000_000, 345_600],
-        [259_999_999, 561_599],
-        [260_000_000, 655_200],
-        [599_999_999, 1_511_999],
-        [600_000_000, 1_872_000],
+        [20_000_000, 36_400],
+        [49_999_999, 90_999],
+        [50_000_000, 98_000],
+        [99_999_999, 195_999],
+        [100_000_000, 224_000],
+        [159_999_999, 358_399],
+        [160_000_000, 403_200],
+        [259_999_999, 655_199],
+        [260_000_000, 764_400],
+        [599_999_999, 1_763_999],
+        [600_000_000, 2_184_000],
       ],
     }
   );
@@ -313,19 +313,23 @@ test('수동 비용 0원은 금액에는 반영하지만 현재 계산 모드는
   );
 });
 
-test('청소·인테리어 프리셋 계산값을 유지한다', () => {
+test('청소·인테리어 프리셋 계산값을 유지하고 인테리어는 매매가와 무관한 정액을 반환한다', () => {
   assert.deepEqual(
     {
       cleaningBasic: calculateCleaningFee('basic'),
-      interiorBasic: calculateInteriorFee(100_000_000, 'basic'),
-      interiorStandard: calculateInteriorFee(100_000_000, 'standard'),
-      interiorPremium: calculateInteriorFee(100_000_000, 'premium'),
+      cleaningPremium: calculateCleaningFee('premium'),
+      interiorBasicLow: calculateInteriorFee(200_000_000, 'basic'),
+      interiorBasicHigh: calculateInteriorFee(2_500_000_000, 'basic'),
+      interiorStandard: calculateInteriorFee(500_000_000, 'standard'),
+      interiorPremium: calculateInteriorFee(500_000_000, 'premium'),
     },
     {
-      cleaningBasic: 200_000,
-      interiorBasic: 5_000_000,
-      interiorStandard: 10_000_000,
-      interiorPremium: 15_000_000,
+      cleaningBasic: 350_000,
+      cleaningPremium: 550_000,
+      interiorBasicLow: 15_000_000,
+      interiorBasicHigh: 15_000_000,
+      interiorStandard: 40_000_000,
+      interiorPremium: 65_000_000,
     }
   );
 });

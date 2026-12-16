@@ -12,6 +12,7 @@ interface CostBreakdownTableProps {
   totalPaidAmount?: number;
   hasPaidDownPayment?: boolean;
   bondPurchaseAmount?: number;
+  bondDiscountRatePercent?: number;
   manualNationalHousingBond?: number;
   onManualBondLossChange?: (value: number | undefined) => void;
 }
@@ -44,6 +45,7 @@ export function CostBreakdownTable({
   totalPaidAmount = 0,
   hasPaidDownPayment = false,
   bondPurchaseAmount = 0,
+  bondDiscountRatePercent = 14,
   manualNationalHousingBond,
   onManualBondLossChange,
 }: CostBreakdownTableProps) {
@@ -182,7 +184,7 @@ export function CostBreakdownTable({
                                           }
                                           className="h-7 px-1.5 text-[11px] text-primary-deep"
                                         >
-                                          자동(12%)
+                                          자동({bondDiscountRatePercent}%)
                                         </Button>
                                       ) : null}
                                     </div>
