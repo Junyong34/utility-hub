@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openReportSection } from './report-sections';
+import { openMoreInputs, openReportSection } from './report-sections';
 
 function attachDocumentScopedExternalRequestGuard(page: Page) {
   const exploreExternal: string[] = [];
@@ -138,6 +138,7 @@ test.describe('A01 아파트 지도 검색 및 개인 맞춤 매수 자금 리�
 
     // 6. 2027-01-01 신청일 입력 시 한도·충족 판정 보류 + 월 상환액 유지
     await page.getByRole('tab', { name: '1. 집·계약' }).click();
+    await openMoreInputs(page);
     await page.locator('#report-application-date').fill('2027-01-01');
     await expect(page.getByTestId('summary-mortgage-limit-held')).toBeVisible();
     await openReportSection(page, '대출 한도 판단');

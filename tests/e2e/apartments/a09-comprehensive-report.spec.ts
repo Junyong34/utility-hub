@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openReportSection } from './report-sections';
+import { openMoreInputs, openReportSection } from './report-sections';
 
 test.describe('A09 종합 리포트, 상한 비교, 상환표 및 인쇄 검증', () => {
   test('직접 입력 기본·보수적·위기 비교 · 희망액 vs 상한 비교(2027 제외) · 상환표·가정 수정 · 인쇄 미디어 검증', async ({
@@ -10,10 +10,12 @@ test.describe('A09 종합 리포트, 상한 비교, 상환표 및 인쇄 검증'
 
     // 1. 직접 입력만으로 종합 리포트 구성 (희망 대출 5억 > 인천 6억 LTV 4.2억 초과 케이스)
     await page.locator('#report-purchase-price').fill('600000000');
+    await openMoreInputs(page);
     await page.locator('#report-application-date').fill('2026-12-31');
 
     await page.getByRole('tab', { name: '2. 현금·일정' }).click();
     await page.locator('#report-held-cash').fill('300000000');
+    await openMoreInputs(page);
     await page.locator('#report-contract-date').fill('2026-12-20');
     await page.locator('#report-balance-date').fill('2027-02-20');
 
@@ -24,6 +26,7 @@ test.describe('A09 종합 리포트, 상한 비교, 상환표 및 인쇄 검증'
 
     await page.getByRole('tab', { name: '4. 신규 대출' }).click();
     await page.locator('#report-desired-loan').fill('500000000');
+    await openMoreInputs(page);
     await page.locator('#report-defense-fund-insurance').check();
 
     await page.getByRole('tab', { name: '5. 생활·입주' }).click();
@@ -72,7 +75,10 @@ test.describe('A09 종합 리포트, 상한 비교, 상환표 및 인쇄 검증'
     // 4. 인쇄 미디어 에뮬레이션: 입력 카드·버튼은 숨고 리포트·푸터(출처·적용 가정·기준일·누락)는 노출
     await page.emulateMedia({ media: 'print' });
     await expect(
-      page.getByText('내 자금 조건 입력 (5단계 · 브라우저 안에서만 계산)')
+      page.getByRole('heading', {
+        name: '내 자금 조건 입력',
+        includeHidden: true,
+      })
     ).toBeHidden();
     await expect(
       page.getByRole('button', { name: '리포트 인쇄하기' })
@@ -83,5 +89,7 @@ test.describe('A09 종합 리포트, 상한 비교, 상환표 및 인쇄 검증'
     await expect(printFooter).toContainText('적용 가정: 무주택 · 대출 3.5%');
     await expect(printFooter).toContainText('적용 정책 기준일: 2026-12-31');
     await expect(printFooter).toContainText('필수 입력값 모두 입력됨');
+    await expect(page.getByTestId('summary-cash-gap')).toBeVisible();
+    await expect(page.getByTestId('report-answer-bar')).toBeHidden();
   });
 });

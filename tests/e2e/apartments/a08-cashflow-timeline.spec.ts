@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openReportSection } from './report-sections';
+import { openMoreInputs, openReportSection } from './report-sections';
 
 test.describe('A08-1 날짜별 현금흐름 타임라인', () => {
   test('직접 진입 미확인 날짜 처리 → 가상 사례 타임라인 → 기납부액 1회 차감 → 당일 순서 미확인 보류', async ({
@@ -33,6 +33,7 @@ test.describe('A08-1 날짜별 현금흐름 타임라인', () => {
 
     // 3. Step 2에서 기납부 계약금 6,000만원 입력 시 1회만 차감되어 부족 구간 해소
     await page.getByRole('tab', { name: '2. 현금·일정' }).click();
+    await openMoreInputs(page);
     await page.locator('#report-paid-down-payment').fill('60000000');
     await expect(
       page.getByTestId('timeline-first-shortage-none')

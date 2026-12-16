@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openReportSection } from './report-sections';
+import { openMoreInputs, openReportSection } from './report-sections';
 
 test.describe('A07 계산기 연결과 정책 검증', () => {
   test('직접 입력(면적·감면·수도권 처분조건·방공제·선순위채권)과 2026-12-31 / 2027-01-01 경계 검증', async ({
@@ -18,6 +18,7 @@ test.describe('A07 계산기 연결과 정책 검증', () => {
     await page.locator('#report-living-cost').fill('2500000');
 
     await page.getByRole('tab', { name: '1. 집·계약' }).click();
+    await openMoreInputs(page);
     await page.locator('#report-application-date').fill('2026-12-31');
 
     await expect(page.getByTestId('summary-mortgage-limit')).toContainText(
@@ -86,6 +87,7 @@ test.describe('A07 계산기 연결과 정책 검증', () => {
     // 4. 무주택 복귀 후 Step 4 선순위 채권·방공제(5,500만원) 검증
     await page.locator('#report-house-count').selectOption('0');
     await page.getByRole('tab', { name: '4. 신규 대출' }).click();
+    await openMoreInputs(page);
 
     await expect(
       page.getByText('선택 지역 기준 방공제: 5,500만원')
