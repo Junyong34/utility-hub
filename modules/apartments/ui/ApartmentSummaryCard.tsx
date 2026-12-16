@@ -1,20 +1,33 @@
-import { Building2, MapPin, MapPinOff } from 'lucide-react';
 import { formatCurrencyToKoreanUnits } from '@/shared/domain/money-formatting';
 import { Badge } from '@/shared/ui/badge';
 import { cn } from '@/shared/ui/class-names';
-import { StatusBadge } from '@/shared/ui/status-badge';
-import type { ApartmentSummary } from '../domain/contract.ts';
-import { formatAreaWithPyeong } from '../domain/search.ts';
+import type {
+  ApartmentSaleRecord,
+  ApartmentSummary,
+} from '../domain/contract.ts';
 
 export interface ApartmentSummaryCardProps {
   complex: ApartmentSummary;
+  representativeSale: ApartmentSaleRecord | null;
   selected: boolean;
   onSelect: (complexId: string) => void;
   buttonRef?: (element: HTMLButtonElement | null) => void;
 }
 
+function formatShortDate(isoDate: string): string {
+  const parts = isoDate.split('-');
+  if (parts.length !== 3) return isoDate;
+  return `${parts[0].slice(-2)}.${parts[1]}.${parts[2]}`;
+}
+
+function formatCompactArea(areaM2: number): string {
+  const floorVal = Math.floor(areaM2);
+  return `${floorVal}㎡대 (${areaM2}㎡)`;
+}
+
 export function ApartmentSummaryCard({
   complex,
+  representativeSale,
   selected,
   onSelect,
   buttonRef,
@@ -22,6 +35,26 @@ export function ApartmentSummaryCard({
   const title = complex.phaseLabel
     ? `${complex.name} (${complex.phaseLabel})`
     : complex.name;
+
+  const metaParts: string[] = [];
+  if (representativeSale) {
+    metaParts.push(formatCompactArea(representativeSale.exclusiveAreaM2));
+    metaParts.push(formatShortDate(representativeSale.contractDate));
+  } else {
+    metaParts.push(complex.legalDong);
+  }
+  if (complex.households !== undefined) {
+    metaParts.push(`${complex.households.toLocaleString('ko-KR')}세대`);
+  }
+  if (complex.approvalYear !== undefined) {
+    metaParts.push(`${complex.approvalYear}년`);
+  }
+
+  const coverageState = complex.salesCoverageState ?? 'complete';
+  const showEmptySales =
+    !representativeSale &&
+    coverageState === 'complete' &&
+    complex.saleStatus === 'empty';
 
   return (
     <button
@@ -31,75 +64,53 @@ export function ApartmentSummaryCard({
       aria-pressed={selected}
       data-complex-id={complex.id}
       className={cn(
-        'w-full rounded-lg border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'w-full border-l-2 px-3.5 py-2.5 text-left transition-colors duration-180 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset motion-reduce:transition-none',
         selected
-          ? 'border-primary bg-cream-soft shadow-xs'
-          : 'border-hairline-soft bg-canvas hover:border-beige-deep hover:bg-surface'
+          ? 'border-l-primary bg-cream-soft'
+          : 'border-l-transparent bg-canvas hover:bg-surface'
       )}
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Building2
-              aria-hidden="true"
-              className="size-4 shrink-0 text-primary"
-            />
-            <span className="text-base font-semibold text-foreground">
-              {title}
+      <div className="flex items-center justify-between gap-2">
+        <span className="truncate text-[15px] font-semibold text-foreground">
+          {title}
+        </span>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {complex.isSampleData ? (
+            <Badge variant="cream" className="px-1.5 py-0 text-[10px]">
+              가상 시범
+            </Badge>
+          ) : null}
+          {selected ? (
+            <span className="rounded bg-cream px-1.5 py-0.5 text-[10px] font-semibold text-primary-deep dark:text-primary">
+              선택됨
             </span>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            {complex.roadAddress} ({complex.legalDong})
-          </p>
+          ) : null}
         </div>
-        {complex.isSampleData ? (
-          <Badge variant="cream" className="text-[11px]">
-            가상 시범 데이터
-          </Badge>
-        ) : null}
       </div>
 
+      {representativeSale ? (
+        <p className="mt-0.5 text-lg leading-snug font-bold tracking-tight text-foreground tabular-nums">
+          {formatCurrencyToKoreanUnits(representativeSale.priceWon)}
+        </p>
+      ) : showEmptySales ? (
+        <p className="mt-0.5 text-xs font-medium text-muted-foreground">
+          최근 12개월 확인된 거래 없음
+        </p>
+      ) : complex.saleStatus === 'deferred' ? null : (
+        <p className="mt-0.5 text-xs font-medium text-muted-foreground">
+          거래 확인 중 · 직접 입력 가능
+        </p>
+      )}
+
+      <p className="mt-0.5 truncate text-xs text-muted-foreground tabular-nums">
+        {metaParts.join(' · ')}
+      </p>
+
       {complex.disambiguationNote ? (
-        <p className="mt-1.5 text-xs font-medium text-foreground/80">
+        <p className="mt-0.5 truncate text-[11px] font-medium text-foreground/75">
           {complex.disambiguationNote}
         </p>
       ) : null}
-
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-        {complex.recentSaleSummary ? (
-          <span className="rounded-md bg-surface px-2 py-1 font-medium text-foreground">
-            최근 실거래{' '}
-            {formatCurrencyToKoreanUnits(
-              complex.recentSaleSummary.latestPriceWon
-            )}{' '}
-            · {formatAreaWithPyeong(complex.recentSaleSummary.latestAreaM2)} (
-            {complex.recentSaleSummary.latestContractDate})
-          </span>
-        ) : (
-          <StatusBadge tone="neutral">최근 12개월 신고 거래 없음</StatusBadge>
-        )}
-
-        {complex.coordinateStatus === 'missing' ? (
-          <StatusBadge tone="missing">
-            <MapPinOff aria-hidden="true" className="size-3" />
-            좌표 미확인 (핀 생략)
-          </StatusBadge>
-        ) : (
-          <span className="inline-flex items-center gap-1 text-muted-foreground">
-            <MapPin aria-hidden="true" className="size-3" />
-            지도 위치 확인됨
-          </span>
-        )}
-
-        {complex.managementFeeStatus === 'fresh' ? (
-          <StatusBadge tone="ok">관리비 참고 확인</StatusBadge>
-        ) : complex.managementFeeStatus === 'missing' ? (
-          <StatusBadge tone="missing">관리비 누락</StatusBadge>
-        ) : complex.managementFeeStatus === 'partial' ||
-          complex.managementFeeStatus === 'delayed' ? (
-          <StatusBadge tone="warning">관리비 일부만 확인</StatusBadge>
-        ) : null}
-      </div>
     </button>
   );
 }

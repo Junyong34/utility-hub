@@ -1,0 +1,235 @@
+import { setTimeout as delay } from 'node:timers/promises';
+import type { PublicDataErrorReason } from '../../public-data/public.ts';
+import {
+  getComplexProfile,
+  listComplexes,
+  type DataGoKrClientOptions,
+  type JusoOptions,
+} from '../../public-data/server.ts';
+import {
+  buildRegionLabel,
+  toDirectoryComplex,
+  type DirectoryComplex,
+  type DistrictDirectory,
+} from '../domain/district-directory.ts';
+import {
+  normalizeCollectedComplexes,
+  type CollectedApartmentRecord,
+} from '../domain/normalize.ts';
+import {
+  normalizeRoadAddress,
+  resolveApartmentCoordinates,
+} from './coordinates.ts';
+import {
+  readDistrictDirectory,
+  rebuildDistrictIndex,
+  writeDistrictDirectory,
+} from './district-store.ts';
+
+const SOURCE_LABEL =
+  '국토교통부 K-apt 공동주택 단지 목록·기본정보, 행정안전부 도로명주소';
+/** 중단돼도 잃는 조회가 이 수를 넘지 않게 나눠 저장한다. */
+const SAVE_EVERY = 20;
+/** 한도·인증 오류는 계속 호출해도 풀리지 않으므로 바로 멈춘다. */
+const STOP_REASONS = new Set<PublicDataErrorReason>([
+  'quota',
+  'auth',
+  'missing-config',
+]);
+const MAX_CONSECUTIVE_FAILURES = 5;
+
+export interface CollectDistrictInput {
+  districtCode: string;
+  dataDir: string;
+  /** 이미 검증한 단지. 같은 단지코드는 다시 조회하지 않는다. */
+  seeds?: readonly CollectedApartmentRecord[];
+  now?: Date;
+  profileDelayMs?: number;
+  coordinateDelayMs?: number;
+  dataGoKr?: DataGoKrClientOptions;
+  juso?: JusoOptions;
+}
+
+export interface CollectDistrictResult {
+  ok: boolean;
+  districtCode: string;
+  reason?: PublicDataErrorReason;
+  complexCount: number;
+  profileCount: number;
+  locatedCount: number;
+}
+
+export async function collectApartmentDistrict({
+  districtCode,
+  dataDir,
+  seeds = [],
+  now = new Date(),
+  profileDelayMs = 300,
+  coordinateDelayMs = 1200,
+  dataGoKr = {},
+  juso = {},
+}: CollectDistrictInput): Promise<CollectDistrictResult> {
+  const today = new Date(now.getTime() + 9 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+
+  const list = await listComplexes({ sigunguCode: districtCode }, dataGoKr);
+  if (!list.ok) {
+    return {
+      ok: false,
+      districtCode,
+      reason: list.reason,
+      complexCount: 0,
+      profileCount: 0,
+      locatedCount: 0,
+    };
+  }
+
+  const known = new Map<string, DirectoryComplex>();
+  for (const seed of seeds) {
+    if (seed.districtCode !== districtCode) continue;
+    known.set(
+      seed.kaptCode,
+      toDirectoryComplex(seed, {
+        profileCheckedAt: seed.households === undefined ? null : today,
+        coordinatesCheckedAt: today,
+      })
+    );
+  }
+  const previous = readDistrictDirectory(districtCode, dataDir);
+  for (const complex of previous?.complexes ?? []) {
+    known.set(complex.kaptCode, complex);
+  }
+
+  const baseRecords = normalizeCollectedComplexes({
+    listItems: list.data,
+    profilesByCode: new Map(),
+    facilitiesByCode: new Map(),
+    asOfDate: today,
+  });
+  const complexes = baseRecords.map(
+    record =>
+      known.get(record.kaptCode) ??
+      toDirectoryComplex(record, {
+        profileCheckedAt: null,
+        coordinatesCheckedAt: null,
+      })
+  );
+  const listByCode = new Map(list.data.map(item => [item.kaptCode, item]));
+  const first = list.data[0];
+  const regionLabel = first
+    ? buildRegionLabel(first.sidoName, first.sigunguName)
+    : districtCode;
+
+  const save = (complete: boolean) => {
+    const directory: DistrictDirectory = {
+      schemaVersion: 1,
+      districtCode,
+      regionLabel,
+      asOfDate: today,
+      sourceLabel: SOURCE_LABEL,
+      // 이미 공개한 지역은 재수집이 중단돼도 계속 보여준다.
+      complete: complete || previous?.complete === true,
+      complexes,
+    };
+    writeDistrictDirectory(directory, dataDir);
+    rebuildDistrictIndex(dataDir);
+  };
+  const finish = (reason?: PublicDataErrorReason): CollectDistrictResult => {
+    save(reason === undefined);
+    return {
+      ok: reason === undefined,
+      districtCode,
+      ...(reason ? { reason } : {}),
+      complexCount: complexes.length,
+      profileCount: complexes.filter(item => item.profileCheckedAt).length,
+      locatedCount: complexes.filter(item => item.coordinates).length,
+    };
+  };
+
+  let failures = 0;
+  for (const [index, complex] of complexes.entries()) {
+    if (complex.profileCheckedAt) continue;
+    const profile = await getComplexProfile(
+      { kaptCode: complex.kaptCode },
+      dataGoKr
+    );
+    if (profile.ok) {
+      failures = 0;
+      const [record] = normalizeCollectedComplexes({
+        listItems: [listByCode.get(complex.kaptCode)!],
+        profilesByCode: new Map([[complex.kaptCode, profile.data]]),
+        facilitiesByCode: new Map(),
+        asOfDate: today,
+      });
+      complexes[index] = {
+        ...toDirectoryComplex(record, {
+          profileCheckedAt: today,
+          coordinatesCheckedAt: null,
+        }),
+        ...(complex.disambiguationNote
+          ? {
+              disambiguationNote: `${record.legalDong} · ${record.roadAddress}${record.approvalYear ? ` (${record.approvalYear}년)` : ''}`,
+            }
+          : {}),
+      };
+    } else {
+      failures += 1;
+      if (
+        STOP_REASONS.has(profile.reason) ||
+        failures >= MAX_CONSECUTIVE_FAILURES
+      ) {
+        return finish(profile.reason);
+      }
+    }
+    if (index % SAVE_EVERY === SAVE_EVERY - 1) save(false);
+    if (profileDelayMs > 0) await delay(profileDelayMs);
+  }
+
+  const roadCounts = new Map<string, number>();
+  for (const complex of complexes) {
+    const road = normalizeRoadAddress(complex.roadAddress);
+    roadCounts.set(road, (roadCounts.get(road) ?? 0) + 1);
+  }
+
+  failures = 0;
+  for (const [index, complex] of complexes.entries()) {
+    if (!complex.profileCheckedAt) continue;
+    const isSharedRoad =
+      (roadCounts.get(normalizeRoadAddress(complex.roadAddress)) ?? 0) > 1;
+    if (isSharedRoad) {
+      // 같은 도로명주소를 쓰는 단지는 어느 쪽 출입구인지 확정할 수 없다.
+      complexes[index] = {
+        ...complex,
+        coordinates: null,
+        coordinateStatus: 'missing',
+        coordinatesCheckedAt: today,
+      };
+      continue;
+    }
+    if (complex.coordinatesCheckedAt) continue;
+
+    const located = await resolveApartmentCoordinates(complex, juso);
+    if ('error' in located && located.error) {
+      failures += 1;
+      if (
+        STOP_REASONS.has(located.error) ||
+        failures >= MAX_CONSECUTIVE_FAILURES
+      ) {
+        return finish(located.error);
+      }
+    } else {
+      failures = 0;
+      complexes[index] = {
+        ...complex,
+        coordinates: located.coordinates,
+        coordinateStatus: located.coordinateStatus,
+        coordinatesCheckedAt: today,
+      };
+    }
+    if (index % SAVE_EVERY === SAVE_EVERY - 1) save(false);
+    if (coordinateDelayMs > 0) await delay(coordinateDelayMs);
+  }
+
+  return finish();
+}

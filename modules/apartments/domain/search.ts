@@ -114,7 +114,12 @@ export function filterActiveSales(records: readonly ApartmentSaleRecord[]): {
     activeRecords.push(record);
   }
 
-  activeRecords.sort((a, b) => b.contractDate.localeCompare(a.contractDate));
+  activeRecords.sort(
+    (a, b) =>
+      b.contractDate.localeCompare(a.contractDate) ||
+      b.priceWon - a.priceWon ||
+      a.id.localeCompare(b.id)
+  );
 
   return {
     activeRecords,

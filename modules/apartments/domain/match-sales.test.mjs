@@ -501,3 +501,160 @@ test('attachSalesToComplexes matches unique road/jibun + buildYear complexes eve
   assert.equal(result.complexes[0].sales.status, 'fresh');
   assert.equal(result.complexes[0].sales.records.length, 1);
 });
+
+test('attachSalesToComplexes preserves prior complete baseline on partial month failure and marks partial when no baseline exists', () => {
+  const complexes = createFixtureComplexes();
+  const requestedMonths = [
+    '202601',
+    '202602',
+    '202603',
+    '202604',
+    '202605',
+    '202606',
+    '202607',
+    '202608',
+    '202609',
+    '202610',
+    '202611',
+    '202612',
+  ];
+
+  // 1) 직전 정상본이 없는 상태에서 1개월만 성공, 11개월 실패 → partial + 확인된 기간만 제공 (empty로 오인 금지)
+  const partialWithoutBaseline = attachSalesToComplexes({
+    complexes,
+    sales: [
+      makeSale({
+        sourceRecordKey: 'p1',
+        aptName: '마곡13단지힐스테이트마스터',
+        roadName: '마곡중앙1로',
+        roadBuildingNumber: '71',
+        contractDate: '2026-12-02',
+      }),
+    ],
+    asOfDate: '2026-12-15',
+    requestedMonths,
+    succeededMonths: ['202612'],
+    failedMonths: requestedMonths.slice(0, 11),
+  });
+
+  const byIdNoBase = new Map(
+    partialWithoutBaseline.complexes.map(item => [item.id, item])
+  );
+  assert.equal(byIdNoBase.get('kapt-A10026879')?.sales.status, 'partial');
+  assert.equal(
+    byIdNoBase.get('kapt-A10026879')?.sales.coverage?.state,
+    'partial'
+  );
+  assert.equal(
+    byIdNoBase.get('kapt-A10026879')?.sales.coverage?.lastCompleteAsOfDate,
+    null
+  );
+  // 거래가 0건인 단지도 11개월이 실패했으므로 empty가 아니라 partial로 유지
+  assert.equal(byIdNoBase.get('kapt-A10019816')?.sales.status, 'partial');
+
+  // 2) 12개월 모두 성공 → complete 정상본 생성
+  const completeRun = attachSalesToComplexes({
+    complexes,
+    sales: [
+      makeSale({
+        sourceRecordKey: 'c1',
+        aptName: '마곡13단지힐스테이트마스터',
+        roadName: '마곡중앙1로',
+        roadBuildingNumber: '71',
+        contractDate: '2026-11-20',
+        priceWon: 1_510_000_000,
+      }),
+    ],
+    asOfDate: '2026-12-14',
+    requestedMonths,
+    succeededMonths: requestedMonths,
+    failedMonths: [],
+  });
+  const completeById = new Map(
+    completeRun.complexes.map(item => [item.id, item])
+  );
+  assert.equal(completeById.get('kapt-A10026879')?.sales.status, 'fresh');
+  assert.equal(
+    completeById.get('kapt-A10026879')?.sales.coverage?.state,
+    'complete'
+  );
+  assert.equal(
+    completeById.get('kapt-A10026879')?.sales.coverage?.lastCompleteAsOfDate,
+    '2026-12-14'
+  );
+  assert.equal(completeById.get('kapt-A10019816')?.sales.status, 'empty');
+
+  // 3) 직전 정상본이 있는 상태에서 다음날 1개월만 성공(0건), 11개월 실패 → 직전 정상 거래와 기준일을 보존!
+  const partialAfterBaseline = attachSalesToComplexes({
+    complexes: completeRun.complexes,
+    sales: [],
+    asOfDate: '2026-12-15',
+    requestedMonths,
+    succeededMonths: ['202612'],
+    failedMonths: requestedMonths.slice(0, 11),
+  });
+  const preservedById = new Map(
+    partialAfterBaseline.complexes.map(item => [item.id, item])
+  );
+  const preservedHill = preservedById.get('kapt-A10026879');
+  assert.equal(preservedHill?.sales.status, 'delayed');
+  assert.equal(preservedHill?.sales.records.length, 1);
+  assert.equal(preservedHill?.sales.records[0].priceWon, 1_510_000_000);
+  assert.equal(preservedHill?.sales.asOfDate, '2026-12-14');
+  assert.equal(preservedHill?.sales.coverage?.state, 'partial');
+  assert.equal(
+    preservedHill?.sales.coverage?.lastCompleteAsOfDate,
+    '2026-12-14'
+  );
+  assert.deepEqual(
+    preservedHill?.sales.coverage?.failedMonths,
+    requestedMonths.slice(0, 11)
+  );
+});
+
+test('attachSalesToComplexes preserves dealingType, aptDong, registrationDate, and landLeasehold on matched sales', () => {
+  const complexes = createFixtureComplexes();
+  const res = attachSalesToComplexes({
+    complexes,
+    sales: [
+      makeSale({
+        sourceRecordKey: 'extra-1',
+        aptName: '마곡13단지힐스테이트마스터',
+        roadName: '마곡중앙1로',
+        roadBuildingNumber: '71',
+        contractDate: '2026-11-20',
+        priceWon: 1_510_000_000,
+        dealingType: '직거래',
+        aptDong: '1305동',
+        registrationDate: '2026-12-02',
+        landLeasehold: true,
+      }),
+      makeSale({
+        sourceRecordKey: 'extra-2',
+        aptName: '마곡13단지힐스테이트마스터',
+        roadName: '마곡중앙1로',
+        roadBuildingNumber: '71',
+        contractDate: '2026-11-10',
+        priceWon: 1_500_000_000,
+        dealingType: '중개거래',
+        aptDong: null,
+        registrationDate: null,
+        landLeasehold: false,
+      }),
+    ],
+    asOfDate: '2026-12-14',
+    salesCollectionSucceeded: true,
+  });
+
+  const matched = res.complexes.find(c => c.id === 'kapt-A10026879');
+  assert.equal(matched?.sales.records.length, 2);
+  assert.equal(matched?.sales.records[0].dealingType, '직거래');
+  assert.equal(matched?.sales.records[0].aptDong, '1305동');
+  assert.equal(matched?.sales.records[0].registrationDate, '2026-12-02');
+  assert.equal(matched?.sales.records[0].landLeasehold, true);
+
+  assert.equal(matched?.sales.records[1].dealingType, '중개거래');
+  assert.equal('aptDong' in (matched?.sales.records[1] ?? {}), false);
+  assert.equal('registrationDate' in (matched?.sales.records[1] ?? {}), false);
+  assert.equal('landLeasehold' in (matched?.sales.records[1] ?? {}), false);
+});

@@ -35,6 +35,9 @@ interface RawD3Item {
   cdealType?: unknown;
   cdealDay?: unknown;
   dealingGbn?: unknown;
+  aptDong?: unknown;
+  rgstDate?: unknown;
+  landLeaseholdGbn?: unknown;
 }
 
 interface RawD3Body {
@@ -82,6 +85,37 @@ function buildRoadBuildingNumber(
   }
   const sub = stripLeadingZeros(cleanPadDigits(bubunRaw, 5));
   return sub ? `${main}-${sub}` : main;
+}
+
+function normalizeRegistrationDate(value: unknown): string | null {
+  const text = cleanText(value);
+  if (!text) {
+    return null;
+  }
+  const shortMatch = text.match(/^(\d{2})\.(\d{2})\.(\d{2})$/);
+  if (shortMatch) {
+    return `20${shortMatch[1]}-${shortMatch[2]}-${shortMatch[3]}`;
+  }
+  const fullMatch = text.match(/^(\d{4})[.\-/](\d{2})[.\-/](\d{2})$/);
+  if (fullMatch) {
+    return `${fullMatch[1]}-${fullMatch[2]}-${fullMatch[3]}`;
+  }
+  const compactMatch = text.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (compactMatch) {
+    return `${compactMatch[1]}-${compactMatch[2]}-${compactMatch[3]}`;
+  }
+  return text;
+}
+
+function parseLandLeasehold(value: unknown): boolean | null {
+  const text = cleanText(value)?.toUpperCase();
+  if (text === 'Y') {
+    return true;
+  }
+  if (text === 'N') {
+    return false;
+  }
+  return null;
 }
 
 function parseDealAmountWon(value: unknown): number | null {
@@ -193,6 +227,9 @@ function mapRawItem(
     status: isCancelled ? 'cancelled' : 'active',
     cancelDate,
     dealingType: cleanText(raw.dealingGbn),
+    aptDong: cleanText(raw.aptDong),
+    registrationDate: normalizeRegistrationDate(raw.rgstDate),
+    landLeasehold: parseLandLeasehold(raw.landLeaseholdGbn),
   };
 }
 

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "districts": [
+    {
+      "districtCode": "11470",
+      "regionLabel": "서울 양천구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 152,
+      "locatedCount": 148
+    },
+    {
+      "districtCode": "11500",
+      "regionLabel": "서울 강서구",
+      "asOfDate": "2026-12-16",
+      "complexCount": 216,
+      "locatedCount": 208
+    }
+  ]
+}

@@ -1,0 +1,196 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+
+import {
+  collectApartmentDistrict,
+  getApartmentDetail,
+  listApartmentDistricts,
+  searchApartments,
+} from '../../../modules/apartments/server.ts';
+
+const COMPLEXES = {
+  A1: { name: '목동하나', number: 10, easting: 946000 },
+  A2: { name: '목동둘', number: 20, easting: 946500 },
+};
+
+function createFakeApis({ quotaAfterProfiles = Infinity } = {}) {
+  const calls = { profile: [], address: 0 };
+  const body = value =>
+    Response.json({ response: { header: { resultCode: '00' }, body: value } });
+
+  const dataGoKr = {
+    serviceKey: 'test-key',
+    maxRetries: 0,
+    fetchImpl: async input => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith('getSigunguAptList4')) {
+        return body({
+          totalCount: 2,
+          items: Object.entries(COMPLEXES).map(([kaptCode, item]) => ({
+            kaptCode,
+            kaptName: item.name,
+            bjdCode: '1147010200',
+            as1: '서울특별시',
+            as2: '양천구',
+            as3: '목동',
+          })),
+        });
+      }
+      const kaptCode = url.searchParams.get('kaptCode');
+      if (calls.profile.length >= quotaAfterProfiles) {
+        return new Response('', { status: 429 });
+      }
+      calls.profile.push(kaptCode);
+      const item = COMPLEXES[kaptCode];
+      return body({
+        item: {
+          kaptCode,
+          kaptName: item.name,
+          kaptAddr: `서울특별시 양천구 목동 ${item.number}`,
+          doroJuso: `서울특별시 양천구 목동로 ${item.number}`,
+          bjdCode: '1147010200',
+          kaptdaCnt: 500,
+          kaptUsedate: '20000101',
+        },
+      });
+    },
+  };
+
+  const juso = {
+    jusoSearchKey: 'search',
+    jusoCoordKey: 'coord',
+    maxRetries: 0,
+    fetchImpl: async input => {
+      calls.address += 1;
+      const url = new URL(String(input));
+      const isSearch = url.pathname.endsWith('/addrLinkApi.do');
+      const number = Number(
+        isSearch
+          ? url.searchParams.get('keyword').split(' ').at(-1)
+          : url.searchParams.get('buldMnnm')
+      );
+      const item = Object.values(COMPLEXES).find(c => c.number === number);
+      const row = {
+        bdMgtSn: `11470102001${String(number).padStart(14, '0')}`,
+        roadAddrPart1: `서울특별시 양천구 목동로 ${number}`,
+        emdNm: '목동',
+        admCd: '1147010200',
+        rnMgtSn: '114703114001',
+        udrtYn: '0',
+        buldMnnm: String(number),
+        buldSlno: '0',
+        entX: String(item.easting),
+        entY: '1948000',
+      };
+      return Response.json({
+        results: { common: { errorCode: '0', totalCount: '1' }, juso: [row] },
+      });
+    },
+  };
+  return { calls, dataGoKr, juso };
+}
+
+function collect(dataDir, apis) {
+  return collectApartmentDistrict({
+    districtCode: '11470',
+    dataDir,
+    now: new Date('2026-12-16T03:00:00Z'),
+    profileDelayMs: 0,
+    coordinateDelayMs: 0,
+    dataGoKr: apis.dataGoKr,
+    juso: apis.juso,
+  });
+}
+
+function tempDir(t) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'zento-districts-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+test('수집을 마친 시군구는 거래·관리비를 조회하지 않은 상태로 목록과 좌표를 제공한다', async t => {
+  const dataDir = tempDir(t);
+  const result = await collect(dataDir, createFakeApis());
+  assert.equal(result.ok, true);
+
+  assert.deepEqual(listApartmentDistricts(dataDir), [
+    {
+      districtCode: '11470',
+      regionLabel: '서울 양천구',
+      asOfDate: '2026-12-16',
+      complexCount: 2,
+      locatedCount: 2,
+    },
+  ]);
+
+  const options = { allowSampleData: false, districtDataDir: dataDir };
+  const search = await searchApartments({
+    ...options,
+    districtCode: '11470',
+    query: '목동둘',
+  });
+  assert.equal(search.mode, 'collected');
+  assert.equal(search.regionLabel, '서울 양천구');
+  assert.equal(search.complexes.length, 1);
+  assert.equal(search.complexes[0].coordinateStatus, 'verified');
+  assert.equal(search.complexes[0].saleStatus, 'deferred');
+  assert.equal(search.complexes[0].salesHasCompleteBaseline, false);
+
+  const detail = await getApartmentDetail('kapt-A2', {
+    ...options,
+    districtCode: '11470',
+  });
+  assert.deepEqual(
+    [
+      detail.complex.sales.status,
+      detail.complex.managementFee.status,
+      detail.complex.facilities.status,
+    ],
+    ['deferred', 'deferred', 'deferred']
+  );
+});
+
+test('한도 오류로 멈춘 시군구는 공개하지 않고, 다시 실행하면 남은 단지만 조회한다', async t => {
+  const dataDir = tempDir(t);
+  const stopped = await collect(
+    dataDir,
+    createFakeApis({ quotaAfterProfiles: 1 })
+  );
+  assert.equal(stopped.ok, false);
+  assert.equal(stopped.reason, 'quota');
+  assert.equal(stopped.profileCount, 1);
+  assert.deepEqual(listApartmentDistricts(dataDir), []);
+
+  const unavailable = await searchApartments({
+    allowSampleData: false,
+    districtDataDir: dataDir,
+    districtCode: '11470',
+  });
+  assert.equal(unavailable.mode, 'unavailable');
+
+  const saved = JSON.parse(
+    readFileSync(path.join(dataDir, '11470.json'), 'utf8')
+  );
+  const done = saved.complexes.find(item => item.profileCheckedAt).kaptCode;
+
+  const resumed = createFakeApis();
+  const result = await collect(dataDir, resumed);
+  assert.equal(result.ok, true);
+  assert.equal(result.locatedCount, 2);
+  assert.deepEqual(
+    resumed.calls.profile,
+    ['A1', 'A2'].filter(code => code !== done)
+  );
+});
+
+test('시군구 코드가 아닌 값으로는 파일을 읽지 않는다', async t => {
+  const response = await searchApartments({
+    allowSampleData: false,
+    districtDataDir: tempDir(t),
+    districtCode: '../index',
+  });
+  assert.equal(response.mode, 'unavailable');
+});

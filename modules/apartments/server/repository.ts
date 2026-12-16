@@ -1,6 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { allowsApartmentSampleData } from '../../../config/runtime/verification.server.ts';
+import {
+  buildApartmentAreaGroups,
+  buildQuickBandSummaries,
+} from '../domain/area-groups.ts';
 import type {
   ApartmentDataMode,
   ApartmentDetail,
@@ -8,8 +12,16 @@ import type {
   ApartmentSearchResponse,
   ApartmentSummary,
 } from '../domain/contract.ts';
-import type { CollectedApartmentsDataset } from '../domain/normalize.ts';
+import {
+  type CollectedApartmentsDataset,
+  sanitizePublicLabel,
+} from '../domain/normalize.ts';
+import {
+  DEFAULT_DISTRICT_CODE,
+  toDeferredRecord,
+} from '../domain/district-directory.ts';
 import { filterActiveSales, matchesApartmentQuery } from '../domain/search.ts';
+import { readDistrictDirectory } from './district-store.ts';
 import {
   SAMPLE_APARTMENT_AS_OF_DATE,
   SAMPLE_APARTMENT_DETAILS,
@@ -24,12 +36,15 @@ export const DEFAULT_COLLECTED_DATASET_PATH = path.join(
 export interface RepositoryOptions {
   allowSampleData?: boolean;
   preferSampleData?: boolean;
+  forceUnavailable?: boolean;
+  /** 거래·관리비까지 담은 수집 파일. 지정하면 시군구 목록 대신 읽는다. */
   datasetPath?: string;
+  districtCode?: string;
+  districtDataDir?: string;
 }
 
 export interface SearchApartmentsInput extends RepositoryOptions {
   query?: string;
-  districtCode?: string;
 }
 
 export interface ApartmentPilotSummary {
@@ -37,6 +52,10 @@ export interface ApartmentPilotSummary {
   regionLabel: string;
   asOfDate: string;
   totalCount: number;
+  mapComplexes: Pick<
+    ApartmentSummary,
+    'id' | 'name' | 'roadAddress' | 'coordinates'
+  >[];
   featuredComplexes: Array<{
     id: string;
     name: string;
@@ -53,27 +72,68 @@ interface LoadedDataset {
   details: readonly ApartmentDetail[];
 }
 
-function normalizeDetail(detail: ApartmentDetail): ApartmentDetail {
+export function normalizeDetail(detail: ApartmentDetail): ApartmentDetail {
   const { activeRecords, excludedCancelledCount } = filterActiveSales(
     detail.sales.records
   );
+  const coverage = detail.sales.coverage ?? {
+    state: 'unverified' as const,
+    requestedMonths: [],
+    succeededMonths: [],
+    failedMonths: [],
+    lastCompleteAsOfDate: null,
+  };
 
   return {
     ...detail,
+    coordinates: detail.coordinates
+      ? {
+          ...detail.coordinates,
+          sourceLabel: sanitizePublicLabel(detail.coordinates.sourceLabel),
+        }
+      : null,
     sales: {
       ...detail.sales,
+      sourceLabel: sanitizePublicLabel(detail.sales.sourceLabel),
+      coverage,
       records: activeRecords,
       excludedCancelledCount:
         detail.sales.excludedCancelledCount > 0
           ? detail.sales.excludedCancelledCount
           : excludedCancelledCount,
     },
+    managementFee: {
+      ...detail.managementFee,
+      sourceLabel: sanitizePublicLabel(detail.managementFee.sourceLabel),
+      unitLabel: sanitizePublicLabel(detail.managementFee.unitLabel),
+      note: sanitizePublicLabel(detail.managementFee.note),
+      items: detail.managementFee.items.map(item => ({
+        ...item,
+        label: sanitizePublicLabel(item.label),
+      })),
+      excludedItems:
+        detail.managementFee.excludedItems.map(sanitizePublicLabel),
+    },
+    facilities: {
+      ...detail.facilities,
+      sourceLabel: sanitizePublicLabel(detail.facilities.sourceLabel),
+    },
   };
 }
 
-function toSummary(detail: ApartmentDetail): ApartmentSummary {
+export function toSummary(detail: ApartmentDetail): ApartmentSummary {
   const activeRecords = detail.sales.records;
   const latest = activeRecords[0] ?? null;
+  const groups = buildApartmentAreaGroups(activeRecords);
+  const quickBands = buildQuickBandSummaries(activeRecords);
+  const coverageState = detail.sales.coverage?.state ?? 'unverified';
+  const hasCompleteBaseline =
+    coverageState === 'complete' ||
+    detail.sales.coverage?.lastCompleteAsOfDate !== null ||
+    (coverageState === 'unverified' &&
+      (detail.sales.status === 'fresh' ||
+        detail.sales.status === 'delayed' ||
+        activeRecords.length > 0));
 
   return {
     id: detail.id,
@@ -102,6 +162,19 @@ function toSummary(detail: ApartmentDetail): ApartmentSummary {
         }
       : null,
     saleStatus: detail.sales.status,
+    salesCoverageState: coverageState,
+    salesHasCompleteBaseline: hasCompleteBaseline,
+    salesAsOfDate: detail.sales.asOfDate,
+    areaGroupSummaries: groups.map(group => ({
+      groupKey: group.groupKey,
+      label: group.label,
+      band: group.band,
+      minAreaM2: group.minAreaM2,
+      maxAreaM2: group.maxAreaM2,
+      latestContractDate: group.latestContractDate,
+      latestDaySales: group.latestDaySales,
+    })),
+    quickBandSummaries: quickBands,
     managementFeeStatus: detail.managementFee.status,
     isSampleData: detail.isSampleData,
     ...(detail.disambiguationNote
@@ -140,14 +213,25 @@ function readCollectedDataset(
 function loadDataset({
   allowSampleData = allowsApartmentSampleData(),
   preferSampleData = false,
+  forceUnavailable = false,
   datasetPath = DEFAULT_COLLECTED_DATASET_PATH,
 }: RepositoryOptions = {}): LoadedDataset {
+  if (forceUnavailable && allowSampleData) {
+    return {
+      mode: 'unavailable',
+      regionLabel: '시범 단지 자료 준비 중',
+      asOfDate: SAMPLE_APARTMENT_AS_OF_DATE,
+      sourceLabel: '시범 단지 자료 준비 중',
+      details: [],
+    };
+  }
+
   if (preferSampleData && allowSampleData) {
     return {
       mode: 'sample',
-      regionLabel: 'A01 검증용 가상 시범 지역',
+      regionLabel: '가상 시범 지역',
       asOfDate: SAMPLE_APARTMENT_AS_OF_DATE,
-      sourceLabel: SAMPLE_APARTMENT_SOURCE_LABEL,
+      sourceLabel: sanitizePublicLabel(SAMPLE_APARTMENT_SOURCE_LABEL),
       details: SAMPLE_APARTMENT_DETAILS.map(normalizeDetail),
     };
   }
@@ -158,7 +242,7 @@ function loadDataset({
       mode: 'collected',
       regionLabel: collected.regionLabel,
       asOfDate: collected.asOfDate,
-      sourceLabel: collected.sourceLabel,
+      sourceLabel: sanitizePublicLabel(collected.sourceLabel),
       details: collected.complexes.map(normalizeDetail),
     };
   }
@@ -166,9 +250,9 @@ function loadDataset({
   if (allowSampleData) {
     return {
       mode: 'sample',
-      regionLabel: 'A01 검증용 가상 시범 지역',
+      regionLabel: '가상 시범 지역',
       asOfDate: SAMPLE_APARTMENT_AS_OF_DATE,
-      sourceLabel: SAMPLE_APARTMENT_SOURCE_LABEL,
+      sourceLabel: sanitizePublicLabel(SAMPLE_APARTMENT_SOURCE_LABEL),
       details: SAMPLE_APARTMENT_DETAILS.map(normalizeDetail),
     };
   }
@@ -182,22 +266,56 @@ function loadDataset({
   };
 }
 
+/** 탐색 화면은 선택한 시군구의 목록만 읽고, 거래·관리비·시설은 조회 전 상태로 둔다. */
+function loadExploreDataset(options: RepositoryOptions): LoadedDataset {
+  const allowSampleData =
+    options.allowSampleData ?? allowsApartmentSampleData();
+  if (
+    options.datasetPath !== undefined ||
+    (options.preferSampleData && allowSampleData)
+  ) {
+    return loadDataset(options);
+  }
+
+  const directory = readDistrictDirectory(
+    options.districtCode ?? DEFAULT_DISTRICT_CODE,
+    options.districtDataDir
+  );
+  if (!directory?.complete) {
+    return {
+      mode: 'unavailable',
+      regionLabel: '단지 자료 준비 중',
+      asOfDate: SAMPLE_APARTMENT_AS_OF_DATE,
+      sourceLabel: '단지 자료 준비 중',
+      details: [],
+    };
+  }
+  return {
+    mode: 'collected',
+    regionLabel: directory.regionLabel,
+    asOfDate: directory.asOfDate,
+    sourceLabel: directory.sourceLabel,
+    details: directory.complexes.map(complex =>
+      normalizeDetail(toDeferredRecord(complex, directory.asOfDate))
+    ),
+  };
+}
+
 export async function searchApartments({
   query = '',
-  districtCode,
-  allowSampleData,
-  preferSampleData,
-  datasetPath,
+  ...options
 }: SearchApartmentsInput = {}): Promise<ApartmentSearchResponse> {
-  const dataset = loadDataset({
-    allowSampleData,
-    preferSampleData,
-    datasetPath,
-  });
+  const { districtCode } = options;
+  const dataset = loadExploreDataset(options);
 
   const filtered = dataset.details
     .filter(detail => {
-      if (districtCode && detail.districtCode !== districtCode) {
+      // 시군구 파일은 이미 한 지역만 담고 있다.
+      if (
+        dataset.mode !== 'collected' &&
+        districtCode &&
+        detail.districtCode !== districtCode
+      ) {
         return false;
       }
       return matchesApartmentQuery(detail, query);
@@ -206,6 +324,7 @@ export async function searchApartments({
 
   return {
     mode: dataset.mode,
+    regionLabel: dataset.regionLabel,
     asOfDate: dataset.asOfDate,
     sourceLabel: dataset.sourceLabel,
     totalCount: filtered.length,
@@ -222,7 +341,7 @@ export async function getApartmentDetail(
     return null;
   }
 
-  const dataset = loadDataset(options);
+  const dataset = loadExploreDataset(options);
   const found = dataset.details.find(detail => detail.id === trimmedId);
   if (!found) {
     return null;
@@ -255,6 +374,17 @@ export async function getApartmentPilotSummary(
     regionLabel: dataset.regionLabel,
     asOfDate: dataset.asOfDate,
     totalCount: dataset.details.length,
+    mapComplexes:
+      dataset.mode === 'collected'
+        ? dataset.details
+            .filter(c => c.coordinateStatus === 'verified' && c.coordinates)
+            .map(({ id, name, roadAddress, coordinates }) => ({
+              id,
+              name,
+              roadAddress,
+              coordinates,
+            }))
+        : [],
     featuredComplexes: featured.map(complex => ({
       id: complex.id,
       name: complex.name,

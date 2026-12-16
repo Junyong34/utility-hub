@@ -12,3 +12,22 @@ export {
   type RepositoryOptions,
   type SearchApartmentsInput,
 } from './server/repository.ts';
+export {
+  resolveApartmentCoordinates,
+  refreshApartmentCoordinates,
+} from './server/coordinates.ts';
+export {
+  collectApartmentDistrict,
+  type CollectDistrictInput,
+  type CollectDistrictResult,
+} from './server/collect-district.ts';
+export {
+  DEFAULT_DISTRICT_DATA_DIR,
+  listApartmentDistricts,
+} from './server/district-store.ts';
+export {
+  createLiveSectionReader,
+  LiveSectionError,
+  type LiveSectionReader,
+  type SharedCache,
+} from './server/live-sections.ts';

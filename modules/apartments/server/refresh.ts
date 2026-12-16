@@ -27,6 +27,7 @@ import {
   listComplexes,
   type DataGoKrClientOptions,
 } from '../../public-data/server.ts';
+import type { ApartmentSalesCoverage } from '../domain/contract.ts';
 import {
   attachSalesToComplexes,
   buildRecentContractMonths,
@@ -92,12 +93,13 @@ export type RefreshApartmentDataResult =
       requestCount: number;
     };
 
-function readExistingRecordsMap(
-  outputPath: string
-): Map<string, CollectedApartmentRecord> {
+function readExistingDatasetSnapshot(outputPath: string): {
+  recordsByCode: Map<string, CollectedApartmentRecord>;
+  salesCoverage?: ApartmentSalesCoverage;
+} {
   const map = new Map<string, CollectedApartmentRecord>();
   if (!existsSync(outputPath)) {
-    return map;
+    return { recordsByCode: map };
   }
 
   try {
@@ -105,7 +107,7 @@ function readExistingRecordsMap(
       readFileSync(outputPath, 'utf8')
     ) as Partial<CollectedApartmentsDataset>;
     if (!Array.isArray(raw.complexes)) {
-      return map;
+      return { recordsByCode: map };
     }
 
     for (const item of raw.complexes) {
@@ -113,11 +115,15 @@ function readExistingRecordsMap(
         map.set(item.kaptCode, item);
       }
     }
+    return {
+      recordsByCode: map,
+      ...(raw.salesCoverage ? { salesCoverage: raw.salesCoverage } : {}),
+    };
   } catch {
     // 기존 파일이 손상되었어도 신규 수집은 정상 진행한다.
   }
 
-  return map;
+  return { recordsByCode: map };
 }
 
 async function runWithConcurrency<T>(
@@ -171,7 +177,10 @@ export async function refreshApartmentData({
   };
 
   let totalRequests = 0;
-  const existingByCode = readExistingRecordsMap(outputPath);
+  const {
+    recordsByCode: existingByCode,
+    salesCoverage: existingSalesCoverage,
+  } = readExistingDatasetSnapshot(outputPath);
   const kstIsoDate = new Date(now.getTime() + 9 * 60 * 60 * 1000)
     .toISOString()
     .slice(0, 10);
@@ -308,6 +317,14 @@ export async function refreshApartmentData({
 
       return {
         ...record,
+        ...(prior.legalDong === record.legalDong &&
+        prior.districtCode === record.districtCode &&
+        (!hasNewProfile || prior.roadAddress === record.roadAddress)
+          ? {
+              coordinates: prior.coordinates,
+              coordinateStatus: prior.coordinateStatus,
+            }
+          : {}),
         sales: prior.sales,
         managementFee: prior.managementFee,
         ...(!hasNewProfile && prior.households !== undefined
@@ -345,6 +362,8 @@ export async function refreshApartmentData({
   let complexesWithSales = complexes.filter(
     item => item.sales.records.length > 0
   ).length;
+  let resolvedSalesCoverage: ApartmentSalesCoverage | undefined =
+    existingSalesCoverage;
   let unmatchedSamples: RefreshApartmentDataResult extends infer T
     ? T extends { ok: true; unmatchedSamples: infer U }
       ? U
@@ -354,6 +373,8 @@ export async function refreshApartmentData({
   if (includeSales) {
     const months = buildRecentContractMonths(now, salesMonthCount);
     const collectedSales: PublicApartmentSaleItem[] = [];
+    const succeededMonths: string[] = [];
+    const failedMonths: string[] = [];
 
     for (const contractMonth of months) {
       const salesRes = await listApartmentSales(
@@ -363,9 +384,11 @@ export async function refreshApartmentData({
       totalRequests += salesRes.requestCount;
       if (salesRes.ok) {
         salesMonthsFetched += 1;
+        succeededMonths.push(contractMonth);
         collectedSales.push(...salesRes.data);
       } else {
         salesMonthsFailed += 1;
+        failedMonths.push(contractMonth);
       }
 
       if (effectiveDelayMs > 0) {
@@ -378,10 +401,13 @@ export async function refreshApartmentData({
       complexes,
       sales: collectedSales,
       asOfDate: kstIsoDate,
-      salesCollectionSucceeded: salesMonthsFetched > 0,
+      requestedMonths: months,
+      succeededMonths,
+      failedMonths,
     });
 
     complexes = attached.complexes;
+    resolvedSalesCoverage = attached.salesCoverage;
     salesMatchedRows = attached.matchedRows;
     salesUnmatchedRows = attached.unmatchedRows;
     salesCancelledRows = attached.cancelledRows;
@@ -534,18 +560,24 @@ export async function refreshApartmentData({
     (includeSales && salesMonthsFetched > 0) ||
     complexes.some(
       item =>
-        item.sales.records.length > 0 || item.sales.sourceLabel.includes('D3')
+        item.sales.records.length > 0 ||
+        item.sales.coverage !== undefined ||
+        item.sales.sourceLabel.includes('실거래가')
     );
   const hasAnyManagementFees =
     (includeManagementFees && complexesWithManagementFees > 0) ||
-    complexes.some(item => item.managementFee.sourceLabel.includes('D4'));
+    complexes.some(
+      item =>
+        item.managementFee.items.length > 0 ||
+        item.managementFee.status !== 'missing'
+    );
 
-  const sourceParts = ['국토교통부 K-apt 공동주택 단지 목록(D1)·기본정보(D2)'];
+  const sourceParts = ['국토교통부 K-apt 공동주택 단지 목록·기본정보'];
   if (hasAnyRealSales) {
-    sourceParts.push('아파트 매매 실거래가(D3)');
+    sourceParts.push('아파트 매매 실거래가');
   }
   if (hasAnyManagementFees) {
-    sourceParts.push('관리비(D4~D6)');
+    sourceParts.push('관리비');
   }
 
   const dataset: CollectedApartmentsDataset = {
@@ -556,6 +588,7 @@ export async function refreshApartmentData({
     collectedAt: now.toISOString(),
     asOfDate: kstIsoDate,
     sourceLabel: sourceParts.join('·'),
+    ...(resolvedSalesCoverage ? { salesCoverage: resolvedSalesCoverage } : {}),
     complexes,
   };
 

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  DEFAULT_COLLECTED_DATASET_PATH,
   getApartmentDetail,
   searchApartments,
 } from '../../../modules/apartments/server.ts';
@@ -76,4 +77,36 @@ test('production mode (allowSampleData: false) never leaks sample apartments whe
     datasetPath: '/tmp/nonexistent-zento-apartments.json',
   });
   assert.equal(detail, null);
+});
+
+test('collected Magok repository sanitizes internal work IDs and returns consistent areaGroupSummaries and quickBandSummaries for Magok Byeoksan', async () => {
+  const search = await searchApartments({
+    query: '마곡벽산',
+    allowSampleData: false,
+    datasetPath: DEFAULT_COLLECTED_DATASET_PATH,
+  });
+  assert.equal(search.mode, 'collected');
+  assert.equal(search.sourceLabel.includes('D1'), false);
+  assert.equal(search.sourceLabel.includes('D3'), false);
+
+  const byeoksan = search.complexes.find(c => c.id === 'kapt-A15721005');
+  assert.ok(byeoksan);
+  assert.equal(byeoksan.salesCoverageState, 'complete');
+  assert.equal(byeoksan.salesHasCompleteBaseline, true);
+
+  const band84 = byeoksan.quickBandSummaries?.find(
+    b => b.bandKey === 'band-84'
+  );
+  assert.ok(band84);
+  assert.equal(band84.latestDaySales[0]?.exclusiveAreaM2, 84.97);
+  assert.equal(band84.latestDaySales[0]?.priceWon, 1_015_000_000);
+
+  const detail = await getApartmentDetail('kapt-A15721005', {
+    allowSampleData: false,
+    datasetPath: DEFAULT_COLLECTED_DATASET_PATH,
+  });
+  assert.ok(detail);
+  assert.equal(detail.complex.sales.sourceLabel.includes('D3'), false);
+  assert.equal(detail.complex.facilities.sourceLabel.includes('D2'), false);
+  assert.equal(detail.complex.managementFee.sourceLabel.includes('A06'), false);
 });

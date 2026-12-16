@@ -3,9 +3,42 @@
   "regionLabel": "서울 강서구 마곡나루역 주변",
   "districtCode": "11500",
   "legalDongs": ["마곡동", "방화동", "가양동", "공항동"],
-  "collectedAt": "2026-12-15T07:40:52.780Z",
+  "collectedAt": "2026-12-15T13:49:55.333Z",
   "asOfDate": "2026-12-15",
-  "sourceLabel": "국토교통부 K-apt 공동주택 단지 목록(D1)·기본정보(D2)·아파트 매매 실거래가(D3)·관리비(D4~D6)",
+  "sourceLabel": "국토교통부 K-apt 공동주택 단지 목록·기본정보·아파트 매매 실거래가·관리비",
+  "salesCoverage": {
+    "state": "complete",
+    "requestedMonths": [
+      "202601",
+      "202602",
+      "202603",
+      "202604",
+      "202605",
+      "202606",
+      "202607",
+      "202608",
+      "202609",
+      "202610",
+      "202611",
+      "202612"
+    ],
+    "succeededMonths": [
+      "202601",
+      "202602",
+      "202603",
+      "202604",
+      "202605",
+      "202606",
+      "202607",
+      "202608",
+      "202609",
+      "202610",
+      "202611",
+      "202612"
+    ],
+    "failedMonths": [],
+    "lastCompleteAsOfDate": "2026-12-15"
+  },
   "complexes": [
     {
       "id": "kapt-A15780605",
@@ -22,8 +55,12 @@
       "buildingsCount": 10,
       "heatingType": "지역난방",
       "parkingInfo": "총 873대 (지상 801대 · 지하 72대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.569714,
+        "lng": 126.846979,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 허준로 47",
@@ -34,6 +71,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [34.44, 34.69, 39.6, 49.56, 49.65],
         "records": [
           {
@@ -928,8 +998,12 @@
       "legalDong": "가양동",
       "roadAddress": "서울특별시 강서구 허준로 139",
       "jibunAddress": "서울특별시 강서구 가양동 1475 가양3단지(강변)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.564556,
+        "lng": 126.855101,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 허준로 139",
@@ -939,6 +1013,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [34.44, 39.6, 49.5],
         "records": [
           {
@@ -1350,18 +1457,18 @@
             "status": "active"
           },
           {
-            "id": "11500|가양동|11500-146|2026-05-14|39.6|9|800000000|active#1",
-            "contractDate": "2026-05-14",
-            "exclusiveAreaM2": 39.6,
-            "floor": 9,
-            "priceWon": 800000000,
-            "status": "active"
-          },
-          {
             "id": "11500|가양동|11500-146|2026-05-14|39.6|3|800000000|active#1",
             "contractDate": "2026-05-14",
             "exclusiveAreaM2": 39.6,
             "floor": 3,
+            "priceWon": 800000000,
+            "status": "active"
+          },
+          {
+            "id": "11500|가양동|11500-146|2026-05-14|39.6|9|800000000|active#1",
+            "contractDate": "2026-05-14",
+            "exclusiveAreaM2": 39.6,
+            "floor": 9,
             "priceWon": 800000000,
             "status": "active"
           },
@@ -1846,8 +1953,12 @@
       "legalDong": "가양동",
       "roadAddress": "서울특별시 강서구 양천로57길 37",
       "jibunAddress": "서울특별시 강서구 가양동 1478 가양4단지",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.564482,
+        "lng": 126.852694,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 양천로57길 37",
@@ -1857,6 +1968,39 @@
         "status": "empty",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [],
         "records": [],
         "excludedCancelledCount": 0
@@ -1923,8 +2067,12 @@
       "legalDong": "가양동",
       "roadAddress": "서울특별시 강서구 양천로57길 36",
       "jibunAddress": "서울특별시 강서구 가양동 1481 가양5단지",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.564227,
+        "lng": 126.853084,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 양천로57길 36",
@@ -1934,6 +2082,39 @@
         "status": "empty",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [],
         "records": [],
         "excludedCancelledCount": 0
@@ -2030,8 +2211,12 @@
       "legalDong": "가양동",
       "roadAddress": "서울특별시 강서구 허준로 175",
       "jibunAddress": "서울특별시 강서구 가양동 1485 가양6단지",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.562703,
+        "lng": 126.858445,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 허준로 175",
@@ -2041,6 +2226,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [39.6, 49.5, 58.65],
         "records": [
           {
@@ -2865,8 +3083,12 @@
       "buildingsCount": 10,
       "heatingType": "지역난방",
       "parkingInfo": "총 471대 (지상 471대 · 지하 0대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.560962,
+        "lng": 126.861679,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 허준로 209",
@@ -2877,6 +3099,39 @@
         "status": "empty",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [],
         "records": [],
         "excludedCancelledCount": 0
@@ -2968,8 +3223,12 @@
       "legalDong": "가양동",
       "roadAddress": "서울특별시 강서구 허준로 224",
       "jibunAddress": "서울특별시 강서구 가양동 1489 가양9-1",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.560038,
+        "lng": 126.86273,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 가양동",
@@ -2980,6 +3239,39 @@
         "status": "empty",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [],
         "records": [],
         "excludedCancelledCount": 0
@@ -3046,8 +3338,12 @@
       "legalDong": "가양동",
       "roadAddress": "서울특별시 강서구 허준로 234",
       "jibunAddress": "서울특별시 강서구 가양동 1490 가양9-2",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.559501,
+        "lng": 126.863715,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 가양동",
@@ -3058,6 +3354,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [34.44, 39.6, 49.5],
         "records": [
           {
@@ -3730,8 +4059,12 @@
       "buildingsCount": 9,
       "heatingType": "지역난방",
       "parkingInfo": "총 652대 (지상 63대 · 지하 589대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.560508,
+        "lng": 126.856589,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 양천로 507",
@@ -3742,6 +4075,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.76, 84.98],
         "records": [
           {
@@ -4020,8 +4386,12 @@
       "legalDong": "가양동",
       "roadAddress": "서울특별시 강서구 허준로 121",
       "jibunAddress": "서울특별시 강서구 가양동 1474 가양대림경동",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.565496,
+        "lng": 126.853485,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 허준로 121",
@@ -4031,6 +4401,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [131.4],
         "records": [
           {
@@ -4274,8 +4677,12 @@
       "legalDong": "가양동",
       "roadAddress": "서울특별시 강서구 허준로 176",
       "jibunAddress": "서울특별시 강서구 가양동 1482 가양도시개발공사8단지(임대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.562503,
+        "lng": 126.858223,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 허준로 176",
@@ -4285,6 +4692,39 @@
         "status": "empty",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [],
         "records": [],
         "excludedCancelledCount": 0
@@ -4356,8 +4796,12 @@
       "buildingsCount": 2,
       "heatingType": "개별난방",
       "parkingInfo": "총 124대 (지상 0대 · 지하 124대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.561019,
+        "lng": 126.855595,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 양천로 497",
@@ -4368,6 +4812,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.97, 84.84],
         "records": [
           {
@@ -4436,8 +4913,12 @@
       "buildingsCount": 10,
       "heatingType": "지역난방",
       "parkingInfo": "총 1,075대 (지상 524대 · 지하 551대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.572659,
+        "lng": 126.842714,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 강서로 532",
@@ -4448,6 +4929,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [101.97, 134.88, 164.25],
         "records": [
           {
@@ -4593,8 +5107,12 @@
       "buildingsCount": 2,
       "heatingType": "개별난방",
       "parkingInfo": "총 122대 (지상 104대 · 지하 18대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.567403,
+        "lng": 126.848616,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 양천로53길 66",
@@ -4605,6 +5123,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.96, 66.37, 83.07],
         "records": [
           {
@@ -4705,8 +5256,12 @@
       "buildingsCount": 1,
       "heatingType": "지역난방",
       "parkingInfo": "총 137대 (지상 20대 · 지하 117대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.560015,
+        "lng": 126.857551,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 양천로 521",
@@ -4717,6 +5272,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.97, 84.87],
         "records": [
           {
@@ -4825,8 +5413,12 @@
       "buildingsCount": 4,
       "heatingType": "지역난방",
       "parkingInfo": "총 382대 (지상 382대 · 지하 0대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.561553,
+        "lng": 126.85482,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 양천로 489",
@@ -4837,6 +5429,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [75.48, 84.85, 84.87],
         "records": [
           {
@@ -5022,8 +5647,12 @@
       "buildingsCount": 3,
       "heatingType": "개별난방",
       "parkingInfo": "총 193대 (지상 71대 · 지하 122대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.569045,
+        "lng": 126.84161,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 강서로 490",
@@ -5034,6 +5663,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.98, 65.13, 84.95],
         "records": [
           {
@@ -5170,8 +5832,12 @@
       "households": 164,
       "buildingsCount": 3,
       "heatingType": "지역난방",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.569975,
+        "lng": 126.848827,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 허준로 55-20",
@@ -5182,6 +5848,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [119.85],
         "records": [
           {
@@ -5296,8 +5995,12 @@
       "buildingsCount": 4,
       "heatingType": "개별난방",
       "parkingInfo": "총 298대 (지상 73대 · 지하 225대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.568059,
+        "lng": 126.849419,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 허준로 76",
@@ -5308,6 +6011,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.22, 59.58, 59.85, 84.39],
         "records": [
           {
@@ -5509,8 +6245,12 @@
       "buildingsCount": 1,
       "heatingType": "개별난방",
       "parkingInfo": "총 183대 (지상 97대 · 지하 86대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.569955,
+        "lng": 126.843553,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 허준로 16-9",
@@ -5521,6 +6261,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [84.9, 84.98],
         "records": [
           {
@@ -5605,8 +6378,12 @@
       "buildingsCount": 10,
       "heatingType": "개별난방",
       "parkingInfo": "총 1,213대 (지상 0대 · 지하 1,213대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.566121,
+        "lng": 126.84952,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 양천로55길 55",
@@ -5617,6 +6394,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.94, 84.99, 85, 102.92, 124.42, 127.11],
         "records": [
           {
@@ -5866,8 +6676,12 @@
       "buildingsCount": 11,
       "heatingType": "지역난방",
       "parkingInfo": "총 1,074대 (지상 561대 · 지하 513대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.570394,
+        "lng": 126.844472,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 허준로 23",
@@ -5878,6 +6692,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [84.99],
         "records": [
           {
@@ -6103,14 +6950,51 @@
       "buildingsCount": 3,
       "heatingType": "개별난방",
       "parkingInfo": "총 244대 (지상 15대 · 지하 229대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.560784,
+        "lng": 126.807802,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 공항동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.96, 77.26, 84.99],
         "records": [
           {
@@ -6291,8 +7175,12 @@
       "legalDong": "공항동",
       "roadAddress": "서울특별시 강서구 공항대로 67",
       "jibunAddress": "서울특별시 강서구 공항동 11-10 더트루엘마곡HQ",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.561194,
+        "lng": 126.814823,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 공항동",
@@ -6303,6 +7191,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [36.68, 48.33],
         "records": [
           {
@@ -7153,14 +8074,51 @@
       "buildingsCount": 2,
       "heatingType": "개별난방",
       "parkingInfo": "총 119대 (지상 15대 · 지하 104대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.56396,
+        "lng": 126.816213,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 공항동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.99, 84.27, 84.65],
         "records": [
           {
@@ -7293,8 +8251,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 마곡중앙1로 71",
       "jibunAddress": "서울특별시 강서구 마곡동 748 마곡13단지 힐스테이트마스터 아파트",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.558698,
+        "lng": 126.818787,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -7305,6 +8267,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.98, 59.99, 84.98, 84.99],
         "records": [
           {
@@ -7699,8 +8694,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 방화대로34길 62",
       "jibunAddress": "서울특별시 강서구 마곡동 1513 마곡경남아너스빌아파트",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.570378,
+        "lng": 126.820024,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -7711,6 +8710,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.91, 84.98],
         "records": [
           {
@@ -7812,8 +8844,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 양천로47길 94",
       "jibunAddress": "서울특별시 강서구 마곡동 717 마곡금호어울림",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.574532,
+        "lng": 126.837097,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -7824,6 +8860,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [84.95],
         "records": [
           {
@@ -7961,8 +9030,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 양천로30길 98",
       "jibunAddress": "서울특별시 강서구 마곡동 1565 마곡길훈",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.56909,
+        "lng": 126.822576,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -7973,6 +9046,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [51.28, 65.88],
         "records": [
           {
@@ -8126,8 +9232,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 양천로30길 108",
       "jibunAddress": "서울특별시 강서구 마곡동 1577- 마곡나루경남아파트",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.568438,
+        "lng": 126.82255,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -8138,6 +9248,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [84.29, 84.99],
         "records": [
           {
@@ -8270,8 +9413,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 양천로47길 118",
       "jibunAddress": "서울특별시 강서구 마곡동 429 마곡벽산",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.575656,
+        "lng": 126.837053,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -8282,6 +9429,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.98, 84.97, 114.96],
         "records": [
           {
@@ -8491,8 +9671,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 양천로30길 123-9",
       "jibunAddress": "서울특별시 강서구 마곡동 422 마곡신안",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.567645,
+        "lng": 126.823684,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -8503,6 +9687,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.98, 84.97, 108.35],
         "records": [
           {
@@ -8672,8 +9889,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 마곡중앙1로 72",
       "jibunAddress": "서울특별시 강서구 마곡동 747 마곡엠밸리10단지 아파트",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.558967,
+        "lng": 126.818724,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -8684,6 +9905,39 @@
         "status": "empty",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [],
         "records": [],
         "excludedCancelledCount": 0
@@ -8748,8 +10002,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 공항대로 124",
       "jibunAddress": "서울특별시 강서구 마곡동 746 마곡엠밸리11단지",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.559278,
+        "lng": 126.820524,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -8760,6 +10018,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.99, 84.88],
         "records": [
           {
@@ -8841,8 +10132,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 공항대로 140",
       "jibunAddress": "서울특별시 강서구 마곡동 746-1 마곡엠밸리12단지",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.558979,
+        "lng": 126.823409,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -8853,6 +10148,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [84.88],
         "records": [
           {
@@ -8913,8 +10241,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 마곡중앙로 33",
       "jibunAddress": "서울특별시 강서구 마곡동 14 마곡엠밸리14단지",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.557117,
+        "lng": 126.825836,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -8925,6 +10257,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [84.5, 84.86, 84.88, 84.95, 114.86],
         "records": [
           {
@@ -9062,8 +10427,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 마곡중앙로 36",
       "jibunAddress": "서울특별시 강서구 마곡동 15 마곡엠밸리15단지",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.556897,
+        "lng": 126.826918,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -9074,6 +10443,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.79, 84.88, 84.95],
         "records": [
           {
@@ -9174,8 +10576,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 마곡중앙1로 84",
       "jibunAddress": "서울특별시 강서구 마곡동 730-82 마곡엠밸리17단지",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.559061,
+        "lng": 126.817647,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -9186,6 +10592,39 @@
         "status": "empty",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [],
         "records": [],
         "excludedCancelledCount": 0
@@ -9244,8 +10683,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 마곡서1로 131",
       "jibunAddress": "서울특별시 강서구 마곡동 734 마곡엠밸리1단지",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.568111,
+        "lng": 126.818973,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -9256,6 +10699,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [84.85, 84.88, 84.92],
         "records": [
           {
@@ -9339,8 +10815,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 마곡서1로 146",
       "jibunAddress": "서울특별시 강서구 마곡동 2 마곡엠밸리2단지",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.569545,
+        "lng": 126.819723,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -9351,6 +10831,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [84.88, 84.92, 114.84, 114.91],
         "records": [
           {
@@ -9464,8 +10977,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 마곡서1로 132",
       "jibunAddress": "서울특별시 강서구 마곡동 736 마곡엠밸리3단지",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.568144,
+        "lng": 126.819568,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -9476,6 +10993,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [84.95, 114.69, 114.91],
         "records": [
           {
@@ -9552,8 +11102,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 마곡서로 175",
       "jibunAddress": "서울특별시 강서구 마곡동 4 마곡엠밸리4단지",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.569592,
+        "lng": 126.825032,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -9564,6 +11118,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [84.56, 84.85, 114.69, 114.86],
         "records": [
           {
@@ -9642,8 +11229,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 마곡서1로 111-11",
       "jibunAddress": "서울특별시 강서구 마곡동 740 마곡엠밸리5단지",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.566231,
+        "lng": 126.817833,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -9654,6 +11245,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [84.92, 114.86, 114.98],
         "records": [
           {
@@ -9799,8 +11423,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 마곡서1로 100",
       "jibunAddress": "서울특별시 강서구 마곡동 6 마곡엠밸리6단지",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.565113,
+        "lng": 126.819966,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -9811,6 +11439,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [84.88, 84.99, 114.98],
         "records": [
           {
@@ -10004,8 +11665,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 마곡서로 133",
       "jibunAddress": "서울특별시 강서구 마곡동 743-4 마곡엠밸리7단지",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.56564,
+        "lng": 126.824371,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -10016,6 +11681,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [84.55, 84.95, 114.69, 114.84, 114.86, 114.93],
         "records": [
           {
@@ -10132,8 +11830,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 마곡서1로 81",
       "jibunAddress": "서울특별시 강서구 마곡동 741 마곡엠밸리8단지",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.56402,
+        "lng": 126.820262,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -10144,6 +11846,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.79, 84.64, 84.74, 84.89],
         "records": [
           {
@@ -10273,8 +12008,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 공항대로 103",
       "jibunAddress": "서울특별시 강서구 마곡동 744 마곡엠밸리9단지",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.562669,
+        "lng": 126.817986,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -10285,6 +12024,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [
           59.82, 59.86, 59.89, 84.54, 84.65, 84.85, 84.89, 84.96
         ],
@@ -10496,8 +12268,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 마곡동로8길 33",
       "jibunAddress": "서울특별시 강서구 마곡동 727-1325 마곡이음스테이(도전숙)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.567051,
+        "lng": 126.838926,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -10508,6 +12284,39 @@
         "status": "empty",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [],
         "records": [],
         "excludedCancelledCount": 0
@@ -10546,8 +12355,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 양천로30길 77",
       "jibunAddress": "서울특별시 강서구 마곡동 716 마곡한솔솔파크",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.569792,
+        "lng": 126.822846,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -10558,6 +12371,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.81, 84.87],
         "records": [
           {
@@ -10743,8 +12589,12 @@
       "legalDong": "마곡동",
       "roadAddress": "서울특별시 강서구 마곡중앙3로 74",
       "jibunAddress": "서울특별시 강서구 마곡동 725-1 마곡힐스테이트",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.563249,
+        "lng": 126.818744,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": [
         "서울특별시 강서구 마곡동",
@@ -10755,6 +12605,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.99, 84.89, 84.92, 84.98],
         "records": [
           {
@@ -10996,14 +12879,51 @@
       "buildingsCount": 3,
       "heatingType": "개별난방",
       "parkingInfo": "총 159대 (지상 0대 · 지하 159대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.571774,
+        "lng": 126.816218,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.83],
         "records": [
           {
@@ -11066,14 +12986,51 @@
       "buildingsCount": 4,
       "heatingType": "개별난방",
       "parkingInfo": "총 215대 (지상 47대 · 지하 168대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.573448,
+        "lng": 126.806615,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.97, 77.68, 84.96],
         "records": [
           {
@@ -11211,14 +13168,51 @@
       "buildingsCount": 6,
       "heatingType": "개별난방",
       "parkingInfo": "총 366대 (지상 37대 · 지하 329대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.571411,
+        "lng": 126.813702,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.92, 81.68, 84.93, 84.97],
         "records": [
           {
@@ -11508,14 +13502,51 @@
       "buildingsCount": 2,
       "heatingType": "개별난방",
       "parkingInfo": "총 137대 (지상 21대 · 지하 116대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.572476,
+        "lng": 126.818862,
+        "sourceLabel": "행정안전부 도로명주소 출입구 (현행 마곡동 · K-apt 방화동)"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "empty",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [],
         "records": [],
         "excludedCancelledCount": 0
@@ -11580,14 +13611,51 @@
       "buildingsCount": 1,
       "heatingType": "개별난방",
       "parkingInfo": "총 220대 (지상 55대 · 지하 165대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.571604,
+        "lng": 126.822363,
+        "sourceLabel": "행정안전부 도로명주소 출입구 (현행 마곡동 · K-apt 방화동)"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "empty",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [],
         "records": [],
         "excludedCancelledCount": 0
@@ -11652,14 +13720,51 @@
       "buildingsCount": 5,
       "heatingType": "개별난방",
       "parkingInfo": "총 286대 (지상 64대 · 지하 222대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.578976,
+        "lng": 126.819538,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.67, 84.93],
         "records": [
           {
@@ -11853,14 +13958,51 @@
       "buildingsCount": 2,
       "heatingType": "개별난방",
       "parkingInfo": "총 229대 (지상 3대 · 지하 226대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.572284,
+        "lng": 126.810214,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [84.38, 100.65, 113.34],
         "records": [
           {
@@ -11990,14 +14132,51 @@
       "buildingsCount": 1,
       "heatingType": "개별난방",
       "parkingInfo": "총 155대 (지상 8대 · 지하 147대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.57269,
+        "lng": 126.815753,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [45.86, 59.43, 59.61, 78.56],
         "records": [
           {
@@ -12172,6 +14351,39 @@
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [57.75, 84.02, 114.3, 118.18],
         "records": [
           {
@@ -12325,14 +14537,51 @@
       "buildingsCount": 3,
       "heatingType": "개별난방",
       "parkingInfo": "총 367대 (지상 93대 · 지하 274대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.571881,
+        "lng": 126.820712,
+        "sourceLabel": "행정안전부 도로명주소 출입구 (현행 마곡동 · K-apt 방화동)"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "empty",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [],
         "records": [],
         "excludedCancelledCount": 0
@@ -12397,14 +14646,51 @@
       "buildingsCount": 8,
       "heatingType": "지역난방",
       "parkingInfo": "총 422대 (지상 252대 · 지하 170대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.571449,
+        "lng": 126.807291,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [39.58, 51.03, 59.34],
         "records": [
           {
@@ -13030,14 +15316,51 @@
       "buildingsCount": 3,
       "heatingType": "개별난방",
       "parkingInfo": "총 209대 (지상 33대 · 지하 176대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.572828,
+        "lng": 126.822259,
+        "sourceLabel": "행정안전부 도로명주소 출입구 (현행 마곡동 · K-apt 방화동)"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "empty",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [],
         "records": [],
         "excludedCancelledCount": 0
@@ -13102,14 +15425,51 @@
       "buildingsCount": 7,
       "heatingType": "개별난방",
       "parkingInfo": "총 440대 (지상 50대 · 지하 390대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.570616,
+        "lng": 126.821503,
+        "sourceLabel": "행정안전부 도로명주소 출입구 (현행 마곡동 · K-apt 방화동)"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "empty",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [],
         "records": [],
         "excludedCancelledCount": 0
@@ -13174,14 +15534,51 @@
       "buildingsCount": 3,
       "heatingType": "개별난방",
       "parkingInfo": "총 208대 (지상 22대 · 지하 186대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.576899,
+        "lng": 126.817471,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.69, 59.94, 84.83],
         "records": [
           {
@@ -13295,14 +15692,51 @@
       "buildingsCount": 3,
       "heatingType": "지역난방",
       "parkingInfo": "총 317대 (지상 207대 · 지하 110대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.569998,
+        "lng": 126.814994,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.89, 84.99],
         "records": [
           {
@@ -13512,14 +15946,51 @@
       "buildingsCount": 4,
       "heatingType": "개별난방",
       "parkingInfo": "총 237대 (지상 8대 · 지하 229대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.573167,
+        "lng": 126.819481,
+        "sourceLabel": "행정안전부 도로명주소 출입구 (현행 마곡동 · K-apt 방화동)"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "empty",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [],
         "records": [],
         "excludedCancelledCount": 0
@@ -13584,14 +16055,51 @@
       "buildingsCount": 5,
       "heatingType": "지역난방",
       "parkingInfo": "총 247대 (지상 162대 · 지하 85대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.570507,
+        "lng": 126.804695,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "empty",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [],
         "records": [],
         "excludedCancelledCount": 0
@@ -13656,14 +16164,51 @@
       "buildingsCount": 3,
       "heatingType": "지역난방",
       "parkingInfo": "총 239대 (지상 124대 · 지하 115대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.574,
+        "lng": 126.81804,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [39.96, 49.2, 59.04],
         "records": [
           {
@@ -14025,6 +16570,39 @@
         "status": "empty",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [],
         "records": [],
         "excludedCancelledCount": 0
@@ -14097,6 +16675,39 @@
         "status": "empty",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [],
         "records": [],
         "excludedCancelledCount": 0
@@ -14161,14 +16772,51 @@
       "buildingsCount": 3,
       "heatingType": "개별난방",
       "parkingInfo": "총 206대 (지상 50대 · 지하 156대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.56814,
+        "lng": 126.809006,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.89, 74.8, 83.35, 84.57, 99.62],
         "records": [
           {
@@ -14314,14 +16962,51 @@
       "buildingsCount": 13,
       "heatingType": "지역난방",
       "parkingInfo": "총 986대 (지상 394대 · 지하 592대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.577181,
+        "lng": 126.813579,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [100.35, 134.61, 134.65],
         "records": [
           {
@@ -14547,14 +17232,51 @@
       "buildingsCount": 6,
       "heatingType": "지역난방",
       "parkingInfo": "총 562대 (지상 378대 · 지하 184대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.577136,
+        "lng": 126.811587,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [33.18, 39.6, 49.77],
         "records": [
           {
@@ -15412,14 +18134,51 @@
       "buildingsCount": 4,
       "heatingType": "지역난방",
       "parkingInfo": "총 254대 (지상 171대 · 지하 83대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.578858,
+        "lng": 126.811649,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "empty",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [],
         "records": [],
         "excludedCancelledCount": 0
@@ -15471,14 +18230,51 @@
       "buildingsCount": 2,
       "heatingType": "지역난방",
       "parkingInfo": "총 92대 (지상 66대 · 지하 26대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.575076,
+        "lng": 126.808378,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "empty",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [],
         "records": [],
         "excludedCancelledCount": 0
@@ -15543,14 +18339,51 @@
       "buildingsCount": 7,
       "heatingType": "지역난방",
       "parkingInfo": "총 634대 (지상 234대 · 지하 400대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.580207,
+        "lng": 126.813619,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [101.86, 133.98],
         "records": [
           {
@@ -15768,14 +18601,51 @@
       "buildingsCount": 7,
       "heatingType": "개별난방",
       "parkingInfo": "총 540대 (지상 19대 · 지하 521대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.574368,
+        "lng": 126.814734,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [84.97, 84.98, 114.99],
         "records": [
           {
@@ -15977,14 +18847,51 @@
       "buildingsCount": 9,
       "heatingType": "지역난방",
       "parkingInfo": "총 877대 (지상 295대 · 지하 582대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.578854,
+        "lng": 126.812752,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [64.65, 76.8, 84.95],
         "records": [
           {
@@ -16314,14 +19221,51 @@
       "buildingsCount": 4,
       "heatingType": "개별난방",
       "parkingInfo": "총 322대 (지상 129대 · 지하 193대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.570077,
+        "lng": 126.807599,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.97, 67.68, 84.67, 96.14, 111.07],
         "records": [
           {
@@ -16499,14 +19443,51 @@
       "buildingsCount": 1,
       "heatingType": "개별난방",
       "parkingInfo": "총 82대 (지상 78대 · 지하 4대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.579579,
+        "lng": 126.813984,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [44.83, 48.87, 50.51, 51.9],
         "records": [
           {
@@ -16644,14 +19625,51 @@
       "buildingsCount": 3,
       "heatingType": "개별난방",
       "parkingInfo": "총 190대 (지상 79대 · 지하 111대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.572139,
+        "lng": 126.812856,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.99, 67.01, 84.41, 84.68, 84.92],
         "records": [
           {
@@ -16820,14 +19838,51 @@
       "households": 315,
       "buildingsCount": 4,
       "heatingType": "개별난방",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.571303,
+        "lng": 126.804856,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "empty",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [],
         "records": [],
         "excludedCancelledCount": 0
@@ -16873,14 +19928,51 @@
       "buildingsCount": 2,
       "heatingType": "지역난방",
       "parkingInfo": "총 177대 (지상 45대 · 지하 132대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.569864,
+        "lng": 126.815564,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.4, 84.81, 130.98],
         "records": [
           {
@@ -17050,14 +20142,51 @@
       "buildingsCount": 3,
       "heatingType": "개별난방",
       "parkingInfo": "총 288대 (지상 98대 · 지하 190대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.57492,
+        "lng": 126.809633,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [66.76, 83.42, 84.82, 84.93],
         "records": [
           {
@@ -17235,14 +20364,51 @@
       "buildingsCount": 2,
       "heatingType": "지역난방",
       "parkingInfo": "총 166대 (지상 57대 · 지하 109대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.576986,
+        "lng": 126.80857,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [84.96],
         "records": [
           {
@@ -17356,14 +20522,51 @@
       "buildingsCount": 3,
       "heatingType": "지역난방",
       "parkingInfo": "총 309대 (지상 167대 · 지하 142대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.57607,
+        "lng": 126.813384,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [39.36, 49.2, 59.04],
         "records": [
           {
@@ -17805,14 +21008,51 @@
       "buildingsCount": 5,
       "heatingType": "지역난방",
       "parkingInfo": "총 300대 (지상 0대 · 지하 300대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.57121,
+        "lng": 126.808777,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [49.74, 59.76, 59.92, 59.93, 72.86, 72.93, 84.92],
         "records": [
           {
@@ -17951,14 +21191,51 @@
       "buildingsCount": 3,
       "heatingType": "개별난방",
       "parkingInfo": "총 224대 (지상 44대 · 지하 180대)",
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.579357,
+        "lng": 126.815335,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [59.98, 84.96, 84.98],
         "records": [
           {
@@ -18109,14 +21386,51 @@
       "jibunAddress": "서울특별시 강서구 방화동 861 홍익",
       "households": 65,
       "buildingsCount": 1,
-      "coordinates": null,
-      "coordinateStatus": "missing",
+      "coordinates": {
+        "lat": 37.573224,
+        "lng": 126.807873,
+        "sourceLabel": "행정안전부 도로명주소 출입구"
+      },
+      "coordinateStatus": "verified",
       "isSampleData": false,
       "previousAddresses": ["서울특별시 강서구 방화동"],
       "sales": {
         "status": "fresh",
         "asOfDate": "2026-12-15",
         "sourceLabel": "국토교통부 아파트 매매 실거래가 상세 자료 (D3)",
+        "coverage": {
+          "state": "complete",
+          "requestedMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "succeededMonths": [
+            "202601",
+            "202602",
+            "202603",
+            "202604",
+            "202605",
+            "202606",
+            "202607",
+            "202608",
+            "202609",
+            "202610",
+            "202611",
+            "202612"
+          ],
+          "failedMonths": [],
+          "lastCompleteAsOfDate": "2026-12-15"
+        },
         "exclusiveAreasM2": [70.44, 73.05],
         "records": [
           {

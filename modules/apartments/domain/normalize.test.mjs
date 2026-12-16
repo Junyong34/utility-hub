@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { normalizeCollectedComplexes } from './normalize.ts';
+import {
+  normalizeCollectedComplexes,
+  sanitizePublicLabel,
+} from './normalize.ts';
 
 test('normalizeCollectedComplexes generates stable kapt IDs, tracks address changes, disambiguates same names, and sets A03/A05/A06 placeholders honestly', () => {
   const listItems = [
@@ -136,4 +139,31 @@ test('normalizeCollectedComplexes generates stable kapt IDs, tracks address chan
   assert.ok(c3.disambiguationNote?.includes('가양동'));
   // D2가 누락된 A1003도 D1 기본 정보만으로 누락 없이 유지
   assert.equal(c3.roadAddress, '서울특별시 강서구 가양동');
+});
+
+test('sanitizePublicLabel removes internal work and source IDs while preserving user-facing wording', () => {
+  assert.equal(
+    sanitizePublicLabel('가상 시범 데이터 (A01 검증용)'),
+    '가상 시범 데이터'
+  );
+  assert.equal(
+    sanitizePublicLabel('지도 영역 (A04 네이버 지도 SDK 연동 예정)'),
+    '지도 영역'
+  );
+  assert.equal(
+    sanitizePublicLabel('국토교통부 K-apt 공동주택 관리비 (D4·D5·D6)'),
+    '국토교통부 K-apt 공동주택 관리비'
+  );
+  assert.equal(
+    sanitizePublicLabel('개별사용료 (D5 · 난방·전기·수도 등)'),
+    '개별사용료 (난방·전기·수도 등)'
+  );
+  assert.equal(
+    sanitizePublicLabel('국토교통부 아파트 매매 실거래가 상세 자료 (D3)'),
+    '국토교통부 아파트 매매 실거래가 상세 자료'
+  );
+  assert.equal(
+    sanitizePublicLabel('공용관리비·개별사용료(A06 연동 전)'),
+    '공용관리비·개별사용료(자료 없음)'
+  );
 });

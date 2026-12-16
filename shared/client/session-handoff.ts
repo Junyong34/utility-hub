@@ -16,6 +16,7 @@ const MANAGEMENT_FEE_STATUSES = [
   'empty',
   'delayed',
 ] as const;
+const ACQUISITION_TAX_RELIEF_TYPES = ['none', 'first-time', 'newborn'] as const;
 
 /** DSR 계산기의 `DsrLoanInput`과 구조가 같다. shared는 modules를 import할 수 없다. */
 export interface HandoffLoan {
@@ -90,6 +91,7 @@ export interface ApartmentReportHandoffPayload {
   managementFeeStatus?: (typeof MANAGEMENT_FEE_STATUSES)[number];
   ownedHouseCount?: number;
   isFirstTime?: boolean;
+  acquisitionTaxReliefType?: (typeof ACQUISITION_TAX_RELIEF_TYPES)[number];
   desiredLoanWon?: number;
   annualRate?: number;
   termMonths?: number;
@@ -413,6 +415,7 @@ function parseApartmentReportHandoff(
     managementFeeStatus,
     ownedHouseCount,
     isFirstTime,
+    acquisitionTaxReliefType,
     desiredLoanWon,
     annualRate,
     termMonths,
@@ -436,6 +439,8 @@ function parseApartmentReportHandoff(
       !isOneOf(managementFeeStatus, MANAGEMENT_FEE_STATUSES)) ||
     !isOptionalNonNegativeInteger(ownedHouseCount) ||
     !isOptionalBoolean(isFirstTime) ||
+    (acquisitionTaxReliefType !== undefined &&
+      !isOneOf(acquisitionTaxReliefType, ACQUISITION_TAX_RELIEF_TYPES)) ||
     !isOptionalAmount(desiredLoanWon) ||
     !isOptionalAmount(annualRate) ||
     !isOptionalNonNegativeInteger(termMonths) ||
@@ -463,6 +468,7 @@ function parseApartmentReportHandoff(
     ...(managementFeeStatus !== undefined && { managementFeeStatus }),
     ...(ownedHouseCount !== undefined && { ownedHouseCount }),
     ...(isFirstTime !== undefined && { isFirstTime }),
+    ...(acquisitionTaxReliefType !== undefined && { acquisitionTaxReliefType }),
     ...(desiredLoanWon !== undefined && { desiredLoanWon }),
     ...(annualRate !== undefined && { annualRate }),
     ...(termMonths !== undefined && { termMonths }),

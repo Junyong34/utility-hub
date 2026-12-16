@@ -1,20 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-
-function attachZeroExternalMapSdkGuard(page: Page): string[] {
-  const blockedHosts = [
-    'map.naver.com',
-    'oapi.map.naver.com',
-    'openapi.map.naver.com',
-  ];
-  const mapRequests: string[] = [];
-  page.on('request', request => {
-    const url = request.url();
-    if (blockedHosts.some(host => url.includes(host))) {
-      mapRequests.push(url);
-    }
-  });
-  return mapRequests;
-}
+import {
+  mockApartmentLiveData,
+  openSection,
+  readDistrictCounts,
+} from './live-data';
 
 function attachZeroExternalRequestGuard(page: Page): string[] {
   const externalRequests: string[] = [];
@@ -32,12 +21,14 @@ function attachZeroExternalRequestGuard(page: Page): string[] {
   return externalRequests;
 }
 
-test.describe('A02 마곡나루역 주변 실데이터 탐색 및 홈 경량 지도 프리뷰', () => {
-  test('홈(/) 경량 지도 프리뷰 클릭 → 마곡권 검색·단지 선택 → 리포트 → 뒤로가기 복원', async ({
+test.describe('A02 마곡나루역 주변 실데이터 탐색 및 홈 지도 장애 시 검색', () => {
+  test('홈(/) 지도 장애 시 검색 클릭 → 마곡권 검색·단지 선택 → 리포트 → 뒤로가기 복원', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    const homeMapRequests = attachZeroExternalMapSdkGuard(page);
+    await page.route('**/maps.js?*', route => route.abort());
+    const liveRequests = await mockApartmentLiveData(page);
+    const { total } = await readDistrictCounts('11500');
 
     await page.goto('/');
 
@@ -45,17 +36,20 @@ test.describe('A02 마곡나루역 주변 실데이터 탐색 및 홈 경량 지
     await expect(previewSection).toBeVisible();
     await expect(previewSection).toContainText('마곡나루역 주변');
     await expect(previewSection).toContainText(/단지 89곳/);
-    expect(homeMapRequests).toEqual([]);
+    await expect(
+      page.getByTestId('home-apartment-map-preview-card')
+    ).toBeVisible();
+    await expect(page.getByTestId('home-live-map')).toHaveCount(0);
 
-    await page.getByTestId('home-apartment-map-preview-card').click();
+    await page.getByTestId('home-apartment-map-search-link').click();
     await page.waitForURL('**/home-buying/apartments');
 
     const externalExploreRequests = attachZeroExternalRequestGuard(page);
 
     await expect(
-      page.getByText('시범 실데이터 · 마곡나루역 주변').first()
+      page.getByText(`서울 강서구 ${total}곳`).first()
     ).toBeVisible();
-    await expect(page.getByText('검색 결과 89곳')).toBeVisible();
+    await expect(page.getByText(`검색 결과 ${total}곳`)).toBeVisible();
 
     const searchInput = page.getByRole('searchbox');
 
@@ -86,6 +80,10 @@ test.describe('A02 마곡나루역 주변 실데이터 탐색 및 홈 경량 지
     const emptyComplexCard = page.locator('[data-complex-id="kapt-A10027452"]');
     await expect(emptyComplexCard).toBeVisible();
     await emptyComplexCard.click();
+    // 단지를 고르는 것만으로는 공공데이터를 조회하지 않는다.
+    await expect(page.getByTestId('detail-sales-deferred')).toBeVisible();
+    expect(liveRequests).toEqual([]);
+    await openSection(page, '실거래가');
     await expect(
       page.getByText('최근 12개월 신고 거래가 없습니다.').last()
     ).toBeVisible();
@@ -93,18 +91,22 @@ test.describe('A02 마곡나루역 주변 실데이터 탐색 및 홈 경량 지
     const priceInput = page.locator('#explore-purchase-price');
     await expect(priceInput).toHaveValue('');
     await expect(
+      page.getByRole('button', { name: '전용면적 입력하기' })
+    ).toBeVisible();
+    await expect(
       page.getByRole('button', { name: '내 자금으로 분석하기' })
-    ).toBeDisabled();
+    ).toHaveCount(0);
 
     // 2) 실거래·해제 제외 건수가 있는 마곡엠밸리6단지(kapt-A15721006) 선택 확인
     const salesComplexCard = page.locator('[data-complex-id="kapt-A15721006"]');
     await expect(salesComplexCard).toBeVisible();
     const selectedComplexId = 'kapt-A15721006';
     await salesComplexCard.click();
+    await openSection(page, '실거래가');
 
-    // 상세 정보(규모·사용승인·난방·주차·해제 제외·관리비 참고·주변시설) 확인
-    await expect(page.getByText('규모')).toBeVisible();
-    await expect(page.getByText('사용승인')).toBeVisible();
+    // 상세 정보(준공·세대수·난방·주차·해제 제외·관리비 참고·주변시설) 확인
+    await expect(page.getByText('준공', { exact: true })).toBeVisible();
+    await expect(page.getByText('세대수', { exact: true })).toBeVisible();
     await expect(
       page.getByText(/해제된 계약 \d+건은 비교에서 자동 제외했습니다/)
     ).toBeVisible();
@@ -149,6 +151,13 @@ test.describe('A02 마곡나루역 주변 실데이터 탐색 및 홈 경량 지
     // 다시 가격 수정 상태로 리포트 전달 검증
     await priceInput.fill('950000000');
     await expect(page.getByText(/직접 수정함/).first()).toBeVisible();
+
+    const confirmBarBtn = page.getByRole('button', {
+      name: '필요 현금 확인하기',
+    });
+    if (await confirmBarBtn.isVisible()) {
+      await confirmBarBtn.click();
+    }
 
     // URL에는 검색어·단지ID·금액이 노출되지 않음
     expect(new URL(page.url()).search).toBe('');

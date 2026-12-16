@@ -468,6 +468,7 @@ const APARTMENT_REPORT_FULL = {
   managementFeeStatus: 'fresh',
   ownedHouseCount: 0,
   isFirstTime: false,
+  acquisitionTaxReliefType: 'none',
   desiredLoanWon: 400_000_000,
   annualRate: 4.0,
   termMonths: 360,
@@ -490,6 +491,36 @@ test('apartment report handoff round-trips non-personal apartment selection and 
 
   assert.equal(writeHandoff(APARTMENT_REPORT_KEY, APARTMENT_REPORT_FULL), true);
   assert.equal(clearAllHandoffs(), true);
+  assert.equal(storage.getItem(APARTMENT_REPORT_KEY), null);
+});
+
+test('apartment report handoff preserves acquisitionTaxReliefType across none, first-time, newborn and rejects invalid types', t => {
+  const storage = setupBrowser(t);
+
+  for (const reliefType of ['none', 'first-time', 'newborn']) {
+    const payload = {
+      ...APARTMENT_REPORT_FULL,
+      acquisitionTaxReliefType: reliefType,
+      isFirstTime: reliefType === 'first-time',
+    };
+    assert.equal(writeHandoff(APARTMENT_REPORT_KEY, payload), true);
+    assert.deepEqual(consumeHandoff(APARTMENT_REPORT_KEY), payload);
+  }
+
+  // 구형 포맷(acquisitionTaxReliefType 없이 isFirstTime만 전달)도 호환된다
+  const legacyPayload = { ...APARTMENT_REPORT_FULL, isFirstTime: true };
+  delete legacyPayload.acquisitionTaxReliefType;
+  assert.equal(writeHandoff(APARTMENT_REPORT_KEY, legacyPayload), true);
+  assert.deepEqual(consumeHandoff(APARTMENT_REPORT_KEY), legacyPayload);
+
+  // 허용되지 않은 감면 유형은 거부한다
+  assert.equal(
+    writeHandoff(APARTMENT_REPORT_KEY, {
+      ...APARTMENT_REPORT_FULL,
+      acquisitionTaxReliefType: 'invalid-relief',
+    }),
+    false
+  );
   assert.equal(storage.getItem(APARTMENT_REPORT_KEY), null);
 });
 

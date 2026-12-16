@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '../globals.css';
+import { Logo } from '@/components/layout/logo';
 import { Providers } from '../providers';
 
 export const metadata: Metadata = {
@@ -41,14 +42,11 @@ export default function ApartmentsExploreRootLayout({
       <body className="min-h-screen bg-canvas text-foreground antialiased">
         <Providers>
           <header className="sticky top-0 z-40 border-b border-hairline-soft bg-canvas/95 backdrop-blur">
-            <div className="mx-auto flex h-14 max-w-[82rem] items-center justify-between gap-3 px-4 sm:px-6">
+            <div className="flex h-14 w-full items-center justify-between gap-3 px-4 sm:px-6">
               <div className="flex items-center gap-3">
                 {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 다중 루트 레이아웃 스크립트 격리를 위한 전체 문서 이동 */}
-                <a
-                  href="/"
-                  className="text-lg font-extrabold tracking-normal text-primary"
-                >
-                  Zento
+                <a href="/" aria-label="Zento 홈" className="flex">
+                  <Logo className="text-lg" />
                 </a>
                 <span className="rounded-full bg-cream px-2.5 py-0.5 text-xs font-semibold text-foreground">
                   단지 탐색 · 시범
@@ -73,7 +71,9 @@ export default function ApartmentsExploreRootLayout({
               </nav>
             </div>
           </header>
-          <main>{children}</main>
+          <main className="lg:h-[calc(100dvh-3.5rem)] lg:overflow-hidden">
+            {children}
+          </main>
         </Providers>
       </body>
     </html>

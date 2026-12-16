@@ -80,7 +80,9 @@ export type PublicDataServiceId =
   | 'D3'
   | 'D4'
   | 'D5'
-  | 'D6';
+  | 'D6'
+  | 'J1'
+  | 'J2';
 
 export interface ManagementFeeQuery {
   kaptCode: string;
@@ -149,6 +151,9 @@ export interface PublicApartmentSaleItem {
   status: 'active' | 'cancelled';
   cancelDate: string | null;
   dealingType: string | null;
+  aptDong?: string | null;
+  registrationDate?: string | null;
+  landLeasehold?: boolean | null;
 }
 
 export interface PublicDataCatalogEntry {
@@ -160,16 +165,20 @@ export interface PublicDataCatalogEntry {
     | 'listApartmentSales'
     | 'getCommonCharges'
     | 'getUsageCharges'
-    | 'getRepairReserveCharge';
-  provider: 'data-go-kr';
+    | 'getRepairReserveCharge'
+    | 'findAddresses'
+    | 'getBuildingCoordinates';
+  provider: 'data-go-kr' | 'juso';
   version: string;
   specUrl: string;
-  authEnvKey: 'DATA_GO_KR_SERVICE_KEY';
+  authEnvKey: 'DATA_GO_KR_SERVICE_KEY' | 'JUSO_SEARCH_KEY' | 'JUSO_COORD_KEY';
   quotaGroup:
     | 'apt-list'
     | 'apt-basis-info'
     | 'apt-trade-dev'
     | 'apt-common-cost'
     | 'apt-usage-cost'
-    | 'apt-repair-reserve';
+    | 'apt-repair-reserve'
+    | 'juso-search'
+    | 'juso-coord';
 }

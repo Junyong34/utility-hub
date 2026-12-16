@@ -1,7 +1,33 @@
-import type { ApartmentDetail } from '../domain/contract.ts';
+import type {
+  ApartmentDetail,
+  ApartmentSalesCoverage,
+} from '../domain/contract.ts';
 
 export const SAMPLE_APARTMENT_AS_OF_DATE = '2026-12-15';
-export const SAMPLE_APARTMENT_SOURCE_LABEL = '가상 시범 데이터 (A01 검증용)';
+export const SAMPLE_APARTMENT_SOURCE_LABEL = '가상 시범 데이터';
+
+const SAMPLE_MONTHS_12 = [
+  '202601',
+  '202602',
+  '202603',
+  '202604',
+  '202605',
+  '202606',
+  '202607',
+  '202608',
+  '202609',
+  '202610',
+  '202611',
+  '202612',
+];
+
+const SAMPLE_COMPLETE_COVERAGE: ApartmentSalesCoverage = {
+  state: 'complete',
+  requestedMonths: SAMPLE_MONTHS_12,
+  succeededMonths: SAMPLE_MONTHS_12,
+  failedMonths: [],
+  lastCompleteAsOfDate: '2026-12-14',
+};
 
 export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
   {
@@ -22,7 +48,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
     coordinates: {
       lat: 37.3926,
       lng: 126.6401,
-      sourceLabel: '가상 좌표 (A01 테스트용)',
+      sourceLabel: '가상 좌표',
     },
     coordinateStatus: 'verified',
     disambiguationNote: '송도동 컨벤시아대로 160 · 1차 (2018년)',
@@ -31,6 +57,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
       status: 'fresh',
       asOfDate: '2026-12-14',
       sourceLabel: '가상 시범 실거래 (해제 제외)',
+      coverage: SAMPLE_COMPLETE_COVERAGE,
       exclusiveAreasM2: [59, 84, 102],
       excludedCancelledCount: 0,
       records: [
@@ -41,6 +68,9 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
           floor: 18,
           priceWon: 600_000_000,
           status: 'active',
+          dealingType: '중개거래',
+          aptDong: '103동',
+          registrationDate: '2026-12-10',
         },
         {
           id: 'sc1-2',
@@ -49,6 +79,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
           floor: 11,
           priceWon: 588_000_000,
           status: 'active',
+          dealingType: '직거래',
         },
         {
           id: 'sc1-3',
@@ -145,7 +176,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
     coordinates: {
       lat: 37.3885,
       lng: 126.6334,
-      sourceLabel: '가상 좌표 (A01 테스트용)',
+      sourceLabel: '가상 좌표',
     },
     coordinateStatus: 'verified',
     disambiguationNote: '송도동 아트센터대로 131 · 2차 (2021년)',
@@ -154,6 +185,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
       status: 'fresh',
       asOfDate: '2026-12-14',
       sourceLabel: '가상 시범 실거래',
+      coverage: SAMPLE_COMPLETE_COVERAGE,
       exclusiveAreasM2: [59, 84],
       excludedCancelledCount: 0,
       records: [
@@ -230,7 +262,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
     coordinates: {
       lat: 37.4184,
       lng: 126.6489,
-      sourceLabel: '가상 좌표 (A01 테스트용)',
+      sourceLabel: '가상 좌표',
     },
     coordinateStatus: 'verified',
     disambiguationNote: '옥련동 청능대로 44 · 법정동이 다른 동명 단지',
@@ -239,6 +271,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
       status: 'fresh',
       asOfDate: '2026-12-14',
       sourceLabel: '가상 시범 실거래',
+      coverage: SAMPLE_COMPLETE_COVERAGE,
       exclusiveAreasM2: [59, 84],
       excludedCancelledCount: 0,
       records: [
@@ -299,7 +332,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
     coordinates: {
       lat: 37.3792,
       lng: 126.6578,
-      sourceLabel: '가상 좌표 (A01 테스트용)',
+      sourceLabel: '가상 좌표',
     },
     coordinateStatus: 'verified',
     disambiguationNote: '신축 · 최근 12개월 신고 거래 없음 예시',
@@ -308,6 +341,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
       status: 'empty',
       asOfDate: '2026-12-14',
       sourceLabel: '가상 시범 실거래',
+      coverage: SAMPLE_COMPLETE_COVERAGE,
       exclusiveAreasM2: [59, 84],
       excludedCancelledCount: 0,
       records: [],
@@ -355,7 +389,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
     coordinates: {
       lat: 37.4068,
       lng: 126.6645,
-      sourceLabel: '가상 좌표 (A01 테스트용)',
+      sourceLabel: '가상 좌표',
     },
     coordinateStatus: 'verified',
     disambiguationNote: '관리비 누락 상태 검증용 단지',
@@ -364,6 +398,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
       status: 'fresh',
       asOfDate: '2026-12-14',
       sourceLabel: '가상 시범 실거래',
+      coverage: SAMPLE_COMPLETE_COVERAGE,
       exclusiveAreasM2: [84],
       excludedCancelledCount: 0,
       records: [
@@ -418,6 +453,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
       status: 'fresh',
       asOfDate: '2026-12-14',
       sourceLabel: '가상 시범 실거래',
+      coverage: SAMPLE_COMPLETE_COVERAGE,
       exclusiveAreasM2: [84, 114],
       excludedCancelledCount: 0,
       records: [
@@ -486,7 +522,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
     coordinates: {
       lat: 37.5324,
       lng: 126.6442,
-      sourceLabel: '가상 좌표 (A01 테스트용)',
+      sourceLabel: '가상 좌표',
     },
     coordinateStatus: 'verified',
     disambiguationNote: '해제 거래 제외 및 일부 관리비 누락 검증용 단지',
@@ -495,6 +531,7 @@ export const SAMPLE_APARTMENT_DETAILS: readonly ApartmentDetail[] = [
       status: 'fresh',
       asOfDate: '2026-12-14',
       sourceLabel: '가상 시범 실거래 (해제 거래 자동 제외)',
+      coverage: SAMPLE_COMPLETE_COVERAGE,
       exclusiveAreasM2: [59, 84],
       excludedCancelledCount: 1,
       records: [

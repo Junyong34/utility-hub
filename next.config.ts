@@ -12,6 +12,12 @@ const nextConfig: NextConfig = {
   },
   serverExternalPackages: ['@takumi-rs/core'],
 
+  // 시군구별 단지 파일은 실행 시점에 이름이 정해져 자동 추적되지 않는다.
+  outputFileTracingIncludes: {
+    '/home-buying/apartments': ['./data/apartments/**/*.json'],
+    '/api/apartments/*': ['./data/apartments/**/*.json'],
+  },
+
   // Allow cross-origin requests from local development devices
   allowedDevOrigins: ['10.200.193.62', 'localhost', '127.0.0.1'],
 

@@ -1,18 +1,25 @@
 import type { PublicApartmentSaleItem } from '../../public-data/public.ts';
-import type { ApartmentSaleRecord } from './contract.ts';
+import type {
+  ApartmentSaleRecord,
+  ApartmentSalesCoverage,
+} from './contract.ts';
 import type { CollectedApartmentRecord } from './normalize.ts';
 
-const SALES_SOURCE_LABEL = '국토교통부 아파트 매매 실거래가 상세 자료 (D3)';
+const SALES_SOURCE_LABEL = '국토교통부 아파트 매매 실거래가 자료';
 
 export interface AttachSalesToComplexesInput {
   complexes: readonly CollectedApartmentRecord[];
   sales: readonly PublicApartmentSaleItem[];
   asOfDate: string;
-  salesCollectionSucceeded: boolean;
+  salesCollectionSucceeded?: boolean;
+  requestedMonths?: readonly string[];
+  succeededMonths?: readonly string[];
+  failedMonths?: readonly string[];
 }
 
 export interface AttachSalesToComplexesResult {
   complexes: CollectedApartmentRecord[];
+  salesCoverage: ApartmentSalesCoverage;
   matchedRows: number;
   unmatchedRows: number;
   cancelledRows: number;
@@ -349,27 +356,109 @@ function matchSaleToComplex(
   return null;
 }
 
+function resolvePriorCompleteDate(
+  complex: CollectedApartmentRecord
+): string | null {
+  if (complex.sales.coverage?.lastCompleteAsOfDate) {
+    return complex.sales.coverage.lastCompleteAsOfDate;
+  }
+  if (complex.sales.coverage?.state === 'complete') {
+    return complex.sales.asOfDate;
+  }
+  // 수집 범위 메타 도입 이전의 정상 수집본 호환: 유효 거래가 있거나 이전 정상 상태면 기준일을 보존한다.
+  if (
+    complex.sales.coverage === undefined &&
+    (complex.sales.records.length > 0 ||
+      complex.sales.status === 'fresh' ||
+      complex.sales.status === 'delayed')
+  ) {
+    return complex.sales.asOfDate;
+  }
+  return null;
+}
+
 export function attachSalesToComplexes({
   complexes,
   sales,
   asOfDate,
   salesCollectionSucceeded,
+  requestedMonths,
+  succeededMonths,
+  failedMonths,
 }: AttachSalesToComplexesInput): AttachSalesToComplexesResult {
-  if (!salesCollectionSucceeded) {
-    return {
-      complexes: complexes.map(complex => ({
+  const normalizedRequested = requestedMonths ? [...requestedMonths] : [];
+  const normalizedSucceeded = succeededMonths ? [...succeededMonths] : [];
+  const normalizedFailed = failedMonths ? [...failedMonths] : [];
+
+  const hasExplicitMonths = requestedMonths !== undefined;
+  const isCompleteSuccess = hasExplicitMonths
+    ? normalizedRequested.length > 0 &&
+      normalizedFailed.length === 0 &&
+      normalizedSucceeded.length === normalizedRequested.length
+    : salesCollectionSucceeded === true;
+  const isFullFailure = hasExplicitMonths
+    ? normalizedSucceeded.length === 0
+    : salesCollectionSucceeded === false;
+  const isPartialSuccess = !isCompleteSuccess && !isFullFailure;
+
+  if (isFullFailure) {
+    const failedComplexes = complexes.map(complex => {
+      const priorCompleteDate = resolvePriorCompleteDate(complex);
+      const hasPriorBaseline = priorCompleteDate !== null;
+      const coverage: ApartmentSalesCoverage = {
+        state: 'failed',
+        requestedMonths: normalizedRequested,
+        succeededMonths: [],
+        failedMonths: normalizedFailed,
+        lastCompleteAsOfDate: priorCompleteDate,
+      };
+      if (hasPriorBaseline) {
+        return {
+          ...complex,
+          sales: {
+            ...complex.sales,
+            status:
+              complex.sales.records.length > 0
+                ? ('delayed' as const)
+                : ('empty' as const),
+            asOfDate: priorCompleteDate,
+            coverage,
+          },
+        };
+      }
+      return {
         ...complex,
         sales: {
           ...complex.sales,
-          status:
-            complex.sales.records.length > 0 ? 'delayed' : complex.sales.status,
+          status: 'missing' as const,
+          asOfDate,
+          coverage,
+          exclusiveAreasM2: [],
+          records: [],
+          excludedCancelledCount: 0,
         },
-      })),
+      };
+    });
+
+    const datasetCompleteDate =
+      failedComplexes.find(c => c.sales.coverage?.lastCompleteAsOfDate)?.sales
+        .coverage?.lastCompleteAsOfDate ?? null;
+
+    return {
+      complexes: failedComplexes,
+      salesCoverage: {
+        state: 'failed',
+        requestedMonths: normalizedRequested,
+        succeededMonths: [],
+        failedMonths: normalizedFailed,
+        lastCompleteAsOfDate: datasetCompleteDate,
+      },
       matchedRows: 0,
       unmatchedRows: 0,
       cancelledRows: 0,
-      complexesWithSales: complexes.filter(c => c.sales.records.length > 0)
-        .length,
+      complexesWithSales: failedComplexes.filter(
+        c => c.sales.records.length > 0
+      ).length,
       unmatchedSamples: [],
     };
   }
@@ -459,16 +548,53 @@ export function attachSalesToComplexes({
       floor: sale.floor,
       priceWon: sale.priceWon,
       status: 'active',
+      ...(sale.dealingType ? { dealingType: sale.dealingType } : {}),
+      ...(sale.aptDong ? { aptDong: sale.aptDong } : {}),
+      ...(sale.registrationDate
+        ? { registrationDate: sale.registrationDate }
+        : {}),
+      ...(sale.landLeasehold === true ? { landLeasehold: true } : {}),
     });
     activeByComplexId.set(complexId, bucket);
   }
 
   let complexesWithSales = 0;
+  const datasetCoverageState = isCompleteSuccess
+    ? ('complete' as const)
+    : ('partial' as const);
+
   const updatedComplexes = indexedList.map(({ record }) => {
+    const priorCompleteDate = resolvePriorCompleteDate(record);
+
+    if (isPartialSuccess && priorCompleteDate !== null) {
+      if (record.sales.records.length > 0) {
+        complexesWithSales += 1;
+      }
+      return {
+        ...record,
+        sales: {
+          ...record.sales,
+          status:
+            record.sales.records.length > 0
+              ? ('delayed' as const)
+              : ('empty' as const),
+          asOfDate: priorCompleteDate,
+          coverage: {
+            state: 'partial' as const,
+            requestedMonths: normalizedRequested,
+            succeededMonths: normalizedSucceeded,
+            failedMonths: normalizedFailed,
+            lastCompleteAsOfDate: priorCompleteDate,
+          },
+        },
+      };
+    }
+
     const records = [...(activeByComplexId.get(record.id) ?? [])].sort(
       (left, right) =>
         right.contractDate.localeCompare(left.contractDate) ||
-        right.priceWon - left.priceWon
+        right.priceWon - left.priceWon ||
+        left.id.localeCompare(right.id)
     );
     const exclusiveAreasM2 = [
       ...new Set(records.map(item => item.exclusiveAreaM2)),
@@ -480,12 +606,25 @@ export function attachSalesToComplexes({
       complexesWithSales += 1;
     }
 
+    const nextCompleteDate = isCompleteSuccess ? asOfDate : null;
+
     return {
       ...record,
       sales: {
-        status: records.length > 0 ? ('fresh' as const) : ('empty' as const),
+        status: isPartialSuccess
+          ? ('partial' as const)
+          : records.length > 0
+            ? ('fresh' as const)
+            : ('empty' as const),
         asOfDate,
         sourceLabel: SALES_SOURCE_LABEL,
+        coverage: {
+          state: datasetCoverageState,
+          requestedMonths: normalizedRequested,
+          succeededMonths: normalizedSucceeded,
+          failedMonths: normalizedFailed,
+          lastCompleteAsOfDate: nextCompleteDate,
+        },
         exclusiveAreasM2,
         records,
         excludedCancelledCount,
@@ -497,8 +636,20 @@ export function attachSalesToComplexes({
     .sort((a, b) => b.count - a.count)
     .slice(0, 20);
 
+  const datasetCompleteDate = isCompleteSuccess
+    ? asOfDate
+    : (updatedComplexes.find(c => c.sales.coverage?.lastCompleteAsOfDate)?.sales
+        .coverage?.lastCompleteAsOfDate ?? null);
+
   return {
     complexes: updatedComplexes,
+    salesCoverage: {
+      state: datasetCoverageState,
+      requestedMonths: normalizedRequested,
+      succeededMonths: normalizedSucceeded,
+      failedMonths: normalizedFailed,
+      lastCompleteAsOfDate: datasetCompleteDate,
+    },
     matchedRows,
     unmatchedRows,
     cancelledRows,

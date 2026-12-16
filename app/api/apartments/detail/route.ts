@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { DISTRICT_CODE_PATTERN } from '@/modules/apartments/public';
 import { getApartmentDetail } from '@/modules/apartments/server';
 
 export const dynamic = 'force-dynamic';
@@ -7,11 +8,17 @@ export async function POST(request: Request) {
   try {
     const body = (await request.json().catch(() => ({}))) as {
       complexId?: unknown;
+      districtCode?: unknown;
       preferSampleData?: unknown;
     };
 
     const complexId =
       typeof body.complexId === 'string' ? body.complexId.trim() : '';
+    const districtCode =
+      typeof body.districtCode === 'string' &&
+      DISTRICT_CODE_PATTERN.test(body.districtCode)
+        ? body.districtCode
+        : undefined;
     const preferSampleData = body.preferSampleData === true;
 
     if (!complexId) {
@@ -26,7 +33,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = await getApartmentDetail(complexId, { preferSampleData });
+    const result = await getApartmentDetail(complexId, {
+      districtCode,
+      preferSampleData,
+    });
     if (!result) {
       return NextResponse.json(
         { error: '해당 단지를 찾을 수 없습니다.' },

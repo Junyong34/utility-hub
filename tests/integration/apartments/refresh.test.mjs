@@ -596,3 +596,189 @@ test('refreshApartmentData collects D4-D6 management fees, marks partial when an
     assert.equal(preserved?.complex.managementFee.items.length, 3);
   });
 });
+
+test('refreshApartmentData preserves prior complete sales on partial month failure (1 month empty + 11 months failed) and exposes coverage in detail/search', async () => {
+  await withTempDir(async dir => {
+    const outputPath = path.join(dir, 'magok-partial-sales.json');
+    let partialFailure = false;
+
+    const fakeFetch = async input => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith('getSigunguAptList4')) {
+        return new Response(
+          JSON.stringify({
+            response: {
+              header: { resultCode: '00' },
+              body: {
+                totalCount: 1,
+                items: [
+                  {
+                    kaptCode: 'A1001',
+                    kaptName: '마곡엠밸리7단지',
+                    bjdCode: '1150010500',
+                    as1: '서울특별시',
+                    as2: '강서구',
+                    as3: '마곡동',
+                  },
+                ],
+              },
+            },
+          }),
+          { status: 200 }
+        );
+      }
+
+      if (url.pathname.endsWith('getAphusBassInfoV6')) {
+        return new Response(
+          JSON.stringify({
+            response: {
+              header: { resultCode: '00' },
+              body: {
+                item: {
+                  kaptCode: 'A1001',
+                  kaptName: '마곡엠밸리7단지',
+                  kaptAddr: '서울특별시 강서구 마곡동 742',
+                  doroJuso: '서울특별시 강서구 마곡중앙5로 22',
+                  bjdCode: '1150010500',
+                  kaptdaCnt: 520,
+                  kaptUsedate: '20140615',
+                },
+              },
+            },
+          }),
+          { status: 200 }
+        );
+      }
+
+      if (url.pathname.endsWith('getAphusDtlInfoV6')) {
+        return new Response(
+          JSON.stringify({
+            response: {
+              header: { resultCode: '00' },
+              body: { item: { kaptCode: 'A1001' } },
+            },
+          }),
+          { status: 200 }
+        );
+      }
+
+      if (url.pathname.endsWith('getRTMSDataSvcAptTradeDev')) {
+        const dealYmd = url.searchParams.get('DEAL_YMD');
+        if (partialFailure) {
+          if (dealYmd === '202612') {
+            return new Response(
+              JSON.stringify({
+                response: {
+                  header: { resultCode: '000' },
+                  body: { totalCount: 0, items: '' },
+                },
+              }),
+              { status: 200 }
+            );
+          }
+          return new Response('upstream error', { status: 500 });
+        }
+
+        if (dealYmd === '202611') {
+          return new Response(
+            JSON.stringify({
+              response: {
+                header: { resultCode: '000' },
+                body: {
+                  totalCount: 1,
+                  items: {
+                    item: [
+                      {
+                        aptSeq: '11500-700',
+                        sggCd: 11500,
+                        umdNm: '마곡동',
+                        aptNm: '마곡엠밸리7단지',
+                        jibun: '742',
+                        bonbun: '0742',
+                        bubun: '0000',
+                        roadNm: '마곡중앙5로',
+                        roadNmBonbun: '00022',
+                        roadNmBubun: '00000',
+                        buildYear: 2014,
+                        dealYear: 2026,
+                        dealMonth: 11,
+                        dealDay: 18,
+                        excluUseAr: 84.95,
+                        floor: 11,
+                        dealAmount: '158,000',
+                        cdealType: ' ',
+                        cdealDay: ' ',
+                      },
+                    ],
+                  },
+                },
+              },
+            }),
+            { status: 200 }
+          );
+        }
+
+        return new Response(
+          JSON.stringify({
+            response: {
+              header: { resultCode: '000' },
+              body: { totalCount: 0, items: '' },
+            },
+          }),
+          { status: 200 }
+        );
+      }
+
+      return new Response('not-found', { status: 404 });
+    };
+
+    const complete = await refreshApartmentData({
+      districtCode: '11500',
+      regionLabel: '서울 강서구 마곡나루역 주변',
+      legalDongs: ['마곡동'],
+      outputPath,
+      includeSales: true,
+      salesMonthCount: 12,
+      serviceKey: 'test-key',
+      fetchImpl: fakeFetch,
+      now: new Date('2026-12-15T06:00:00Z'),
+    });
+    assert.equal(complete.ok, true);
+    assert.equal(complete.salesMonthsFetched, 12);
+    assert.equal(complete.salesMonthsFailed, 0);
+    assert.equal(complete.complexesWithSales, 1);
+
+    // 1개월만 정상 0건, 11개월 실패 → 기존 1건이 사라지지 않고 delayed로 보존되어야 함
+    partialFailure = true;
+    const partialRun = await refreshApartmentData({
+      districtCode: '11500',
+      regionLabel: '서울 강서구 마곡나루역 주변',
+      legalDongs: ['마곡동'],
+      outputPath,
+      skipComplexRefresh: true,
+      includeSales: true,
+      salesMonthCount: 12,
+      serviceKey: 'test-key',
+      fetchImpl: fakeFetch,
+      now: new Date('2026-12-16T06:00:00Z'),
+    });
+    assert.equal(partialRun.ok, true);
+    assert.equal(partialRun.salesMonthsFetched, 1);
+    assert.equal(partialRun.salesMonthsFailed, 11);
+    assert.equal(partialRun.complexesWithSales, 1);
+
+    const detail = await getApartmentDetail('kapt-A1001', {
+      datasetPath: outputPath,
+      allowSampleData: false,
+    });
+    assert.equal(detail?.complex.sales.status, 'delayed');
+    assert.equal(detail?.complex.sales.records.length, 1);
+    assert.equal(detail?.complex.sales.asOfDate, '2026-12-15');
+    assert.equal(detail?.complex.sales.coverage?.state, 'partial');
+    assert.equal(detail?.complex.sales.coverage?.failedMonths.length, 11);
+    assert.equal(
+      detail?.complex.sales.coverage?.lastCompleteAsOfDate,
+      '2026-12-15'
+    );
+  });
+});

@@ -12,7 +12,7 @@ import {
   listComplexes,
 } from '../../../server.ts';
 
-test('PUBLIC_DATA_CATALOG registers D1, D2-profile, D2-facilities, D3, D4, D5, and D6 without storing secret keys', () => {
+test('PUBLIC_DATA_CATALOG registers D1, D2-profile, D2-facilities, D3, D4, D5, D6, J1 and J2 without storing secret keys', () => {
   const ids = PUBLIC_DATA_CATALOG.map(entry => entry.id);
   assert.deepEqual(ids, [
     'D1',
@@ -22,12 +22,18 @@ test('PUBLIC_DATA_CATALOG registers D1, D2-profile, D2-facilities, D3, D4, D5, a
     'D4',
     'D5',
     'D6',
+    'J1',
+    'J2',
   ]);
 
   for (const entry of PUBLIC_DATA_CATALOG) {
     assert.ok(entry.functionName.length > 0);
     assert.ok(entry.specUrl.startsWith('https://'));
-    assert.equal(entry.authEnvKey, 'DATA_GO_KR_SERVICE_KEY');
+    assert.equal(
+      entry.authEnvKey,
+      { J1: 'JUSO_SEARCH_KEY', J2: 'JUSO_COORD_KEY' }[entry.id] ??
+        'DATA_GO_KR_SERVICE_KEY'
+    );
   }
 });
 
@@ -323,6 +329,9 @@ test('listApartmentSales reads all pages with resultCode 000, normalizes won amo
                     cdealType: ' ',
                     cdealDay: ' ',
                     dealingGbn: '중개거래',
+                    aptDong: '102동',
+                    rgstDate: '26.12.01',
+                    landLeaseholdGbn: 'N',
                   },
                   {
                     aptSeq: '11500-193',
@@ -346,6 +355,9 @@ test('listApartmentSales reads all pages with resultCode 000, normalizes won amo
                     cdealType: 'O',
                     cdealDay: '26.11.25',
                     dealingGbn: '직거래',
+                    aptDong: ' ',
+                    rgstDate: '',
+                    landLeaseholdGbn: 'Y',
                   },
                 ],
               },
@@ -440,11 +452,19 @@ test('listApartmentSales reads all pages with resultCode 000, normalizes won amo
   assert.equal(first.jibun, '1500');
   assert.equal(first.status, 'active');
   assert.equal(first.cancelDate, null);
+  assert.equal(first.dealingType, '중개거래');
+  assert.equal(first.aptDong, '102동');
+  assert.equal(first.registrationDate, '2026-12-01');
+  assert.equal(first.landLeasehold, false);
 
   assert.equal(second.priceWon, 505_000_000);
   assert.equal(second.roadBuildingNumber, '123-9');
   assert.equal(second.status, 'cancelled');
   assert.equal(second.cancelDate, '26.11.25');
+  assert.equal(second.dealingType, '직거래');
+  assert.equal(second.aptDong, null);
+  assert.equal(second.registrationDate, null);
+  assert.equal(second.landLeasehold, true);
 
   assert.equal(third.roadBuildingNumber, '40');
   assert.equal(fourth.roadBuildingNumber, '40');

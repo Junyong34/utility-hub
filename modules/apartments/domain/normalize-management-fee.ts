@@ -8,8 +8,7 @@ import type {
   ApartmentManagementFeeItem,
 } from './contract.ts';
 
-const MANAGEMENT_FEE_SOURCE_LABEL =
-  '국토교통부 K-apt 공동주택 관리비 (D4·D5·D6)';
+const MANAGEMENT_FEE_SOURCE_LABEL = '국토교통부 K-apt 공동주택 관리비';
 
 export interface NormalizeComplexManagementFeeInput {
   billingMonth: string; // YYYYMM
@@ -96,9 +95,7 @@ export function normalizeComplexManagementFee({
       unitLabel: '자료 없음 (고지서 기준 직접 입력)',
       items: [],
       includedItems: [],
-      excludedItems: [
-        '공용관리비(D4)·개별사용료(D5)·장기수선충당금(D6) 미공개 또는 누락',
-      ],
+      excludedItems: ['공용관리비·개별사용료·장기수선충당금 미공개 또는 누락'],
       monthlyEstimatePerHouseholdWon: null,
       canAutoConvert: false,
       note: '해당 기준월의 K-apt 관리비 공개 내역이 없어 리포트에서 고지서 총액을 직접 입력해 주세요.',
@@ -109,19 +106,19 @@ export function normalizeComplexManagementFee({
   const hasHouseholds = households !== undefined && households > 0;
 
   const commonItem = formatAmountEntry({
-    label: '공용관리비 (D4)',
+    label: '공용관리비',
     complexTotalWon: commonCharges ? commonCharges.totalWon : null,
     households,
     missingNote: '공용관리비 내역 미확인',
   });
   const usageItem = formatAmountEntry({
-    label: '개별사용료 (D5 · 난방·전기·수도 등)',
+    label: '개별사용료 (난방·전기·수도 등)',
     complexTotalWon: usageCharges ? usageCharges.totalWon : null,
     households,
     missingNote: '개별사용료 내역 미확인',
   });
   const reserveItem = formatAmountEntry({
-    label: '장기수선충당금 월부과액 (D6)',
+    label: '장기수선충당금 월부과액',
     complexTotalWon: repairReserve ? repairReserve.monthlyLevyWon : null,
     households,
     missingNote: '장기수선충당금 월부과액 미확인',

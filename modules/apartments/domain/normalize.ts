@@ -6,6 +6,7 @@ import type {
 import type {
   ApartmentDetail,
   ApartmentFacilityItem,
+  ApartmentSalesCoverage,
 } from './contract.ts';
 
 export interface CollectedApartmentRecord extends ApartmentDetail {
@@ -21,6 +22,7 @@ export interface CollectedApartmentsDataset {
   collectedAt: string;
   asOfDate: string;
   sourceLabel: string;
+  salesCoverage?: ApartmentSalesCoverage;
   complexes: CollectedApartmentRecord[];
 }
 
@@ -40,12 +42,27 @@ export interface NormalizeCollectedComplexesInput {
   asOfDate: string;
 }
 
+export function sanitizePublicLabel(text: string): string {
+  return text
+    .replace(/\((?:A06\s*연동\s*전)\)/g, '(자료 없음)')
+    .replace(
+      /\s*\((?:A\d{2}(?:\s*(?:검증용|테스트용|연동\s*전|네이버\s*지도\s*SDK\s*연동\s*예정))?|D\d(?:[~·\-]D?\d)*(?:\s*연동\s*전)?)\)/g,
+      ''
+    )
+    .replace(/\(\s*D[1-6]\s*·\s*/g, '(')
+    .replace(/\bD[1-6]\s*[·~-]\s*D?[1-6]\b/g, '')
+    .replace(/\((?:D[1-6])\)/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s*·\s*$/g, '')
+    .trim();
+}
+
 function extractPhaseLabel(name: string): string | undefined {
   const match = name.match(/(?:\s|^)(\d+(?:차|단지))(?:\s|$|\()/);
   return match ? match[1] : undefined;
 }
 
-function formatParkingInfo(
+export function formatParkingInfo(
   facilities: PublicComplexFacilities | undefined
 ): string | undefined {
   if (!facilities) {
@@ -66,7 +83,7 @@ function formatParkingInfo(
   return `총 ${total.toLocaleString('ko-KR')}대`;
 }
 
-function buildFacilityItems(
+export function buildFacilityItems(
   facilities: PublicComplexFacilities | undefined
 ): ApartmentFacilityItem[] {
   if (!facilities) {
@@ -224,7 +241,7 @@ export function normalizeCollectedComplexes({
       sales: {
         status: 'empty',
         asOfDate,
-        sourceLabel: '실거래 연동 예정 (A05)',
+        sourceLabel: '실거래 확인 예정',
         exclusiveAreasM2: [],
         records: [],
         excludedCancelledCount: 0,
@@ -232,19 +249,19 @@ export function normalizeCollectedComplexes({
       managementFee: {
         status: 'missing',
         referenceMonth: null,
-        sourceLabel: '관리비 연동 예정 (A06)',
-        unitLabel: '미연동 (고지서 기준 직접 입력)',
+        sourceLabel: '관리비 자료 없음',
+        unitLabel: '미집계 (고지서 기준 직접 입력)',
         items: [],
         includedItems: [],
-        excludedItems: ['공용관리비·개별사용료(A06 연동 전)'],
+        excludedItems: ['공용관리비·개별사용료(자료 없음)'],
         monthlyEstimatePerHouseholdWon: null,
         canAutoConvert: false,
-        note: '관리비 상세 연동(A06) 전이므로 리포트에서 고지서 금액을 직접 입력할 수 있습니다.',
+        note: '관리비 참고 자료가 없으므로 리포트에서 고지서 금액을 직접 입력할 수 있습니다.',
       },
       facilities: {
         status: facilityItems.length > 0 ? 'fresh' : 'missing',
         asOfDate,
-        sourceLabel: '국토교통부 K-apt 공동주택 기본정보 (D2)',
+        sourceLabel: '국토교통부 K-apt 공동주택 기본정보',
         items: facilityItems,
       },
     });

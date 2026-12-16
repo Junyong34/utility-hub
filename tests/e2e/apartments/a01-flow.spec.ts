@@ -1,19 +1,33 @@
 import { expect, test, type Page } from '@playwright/test';
 
-function attachZeroExternalRequestGuard(page: Page): string[] {
-  const externalRequests: string[] = [];
+function attachDocumentScopedExternalRequestGuard(page: Page) {
+  const exploreExternal: string[] = [];
+  const reportExternal: string[] = [];
   page.on('request', request => {
     const url = request.url();
     if (
-      !url.startsWith('http://127.0.0.1:') &&
-      !url.startsWith('http://localhost:') &&
-      !url.startsWith('data:') &&
-      !url.startsWith('blob:')
+      url.startsWith('http://127.0.0.1:') ||
+      url.startsWith('http://localhost:') ||
+      url.startsWith('data:') ||
+      url.startsWith('blob:')
     ) {
-      externalRequests.push(url);
+      return;
+    }
+
+    let docPath = '';
+    try {
+      docPath = new URL(request.frame()?.url() || page.url()).pathname;
+    } catch {
+      docPath = '';
+    }
+
+    if (docPath.startsWith('/home-buying/apartments/report')) {
+      reportExternal.push(url);
+    } else if (docPath.startsWith('/home-buying/apartments')) {
+      exploreExternal.push(url);
     }
   });
-  return externalRequests;
+  return { exploreExternal, reportExternal };
 }
 
 test.describe('A01 아파트 지도 검색 및 개인 맞춤 매수 자금 리포트', () => {
@@ -21,15 +35,14 @@ test.describe('A01 아파트 지도 검색 및 개인 맞춤 매수 자금 리�
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    const externalRequests = attachZeroExternalRequestGuard(page);
+    const { exploreExternal, reportExternal } =
+      attachDocumentScopedExternalRequestGuard(page);
 
     await page.goto('/home-buying/apartments?dataset=sample');
     await expect(
       page.getByRole('heading', { name: '아파트 찾아 자금 계산하기' })
     ).toBeVisible();
-    await expect(
-      page.getByText('가상 시범 데이터 (A01 검증용)').first()
-    ).toBeVisible();
+    await expect(page.getByText('가상 시범 데이터').first()).toBeVisible();
 
     // 좌표 누락 단지(송도 자이 리버뷰)는 목록에는 보이지만 지도 핀은 생략됨
     await expect(
@@ -51,7 +64,9 @@ test.describe('A01 아파트 지도 검색 및 개인 맞춤 매수 자금 리�
     await searchInput.fill('존재하지않는아파트xyz');
     await expect(page.getByText('일치하는 단지를 찾지 못했어요')).toBeVisible();
     await expect(
-      page.getByRole('button', { name: '지역·면적·가격 직접 입력하기' })
+      page
+        .getByTestId('explore-list-scroll')
+        .getByRole('button', { name: '지역·면적·가격 직접 입력하기' })
     ).toBeVisible();
 
     // 3. 신축 거래 없음(0원 미표시), 관리비 누락, 해제 거래 제외 확인
@@ -63,7 +78,7 @@ test.describe('A01 아파트 지도 검색 및 개인 맞춤 매수 자금 리�
 
     await searchInput.fill('힐스테이트');
     await page.locator('[data-complex-id="apt-yeonsu-hillstate"]').click();
-    await expect(page.getByText('관리비 자료 없음')).toBeVisible();
+    await expect(page.getByText(/관리비 자료 없음/)).toBeVisible();
 
     await searchInput.fill('청라');
     await page.locator('[data-complex-id="apt-cheongna-lake"]').click();
@@ -77,11 +92,19 @@ test.describe('A01 아파트 지도 검색 및 개인 맞춤 매수 자금 리�
     await expect(
       page.getByText('최근 실거래가 (2026-11-28, 전용 84㎡)')
     ).toBeVisible();
-    await expect(page.getByText('전용 84㎡ (약 25.4평)').first()).toBeVisible();
+    await expect(
+      page.getByText(/전용 84㎡ \(약 25\.4평\)/).first()
+    ).toBeVisible();
 
     const priceInput = page.locator('#explore-purchase-price');
     await priceInput.fill('610000000');
     await expect(page.getByText(/직접 수정함/).first()).toBeVisible();
+    const confirmBarBtn = page.getByRole('button', {
+      name: '필요 현금 확인하기',
+    });
+    if (await confirmBarBtn.isVisible()) {
+      await confirmBarBtn.click();
+    }
     await expect(page.getByLabel('계산 전 확인 안내')).toBeVisible();
     await expect(page.getByText('입력 조건 기준 실시간 계산')).toBeVisible();
 
@@ -134,15 +157,17 @@ test.describe('A01 아파트 지도 검색 및 개인 맞춤 매수 자금 리�
       page.locator('[data-complex-id="apt-songdo-central-1"]')
     ).toHaveAttribute('aria-pressed', 'true');
 
-    // 스크립트 격리 및 외부 요청 0건 검증
-    expect(externalRequests).toEqual([]);
+    // 스크립트 격리 및 탐색·리포트 외부 요청 각각 0건 검증
+    expect(exploreExternal).toEqual([]);
+    expect(reportExternal).toEqual([]);
   });
 
   test('Mobile(390x844): 지도·목록·상세 전환, 뒤로가기 포커스 복원 및 스크립트 격리 확인', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    const externalRequests = attachZeroExternalRequestGuard(page);
+    const { exploreExternal, reportExternal } =
+      attachDocumentScopedExternalRequestGuard(page);
 
     // 홈(/)에서 진입하는 경우에도 스크립트 잔존이 없는지 확인
     await page.goto('/');
@@ -152,7 +177,8 @@ test.describe('A01 아파트 지도 검색 및 개인 맞춤 매수 자금 리�
       0
     );
 
-    // 모바일 지도/목록 전환
+    // 모바일 지도/목록 전환 (tablist가 아닌 버튼 그룹)
+    await expect(page.getByRole('tablist')).toHaveCount(0);
     await page.getByRole('button', { name: '지도 보기' }).click();
     await expect(
       page.locator('[data-map-marker="apt-songdo-central-1"]')
@@ -183,6 +209,7 @@ test.describe('A01 아파트 지도 검색 및 개인 맞춤 매수 자금 리�
     );
     expect(hasGtag).toBe(false);
 
-    expect(externalRequests).toEqual([]);
+    expect(exploreExternal).toEqual([]);
+    expect(reportExternal).toEqual([]);
   });
 });

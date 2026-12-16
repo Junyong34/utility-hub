@@ -5,12 +5,47 @@ export type ApartmentSectionStatus =
   | 'empty'
   | 'partial'
   | 'missing'
-  | 'delayed';
+  | 'delayed'
+  /** 아직 조회하지 않음. 사용자가 펼치면 서버가 조회한다. */
+  | 'deferred';
+
+/** 사용자가 펼칠 때 조회하는 상세 구역 */
+export type ApartmentSectionKey = 'sales' | 'managementFee' | 'facilities';
+
+export type ApartmentSalesCoverageState =
+  | 'complete'
+  | 'partial'
+  | 'failed'
+  | 'unverified';
+
+export interface ApartmentSalesCoverage {
+  state: ApartmentSalesCoverageState;
+  requestedMonths: string[];
+  succeededMonths: string[];
+  failedMonths: string[];
+  lastCompleteAsOfDate: string | null;
+}
+
+export type ApartmentAreaFilter =
+  | 'all'
+  | 'le60'
+  | 'gt60-le85'
+  | 'gt85'
+  | 'band-59'
+  | 'band-84';
+
+export type ApartmentSortKey = 'recent' | 'price-asc' | 'households-desc';
 
 export interface ApartmentCoordinates {
   lat: number;
   lng: number;
   sourceLabel: string;
+}
+
+export interface ApartmentMapViewState {
+  lat: number;
+  lng: number;
+  zoom: number;
 }
 
 export interface ApartmentSaleRecord {
@@ -20,6 +55,30 @@ export interface ApartmentSaleRecord {
   floor: number;
   priceWon: number;
   status: 'active' | 'cancelled';
+  dealingType?: string;
+  aptDong?: string;
+  registrationDate?: string;
+  landLeasehold?: boolean;
+}
+
+export type ApartmentAreaBand = 'le60' | 'gt60-le85' | 'gt85';
+
+export type ApartmentQuickAreaBand = 'band-59' | 'band-84';
+
+export interface ApartmentAreaGroupLatestSummary {
+  groupKey: string;
+  label: string;
+  band: ApartmentAreaBand;
+  minAreaM2: number;
+  maxAreaM2: number;
+  latestContractDate: string;
+  latestDaySales: ApartmentSaleRecord[];
+}
+
+export interface ApartmentQuickBandLatestSummary {
+  bandKey: ApartmentQuickAreaBand;
+  latestContractDate: string;
+  latestDaySales: ApartmentSaleRecord[];
 }
 
 export interface ApartmentRecentSaleSummary {
@@ -45,6 +104,11 @@ export interface ApartmentSummary {
   coordinateStatus: 'verified' | 'missing';
   recentSaleSummary: ApartmentRecentSaleSummary | null;
   saleStatus: ApartmentSectionStatus;
+  salesCoverageState?: ApartmentSalesCoverageState;
+  salesHasCompleteBaseline?: boolean;
+  salesAsOfDate?: string;
+  areaGroupSummaries?: ApartmentAreaGroupLatestSummary[];
+  quickBandSummaries?: ApartmentQuickBandLatestSummary[];
   managementFeeStatus: ApartmentSectionStatus;
   isSampleData: boolean;
   disambiguationNote?: string;
@@ -88,6 +152,7 @@ export interface ApartmentDetail {
     status: ApartmentSectionStatus;
     asOfDate: string;
     sourceLabel: string;
+    coverage?: ApartmentSalesCoverage;
     exclusiveAreasM2: number[];
     records: ApartmentSaleRecord[];
     excludedCancelledCount: number;
@@ -114,6 +179,7 @@ export interface ApartmentDetail {
 
 export interface ApartmentSearchResponse {
   mode: ApartmentDataMode;
+  regionLabel: string;
   asOfDate: string;
   sourceLabel: string;
   totalCount: number;
@@ -125,12 +191,56 @@ export interface ApartmentDetailResponse {
   complex: ApartmentDetail;
 }
 
+/** 펼칠 때 조회한 구역. 브라우저 캐시에도 같은 모양으로 저장한다. */
+export type ApartmentSectionPayload =
+  | { section: 'sales'; sales: ApartmentDetail['sales'] }
+  | {
+      section: 'managementFee';
+      managementFee: ApartmentDetail['managementFee'];
+    }
+  | {
+      section: 'facilities';
+      facilities: ApartmentDetail['facilities'];
+      parkingInfo?: string;
+    };
+
+export interface ApartmentSectionResponse {
+  payload: ApartmentSectionPayload;
+  /** 일부 실패 없이 확인한 자료만 브라우저에 보관한다. */
+  cacheable: boolean;
+}
+
+export type ApartmentSaleSummaryFields = Pick<
+  ApartmentSummary,
+  | 'recentSaleSummary'
+  | 'saleStatus'
+  | 'salesCoverageState'
+  | 'salesHasCompleteBaseline'
+  | 'salesAsOfDate'
+  | 'areaGroupSummaries'
+  | 'quickBandSummaries'
+>;
+
+export interface ApartmentDistrictSalesResponse {
+  districtCode: string;
+  asOfDate: string;
+  salesById: Record<string, ApartmentSaleSummaryFields>;
+}
+
 export interface ApartmentExploreHistoryState {
   query: string;
+  districtCode?: string;
+  districtSalesLoaded?: boolean;
   selectedComplexId: string | null;
+  selectedAreaGroupKey: string | null;
   selectedAreaM2: number | null;
-  customPriceWon: number;
-  priceSourceLabel: string;
-  priceModified: boolean;
+  dong: string;
+  areaFilter: ApartmentAreaFilter;
+  minHouseholds: number | null;
+  maxAgeYears: number | null;
+  sortBy: ApartmentSortKey;
   mobileView: 'map' | 'list' | 'detail';
+  listScrollTop?: number;
+  focusComplexId?: string | null;
+  mapView?: ApartmentMapViewState | null;
 }
