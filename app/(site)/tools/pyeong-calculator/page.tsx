@@ -35,15 +35,15 @@ export default function PyeongCalculatorPage() {
     <>
       <JsonLdMultiple data={structuredData} />
       <ToolCatalogProvider items={TOOL_NAVIGATION_ITEMS}>
-        <PaperPageShell variant="calm" className="pt-6 md:pt-24 xl:pt-28">
-          <div
-            className={pageContainerClassName('narrow', 'space-y-8 pt-2 pb-16')}
-          >
+        <PaperPageShell variant="calm" className="pt-6 pb-16 md:pt-24 xl:pt-28">
+          <div className={pageContainerClassName('wide', 'pt-2 pb-6')}>
             <ToolPageHeader
               currentToolId="pyeong-calculator"
               breadcrumbItems={getToolBreadcrumbItems('pyeong-calculator')}
             />
+          </div>
 
+          <div className={pageContainerClassName('narrow', 'space-y-8')}>
             <section>
               <h1 className="text-3xl font-bold text-foreground">
                 평수 계산기

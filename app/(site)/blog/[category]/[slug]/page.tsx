@@ -133,6 +133,7 @@ export default async function BlogPostPage({ params }: PageProps) {
         <BlogPostHeader
           categoryName={post.category}
           categorySlug={post.categorySlug}
+          postTitle={post.title}
           currentSlug={post.slug}
           posts={categoryPosts}
         />

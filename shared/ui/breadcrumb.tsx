@@ -14,10 +14,13 @@ export function Breadcrumb({ items, className = '' }: BreadcrumbProps) {
   return (
     <nav
       aria-label="Breadcrumb"
-      className={`flex items-center gap-1.5 text-xs text-muted-foreground ${className}`}
+      className={`flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground ${className}`}
     >
       {/* 홈 링크 */}
-      <Link href="/" className="hover:text-foreground transition-colors">
+      <Link
+        href="/"
+        className="shrink-0 transition-colors hover:text-foreground"
+      >
         홈
       </Link>
 
@@ -25,19 +28,25 @@ export function Breadcrumb({ items, className = '' }: BreadcrumbProps) {
         const isLast = index === items.length - 1;
 
         return (
-          <div key={index} className="flex items-center gap-1.5">
-            <span>/</span>
+          <div key={index} className="flex min-w-0 items-center gap-1.5">
+            <span aria-hidden="true" className="shrink-0">
+              /
+            </span>
 
             {item.url && !isLast ? (
               <Link
                 href={item.url}
-                className="hover:text-foreground transition-colors"
+                className="transition-colors hover:text-foreground wrap-anywhere"
               >
                 {item.name}
               </Link>
             ) : (
               <span
-                className={isLast ? 'font-medium text-foreground' : undefined}
+                className={
+                  isLast
+                    ? 'font-medium text-foreground wrap-anywhere'
+                    : 'wrap-anywhere'
+                }
                 aria-current={isLast ? 'page' : undefined}
               >
                 {item.name}
@@ -57,19 +66,22 @@ export function Breadcrumb({ items, className = '' }: BreadcrumbProps) {
 export function BlogBreadcrumb({
   categoryName,
   categorySlug,
+  postTitle,
 }: {
   categoryName: string;
   categorySlug: string;
+  postTitle?: string;
 }) {
-  // 동적 import를 피하기 위해 직접 구현 (클라이언트 컴포넌트에서 사용 가능)
-  return (
-    <Breadcrumb
-      items={[
-        { name: '블로그', url: '/blog' },
-        { name: categoryName, url: `/blog/${categorySlug}` },
-      ]}
-    />
-  );
+  const items: BreadcrumbLink[] = [
+    { name: '블로그', url: '/blog' },
+    { name: categoryName, url: `/blog/${categorySlug}` },
+  ];
+
+  if (postTitle) {
+    items.push({ name: postTitle });
+  }
+
+  return <Breadcrumb items={items} />;
 }
 
 /**

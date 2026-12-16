@@ -1,52 +1,40 @@
-import Image from 'next/image';
+import { BRAND_MARK } from '@/config/brand';
+import { cn } from '@/shared/ui/class-names';
 
 interface LogoProps {
-  size?: number;
+  /** 글자 크기를 지정하면 심볼도 같은 비율로 따라간다. */
   className?: string;
-  showText?: boolean;
 }
 
-export function Logo({
-  size = 32,
-  className = '',
-  showText = true,
-}: LogoProps) {
-  // 텍스트 크기를 로고 크기에 비례하여 계산
-  const getTextSize = () => {
-    if (size <= 24) return 'text-sm';
-    if (size <= 32) return 'text-base';
-    if (size <= 40) return 'text-lg';
-    if (size <= 48) return 'text-xl';
-    return 'text-2xl';
-  };
-
+/** Zento 기본 로고: 지붕 Z 심볼 + 글자. 도형 원본은 `config/brand.ts`다. */
+export function Logo({ className }: LogoProps) {
   return (
-    <div className={`flex items-center space-x-2 ${className}`}>
-      {/* 라이트모드 로고 */}
-      <Image
-        src="/asset/logo.png"
-        alt="Zento Logo"
-        width={size}
-        height={size}
-        style={{ width: size, height: size }}
-        priority
-        className="dark:hidden"
-      />
-      {/* 다크모드 로고 */}
-      <Image
-        src="/asset/logo-dark.png"
-        alt="Zento Logo"
-        width={size}
-        height={size}
-        style={{ width: size, height: size }}
-        priority
-        className="hidden dark:block"
-      />
-      {showText && (
-        <span className={`font-bold ${getTextSize()} text-foreground/60`}>
-          Zento
-        </span>
+    <span
+      className={cn(
+        'inline-flex items-center gap-[0.35em] text-xl leading-none font-extrabold tracking-normal whitespace-nowrap text-foreground',
+        className
       )}
-    </div>
+    >
+      <svg
+        viewBox={BRAND_MARK.viewBox}
+        aria-hidden="true"
+        className="size-[1.4em] shrink-0"
+      >
+        <rect
+          width={BRAND_MARK.size}
+          height={BRAND_MARK.size}
+          rx={BRAND_MARK.cornerRadius}
+          fill={BRAND_MARK.background}
+        />
+        <path
+          d={BRAND_MARK.path}
+          fill={BRAND_MARK.foreground}
+          stroke={BRAND_MARK.foreground}
+          strokeWidth={BRAND_MARK.strokeWidth}
+          strokeLinejoin="round"
+        />
+      </svg>
+      Zento
+    </span>
   );
 }

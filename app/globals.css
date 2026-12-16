@@ -1149,6 +1149,26 @@ main:has([data-calculator-header]) {
   .lotto-slot-reel-track {
     animation: lotto-reel-spin 120ms linear infinite;
   }
+
+  @media (min-width: 1024px) {
+    .explore-list-scrollbar {
+      scrollbar-width: thin;
+      scrollbar-color: var(--stone) transparent;
+    }
+
+    .explore-list-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .explore-list-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .explore-list-scrollbar::-webkit-scrollbar-thumb {
+      border-radius: 9999px;
+      background-color: var(--stone);
+    }
+  }
 }
 
 /* 입주·이사 플래너 인쇄 보고서 (/tools/move-in-planner/print): 화면 요소·광고를 숨기고 표가 쪽 경계에서 자연스럽게 이어지게 한다. */

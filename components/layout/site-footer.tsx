@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { pageContainerClassName } from '@/shared/ui/page-container';
+import { Logo } from './logo';
 import { FOOTER_ITEMS } from './nav-config';
 
 export function SiteFooter() {
@@ -14,7 +15,7 @@ export function SiteFooter() {
         )}
       >
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-7">
-          <p className="text-xl font-extrabold text-primary">Zento</p>
+          <Logo />
           <p className="max-w-[25rem] text-xs leading-5 text-slate">
             집 살 때 드는 돈과 할 일을 순서대로. 면적·비용 계산, 주택담보대출
             금리 정보, 잔금·이사 준비를 한곳에서.

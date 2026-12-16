@@ -2,6 +2,7 @@ import ImageResponse from '@takumi-rs/image-response';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import React from 'react';
+import { createBrandMarkDataUri } from '../config/brand.ts';
 
 const OUTPUT_DIR = path.join(process.cwd(), 'public', 'og-images');
 const FONT_DIR = path.join(process.cwd(), 'public', 'fonts', 'og');
@@ -910,20 +911,12 @@ function Visual({ page }) {
             alignItems: 'center',
             gap: 12,
           },
-          box(
-            {
-              width: 40,
-              height: 40,
-              borderRadius: 12,
-              backgroundColor: TOKENS.ink,
-              color: TOKENS.onPrimary,
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: 20,
-              fontWeight: 700,
-            },
-            'Z'
-          ),
+          createElement('img', {
+            src: createBrandMarkDataUri(),
+            width: 40,
+            height: 40,
+            style: { width: 40, height: 40 },
+          }),
           box(
             {
               fontSize: 20,
@@ -1295,36 +1288,23 @@ function PageOgImage({ page }) {
               zIndex: 2,
             },
           },
+          createElement('img', {
+            src: createBrandMarkDataUri(),
+            width: 32,
+            height: 32,
+            style: { width: 32, height: 32 },
+          }),
           createElement(
             'div',
             {
               style: {
                 display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: 28,
-                height: 28,
-                borderRadius: 8,
-                backgroundColor: TOKENS.primary,
-                color: TOKENS.onPrimary,
-                fontSize: 16,
+                fontSize: 23,
                 fontWeight: 700,
-              },
-            },
-            'Z'
-          ),
-          createElement(
-            'div',
-            {
-              style: {
-                display: 'flex',
-                fontSize: 18,
-                fontWeight: 700,
-                letterSpacing: '0.08em',
                 color: TOKENS.ink,
               },
             },
-            'ZENTO'
+            'Zento'
           )
         ),
         // 은은한 크림 배경 카드

@@ -4,6 +4,8 @@
  * Takumi(@takumi-rs/image-response) 렌더러에서 사용하는 JSX 컴포넌트.
  * DESIGN.md Warm Editorial 팔레트와 better-ui / better-typography 원칙을 적용한다.
  */
+import { createBrandMarkDataUri } from '../../config/brand.ts';
+import { normalizeInlineText } from './og-text';
 import type { OgThemePreset } from './og-theme';
 
 /* ── 공통 props ── */
@@ -48,10 +50,6 @@ const TOOL_CATEGORY_LABEL: Record<string, string> = {
 };
 
 /* ── 타이포그래피 유틸 (better-typography) ── */
-function normalizeInlineText(value: string): string {
-  return value.replace(/\s+/g, ' ').trim();
-}
-
 /**
  * 어절(공백) 단위로 자연스럽게 문장을 절단해 한글 단어 깨짐을 방지한다.
  */
@@ -160,6 +158,8 @@ function isDarkTheme(theme: OgThemePreset): boolean {
 }
 
 /* ── 공통 UI 요소 (better-ui) ── */
+const BRAND_MARK_URI = createBrandMarkDataUri();
+
 function BrandMark({ isDark }: { isDark: boolean }) {
   return (
     <div
@@ -169,34 +169,24 @@ function BrandMark({ isDark }: { isDark: boolean }) {
         gap: '10px',
       }}
     >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={BRAND_MARK_URI}
+        alt=""
+        width={32}
+        height={32}
+        style={{ width: '32px', height: '32px' }}
+      />
       <div
         style={{
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          width: '28px',
-          height: '28px',
-          borderRadius: '8px',
-          backgroundColor: SURFACE.primary,
-          color: SURFACE.onPrimary,
-          fontSize: '16px',
+          fontSize: '23px',
           fontWeight: 700,
-          letterSpacing: '-0.02em',
-        }}
-      >
-        Z
-      </div>
-      <div
-        style={{
-          display: 'flex',
-          fontSize: '18px',
-          fontWeight: 700,
-          letterSpacing: '0.08em',
           color: isDark ? SURFACE.onPrimary : SURFACE.ink,
           whiteSpace: 'nowrap',
         }}
       >
-        ZENTO
+        Zento
       </div>
     </div>
   );

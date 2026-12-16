@@ -302,19 +302,21 @@ export function createHomeBuyingMetadataInput(baseUrl: string): MetadataInput {
   const siteUrl = normalizeBaseUrl(baseUrl);
 
   return {
-    title: '아파트·주택 매매 준비 – 평수 환산·취득세·필요 현금·대출 상환 계산',
+    title:
+      '아파트·주택 매매 준비 – 단지 검색·부대비용·필요 현금·대출 상환 계산',
     description:
-      '집 계약 전 반드시 확인할 평수(㎡↔평) 환산, 취득세·중개보수·채권 포함 실제 필요 현금, 주담대 한도와 월 대출 상환액을 순서대로 계산해 보세요.',
+      '아파트 단지를 찾아 실거래를 확인하거나 매매가로 취득세·중개보수 부대비용과 실제 필요 현금, 주담대 한도와 월 대출 상환액, 평수 환산까지 순서대로 계산해 보세요.',
     canonical: `${siteUrl}/home-buying`,
     keywords: [
       '아파트 매매 준비',
+      '아파트 단지 검색',
       '집 살 때 필요한 돈',
-      '평수 계산기',
       '주택 구입 비용 계산기',
       '취득세 계산기',
       '중개보수 계산기',
       '주담대 한도 계산기',
       'DSR 계산기',
+      '평수 계산기',
     ],
     ogImage: SECTION_OG_IMAGES.homeBuying,
   };

@@ -11,44 +11,47 @@ import { pageContainerClassName } from '@/shared/ui/page-container';
 interface BlogPostHeaderProps {
   categoryName: string;
   categorySlug: string;
+  postTitle: string;
   currentSlug: string;
   posts: BlogPostOption[];
 }
 
 /**
  * 블로그 포스트 상단 헤더 컴포넌트
- * - Breadcrumb 네비게이션
- * - 뒤로가기 버튼
- * - 블로그 포스트 선택 SelectBox
+ * - Breadcrumb 네비게이션 (wide 시작선 정렬)
+ * - 블로그 목록 이동 버튼 + 포스트 선택 SelectBox
  */
 export function BlogPostHeader({
   categoryName,
   categorySlug,
+  postTitle,
   currentSlug,
   posts,
 }: BlogPostHeaderProps) {
   return (
     <header className="border-b border-hairline-soft bg-card/85 backdrop-blur-sm">
-      <div className={pageContainerClassName('wide', 'py-4')}>
-        {/* 뒤로가기 버튼과 Breadcrumb */}
-        <div className="flex items-center gap-3 mb-4">
-          <Link href="/blog" aria-label="블로그 목록으로">
-            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-          </Link>
-          <BlogBreadcrumb
-            categoryName={categoryName}
-            categorySlug={categorySlug}
-          />
-        </div>
-
-        {/* 블로그 포스트 선택 SelectBox */}
-        <BlogSwitcher
+      <div className={pageContainerClassName('wide', 'space-y-3 py-4')}>
+        <BlogBreadcrumb
+          categoryName={categoryName}
           categorySlug={categorySlug}
-          currentSlug={currentSlug}
-          posts={posts}
+          postTitle={postTitle}
         />
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button asChild variant="outline" size="sm" className="shrink-0">
+            <Link href="/blog">
+              <ArrowLeft aria-hidden="true" className="size-4" />
+              블로그 목록
+            </Link>
+          </Button>
+          <div className="min-w-0 flex-1">
+            <BlogSwitcher
+              categorySlug={categorySlug}
+              currentSlug={currentSlug}
+              posts={posts}
+            />
+          </div>
+        </div>
       </div>
     </header>
   );

@@ -116,7 +116,7 @@ export default function RootLayout({
         <link rel="manifest" href="/asset/manifest.json" />
 
         {/* MS Tile */}
-        <meta name="msapplication-TileColor" content="#ffffff" />
+        <meta name="msapplication-TileColor" content="#ff6a00" />
         <meta
           name="msapplication-TileImage"
           content="/asset/ms-icon-70x70.png"

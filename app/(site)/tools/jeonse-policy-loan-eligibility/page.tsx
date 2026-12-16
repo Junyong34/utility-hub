@@ -37,17 +37,19 @@ export default function JeonsePolicyLoanEligibilityPage() {
     <>
       <JsonLdMultiple data={getToolStructuredDataArray(tool.id)} />
       <ToolCatalogProvider items={navigationItems}>
-        <PaperPageShell variant="calm" className="pt-6 md:pt-24 xl:pt-28">
-          <div
-            className={pageContainerClassName(
-              'narrow',
-              'flex min-w-0 flex-col gap-8 pt-2 pb-24'
-            )}
-          >
+        <PaperPageShell variant="calm" className="pt-6 pb-24 md:pt-24 xl:pt-28">
+          <div className={pageContainerClassName('wide', 'pt-2 pb-6')}>
             <ToolPageHeader
               currentToolId={tool.id}
               breadcrumbItems={getToolBreadcrumbItems(tool.id)}
             />
+          </div>
+          <div
+            className={pageContainerClassName(
+              'narrow',
+              'flex min-w-0 flex-col gap-8'
+            )}
+          >
             <header className="flex flex-col gap-2">
               <h1 className="text-3xl font-bold text-foreground">
                 {tool.name}
