@@ -341,7 +341,7 @@ export function createApartmentsExploreMetadataInput(
   return {
     title: '아파트 실거래가 조회·단지 탐색 – 매수 필요 현금·취득세·대출 계산',
     description:
-      '서울 강서구·양천구 등 아파트 단지를 지도와 목록으로 검색하고 전용면적별 최근 12개월 실거래가·관리비·주변시설과 매수가 기준 취득세·중개보수·필요 현금·대출 상환액을 바로 계산하세요.',
+      '서울 25개 자치구의 아파트 단지를 지도와 목록에서 찾아 전용면적별 최근 12개월 실거래가와 관리비, 주변시설을 확인하세요. 매수가를 입력하면 취득세와 중개보수, 필요한 현금과 대출 상환액을 계산할 수 있습니다.',
     canonical: `${siteUrl}/home-buying/apartments`,
     keywords: [
       '아파트 실거래가 조회',
@@ -350,6 +350,8 @@ export function createApartmentsExploreMetadataInput(
       '아파트 매매 부대비용 계산',
       '전용면적별 실거래가',
       '아파트 관리비 조회',
+      '서울 아파트 실거래가',
+      '서울 아파트 지도',
       '서울 강서구 아파트 실거래가',
       '마곡 아파트 실거래가',
       '서울 양천구 아파트 실거래가',
