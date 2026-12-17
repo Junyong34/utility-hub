@@ -1,5 +1,4 @@
 import { ShieldAlert } from 'lucide-react';
-import { formatCurrencyToKoreanUnits } from '@/shared/domain/money-formatting';
 import { Badge } from '@/shared/ui/badge';
 import {
   Card,
@@ -38,8 +37,6 @@ export function PurchaseReportSummary({
   priceSourceLabel,
   isSampleData,
 }: PurchaseReportSummaryProps) {
-  const base = report.scenarios.base;
-
   return (
     <Card className="border-beige-deep">
       <CardHeader className="pb-3">
@@ -47,9 +44,11 @@ export function PurchaseReportSummary({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <CardTitle className="text-xl">
-                {complexName
-                  ? `${complexName} 매수 자금 리포트`
-                  : '개인 맞춤 매수 자금 리포트'}
+                <h2>
+                  {complexName
+                    ? `${complexName} 매수 자금 리포트`
+                    : '개인 맞춤 매수 자금 리포트'}
+                </h2>
               </CardTitle>
               {isSampleData ? (
                 <Badge variant="cream">예시 조건·가상 단지 포함</Badge>
@@ -80,82 +79,6 @@ export function PurchaseReportSummary({
               <li key={badge.code}>• {badge.detail}</li>
             ))}
           </ul>
-        </div>
-
-        {/* 핵심 지표 3종 */}
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-lg border border-hairline-soft bg-surface p-3.5">
-            <p className="text-xs text-muted-foreground">
-              구입·입주 후 현금 (기본)
-            </p>
-            <p
-              data-testid="summary-cash-gap"
-              className="mt-1 text-lg font-bold text-foreground"
-            >
-              {base.funds.cashGap >= 0 ? '+' : ''}
-              {formatCurrencyToKoreanUnits(base.funds.cashGap)}
-            </p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
-              가용 현금{' '}
-              {formatCurrencyToKoreanUnits(base.availableCashBeforeBalanceWon)}
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-hairline-soft bg-surface p-3.5">
-            <p className="text-xs text-muted-foreground">
-              입주 후 월 여유 (기본)
-            </p>
-            <p
-              data-testid="summary-monthly-surplus"
-              className="mt-1 text-lg font-bold text-foreground"
-            >
-              {base.monthlyCashflow.surplusWon >= 0 ? '+' : ''}
-              {formatCurrencyToKoreanUnits(base.monthlyCashflow.surplusWon)}
-            </p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
-              첫 달 원리금{' '}
-              {formatCurrencyToKoreanUnits(
-                base.loanSchedule.firstMonthPaymentWon
-              )}
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-hairline-soft bg-surface p-3.5">
-            <p className="text-xs text-muted-foreground">
-              제도상 추정 주담대 한도
-            </p>
-            {base.mortgageLimit ? (
-              <>
-                <p
-                  data-testid="summary-mortgage-limit"
-                  className="mt-1 text-lg font-bold text-foreground"
-                >
-                  {formatCurrencyToKoreanUnits(
-                    base.mortgageLimit.commitmentAmount
-                  )}
-                </p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">
-                  제약 요인: {base.mortgageLimit.blockingReasonLabel} · 순유입{' '}
-                  {formatCurrencyToKoreanUnits(
-                    base.mortgageLimit.netDisbursementAmount
-                  )}
-                </p>
-              </>
-            ) : (
-              <>
-                <p
-                  data-testid="summary-mortgage-limit-held"
-                  className="mt-1 text-base font-bold text-foreground"
-                >
-                  한도 판정 보류
-                </p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">
-                  {report.policyScope.mortgageLimitHoldReason ??
-                    '필수 입력 확인 후 산출됩니다.'}
-                </p>
-              </>
-            )}
-          </div>
         </div>
 
         <p className="flex items-start gap-2 rounded-md border border-hairline-soft bg-canvas px-3 py-2 text-xs text-muted-foreground">

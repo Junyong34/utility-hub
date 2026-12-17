@@ -25,7 +25,7 @@ export function PreCalcNoticePanel({
     >
       <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
         <AlertTriangle aria-hidden="true" className="size-4 text-primary" />
-        <span>계산 결과를 해석하기 전에 먼저 확인해 주세요</span>
+        <h2>계산 결과를 해석하기 전에 먼저 확인해 주세요</h2>
       </div>
       <ul className="space-y-2.5 text-xs">
         {notices.map(notice => (

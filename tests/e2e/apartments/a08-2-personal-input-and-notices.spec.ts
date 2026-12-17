@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openMoreInputs } from './report-sections';
 
 test.describe('A08-2 개인 입력, 수정 보호, 사전 안내 및 초기화 검증', () => {
   test('공유 세션 수정값 보호 · 부채 미응답/없음/한도대출 · 월 저축 목표 · 사전 안내 해소 · 초기화 후 새로고침 비복원', async ({
@@ -65,6 +66,7 @@ test.describe('A08-2 개인 입력, 수정 보호, 사전 안내 및 초기화 �
 
     await expect(page.getByText('입력한 기본 조건 충족')).toBeVisible();
 
+    await openMoreInputs(page);
     await page.locator('#report-savings-goal').fill('2000000');
     await expect(page.getByText(/월 목표보다/)).toBeVisible();
 
@@ -84,6 +86,7 @@ test.describe('A08-2 개인 입력, 수정 보호, 사전 안내 및 초기화 �
     await expect(collateralNotice).toBeVisible();
 
     await page.getByRole('tab', { name: '1. 집·계약' }).click();
+    await openMoreInputs(page);
     await page.locator('#report-collateral-confirmed').check();
     await page.getByRole('tab', { name: '4. 신규 대출' }).click();
     await page.locator('#report-loan-rate-confirmed').check();

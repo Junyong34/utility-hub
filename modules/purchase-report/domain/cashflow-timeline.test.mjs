@@ -168,3 +168,20 @@ test('reserves higher contingency upfront in conservative scenario without dupli
   });
   assert.equal(direct.startingCashWon, 180_000_000);
 });
+
+test('withholds balances and shortage date when held cash is unanswered even if every date is set', () => {
+  const report = calculatePurchaseReport({
+    ...SAMPLE_FEASIBILITY_INPUT,
+    heldCashWon: null,
+  });
+  const timeline = report.scenarios.base.cashflowTimeline;
+
+  assert.equal(timeline.status, 'missing-cash');
+  assert.equal(timeline.startingCashWon, null);
+  assert.equal(timeline.endingBalanceWon, null);
+  assert.equal(timeline.lowestBalanceWon, null);
+  assert.equal(timeline.firstShortageDate, null);
+  assert.ok(
+    timeline.unconfirmedChecks.some(text => text.includes('보유 현금'))
+  );
+});

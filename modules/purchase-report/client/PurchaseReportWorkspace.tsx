@@ -1,13 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import {
-  ArrowLeft,
-  CheckCircle2,
-  FlaskConical,
-  Printer,
-  RotateCcw,
-} from 'lucide-react';
+import { ArrowLeft, FlaskConical, Printer, RotateCcw } from 'lucide-react';
 import {
   readCalculatorSession,
   resetAllCalculatorSessions,
@@ -49,7 +43,9 @@ import {
   calculatePurchaseReport,
   type DebtStatus,
   type PurchaseReportInput,
+  type PurchaseReportResult,
 } from '../domain/report.ts';
+import { resolveCompletedSteps } from '../domain/step-completion.ts';
 import { CashflowTimelineCard } from '../ui/CashflowTimelineCard.tsx';
 import { CostBreakdownList } from '../ui/CostBreakdownList.tsx';
 import {
@@ -57,8 +53,17 @@ import {
   type FinancialStepId,
   type FinancialStepItem,
 } from '../ui/FinancialStepProgress.tsx';
+import { MoreInputs } from '../ui/MoreInputs.tsx';
 import { PreCalcNoticePanel } from '../ui/PreCalcNoticePanel.tsx';
+import {
+  PurchaseReportAnswerBar,
+  PurchaseReportAnswers,
+} from '../ui/PurchaseReportAnswers.tsx';
 import { PurchaseReportSummary } from '../ui/PurchaseReportSummary.tsx';
+import {
+  ReportDetailSection,
+  type ReportSectionDisclosure,
+} from '../ui/ReportDetailSection.tsx';
 import { ScenarioComparisonTable } from '../ui/ScenarioComparisonTable.tsx';
 
 const REGION_OPTIONS = listRegionOptions();
@@ -66,42 +71,85 @@ const REGION_OPTIONS = listRegionOptions();
 const STEP_DEFINITIONS: ReadonlyArray<{
   id: FinancialStepId;
   accessibleLabel: string;
+  question: string;
   shortTitle: string;
   subtitle: string;
 }> = [
   {
     id: 1,
     accessibleLabel: '1. 집·계약',
+    question: '어떤 집을 사려고 하나요?',
     shortTitle: '집·계약',
     subtitle: '지역·매수가',
   },
   {
     id: 2,
     accessibleLabel: '2. 현금·일정',
+    question: '지금 쓸 수 있는 돈은 얼마인가요?',
     shortTitle: '현금·일정',
     subtitle: '보유현금·유입',
   },
   {
     id: 3,
     accessibleLabel: '3. 소득·빚',
+    question: '소득과 갚고 있는 대출은 얼마인가요?',
     shortTitle: '소득·빚',
     subtitle: '연소득·부채',
   },
   {
     id: 4,
     accessibleLabel: '4. 신규 대출',
+    question: '얼마를 빌릴 계획인가요?',
     shortTitle: '신규 대출',
     subtitle: '원금·금리',
   },
   {
     id: 5,
     accessibleLabel: '5. 생활·입주',
+    question: '입주한 뒤 한 달에 얼마를 쓰나요?',
     shortTitle: '생활·입주',
     subtitle: '생활비·관리비',
   },
 ];
 
 type StepId = FinancialStepId;
+
+const RATE_TYPE_LABELS: Record<DsrRateType, string> = {
+  variable: '변동형',
+  mixed: '혼합형',
+  periodic: '주기형',
+  fixed: '고정형',
+};
+
+const REPAYMENT_METHOD_LABELS: Record<RepaymentMethod, string> = {
+  'equal-payment': '원리금균등',
+  'equal-principal': '원금균등',
+  'lump-sum': '만기일시',
+};
+
+/** 답에 필요한 입력 이름을 실제 입력 위치로 연결한다. */
+const REQUIRED_INPUT_LOCATIONS: Readonly<
+  Record<string, { step: StepId; fieldId: string }>
+> = {
+  '보유 현금': { step: 2, fieldId: 'report-held-cash' },
+  '심사용 연소득': { step: 3, fieldId: 'report-annual-income' },
+  '가구 월 실수령액': { step: 3, fieldId: 'report-net-income' },
+  '기존 대출 보유 여부': { step: 3, fieldId: 'report-debt-status' },
+  '월 생활비': { step: 5, fieldId: 'report-living-cost' },
+};
+
+function scrollBehavior(): ScrollBehavior {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ? 'auto'
+    : 'smooth';
+}
+
+type DetailSectionId =
+  | 'comparison'
+  | 'timeline'
+  | 'loan-limit'
+  | 'repayment'
+  | 'costs';
 
 interface SessionImportSuggestion {
   sourceLabels: string[];
@@ -130,7 +178,7 @@ function createBlankInput(): PurchaseReportInput {
     acquisitionTaxReliefType: 'none',
     applicationDate: '2026-12-15',
 
-    heldCashWon: 0,
+    heldCashWon: null,
     emergencyFundWon: 0,
     paidDownPaymentWon: 0,
     interimPaymentWon: 0,
@@ -178,6 +226,19 @@ function findSidoForDistrict(districtCode: string): string {
   return matched?.code ?? REGION_OPTIONS[0]?.code ?? '11';
 }
 
+function buildLimitSummary(report: PurchaseReportResult): string {
+  const limit = report.scenarios.base.mortgageLimit;
+  if (limit) {
+    const limitText = `추정 한도 ${formatCurrencyToKoreanUnits(limit.commitmentAmount)}`;
+    return limit.desiredLoanExceedsLimitByWon > 0
+      ? `${limitText} · 희망 대출이 ${formatCurrencyToKoreanUnits(limit.desiredLoanExceedsLimitByWon)} 더 많아요`
+      : `${limitText} · 희망 대출이 한도 안이에요`;
+  }
+  return report.policyScope.mortgageLimitHoldReason === null
+    ? '심사용 연소득을 입력하면 추정 한도를 볼 수 있어요'
+    : '적용 기준을 확인할 때까지 한도 판정을 보류했어요';
+}
+
 export function PurchaseReportWorkspace() {
   const [input, setInput] =
     React.useState<PurchaseReportInput>(createBlankInput);
@@ -187,6 +248,39 @@ export function PurchaseReportWorkspace() {
   const [handoffImported, setHandoffImported] = React.useState(false);
   const [resetNotice, setResetNotice] = React.useState(false);
   const [formVersion, setFormVersion] = React.useState(0);
+  const [collateralVersion, setCollateralVersion] = React.useState(0);
+  const [openSections, setOpenSections] = React.useState<
+    ReadonlySet<DetailSectionId>
+  >(new Set());
+  const disclosureFor = (id: DetailSectionId): ReportSectionDisclosure => ({
+    open: openSections.has(id),
+    onToggle: () =>
+      setOpenSections(prev => {
+        const next = new Set(prev);
+        if (!next.delete(id)) next.add(id);
+        return next;
+      }),
+  });
+  const [openMoreInputs, setOpenMoreInputs] = React.useState<
+    ReadonlySet<StepId>
+  >(new Set());
+  const moreInputsFor = (step: StepId) => ({
+    open: openMoreInputs.has(step),
+    onToggle: () =>
+      setOpenMoreInputs(prev => {
+        const next = new Set(prev);
+        if (!next.delete(step)) next.add(step);
+        return next;
+      }),
+  });
+  // 예시 기본값이 있는 단계(집·계약, 신규 대출)는 사용자가 확인해야 완료로 센다.
+  const [confirmedSteps, setConfirmedSteps] = React.useState<
+    ReadonlySet<StepId>
+  >(new Set());
+  const confirmStep = (step: StepId) =>
+    setConfirmedSteps(prev =>
+      prev.has(step) ? prev : new Set(prev).add(step)
+    );
   const editedFieldsRef = React.useRef<Set<string>>(new Set());
   const [sessionSuggestion, setSessionSuggestion] =
     React.useState<SessionImportSuggestion | null>(null);
@@ -197,6 +291,9 @@ export function PurchaseReportWorkspace() {
   const [existingDebtRateText, setExistingDebtRateText] = React.useState('4.5');
 
   const inputSectionRef = React.useRef<HTMLDivElement | null>(null);
+  const questionRef = React.useRef<HTMLHeadingElement | null>(null);
+  const answersRef = React.useRef<HTMLDivElement | null>(null);
+  const resultsRef = React.useRef<HTMLDivElement | null>(null);
 
   React.useEffect(() => {
     const handoff = consumeHandoff('zento:apartment-report-handoff:v1');
@@ -239,6 +336,9 @@ export function PurchaseReportWorkspace() {
             }
           : {}),
       }));
+      setConfirmedSteps(
+        new Set(handoff.desiredLoanWon !== undefined ? [1, 4] : [1])
+      );
       setActiveStep(2);
       setFormVersion(prev => prev + 1);
     }
@@ -278,29 +378,61 @@ export function PurchaseReportWorkspace() {
   const report = React.useMemo(() => calculatePurchaseReport(input), [input]);
   const base = report.scenarios.base;
 
-  const jumpToStep = (step: StepId) => {
+  const jumpToStep = (
+    step: StepId,
+    { openMore = false, fieldId }: { openMore?: boolean; fieldId?: string } = {}
+  ) => {
     setActiveStep(step);
-    inputSectionRef.current?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
+    if (openMore) {
+      setOpenMoreInputs(prev => new Set(prev).add(step));
+    }
+    // 새 단계가 그려진 뒤 초점과 화면 위치를 함께 옮긴다.
+    requestAnimationFrame(() => {
+      const field = fieldId ? document.getElementById(fieldId) : null;
+      if (field) {
+        field.focus({ preventScroll: true });
+        field.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
+        return;
+      }
+      questionRef.current?.focus({ preventScroll: true });
+      const section = inputSectionRef.current;
+      if (section && section.getBoundingClientRect().top < 0) {
+        section.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+      }
     });
+  };
+
+  const handleRequestInput = (label: string) => {
+    const location = REQUIRED_INPUT_LOCATIONS[label];
+    if (location) jumpToStep(location.step, { fieldId: location.fieldId });
+  };
+
+  const showAnswers = () => {
+    // 넓은 화면에는 답이 이미 옆에 있으므로 상세 결과로 보낸다.
+    const target = window.matchMedia('(min-width: 64rem)').matches
+      ? resultsRef.current
+      : answersRef.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
   };
 
   const handleNoticeAction = (id: PreCalcNoticeId) => {
     switch (id) {
       case 'collateral-and-rate':
-        jumpToStep(
-          input.collateralConfirmed && !input.loanRateConfirmed ? 4 : 1
-        );
+        if (input.collateralConfirmed && !input.loanRateConfirmed) {
+          jumpToStep(4);
+        } else {
+          jumpToStep(1, { openMore: true });
+        }
         return;
       case 'policy-scope':
-        jumpToStep(1);
+        jumpToStep(1, { openMore: true });
         return;
       case 'inflow-timing':
         jumpToStep(2);
         return;
       case 'estimated-costs':
-        jumpToStep(5);
+        jumpToStep(5, { openMore: true });
         return;
     }
   };
@@ -309,6 +441,9 @@ export function PurchaseReportWorkspace() {
     if (!sessionSuggestion) return;
 
     const edited = editedFieldsRef.current;
+    if (sessionSuggestion.purchasePriceWon !== undefined) {
+      confirmStep(1);
+    }
 
     setInput(prev => ({
       ...prev,
@@ -344,6 +479,7 @@ export function PurchaseReportWorkspace() {
 
   const handleLoadSampleCase = () => {
     setSampleCaseLoaded(true);
+    setConfirmedSteps(new Set([1, 4]));
     setResetNotice(false);
     editedFieldsRef.current.clear();
     setInput(SAMPLE_FEASIBILITY_INPUT);
@@ -362,9 +498,11 @@ export function PurchaseReportWorkspace() {
     setShowCrisis(false);
     setResetNotice(true);
     setInput(createBlankInput());
+    setConfirmedSteps(new Set());
     setExistingDebtBalanceText('');
     setExistingDebtMonthlyText('');
     setExistingDebtRateText('4.5');
+    setOpenMoreInputs(new Set());
     setActiveStep(1);
     setFormVersion(prev => prev + 1);
   };
@@ -387,6 +525,9 @@ export function PurchaseReportWorkspace() {
   ) => {
     editedFieldsRef.current.add(String(field));
     setResetNotice(false);
+    if (field === 'desiredLoanWon') {
+      confirmStep(4);
+    }
     const parsed = parseWonAmount(rawValue);
     if (parsed !== null) {
       setInput(prev => ({
@@ -397,6 +538,7 @@ export function PurchaseReportWorkspace() {
       setInput(prev => ({
         ...prev,
         [field]:
+          field === 'heldCashWon' ||
           field === 'annualIncomeWon' ||
           field === 'monthlyNetIncomeWon' ||
           field === 'monthlyLivingCostWon'
@@ -441,37 +583,31 @@ export function PurchaseReportWorkspace() {
 
   const activeSidoCode = findSidoForDistrict(input.regionCode);
   const activeSido = REGION_OPTIONS.find(item => item.code === activeSidoCode);
-  const stepItems: FinancialStepItem[] = STEP_DEFINITIONS.map(step => {
-    let completed = false;
-    switch (step.id) {
-      case 1:
-        completed = input.purchasePriceWon > 0 && Boolean(input.regionCode);
-        break;
-      case 2:
-        completed = input.heldCashWon > 0 || input.paidDownPaymentWon > 0;
-        break;
-      case 3:
-        completed =
-          input.annualIncomeWon !== null &&
-          input.monthlyNetIncomeWon !== null &&
-          input.debtStatus !== 'unanswered';
-        break;
-      case 4:
-        completed = input.desiredLoanWon > 0 && input.newLoanRate > 0;
-        break;
-      case 5:
-        completed = input.monthlyLivingCostWon !== null;
-        break;
-    }
+  const completedSteps = resolveCompletedSteps(input, confirmedSteps);
+  const stepItems: FinancialStepItem[] = STEP_DEFINITIONS.map(step => ({
+    ...step,
+    completed: completedSteps.includes(step.id),
+  }));
 
-    return {
-      ...step,
-      completed,
-    };
-  });
+  const answersBasis = [
+    input.complexName,
+    `매수가 ${formatCurrencyToKoreanUnits(input.purchasePriceWon)}`,
+    `대출 ${formatCurrencyToKoreanUnits(input.desiredLoanWon)} 기준`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
-    <div className="mx-auto max-w-[72rem] space-y-6 px-4 py-6 sm:px-6 lg:py-8">
+    <div className="mx-auto max-w-[72rem] space-y-6 px-4 pt-6 pb-28 sm:px-6 lg:py-8">
+      <div className="space-y-1 print:hidden">
+        <h1 className="text-heading-4 font-semibold text-foreground">
+          아파트 매수 자금 리포트
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          현금부터 생활비까지 답하면 부족한 돈과 매달 남는 돈을 알려드려요.
+        </p>
+      </div>
+
       {/* 상단 액션 바 */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
         <div className="flex flex-wrap items-center gap-2">
@@ -589,1382 +725,1478 @@ export function PurchaseReportWorkspace() {
         </div>
       ) : null}
 
-      {/* 단계별 재무 입력 카드 */}
-      <Card ref={inputSectionRef} className="print:hidden">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-lg">
-            내 자금 조건 입력 (5단계 · 브라우저 안에서만 계산)
-          </CardTitle>
-          <CardDescription>
-            한 번에 모든 항목을 입력하지 않아도 됩니다. 입력한 내용부터 즉시
-            리포트에 반영되며 서버나 주소창으로 전송되지 않습니다.
-          </CardDescription>
-          <FinancialStepProgress
-            steps={stepItems}
-            activeStep={activeStep}
-            onSelectStep={setActiveStep}
-          />
-        </CardHeader>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] print:block print:space-y-6">
+        {/* 단계별 재무 입력 카드 */}
+        <Card ref={inputSectionRef} className="print:hidden">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg">
+              <h2>내 자금 조건 입력</h2>
+            </CardTitle>
+            <CardDescription>
+              답한 내용부터 바로 계산해요. 입력값은 서버나 주소창으로 보내지
+              않아요.
+            </CardDescription>
+            <FinancialStepProgress
+              steps={stepItems}
+              activeStep={activeStep}
+              onSelectStep={setActiveStep}
+            />
+          </CardHeader>
 
-        <CardContent className="space-y-4">
-          {activeStep === 1 ? (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="report-sido">시·도</Label>
-                <select
-                  id="report-sido"
-                  value={activeSidoCode}
-                  onChange={event => {
-                    const nextSido = REGION_OPTIONS.find(
-                      item => item.code === event.target.value
-                    );
-                    if (nextSido?.districts[0]) {
+          <CardContent className="space-y-5">
+            <h3
+              ref={questionRef}
+              tabIndex={-1}
+              className="text-lg font-semibold text-foreground focus:outline-none"
+            >
+              {STEP_DEFINITIONS[activeStep - 1].question}
+            </h3>
+            {activeStep === 1 ? (
+              <div className="max-w-xl space-y-5">
+                <div className="space-y-1.5">
+                  <Label htmlFor="report-sido">시·도</Label>
+                  <select
+                    id="report-sido"
+                    value={activeSidoCode}
+                    onChange={event => {
+                      const nextSido = REGION_OPTIONS.find(
+                        item => item.code === event.target.value
+                      );
+                      if (nextSido?.districts[0]) {
+                        editedFieldsRef.current.add('regionCode');
+                        setResetNotice(false);
+                        setInput(prev => ({
+                          ...prev,
+                          regionCode: nextSido.districts[0].code,
+                        }));
+                      }
+                    }}
+                    className="flex h-11 w-full rounded-md border border-input bg-canvas px-3 text-sm"
+                  >
+                    {REGION_OPTIONS.map(sido => (
+                      <option key={sido.code} value={sido.code}>
+                        {sido.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="report-district">시·군·구</Label>
+                  <select
+                    id="report-district"
+                    value={input.regionCode}
+                    onChange={event => {
                       editedFieldsRef.current.add('regionCode');
                       setResetNotice(false);
                       setInput(prev => ({
                         ...prev,
-                        regionCode: nextSido.districts[0].code,
+                        regionCode: event.target.value,
                       }));
-                    }
-                  }}
-                  className="flex h-11 w-full rounded-md border border-input bg-canvas px-3 text-sm"
-                >
-                  {REGION_OPTIONS.map(sido => (
-                    <option key={sido.code} value={sido.code}>
-                      {sido.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="report-district">시·군·구</Label>
-                <select
-                  id="report-district"
-                  value={input.regionCode}
-                  onChange={event => {
-                    editedFieldsRef.current.add('regionCode');
-                    setResetNotice(false);
-                    setInput(prev => ({
-                      ...prev,
-                      regionCode: event.target.value,
-                    }));
-                  }}
-                  className="flex h-11 w-full rounded-md border border-input bg-canvas px-3 text-sm"
-                >
-                  {(activeSido?.districts ?? []).map(district => (
-                    <option key={district.code} value={district.code}>
-                      {district.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="report-purchase-price">
-                  매수 희망 가격 (원)
-                </Label>
-                <WonInput
-                  key={`price-${formVersion}`}
-                  id="report-purchase-price"
-                  defaultValue={
-                    input.purchasePriceWon > 0
-                      ? formatNumberWithCommas(input.purchasePriceWon)
-                      : ''
-                  }
-                  onInput={event => {
-                    const parsed = parseWonAmount(event.currentTarget.value);
-                    if (parsed !== null) {
-                      editedFieldsRef.current.add('purchasePriceWon');
-                      setResetNotice(false);
-                      setInput(prev => ({
-                        ...prev,
-                        purchasePriceWon: parsed,
-                        priceModified: true,
-                        priceSourceLabel: '리포트에서 직접 수정함',
-                      }));
-                    }
-                  }}
-                />
-                <p className="text-xs text-muted-foreground">
-                  {formatCurrencyToKoreanUnits(input.purchasePriceWon)}
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="report-collateral-value">
-                  담보평가액 (원 · 모르면 매수가와 동일)
-                </Label>
-                <WonInput
-                  key={`collateral-${formVersion}`}
-                  id="report-collateral-value"
-                  defaultValue={
-                    input.collateralValueWon > 0
-                      ? formatNumberWithCommas(input.collateralValueWon)
-                      : ''
-                  }
-                  onInput={event =>
-                    updateWonField(
-                      'collateralValueWon',
-                      event.currentTarget.value
-                    )
-                  }
-                />
-                <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <input
-                    id="report-collateral-confirmed"
-                    type="checkbox"
-                    checked={input.collateralConfirmed}
-                    onChange={event =>
-                      setInput(prev => ({
-                        ...prev,
-                        collateralConfirmed: event.target.checked,
-                      }))
-                    }
-                  />
-                  은행 담보평가액(KB시세 등)을 직접 확인했어요
-                </label>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="report-house-count">현재 보유 주택 수</Label>
-                <select
-                  id="report-house-count"
-                  value={input.ownedHouseCount}
-                  onChange={event => {
-                    const nextCount = Number(event.target.value);
-                    setInput(prev => ({
-                      ...prev,
-                      ownedHouseCount: nextCount,
-                      disposalPlan:
-                        nextCount === 1
-                          ? prev.disposalPlan && prev.disposalPlan !== 'none'
-                            ? prev.disposalPlan
-                            : 'dispose-within-deadline'
-                          : 'none',
-                      ...(nextCount > 0
-                        ? {
-                            isFirstTime: false,
-                            acquisitionTaxReliefType:
-                              prev.acquisitionTaxReliefType === 'first-time'
-                                ? 'none'
-                                : prev.acquisitionTaxReliefType,
-                          }
-                        : {}),
-                    }));
-                  }}
-                  className="flex h-11 w-full rounded-md border border-input bg-canvas px-3 text-sm"
-                >
-                  <option value={0}>무주택 (0채)</option>
-                  <option value={1}>1주택 보유</option>
-                  <option value={2}>2주택 이상</option>
-                </select>
-              </div>
-
-              {input.ownedHouseCount === 1 ? (
-                <div className="space-y-1.5">
-                  <Label htmlFor="report-disposal-plan">
-                    기존 1주택 처분 계획 (갈아타기 여부)
-                  </Label>
-                  <select
-                    id="report-disposal-plan"
-                    value={input.disposalPlan ?? 'dispose-within-deadline'}
-                    onChange={event =>
-                      setInput(prev => ({
-                        ...prev,
-                        disposalPlan: event.target.value as DisposalPlan,
-                      }))
-                    }
+                    }}
                     className="flex h-11 w-full rounded-md border border-input bg-canvas px-3 text-sm"
                   >
-                    <option value="dispose-within-deadline">
-                      기한 내 처분 예정 (일시적 2주택)
-                    </option>
-                    <option value="keep">기존 주택 유지 (추가 매수)</option>
+                    {(activeSido?.districts ?? []).map(district => (
+                      <option key={district.code} value={district.code}>
+                        {district.name}
+                      </option>
+                    ))}
                   </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="report-purchase-price">
+                    매수 희망 가격 (원)
+                  </Label>
+                  <WonInput
+                    key={`price-${formVersion}`}
+                    id="report-purchase-price"
+                    defaultValue={
+                      input.purchasePriceWon > 0
+                        ? formatNumberWithCommas(input.purchasePriceWon)
+                        : ''
+                    }
+                    onInput={event => {
+                      const parsed = parseWonAmount(event.currentTarget.value);
+                      if (parsed !== null) {
+                        editedFieldsRef.current.add('purchasePriceWon');
+                        confirmStep(1);
+                        setResetNotice(false);
+                        // 사용자가 정하지 않은 담보평가액은 매수가를 따라간다.
+                        const followsPrice =
+                          !editedFieldsRef.current.has('collateralValueWon') &&
+                          !input.collateralConfirmed;
+                        if (followsPrice) {
+                          setCollateralVersion(prev => prev + 1);
+                        }
+                        setInput(prev => ({
+                          ...prev,
+                          purchasePriceWon: parsed,
+                          ...(followsPrice
+                            ? { collateralValueWon: parsed }
+                            : {}),
+                          standardPriceWon: Math.round(parsed * 0.7),
+                          priceModified: true,
+                          priceSourceLabel: '리포트에서 직접 수정함',
+                        }));
+                      }
+                    }}
+                  />
                   <p className="text-xs text-muted-foreground">
-                    일시적 2주택 처분 조건은 취득세 표준세율에 반영되며,
-                    수도권은 처분 기한·예외 심사 확인이 필요해 한도 판정을
-                    보류합니다.
+                    {formatCurrencyToKoreanUnits(input.purchasePriceWon)}
                   </p>
                 </div>
-              ) : null}
 
-              <div className="space-y-1.5">
-                <Label htmlFor="report-exclusive-area">전용면적 (㎡)</Label>
-                <Input
-                  id="report-exclusive-area"
-                  type="number"
-                  min={10}
-                  max={300}
-                  step="0.01"
-                  value={input.exclusiveAreaM2}
-                  onChange={event => {
-                    const parsed = Number.parseFloat(event.target.value);
-                    if (!Number.isNaN(parsed) && parsed > 0) {
+                <div className="space-y-1.5">
+                  <Label htmlFor="report-house-count">현재 보유 주택 수</Label>
+                  <select
+                    id="report-house-count"
+                    value={input.ownedHouseCount}
+                    onChange={event => {
+                      const nextCount = Number(event.target.value);
                       setInput(prev => ({
                         ...prev,
-                        exclusiveAreaM2: parsed,
+                        ownedHouseCount: nextCount,
+                        disposalPlan:
+                          nextCount === 1
+                            ? prev.disposalPlan && prev.disposalPlan !== 'none'
+                              ? prev.disposalPlan
+                              : 'dispose-within-deadline'
+                            : 'none',
+                        ...(nextCount > 0
+                          ? {
+                              isFirstTime: false,
+                              acquisitionTaxReliefType:
+                                prev.acquisitionTaxReliefType === 'first-time'
+                                  ? 'none'
+                                  : prev.acquisitionTaxReliefType,
+                            }
+                          : {}),
                       }));
-                    }
-                  }}
-                />
-                <p className="text-xs text-muted-foreground">
-                  {input.exclusiveAreaM2 > 85
-                    ? '85㎡ 초과 주택으로 농어촌특별세가 포함됩니다.'
-                    : '국민주택규모(85㎡ 이하) 기준입니다.'}
-                </p>
-              </div>
+                    }}
+                    className="flex h-11 w-full rounded-md border border-input bg-canvas px-3 text-sm"
+                  >
+                    <option value={0}>무주택 (0채)</option>
+                    <option value={1}>1주택 보유</option>
+                    <option value={2}>2주택 이상</option>
+                  </select>
+                </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="report-tax-relief">
-                  생애최초·취득세 감면 유형
-                </Label>
-                <select
-                  id="report-tax-relief"
-                  value={input.acquisitionTaxReliefType}
-                  onChange={event => {
-                    const nextType = event.target
-                      .value as AcquisitionTaxReliefType;
-                    setInput(prev => ({
-                      ...prev,
-                      acquisitionTaxReliefType: nextType,
-                      isFirstTime: nextType === 'first-time',
-                    }));
-                  }}
-                  className="flex h-11 w-full rounded-md border border-input bg-canvas px-3 text-sm"
-                >
-                  <option value="none">해당 없음</option>
-                  {input.ownedHouseCount === 0 ? (
-                    <option value="first-time">
-                      생애최초 주택 구입 (LTV 70% · 취득세 감면 검토)
+                {input.ownedHouseCount === 1 ? (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="report-disposal-plan">
+                      기존 1주택 처분 계획 (갈아타기 여부)
+                    </Label>
+                    <select
+                      id="report-disposal-plan"
+                      value={input.disposalPlan ?? 'dispose-within-deadline'}
+                      onChange={event =>
+                        setInput(prev => ({
+                          ...prev,
+                          disposalPlan: event.target.value as DisposalPlan,
+                        }))
+                      }
+                      className="flex h-11 w-full rounded-md border border-input bg-canvas px-3 text-sm"
+                    >
+                      <option value="dispose-within-deadline">
+                        기한 내 처분 예정 (일시적 2주택)
+                      </option>
+                      <option value="keep">기존 주택 유지 (추가 매수)</option>
+                    </select>
+                    <p className="text-xs text-muted-foreground">
+                      일시적 2주택 처분 조건은 취득세 표준세율에 반영되며,
+                      수도권은 처분 기한·예외 심사 확인이 필요해 한도 판정을
+                      보류합니다.
+                    </p>
+                  </div>
+                ) : null}
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="report-tax-relief">
+                    생애최초·취득세 감면 유형
+                  </Label>
+                  <select
+                    id="report-tax-relief"
+                    value={input.acquisitionTaxReliefType}
+                    onChange={event => {
+                      const nextType = event.target
+                        .value as AcquisitionTaxReliefType;
+                      setInput(prev => ({
+                        ...prev,
+                        acquisitionTaxReliefType: nextType,
+                        isFirstTime: nextType === 'first-time',
+                      }));
+                    }}
+                    className="flex h-11 w-full rounded-md border border-input bg-canvas px-3 text-sm"
+                  >
+                    <option value="none">해당 없음</option>
+                    {input.ownedHouseCount === 0 ? (
+                      <option value="first-time">
+                        생애최초 주택 구입 (LTV 70% · 취득세 감면 검토)
+                      </option>
+                    ) : null}
+                    <option value="newborn">
+                      출산·양육 가구 (취득세 감면 검토)
                     </option>
-                  ) : null}
-                  <option value="newborn">
-                    출산·양육 가구 (취득세 감면 검토)
-                  </option>
-                </select>
-                <p className="text-xs text-muted-foreground">
-                  실거래가·보유 주택 수 요건을 함께 반영해 취득세 감면과
-                  생애최초 LTV 기준을 계산합니다.
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="report-application-date">
-                  대출 신청 예정일 (정책 기준일)
-                </Label>
-                <Input
-                  id="report-application-date"
-                  type="date"
-                  value={input.applicationDate}
-                  onChange={event =>
-                    setInput(prev => ({
-                      ...prev,
-                      applicationDate: event.target.value,
-                    }))
-                  }
-                />
-                <p className="text-xs text-muted-foreground">
-                  현재 DSR 기준은 2026-12-31까지 확인되어 있으며, 2027년 이후
-                  날짜는 한도 판정을 보류합니다.
-                </p>
-              </div>
-            </div>
-          ) : null}
-
-          {activeStep === 2 ? (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="report-held-cash">
-                  오늘 보유 현금·예적금 (원)
-                </Label>
-                <WonInput
-                  key={`held-${formVersion}`}
-                  id="report-held-cash"
-                  defaultValue={
-                    input.heldCashWon > 0
-                      ? formatNumberWithCommas(input.heldCashWon)
-                      : ''
-                  }
-                  onInput={event =>
-                    updateWonField('heldCashWon', event.currentTarget.value)
-                  }
-                  placeholder="예: 230,000,000"
-                />
-                <p className="text-xs text-muted-foreground">
-                  {formatCurrencyToKoreanUnits(input.heldCashWon)}
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="report-emergency-fund">
-                  남겨둘 현금 비상금 (원)
-                </Label>
-                <WonInput
-                  key={`emerg-${formVersion}`}
-                  id="report-emergency-fund"
-                  defaultValue={
-                    input.emergencyFundWon > 0
-                      ? formatNumberWithCommas(input.emergencyFundWon)
-                      : ''
-                  }
-                  onInput={event =>
-                    updateWonField(
-                      'emergencyFundWon',
-                      event.currentTarget.value
-                    )
-                  }
-                  placeholder="예: 20,000,000"
-                />
-                <p className="text-xs text-muted-foreground">
-                  비상금은 가용 현금에서 제외하고 지킵니다 (부대비용 예비비와
-                  별도).
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="report-expected-inflow">
-                  반환 보증금·매각 순대금 예정액 (원)
-                </Label>
-                <WonInput
-                  key={`inflow-${formVersion}`}
-                  id="report-expected-inflow"
-                  defaultValue={
-                    input.expectedInflowWon > 0
-                      ? formatNumberWithCommas(input.expectedInflowWon)
-                      : ''
-                  }
-                  onInput={event =>
-                    updateWonField(
-                      'expectedInflowWon',
-                      event.currentTarget.value
-                    )
-                  }
-                  placeholder="없으면 비워두기"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="report-inflow-timing">
-                  예정 자금 입금 시점
-                </Label>
-                <select
-                  id="report-inflow-timing"
-                  value={input.inflowTiming}
-                  onChange={event =>
-                    setInput(prev => ({
-                      ...prev,
-                      inflowTiming: event.target.value as InflowTiming,
-                    }))
-                  }
-                  className="flex h-11 w-full rounded-md border border-input bg-canvas px-3 text-sm"
-                >
-                  <option value="before-balance">잔금일 이전 수령 확정</option>
-                  <option value="same-day-unknown">
-                    잔금일 당일 수령 (입금 순서 미확인)
-                  </option>
-                  <option value="after-balance">잔금일 이후 수령 예정</option>
-                </select>
-                <p className="text-xs text-muted-foreground">
-                  입금 순서가 불분명하거나 잔금 이후 수령 자금은 가용 현금에
-                  앞당겨 더하지 않습니다.
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="report-paid-down-payment">
-                  이미 낸 계약금·중도금 (기납부액, 원)
-                </Label>
-                <WonInput
-                  key={`paid-${formVersion}`}
-                  id="report-paid-down-payment"
-                  defaultValue={
-                    input.paidDownPaymentWon > 0
-                      ? formatNumberWithCommas(input.paidDownPaymentWon)
-                      : ''
-                  }
-                  onInput={event =>
-                    updateWonField(
-                      'paidDownPaymentWon',
-                      event.currentTarget.value
-                    )
-                  }
-                  placeholder="없으면 0 (이미 낸 금액은 1회만 차감)"
-                />
-                <p className="text-xs text-muted-foreground">
-                  {input.paidDownPaymentWon > 0
-                    ? `${formatCurrencyToKoreanUnits(input.paidDownPaymentWon)} (계약금·중도금·잔금 지출에서 1회만 차감)`
-                    : '이미 납부한 계약금·중도금이 있으면 남은 지출에서 한 번만 뺍니다.'}
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="report-interim-payment">
-                  중도금 예정액 (원 · 없으면 0)
-                </Label>
-                <WonInput
-                  key={`interim-${formVersion}`}
-                  id="report-interim-payment"
-                  defaultValue={
-                    (input.interimPaymentWon ?? 0) > 0
-                      ? formatNumberWithCommas(input.interimPaymentWon ?? 0)
-                      : ''
-                  }
-                  onInput={event =>
-                    updateWonField(
-                      'interimPaymentWon',
-                      event.currentTarget.value
-                    )
-                  }
-                  placeholder="예: 0 (중도금 없으면 비워두기)"
-                />
-              </div>
-
-              <div className="space-y-3 rounded-lg border border-hairline-soft bg-surface p-3.5 sm:col-span-2">
-                <div>
-                  <p className="text-xs font-semibold text-foreground">
-                    계약·중도금·잔금·입주 일정 (날짜별 부족액 계산용)
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    날짜를 비워두면 총액 요약만 보여드리고, 날짜와 입금 순서를
-                    확인하면 최저 잔액과 최초 부족일을 계산합니다.
-                  </p>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  <div className="space-y-1">
-                    <Label htmlFor="report-contract-date">계약일</Label>
-                    <Input
-                      id="report-contract-date"
-                      type="date"
-                      value={input.contractDate ?? ''}
-                      onChange={event =>
-                        setInput(prev => ({
-                          ...prev,
-                          contractDate: event.target.value,
-                        }))
-                      }
-                    />
-                  </div>
-
-                  {(input.interimPaymentWon ?? 0) > 0 ? (
-                    <div className="space-y-1">
-                      <Label htmlFor="report-interim-date">중도금 납부일</Label>
-                      <Input
-                        id="report-interim-date"
-                        type="date"
-                        value={input.interimDate ?? ''}
-                        onChange={event =>
-                          setInput(prev => ({
-                            ...prev,
-                            interimDate: event.target.value,
-                          }))
-                        }
-                      />
-                    </div>
-                  ) : null}
-
-                  <div className="space-y-1">
-                    <Label htmlFor="report-balance-date">잔금일</Label>
-                    <Input
-                      id="report-balance-date"
-                      type="date"
-                      value={input.balanceDate ?? ''}
-                      onChange={event =>
-                        setInput(prev => ({
-                          ...prev,
-                          balanceDate: event.target.value,
-                        }))
-                      }
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <Label htmlFor="report-loan-disbursement-date">
-                      대출 실행일 (비우면 잔금일)
-                    </Label>
-                    <Input
-                      id="report-loan-disbursement-date"
-                      type="date"
-                      value={input.loanDisbursementDate ?? ''}
-                      onChange={event =>
-                        setInput(prev => ({
-                          ...prev,
-                          loanDisbursementDate: event.target.value,
-                        }))
-                      }
-                    />
-                  </div>
-
-                  {input.expectedInflowWon > 0 &&
-                  input.inflowTiming !== 'same-day-unknown' ? (
-                    <div className="space-y-1">
-                      <Label htmlFor="report-expected-inflow-date">
-                        보증금·매각대금 수령일
-                      </Label>
-                      <Input
-                        id="report-expected-inflow-date"
-                        type="date"
-                        value={input.expectedInflowDate ?? ''}
-                        onChange={event =>
-                          setInput(prev => ({
-                            ...prev,
-                            expectedInflowDate: event.target.value,
-                          }))
-                        }
-                      />
-                    </div>
-                  ) : null}
-
-                  <div className="space-y-1">
-                    <Label htmlFor="report-move-in-date">
-                      이사·입주일 (비우면 잔금일)
-                    </Label>
-                    <Input
-                      id="report-move-in-date"
-                      type="date"
-                      value={input.moveInDate ?? ''}
-                      onChange={event =>
-                        setInput(prev => ({
-                          ...prev,
-                          moveInDate: event.target.value,
-                        }))
-                      }
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          ) : null}
-
-          {activeStep === 3 ? (
-            <div className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="report-annual-income">
-                    심사용 연소득 (세전 원)
-                  </Label>
-                  <WonInput
-                    key={`annual-${formVersion}`}
-                    id="report-annual-income"
-                    defaultValue={
-                      input.annualIncomeWon !== null
-                        ? formatNumberWithCommas(input.annualIncomeWon)
-                        : ''
-                    }
-                    onInput={event =>
-                      updateWonField(
-                        'annualIncomeWon',
-                        event.currentTarget.value
-                      )
-                    }
-                    placeholder="예: 90,000,000"
-                  />
+                  </select>
                   <p className="text-xs text-muted-foreground">
-                    {input.annualIncomeWon !== null
-                      ? formatCurrencyToKoreanUnits(input.annualIncomeWon)
-                      : '미입력 (DSR 한도 계산에 필요)'}
+                    실거래가·보유 주택 수 요건을 함께 반영해 취득세 감면과
+                    생애최초 LTV 기준을 계산합니다.
                   </p>
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="report-net-income">
-                    가구 월 실수령액 (세후 원)
-                  </Label>
-                  <WonInput
-                    key={`net-${formVersion}`}
-                    id="report-net-income"
-                    defaultValue={
-                      input.monthlyNetIncomeWon !== null
-                        ? formatNumberWithCommas(input.monthlyNetIncomeWon)
-                        : ''
-                    }
-                    onInput={event =>
-                      updateWonField(
-                        'monthlyNetIncomeWon',
-                        event.currentTarget.value
-                      )
-                    }
-                    placeholder="예: 5,500,000"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {input.monthlyNetIncomeWon !== null
-                      ? formatCurrencyToKoreanUnits(input.monthlyNetIncomeWon)
-                      : '미입력 (월 여유 계산에 필요)'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="report-debt-status">기존 대출 보유 여부</Label>
-                <select
-                  id="report-debt-status"
-                  value={input.debtStatus}
-                  onChange={event =>
-                    setInput(prev => ({
-                      ...prev,
-                      debtStatus: event.target.value as DebtStatus,
-                    }))
-                  }
-                  className="flex h-11 w-full rounded-md border border-input bg-canvas px-3 text-sm sm:w-72"
+                <MoreInputs
+                  appliedValues={`전용 ${input.exclusiveAreaM2}㎡ · 담보평가액 ${formatCurrencyToKoreanUnits(input.collateralValueWon)} · 대출 신청일 ${input.applicationDate || '미정'}`}
+                  {...moreInputsFor(1)}
                 >
-                  <option value="unanswered">아직 확인 전 (미응답)</option>
-                  <option value="none">기존 대출 없음 (0원)</option>
-                  <option value="has-debt">기존 대출 있음</option>
-                </select>
-                <p className="text-xs text-muted-foreground">
-                  ‘미응답’과 ‘기존 대출 없음’을 구분합니다. 미응답 상태에서는
-                  충족 판정을 확정하지 않아요.
-                </p>
-              </div>
-
-              {input.debtStatus === 'has-debt' ? (
-                <div className="grid gap-4 rounded-lg border border-hairline-soft bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
                   <div className="space-y-1.5">
-                    <Label htmlFor="report-debt-balance">
-                      기존 대출 잔액 합계 (원)
-                    </Label>
-                    <WonInput
-                      key={`debt-balance-${input.debtStatus}-${formVersion}`}
-                      id="report-debt-balance"
-                      defaultValue={existingDebtBalanceText}
-                      onInput={event => {
-                        const raw = event.currentTarget.value;
-                        setExistingDebtBalanceText(raw);
-                        updateExistingLoanSummary(
-                          raw,
-                          existingDebtMonthlyText,
-                          existingDebtRateText
-                        );
-                      }}
-                      placeholder="예: 30,000,000"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="report-debt-monthly">
-                      실제 월 상환액 합계 (원)
-                    </Label>
-                    <WonInput
-                      key={`debt-monthly-${input.debtStatus}-${formVersion}`}
-                      id="report-debt-monthly"
-                      defaultValue={existingDebtMonthlyText}
-                      onInput={event => {
-                        const raw = event.currentTarget.value;
-                        setExistingDebtMonthlyText(raw);
-                        updateExistingLoanSummary(
-                          existingDebtBalanceText,
-                          raw,
-                          existingDebtRateText
-                        );
-                      }}
-                      placeholder="예: 550,000"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="report-debt-rate">평균 연 금리 (%)</Label>
+                    <Label htmlFor="report-exclusive-area">전용면적 (㎡)</Label>
                     <Input
-                      id="report-debt-rate"
+                      id="report-exclusive-area"
                       type="number"
-                      step="0.1"
-                      value={existingDebtRateText}
+                      min={10}
+                      max={300}
+                      step="0.01"
+                      value={input.exclusiveAreaM2}
                       onChange={event => {
-                        const raw = event.target.value;
-                        setExistingDebtRateText(raw);
-                        updateExistingLoanSummary(
-                          existingDebtBalanceText,
-                          existingDebtMonthlyText,
-                          raw
-                        );
+                        const parsed = Number.parseFloat(event.target.value);
+                        if (!Number.isNaN(parsed) && parsed > 0) {
+                          setInput(prev => ({
+                            ...prev,
+                            exclusiveAreaM2: parsed,
+                          }));
+                        }
                       }}
                     />
+                    <p className="text-xs text-muted-foreground">
+                      {input.exclusiveAreaM2 > 85
+                        ? '85㎡ 초과 주택으로 농어촌특별세가 포함됩니다.'
+                        : '국민주택규모(85㎡ 이하) 기준입니다.'}
+                    </p>
                   </div>
+
                   <div className="space-y-1.5">
-                    <Label htmlFor="report-overdraft-limit">
-                      마이너스통장·한도대출 약정 한도 (원)
+                    <Label htmlFor="report-collateral-value">
+                      담보평가액 (원 · 모르면 매수가와 동일)
                     </Label>
                     <WonInput
-                      key={`overdraft-${input.debtStatus}-${formVersion}`}
-                      id="report-overdraft-limit"
+                      key={`collateral-${formVersion}-${collateralVersion}`}
+                      id="report-collateral-value"
                       defaultValue={
-                        input.overdraftLimitWon > 0
-                          ? formatNumberWithCommas(input.overdraftLimitWon)
+                        input.collateralValueWon > 0
+                          ? formatNumberWithCommas(input.collateralValueWon)
                           : ''
                       }
                       onInput={event =>
                         updateWonField(
-                          'overdraftLimitWon',
+                          'collateralValueWon',
                           event.currentTarget.value
                         )
                       }
-                      placeholder="없으면 0 (한도 기준 DSR 반영)"
+                    />
+                    <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <input
+                        id="report-collateral-confirmed"
+                        type="checkbox"
+                        checked={input.collateralConfirmed}
+                        onChange={event =>
+                          setInput(prev => ({
+                            ...prev,
+                            collateralConfirmed: event.target.checked,
+                          }))
+                        }
+                      />
+                      은행 담보평가액(KB시세 등)을 직접 확인했어요
+                    </label>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="report-application-date">
+                      대출 신청 예정일 (정책 기준일)
+                    </Label>
+                    <Input
+                      id="report-application-date"
+                      type="date"
+                      value={input.applicationDate}
+                      onChange={event =>
+                        setInput(prev => ({
+                          ...prev,
+                          applicationDate: event.target.value,
+                        }))
+                      }
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      현재 DSR 기준은 2026-12-31까지 확인되어 있으며, 2027년
+                      이후 날짜는 한도 판정을 보류합니다.
+                    </p>
+                  </div>
+                </MoreInputs>
+              </div>
+            ) : null}
+
+            {activeStep === 2 ? (
+              <div className="max-w-xl space-y-5">
+                <div className="space-y-1.5">
+                  <Label htmlFor="report-held-cash">
+                    오늘 보유 현금·예적금 (원)
+                  </Label>
+                  <WonInput
+                    key={`held-${formVersion}`}
+                    id="report-held-cash"
+                    defaultValue={
+                      input.heldCashWon !== null
+                        ? formatNumberWithCommas(input.heldCashWon)
+                        : ''
+                    }
+                    onInput={event =>
+                      updateWonField('heldCashWon', event.currentTarget.value)
+                    }
+                    placeholder="예: 230,000,000"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {input.heldCashWon !== null
+                      ? formatCurrencyToKoreanUnits(input.heldCashWon)
+                      : '미입력 (현금 부족 여부 계산에 필요)'}
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="report-emergency-fund">
+                    남겨둘 현금 비상금 (원)
+                  </Label>
+                  <WonInput
+                    key={`emerg-${formVersion}`}
+                    id="report-emergency-fund"
+                    defaultValue={
+                      input.emergencyFundWon > 0
+                        ? formatNumberWithCommas(input.emergencyFundWon)
+                        : ''
+                    }
+                    onInput={event =>
+                      updateWonField(
+                        'emergencyFundWon',
+                        event.currentTarget.value
+                      )
+                    }
+                    placeholder="예: 20,000,000"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    비상금은 가용 현금에서 제외하고 지킵니다 (부대비용 예비비와
+                    별도).
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="report-expected-inflow">
+                    반환 보증금·매각 순대금 예정액 (원)
+                  </Label>
+                  <WonInput
+                    key={`inflow-${formVersion}`}
+                    id="report-expected-inflow"
+                    defaultValue={
+                      input.expectedInflowWon > 0
+                        ? formatNumberWithCommas(input.expectedInflowWon)
+                        : ''
+                    }
+                    onInput={event =>
+                      updateWonField(
+                        'expectedInflowWon',
+                        event.currentTarget.value
+                      )
+                    }
+                    placeholder="없으면 비워두기"
+                  />
+                </div>
+
+                {input.expectedInflowWon > 0 ? (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="report-inflow-timing">
+                      예정 자금 입금 시점
+                    </Label>
+                    <select
+                      id="report-inflow-timing"
+                      value={input.inflowTiming}
+                      onChange={event =>
+                        setInput(prev => ({
+                          ...prev,
+                          inflowTiming: event.target.value as InflowTiming,
+                        }))
+                      }
+                      className="flex h-11 w-full rounded-md border border-input bg-canvas px-3 text-sm"
+                    >
+                      <option value="before-balance">
+                        잔금일 이전 수령 확정
+                      </option>
+                      <option value="same-day-unknown">
+                        잔금일 당일 수령 (입금 순서 미확인)
+                      </option>
+                      <option value="after-balance">
+                        잔금일 이후 수령 예정
+                      </option>
+                    </select>
+                    <p className="text-xs text-muted-foreground">
+                      입금 순서가 불분명하거나 잔금 이후 수령 자금은 가용 현금에
+                      앞당겨 더하지 않습니다.
+                    </p>
+                  </div>
+                ) : null}
+
+                <MoreInputs
+                  appliedValues={`이미 낸 돈 ${formatCurrencyToKoreanUnits(input.paidDownPaymentWon)} · 중도금 ${formatCurrencyToKoreanUnits(input.interimPaymentWon ?? 0)} · 잔금일 ${input.balanceDate || '미정'}`}
+                  {...moreInputsFor(2)}
+                >
+                  <div className="space-y-1.5">
+                    <Label htmlFor="report-paid-down-payment">
+                      이미 낸 계약금·중도금 (기납부액, 원)
+                    </Label>
+                    <WonInput
+                      key={`paid-${formVersion}`}
+                      id="report-paid-down-payment"
+                      defaultValue={
+                        input.paidDownPaymentWon > 0
+                          ? formatNumberWithCommas(input.paidDownPaymentWon)
+                          : ''
+                      }
+                      onInput={event =>
+                        updateWonField(
+                          'paidDownPaymentWon',
+                          event.currentTarget.value
+                        )
+                      }
+                      placeholder="없으면 0 (이미 낸 금액은 1회만 차감)"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {input.paidDownPaymentWon > 0
+                        ? `${formatCurrencyToKoreanUnits(input.paidDownPaymentWon)} (계약금·중도금·잔금 지출에서 1회만 차감)`
+                        : '이미 납부한 계약금·중도금이 있으면 남은 지출에서 한 번만 뺍니다.'}
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="report-interim-payment">
+                      중도금 예정액 (원 · 없으면 0)
+                    </Label>
+                    <WonInput
+                      key={`interim-${formVersion}`}
+                      id="report-interim-payment"
+                      defaultValue={
+                        (input.interimPaymentWon ?? 0) > 0
+                          ? formatNumberWithCommas(input.interimPaymentWon ?? 0)
+                          : ''
+                      }
+                      onInput={event =>
+                        updateWonField(
+                          'interimPaymentWon',
+                          event.currentTarget.value
+                        )
+                      }
+                      placeholder="예: 0 (중도금 없으면 비워두기)"
                     />
                   </div>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
 
-          {activeStep === 4 ? (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="report-desired-loan">희망 대출 원금 (원)</Label>
-                <WonInput
-                  key={`loan-${formVersion}`}
-                  id="report-desired-loan"
-                  defaultValue={
-                    input.desiredLoanWon > 0
-                      ? formatNumberWithCommas(input.desiredLoanWon)
-                      : ''
-                  }
-                  onInput={event =>
-                    updateWonField('desiredLoanWon', event.currentTarget.value)
-                  }
-                />
-                <p className="text-xs text-muted-foreground">
-                  {formatCurrencyToKoreanUnits(input.desiredLoanWon)}
-                </p>
+                  <div className="space-y-4 border-t border-hairline-soft pt-5">
+                    <div>
+                      <p className="text-xs font-semibold text-foreground">
+                        계약·중도금·잔금·입주 일정 (날짜별 부족액 계산용)
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        날짜를 비워두면 총액 요약만 보여드리고, 날짜와 입금
+                        순서를 확인하면 최저 잔액과 최초 부족일을 계산합니다.
+                      </p>
+                    </div>
+
+                    <div className="space-y-4">
+                      <div className="space-y-1">
+                        <Label htmlFor="report-contract-date">계약일</Label>
+                        <Input
+                          id="report-contract-date"
+                          type="date"
+                          value={input.contractDate ?? ''}
+                          onChange={event =>
+                            setInput(prev => ({
+                              ...prev,
+                              contractDate: event.target.value,
+                            }))
+                          }
+                        />
+                      </div>
+
+                      {(input.interimPaymentWon ?? 0) > 0 ? (
+                        <div className="space-y-1">
+                          <Label htmlFor="report-interim-date">
+                            중도금 납부일
+                          </Label>
+                          <Input
+                            id="report-interim-date"
+                            type="date"
+                            value={input.interimDate ?? ''}
+                            onChange={event =>
+                              setInput(prev => ({
+                                ...prev,
+                                interimDate: event.target.value,
+                              }))
+                            }
+                          />
+                        </div>
+                      ) : null}
+
+                      <div className="space-y-1">
+                        <Label htmlFor="report-balance-date">잔금일</Label>
+                        <Input
+                          id="report-balance-date"
+                          type="date"
+                          value={input.balanceDate ?? ''}
+                          onChange={event =>
+                            setInput(prev => ({
+                              ...prev,
+                              balanceDate: event.target.value,
+                            }))
+                          }
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <Label htmlFor="report-loan-disbursement-date">
+                          대출 실행일 (비우면 잔금일)
+                        </Label>
+                        <Input
+                          id="report-loan-disbursement-date"
+                          type="date"
+                          value={input.loanDisbursementDate ?? ''}
+                          onChange={event =>
+                            setInput(prev => ({
+                              ...prev,
+                              loanDisbursementDate: event.target.value,
+                            }))
+                          }
+                        />
+                      </div>
+
+                      {input.expectedInflowWon > 0 &&
+                      input.inflowTiming !== 'same-day-unknown' ? (
+                        <div className="space-y-1">
+                          <Label htmlFor="report-expected-inflow-date">
+                            보증금·매각대금 수령일
+                          </Label>
+                          <Input
+                            id="report-expected-inflow-date"
+                            type="date"
+                            value={input.expectedInflowDate ?? ''}
+                            onChange={event =>
+                              setInput(prev => ({
+                                ...prev,
+                                expectedInflowDate: event.target.value,
+                              }))
+                            }
+                          />
+                        </div>
+                      ) : null}
+
+                      <div className="space-y-1">
+                        <Label htmlFor="report-move-in-date">
+                          이사·입주일 (비우면 잔금일)
+                        </Label>
+                        <Input
+                          id="report-move-in-date"
+                          type="date"
+                          value={input.moveInDate ?? ''}
+                          onChange={event =>
+                            setInput(prev => ({
+                              ...prev,
+                              moveInDate: event.target.value,
+                            }))
+                          }
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </MoreInputs>
               </div>
+            ) : null}
 
-              <div className="space-y-1.5">
-                <Label htmlFor="report-loan-rate">신규 대출 금리 (%)</Label>
-                <Input
-                  id="report-loan-rate"
-                  type="number"
-                  min={0}
-                  max={20}
-                  step="0.1"
-                  value={input.newLoanRate}
-                  onChange={event => {
-                    editedFieldsRef.current.add('newLoanRate');
-                    setResetNotice(false);
-                    setInput(prev => ({
-                      ...prev,
-                      newLoanRate: Math.max(
-                        0,
-                        Number.parseFloat(event.target.value) || 0
-                      ),
-                    }));
-                  }}
-                />
-                <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <input
-                    id="report-loan-rate-confirmed"
-                    type="checkbox"
-                    checked={input.loanRateConfirmed}
+            {activeStep === 3 ? (
+              <div className="max-w-xl space-y-5">
+                <div className="space-y-5">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="report-annual-income">
+                      심사용 연소득 (세전 원)
+                    </Label>
+                    <WonInput
+                      key={`annual-${formVersion}`}
+                      id="report-annual-income"
+                      defaultValue={
+                        input.annualIncomeWon !== null
+                          ? formatNumberWithCommas(input.annualIncomeWon)
+                          : ''
+                      }
+                      onInput={event =>
+                        updateWonField(
+                          'annualIncomeWon',
+                          event.currentTarget.value
+                        )
+                      }
+                      placeholder="예: 90,000,000"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {input.annualIncomeWon !== null
+                        ? formatCurrencyToKoreanUnits(input.annualIncomeWon)
+                        : '미입력 (DSR 한도 계산에 필요)'}
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="report-net-income">
+                      가구 월 실수령액 (세후 원)
+                    </Label>
+                    <WonInput
+                      key={`net-${formVersion}`}
+                      id="report-net-income"
+                      defaultValue={
+                        input.monthlyNetIncomeWon !== null
+                          ? formatNumberWithCommas(input.monthlyNetIncomeWon)
+                          : ''
+                      }
+                      onInput={event =>
+                        updateWonField(
+                          'monthlyNetIncomeWon',
+                          event.currentTarget.value
+                        )
+                      }
+                      placeholder="예: 5,500,000"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {input.monthlyNetIncomeWon !== null
+                        ? formatCurrencyToKoreanUnits(input.monthlyNetIncomeWon)
+                        : '미입력 (월 여유 계산에 필요)'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="report-debt-status">
+                    기존 대출 보유 여부
+                  </Label>
+                  <select
+                    id="report-debt-status"
+                    value={input.debtStatus}
                     onChange={event =>
                       setInput(prev => ({
                         ...prev,
-                        loanRateConfirmed: event.target.checked,
+                        debtStatus: event.target.value as DebtStatus,
                       }))
                     }
-                  />
-                  은행 상담에서 실제 적용 금리를 안내받았어요
-                </label>
-              </div>
+                    className="flex h-11 w-full rounded-md border border-input bg-canvas px-3 text-sm"
+                  >
+                    <option value="unanswered">아직 확인 전 (미응답)</option>
+                    <option value="none">기존 대출 없음 (0원)</option>
+                    <option value="has-debt">기존 대출 있음</option>
+                  </select>
+                  <p className="text-xs text-muted-foreground">
+                    ‘미응답’과 ‘기존 대출 없음’을 구분합니다. 미응답 상태에서는
+                    충족 판정을 확정하지 않아요.
+                  </p>
+                </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="report-rate-type">금리 유형 (DSR 심사)</Label>
-                <select
-                  id="report-rate-type"
-                  value={input.rateType}
-                  onChange={event =>
-                    setInput(prev => ({
-                      ...prev,
-                      rateType: event.target.value as DsrRateType,
-                    }))
-                  }
-                  className="flex h-11 w-full rounded-md border border-input bg-canvas px-3 text-sm"
+                {input.debtStatus === 'has-debt' ? (
+                  <div className="space-y-5 rounded-lg border border-hairline-soft bg-surface p-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="report-debt-balance">
+                        기존 대출 잔액 합계 (원)
+                      </Label>
+                      <WonInput
+                        key={`debt-balance-${input.debtStatus}-${formVersion}`}
+                        id="report-debt-balance"
+                        defaultValue={existingDebtBalanceText}
+                        onInput={event => {
+                          const raw = event.currentTarget.value;
+                          setExistingDebtBalanceText(raw);
+                          updateExistingLoanSummary(
+                            raw,
+                            existingDebtMonthlyText,
+                            existingDebtRateText
+                          );
+                        }}
+                        placeholder="예: 30,000,000"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="report-debt-monthly">
+                        실제 월 상환액 합계 (원)
+                      </Label>
+                      <WonInput
+                        key={`debt-monthly-${input.debtStatus}-${formVersion}`}
+                        id="report-debt-monthly"
+                        defaultValue={existingDebtMonthlyText}
+                        onInput={event => {
+                          const raw = event.currentTarget.value;
+                          setExistingDebtMonthlyText(raw);
+                          updateExistingLoanSummary(
+                            existingDebtBalanceText,
+                            raw,
+                            existingDebtRateText
+                          );
+                        }}
+                        placeholder="예: 550,000"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="report-debt-rate">평균 연 금리 (%)</Label>
+                      <Input
+                        id="report-debt-rate"
+                        type="number"
+                        step="0.1"
+                        value={existingDebtRateText}
+                        onChange={event => {
+                          const raw = event.target.value;
+                          setExistingDebtRateText(raw);
+                          updateExistingLoanSummary(
+                            existingDebtBalanceText,
+                            existingDebtMonthlyText,
+                            raw
+                          );
+                        }}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="report-overdraft-limit">
+                        마이너스통장·한도대출 약정 한도 (원)
+                      </Label>
+                      <WonInput
+                        key={`overdraft-${input.debtStatus}-${formVersion}`}
+                        id="report-overdraft-limit"
+                        defaultValue={
+                          input.overdraftLimitWon > 0
+                            ? formatNumberWithCommas(input.overdraftLimitWon)
+                            : ''
+                        }
+                        onInput={event =>
+                          updateWonField(
+                            'overdraftLimitWon',
+                            event.currentTarget.value
+                          )
+                        }
+                        placeholder="없으면 0 (한도 기준 DSR 반영)"
+                      />
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            {activeStep === 4 ? (
+              <div className="max-w-xl space-y-5">
+                <div className="space-y-1.5">
+                  <Label htmlFor="report-desired-loan">
+                    희망 대출 원금 (원)
+                  </Label>
+                  <WonInput
+                    key={`loan-${formVersion}`}
+                    id="report-desired-loan"
+                    defaultValue={
+                      input.desiredLoanWon > 0
+                        ? formatNumberWithCommas(input.desiredLoanWon)
+                        : ''
+                    }
+                    onInput={event =>
+                      updateWonField(
+                        'desiredLoanWon',
+                        event.currentTarget.value
+                      )
+                    }
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {formatCurrencyToKoreanUnits(input.desiredLoanWon)}
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="report-loan-rate">신규 대출 금리 (%)</Label>
+                  <Input
+                    id="report-loan-rate"
+                    type="number"
+                    min={0}
+                    max={20}
+                    step="0.1"
+                    value={input.newLoanRate}
+                    onChange={event => {
+                      editedFieldsRef.current.add('newLoanRate');
+                      setResetNotice(false);
+                      setInput(prev => ({
+                        ...prev,
+                        newLoanRate: Math.max(
+                          0,
+                          Number.parseFloat(event.target.value) || 0
+                        ),
+                      }));
+                    }}
+                  />
+                  <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <input
+                      id="report-loan-rate-confirmed"
+                      type="checkbox"
+                      checked={input.loanRateConfirmed}
+                      onChange={event =>
+                        setInput(prev => ({
+                          ...prev,
+                          loanRateConfirmed: event.target.checked,
+                        }))
+                      }
+                    />
+                    은행 상담에서 실제 적용 금리를 안내받았어요
+                  </label>
+                </div>
+
+                <MoreInputs
+                  appliedValues={`${RATE_TYPE_LABELS[input.rateType]} · ${REPAYMENT_METHOD_LABELS[input.repaymentMethod]} ${Math.round(input.termMonths / 12)}년 · 선순위 채권 ${formatCurrencyToKoreanUnits(input.seniorDebtWon)}`}
+                  {...moreInputsFor(4)}
                 >
-                  <option value="variable">변동형</option>
-                  <option value="mixed">혼합형</option>
-                  <option value="periodic">주기형</option>
-                  <option value="fixed">고정형</option>
-                </select>
-              </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="report-rate-type">
+                      금리 유형 (DSR 심사)
+                    </Label>
+                    <select
+                      id="report-rate-type"
+                      value={input.rateType}
+                      onChange={event =>
+                        setInput(prev => ({
+                          ...prev,
+                          rateType: event.target.value as DsrRateType,
+                        }))
+                      }
+                      className="flex h-11 w-full rounded-md border border-input bg-canvas px-3 text-sm"
+                    >
+                      <option value="variable">변동형</option>
+                      <option value="mixed">혼합형</option>
+                      <option value="periodic">주기형</option>
+                      <option value="fixed">고정형</option>
+                    </select>
+                  </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="report-repayment-method">상환 방식·만기</Label>
-                <div className="flex gap-2">
-                  <select
-                    id="report-repayment-method"
-                    value={input.repaymentMethod}
-                    onChange={event =>
-                      setInput(prev => ({
-                        ...prev,
-                        repaymentMethod: event.target.value as RepaymentMethod,
-                      }))
-                    }
-                    className="flex h-11 flex-1 rounded-md border border-input bg-canvas px-3 text-sm"
-                  >
-                    <option value="equal-payment">원리금균등</option>
-                    <option value="equal-principal">원금균등</option>
-                    <option value="lump-sum">만기일시</option>
-                  </select>
-                  <select
-                    aria-label="대출 만기"
-                    value={input.termMonths}
-                    onChange={event =>
-                      setInput(prev => ({
-                        ...prev,
-                        termMonths: Number(event.target.value),
-                      }))
-                    }
-                    className="flex h-11 w-28 rounded-md border border-input bg-canvas px-2 text-sm"
-                  >
-                    <option value={240}>20년</option>
-                    <option value={360}>30년</option>
-                    <option value={480}>40년</option>
-                  </select>
-                </div>
-              </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="report-repayment-method">
+                      상환 방식·만기
+                    </Label>
+                    <div className="flex gap-2">
+                      <select
+                        id="report-repayment-method"
+                        value={input.repaymentMethod}
+                        onChange={event =>
+                          setInput(prev => ({
+                            ...prev,
+                            repaymentMethod: event.target
+                              .value as RepaymentMethod,
+                          }))
+                        }
+                        className="flex h-11 flex-1 rounded-md border border-input bg-canvas px-3 text-sm"
+                      >
+                        <option value="equal-payment">원리금균등</option>
+                        <option value="equal-principal">원금균등</option>
+                        <option value="lump-sum">만기일시</option>
+                      </select>
+                      <select
+                        aria-label="대출 만기"
+                        value={input.termMonths}
+                        onChange={event =>
+                          setInput(prev => ({
+                            ...prev,
+                            termMonths: Number(event.target.value),
+                          }))
+                        }
+                        className="flex h-11 w-28 rounded-md border border-input bg-canvas px-2 text-sm"
+                      >
+                        <option value={240}>20년</option>
+                        <option value={360}>30년</option>
+                        <option value={480}>40년</option>
+                      </select>
+                    </div>
+                  </div>
 
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="report-senior-debt">
-                  선순위 채권·기존 임차보증금 (원 · 없으면 0)
-                </Label>
-                <WonInput
-                  key={`senior-${formVersion}`}
-                  id="report-senior-debt"
-                  defaultValue={
-                    input.seniorDebtWon > 0
-                      ? formatNumberWithCommas(input.seniorDebtWon)
-                      : ''
-                  }
-                  onInput={event =>
-                    updateWonField('seniorDebtWon', event.currentTarget.value)
-                  }
-                  placeholder="예: 0 (끼고 사는 임차보증금·선순위 근저당)"
-                />
-                <p className="text-xs text-muted-foreground">
-                  LTV 가능 한도에서 먼저 차감되며, 방공제와는 별도 항목입니다.
-                </p>
-              </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="report-senior-debt">
+                      선순위 채권·기존 임차보증금 (원 · 없으면 0)
+                    </Label>
+                    <WonInput
+                      key={`senior-${formVersion}`}
+                      id="report-senior-debt"
+                      defaultValue={
+                        input.seniorDebtWon > 0
+                          ? formatNumberWithCommas(input.seniorDebtWon)
+                          : ''
+                      }
+                      onInput={event =>
+                        updateWonField(
+                          'seniorDebtWon',
+                          event.currentTarget.value
+                        )
+                      }
+                      placeholder="예: 0 (끼고 사는 임차보증금·선순위 근저당)"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      LTV 가능 한도에서 먼저 차감되며, 방공제와는 별도
+                      항목입니다.
+                    </p>
+                  </div>
 
-              <div className="space-y-1 sm:col-span-2">
-                <label className="flex items-center gap-2 text-xs text-foreground">
-                  <input
-                    id="report-defense-fund-insurance"
-                    type="checkbox"
-                    checked={input.hasDefenseFundInsurance}
-                    onChange={event =>
-                      setInput(prev => ({
-                        ...prev,
-                        hasDefenseFundInsurance: event.target.checked,
-                      }))
+                  <div className="space-y-1">
+                    <label className="flex items-center gap-2 text-xs text-foreground">
+                      <input
+                        id="report-defense-fund-insurance"
+                        type="checkbox"
+                        checked={input.hasDefenseFundInsurance}
+                        onChange={event =>
+                          setInput(prev => ({
+                            ...prev,
+                            hasDefenseFundInsurance: event.target.checked,
+                          }))
+                        }
+                      />
+                      소액임차보증금(방공제) 보증보험(MCI/MCG) 가입으로 차감
+                      면제 가정
+                    </label>
+                    <p className="ps-5 text-xs text-muted-foreground">
+                      선택 지역 기준 방공제:{' '}
+                      <strong className="font-medium text-foreground">
+                        {formatCurrencyToKoreanUnits(
+                          report.regionalDefenseFundWon
+                        )}
+                      </strong>
+                      {' · '}미가입 시 약정 한도가 아닌 잔금일 순유입액과 필요
+                      현금에서 1회만 차감합니다.
+                    </p>
+                  </div>
+                </MoreInputs>
+              </div>
+            ) : null}
+
+            {activeStep === 5 ? (
+              <div className="max-w-xl space-y-5">
+                <div className="space-y-1.5">
+                  <Label htmlFor="report-living-cost">
+                    입주 후 월 생활비 (식비·교육·보험·교통 등, 원)
+                  </Label>
+                  <WonInput
+                    key={`living-${formVersion}`}
+                    id="report-living-cost"
+                    defaultValue={
+                      input.monthlyLivingCostWon !== null
+                        ? formatNumberWithCommas(input.monthlyLivingCostWon)
+                        : ''
                     }
+                    onInput={event =>
+                      updateWonField(
+                        'monthlyLivingCostWon',
+                        event.currentTarget.value
+                      )
+                    }
+                    placeholder="예: 3,300,000"
                   />
-                  소액임차보증금(방공제) 보증보험(MCI/MCG) 가입으로 차감 면제
-                  가정
-                </label>
-                <p className="ps-5 text-xs text-muted-foreground">
-                  선택 지역 기준 방공제:{' '}
-                  <strong className="font-medium text-foreground">
-                    {formatCurrencyToKoreanUnits(report.regionalDefenseFundWon)}
-                  </strong>
-                  {' · '}미가입 시 약정 한도가 아닌 잔금일 순유입액과 필요
-                  현금에서 1회만 차감합니다.
-                </p>
+                </div>
+
+                <MoreInputs
+                  appliedValues={`관리비 ${formatCurrencyToKoreanUnits(input.housingFixedCostWon)} · 저축 목표 ${formatCurrencyToKoreanUnits(input.monthlySavingsGoalWon)} · 수리비 ${formatCurrencyToKoreanUnits(input.interiorFeePreset === 'manual' ? (input.manualInteriorFeeWon ?? 0) : 0)}`}
+                  {...moreInputsFor(5)}
+                >
+                  <div className="space-y-1.5">
+                    <Label htmlFor="report-housing-fixed">
+                      월 관리비·공과금 (원)
+                    </Label>
+                    <WonInput
+                      key={`fixed-${formVersion}`}
+                      id="report-housing-fixed"
+                      defaultValue={
+                        input.housingFixedCostWon > 0
+                          ? formatNumberWithCommas(input.housingFixedCostWon)
+                          : ''
+                      }
+                      onInput={event => {
+                        updateWonField(
+                          'housingFixedCostWon',
+                          event.currentTarget.value
+                        );
+                        setInput(prev => ({
+                          ...prev,
+                          managementFeeSource: 'bill',
+                        }));
+                      }}
+                      placeholder="고지서 기준 입력"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      고지서 총액을 입력하면
+                      공용관리비·개별사용료·장기수선충당금을 다시 합산하지
+                      않습니다.
+                      {input.managementFeeReferenceMonth
+                        ? ` (단지 참고 기준월: ${input.managementFeeReferenceMonth}, 계절별 사용량 차이 주의)`
+                        : ' (단지 참고와 고지서 금액은 계절에 따라 달라질 수 있습니다)'}
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="report-savings-goal">
+                      입주 후 월 저축 목표 (원)
+                    </Label>
+                    <WonInput
+                      key={`goal-${formVersion}`}
+                      id="report-savings-goal"
+                      defaultValue={
+                        input.monthlySavingsGoalWon > 0
+                          ? formatNumberWithCommas(input.monthlySavingsGoalWon)
+                          : ''
+                      }
+                      onInput={event =>
+                        updateWonField(
+                          'monthlySavingsGoalWon',
+                          event.currentTarget.value
+                        )
+                      }
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="report-interior-fee">
+                      인테리어·수리 예상비 (원)
+                    </Label>
+                    <WonInput
+                      key={`interior-${formVersion}`}
+                      id="report-interior-fee"
+                      defaultValue={
+                        input.interiorFeePreset === 'manual' &&
+                        input.manualInteriorFeeWon
+                          ? formatNumberWithCommas(input.manualInteriorFeeWon)
+                          : ''
+                      }
+                      onInput={event => {
+                        const parsed = parseWonAmount(
+                          event.currentTarget.value
+                        );
+                        setInput(prev => ({
+                          ...prev,
+                          interiorFeePreset:
+                            parsed !== null && parsed > 0 ? 'manual' : 'none',
+                          manualInteriorFeeWon: parsed ?? 0,
+                          moveInCostsEstimated: false,
+                        }));
+                      }}
+                      placeholder="예: 20,000,000"
+                    />
+                  </div>
+                </MoreInputs>
               </div>
-            </div>
-          ) : null}
+            ) : null}
 
-          {activeStep === 5 ? (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="report-living-cost">
-                  입주 후 월 생활비 (식비·교육·보험·교통 등, 원)
-                </Label>
-                <WonInput
-                  key={`living-${formVersion}`}
-                  id="report-living-cost"
-                  defaultValue={
-                    input.monthlyLivingCostWon !== null
-                      ? formatNumberWithCommas(input.monthlyLivingCostWon)
-                      : ''
-                  }
-                  onInput={event =>
-                    updateWonField(
-                      'monthlyLivingCostWon',
-                      event.currentTarget.value
-                    )
-                  }
-                  placeholder="예: 3,300,000"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="report-housing-fixed">
-                  월 관리비·공과금 (원)
-                </Label>
-                <WonInput
-                  key={`fixed-${formVersion}`}
-                  id="report-housing-fixed"
-                  defaultValue={
-                    input.housingFixedCostWon > 0
-                      ? formatNumberWithCommas(input.housingFixedCostWon)
-                      : ''
-                  }
-                  onInput={event => {
-                    updateWonField(
-                      'housingFixedCostWon',
-                      event.currentTarget.value
-                    );
-                    setInput(prev => ({
-                      ...prev,
-                      managementFeeSource: 'bill',
-                    }));
-                  }}
-                  placeholder="고지서 기준 입력"
-                />
-                <p className="text-xs text-muted-foreground">
-                  고지서 총액을 입력하면 공용관리비·개별사용료·장기수선충당금을
-                  다시 합산하지 않습니다.
-                  {input.managementFeeReferenceMonth
-                    ? ` (단지 참고 기준월: ${input.managementFeeReferenceMonth}, 계절별 사용량 차이 주의)`
-                    : ' (단지 참고와 고지서 금액은 계절에 따라 달라질 수 있습니다)'}
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="report-savings-goal">
-                  입주 후 월 저축 목표 (원)
-                </Label>
-                <WonInput
-                  key={`goal-${formVersion}`}
-                  id="report-savings-goal"
-                  defaultValue={
-                    input.monthlySavingsGoalWon > 0
-                      ? formatNumberWithCommas(input.monthlySavingsGoalWon)
-                      : ''
-                  }
-                  onInput={event =>
-                    updateWonField(
-                      'monthlySavingsGoalWon',
-                      event.currentTarget.value
-                    )
-                  }
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="report-interior-fee">
-                  인테리어·수리 예상비 (원)
-                </Label>
-                <WonInput
-                  key={`interior-${formVersion}`}
-                  id="report-interior-fee"
-                  defaultValue={
-                    input.interiorFeePreset === 'manual' &&
-                    input.manualInteriorFeeWon
-                      ? formatNumberWithCommas(input.manualInteriorFeeWon)
-                      : ''
-                  }
-                  onInput={event => {
-                    const parsed = parseWonAmount(event.currentTarget.value);
-                    setInput(prev => ({
-                      ...prev,
-                      interiorFeePreset:
-                        parsed !== null && parsed > 0 ? 'manual' : 'none',
-                      manualInteriorFeeWon: parsed ?? 0,
-                      moveInCostsEstimated: false,
-                    }));
-                  }}
-                  placeholder="예: 20,000,000"
-                />
-              </div>
-            </div>
-          ) : null}
-
-          <div className="flex items-center justify-between border-t border-hairline-soft pt-3 text-xs">
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              disabled={activeStep === 1}
-              onClick={() =>
-                setActiveStep(prev => Math.max(1, prev - 1) as StepId)
-              }
-            >
-              이전 단계
-            </Button>
-            <span className="inline-flex items-center gap-1 text-muted-foreground">
-              <CheckCircle2
-                aria-hidden="true"
-                className="size-3.5 text-primary"
-              />
-              입력값은 아래 리포트에 즉시 반영됩니다
-            </span>
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              disabled={activeStep === 5}
-              onClick={() =>
-                setActiveStep(prev => Math.min(5, prev + 1) as StepId)
-              }
-            >
-              다음 단계
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* 계산 전 외부 변수 사전 안내 */}
-      <PreCalcNoticePanel
-        notices={report.preCalcNotices}
-        onSelectNoticeAction={handleNoticeAction}
-      />
-
-      {/* 종합 리포트 요약 */}
-      <PurchaseReportSummary
-        report={report}
-        complexName={input.complexName}
-        priceSourceLabel={input.priceSourceLabel}
-        isSampleData={input.isSampleData}
-      />
-
-      {/* 기본 vs 보수적(+위기) 비교 */}
-      <ScenarioComparisonTable
-        report={report}
-        showCrisis={showCrisis}
-        onToggleCrisis={() => setShowCrisis(prev => !prev)}
-      />
-
-      {/* 날짜별 현금흐름 타임라인 */}
-      <CashflowTimelineCard
-        timeline={base.cashflowTimeline}
-        onEditSchedule={() => jumpToStep(2)}
-      />
-
-      {/* 대출 한도 & 상환 체크포인트 */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between gap-2">
-              <CardTitle className="text-base">
-                대출 한도 판단 (심사 기준)
-              </CardTitle>
+            <div className="flex items-center justify-between gap-2 border-t border-hairline-soft pt-4">
               <Button
                 type="button"
-                size="xs"
                 variant="outline"
-                className="print:hidden"
-                onClick={() => jumpToStep(1)}
+                disabled={activeStep === 1}
+                onClick={() =>
+                  jumpToStep(Math.max(1, activeStep - 1) as StepId)
+                }
               >
-                조건 수정하기
+                이전 단계
               </Button>
-            </div>
-            <CardDescription>
-              신청 예정일 {report.policyScope.applicationDate} · 정책 확인일{' '}
-              {report.policyScope.dsrEffectiveTo}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2.5 text-xs sm:text-sm">
-            {base.mortgageLimit ? (
-              <>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">LTV 한도</span>
-                  <span className="font-medium">
-                    {formatCurrencyToKoreanUnits(base.mortgageLimit.ltvLimit)}
-                  </span>
+              {activeStep < 5 ? (
+                <div className="flex items-center gap-2">
+                  <Button type="button" variant="ghost" onClick={showAnswers}>
+                    먼저 결과 보기
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      confirmStep(activeStep);
+                      jumpToStep(Math.min(5, activeStep + 1) as StepId);
+                    }}
+                  >
+                    다음 단계
+                  </Button>
                 </div>
-                {base.mortgageLimit.priceCapLimit !== null ? (
+              ) : (
+                <Button type="button" onClick={showAnswers}>
+                  결과 보기
+                </Button>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* 세 가지 답: 넓은 화면은 오른쪽 고정, 좁은 화면은 폼 아래 */}
+        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <div
+            ref={answersRef}
+            tabIndex={-1}
+            className="scroll-mt-4 focus:outline-none lg:sticky lg:top-6 print:static"
+          >
+            <PurchaseReportAnswers
+              report={report}
+              basis={answersBasis}
+              onRequestInput={handleRequestInput}
+            />
+          </div>
+        </div>
+
+        <div
+          ref={resultsRef}
+          tabIndex={-1}
+          className="min-w-0 scroll-mt-4 space-y-6 focus:outline-none"
+        >
+          {/* 계산 전 외부 변수 사전 안내 */}
+          <PreCalcNoticePanel
+            notices={report.preCalcNotices}
+            onSelectNoticeAction={handleNoticeAction}
+          />
+
+          {/* 종합 리포트 요약 */}
+          <PurchaseReportSummary
+            report={report}
+            complexName={input.complexName}
+            priceSourceLabel={input.priceSourceLabel}
+            isSampleData={input.isSampleData}
+          />
+
+          {/* 기본 vs 보수적(+위기) 비교 */}
+          <ScenarioComparisonTable
+            {...disclosureFor('comparison')}
+            report={report}
+            showCrisis={showCrisis}
+            onToggleCrisis={() => setShowCrisis(prev => !prev)}
+          />
+
+          {/* 날짜별 현금흐름 타임라인 */}
+          <CashflowTimelineCard
+            {...disclosureFor('timeline')}
+            timeline={base.cashflowTimeline}
+            onEditSchedule={() => jumpToStep(2, { openMore: true })}
+          />
+
+          {/* 대출 한도 & 상환 체크포인트 */}
+          <div className="grid items-start gap-4 md:grid-cols-2">
+            <ReportDetailSection
+              {...disclosureFor('loan-limit')}
+              title="대출 한도 판단 (심사 기준)"
+              summary={buildLimitSummary(report)}
+              description={
+                <>
+                  신청 예정일 {report.policyScope.applicationDate} · 정책 확인일{' '}
+                  {report.policyScope.dsrEffectiveTo}
+                </>
+              }
+              action={
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  className="print:hidden"
+                  onClick={() => jumpToStep(1, { openMore: true })}
+                >
+                  조건 수정하기
+                </Button>
+              }
+              contentClassName="space-y-2.5 text-xs sm:text-sm"
+            >
+              {base.mortgageLimit ? (
+                <>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">LTV 한도</span>
+                    <span className="font-medium">
+                      {formatCurrencyToKoreanUnits(base.mortgageLimit.ltvLimit)}
+                    </span>
+                  </div>
+                  {base.mortgageLimit.priceCapLimit !== null ? (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">
+                        수도권·규제지역 총액 상한
+                      </span>
+                      <span className="font-medium">
+                        {formatCurrencyToKoreanUnits(
+                          base.mortgageLimit.priceCapLimit
+                        )}
+                      </span>
+                    </div>
+                  ) : null}
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">
-                      수도권·규제지역 총액 상한
+                      스트레스 DSR 한도
                     </span>
                     <span className="font-medium">
+                      {base.mortgageLimit.dsrLimit !== null
+                        ? formatCurrencyToKoreanUnits(
+                            base.mortgageLimit.dsrLimit
+                          )
+                        : '해당 없음'}
+                    </span>
+                  </div>
+                  <Separator />
+                  <div className="flex justify-between font-semibold">
+                    <span>추정 약정 한도</span>
+                    <span>
                       {formatCurrencyToKoreanUnits(
-                        base.mortgageLimit.priceCapLimit
+                        base.mortgageLimit.commitmentAmount
                       )}
                     </span>
                   </div>
-                ) : null}
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">
-                    스트레스 DSR 한도
-                  </span>
-                  <span className="font-medium">
-                    {base.mortgageLimit.dsrLimit !== null
-                      ? formatCurrencyToKoreanUnits(base.mortgageLimit.dsrLimit)
-                      : '해당 없음'}
-                  </span>
-                </div>
-                <Separator />
-                <div className="flex justify-between font-semibold">
-                  <span>추정 약정 한도</span>
-                  <span>
-                    {formatCurrencyToKoreanUnits(
-                      base.mortgageLimit.commitmentAmount
-                    )}
-                  </span>
-                </div>
-                <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>방공제 차감액</span>
-                  <span>
-                    −
-                    {formatCurrencyToKoreanUnits(
-                      base.mortgageLimit.defenseFundAmount
-                    )}
-                  </span>
-                </div>
-                <div className="flex justify-between text-xs font-medium">
-                  <span>잔금일 예상 순유입액</span>
-                  <span>
-                    {formatCurrencyToKoreanUnits(
-                      base.mortgageLimit.netDisbursementAmount
-                    )}
-                  </span>
-                </div>
-                {base.maxLimitComparison ? (
-                  <div
-                    data-testid="max-limit-comparison"
-                    className="space-y-1.5 rounded-md border border-hairline-soft bg-surface p-3 text-xs"
-                  >
-                    <p className="font-semibold text-foreground">
-                      희망 대출 vs 유효한 추정 상한 비교
-                    </p>
-                    <div className="flex justify-between text-muted-foreground">
-                      <span>희망 원금 첫 달 원리금</span>
-                      <span className="font-medium text-foreground">
-                        {formatCurrencyToKoreanUnits(
-                          base.loanSchedule.principalWon
-                        )}{' '}
-                        기준 월{' '}
-                        {formatCurrencyToKoreanUnits(
-                          base.loanSchedule.firstMonthPaymentWon
-                        )}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-muted-foreground">
-                      <span>추정 상한 첫 달 원리금</span>
-                      <span className="font-medium text-foreground">
-                        {formatCurrencyToKoreanUnits(
-                          base.maxLimitComparison.commitmentAmountWon
-                        )}{' '}
-                        기준 월{' '}
-                        {formatCurrencyToKoreanUnits(
-                          base.maxLimitComparison.firstMonthPaymentWon
-                        )}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-muted-foreground">
-                      <span>상한 적용 시 순유입 차이</span>
-                      <span className="font-medium text-foreground">
-                        {base.maxLimitComparison.cashGapDeltaFromDesiredWon > 0
-                          ? '+'
-                          : base.maxLimitComparison.cashGapDeltaFromDesiredWon <
-                              0
-                            ? '−'
-                            : ''}
-                        {formatCurrencyToKoreanUnits(
-                          Math.abs(
-                            base.maxLimitComparison.cashGapDeltaFromDesiredWon
-                          )
-                        )}
-                      </span>
-                    </div>
-                    {base.maxLimitComparison.desiredLoanExceedsLimitByWon >
-                    0 ? (
-                      <p className="font-medium text-destructive">
-                        입력한 희망 대출이 추정 상한보다{' '}
-                        {formatCurrencyToKoreanUnits(
-                          base.maxLimitComparison.desiredLoanExceedsLimitByWon
-                        )}{' '}
-                        많습니다. (입력값은 그대로 보존했습니다)
-                      </p>
-                    ) : null}
+                  <div className="flex justify-between text-xs text-muted-foreground">
+                    <span>방공제 차감액</span>
+                    <span>
+                      −
+                      {formatCurrencyToKoreanUnits(
+                        base.mortgageLimit.defenseFundAmount
+                      )}
+                    </span>
                   </div>
-                ) : null}
-                <p className="rounded-md bg-surface p-2.5 text-xs text-muted-foreground">
-                  {base.mortgageLimit.improvementTip}
-                </p>
-              </>
-            ) : (
-              <div
-                data-testid="policy-hold-box"
-                className="rounded-md border border-hairline-soft bg-surface p-3 text-xs text-muted-foreground"
-              >
-                <p className="font-semibold text-foreground">
-                  정책·한도 판정을 표시하지 않았습니다
-                </p>
-                <p className="mt-1">
-                  {report.policyScope.mortgageLimitHoldReason ??
-                    '심사용 연소득 또는 지역 정보를 입력하면 추정 한도를 확인할 수 있어요.'}
-                </p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between gap-2">
-              <CardTitle className="text-base">
-                희망 대출 상환 요약 ({input.newLoanRate.toFixed(1)}%)
-              </CardTitle>
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                className="print:hidden"
-                onClick={() => jumpToStep(4)}
-              >
-                대출 조건 수정하기
-              </Button>
-            </div>
-            <CardDescription>
-              첫 납입일 미정 시 회차 기준으로 표시합니다.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2.5 text-xs sm:text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">선택 대출 원금</span>
-              <span className="font-semibold">
-                {formatCurrencyToKoreanUnits(base.loanSchedule.principalWon)}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">최대 월 납입액</span>
-              <span className="font-medium">
-                {formatCurrencyToKoreanUnits(
-                  base.loanSchedule.maxMonthlyPaymentWon
-                )}{' '}
-                <span className="text-xs text-muted-foreground">
-                  ({base.loanSchedule.maxMonthlyPaymentMonth}회차)
-                </span>
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">만기까지 총이자</span>
-              <span className="font-medium">
-                {formatCurrencyToKoreanUnits(
-                  base.loanSchedule.totalInterestWon
-                )}
-              </span>
-            </div>
-            <Separator />
-            <p className="text-xs font-medium text-foreground">
-              경과 연차별 남은 원금
-            </p>
-            <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
-              {base.loanSchedule.yearlyCheckpoints.map(point => (
+                  <div className="flex justify-between text-xs font-medium">
+                    <span>잔금일 예상 순유입액</span>
+                    <span>
+                      {formatCurrencyToKoreanUnits(
+                        base.mortgageLimit.netDisbursementAmount
+                      )}
+                    </span>
+                  </div>
+                  {base.maxLimitComparison ? (
+                    <div
+                      data-testid="max-limit-comparison"
+                      className="space-y-1.5 rounded-md border border-hairline-soft bg-surface p-3 text-xs"
+                    >
+                      <p className="font-semibold text-foreground">
+                        희망 대출 vs 유효한 추정 상한 비교
+                      </p>
+                      <div className="flex justify-between text-muted-foreground">
+                        <span>희망 원금 첫 달 원리금</span>
+                        <span className="font-medium text-foreground">
+                          {formatCurrencyToKoreanUnits(
+                            base.loanSchedule.principalWon
+                          )}{' '}
+                          기준 월{' '}
+                          {formatCurrencyToKoreanUnits(
+                            base.loanSchedule.firstMonthPaymentWon
+                          )}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-muted-foreground">
+                        <span>추정 상한 첫 달 원리금</span>
+                        <span className="font-medium text-foreground">
+                          {formatCurrencyToKoreanUnits(
+                            base.maxLimitComparison.commitmentAmountWon
+                          )}{' '}
+                          기준 월{' '}
+                          {formatCurrencyToKoreanUnits(
+                            base.maxLimitComparison.firstMonthPaymentWon
+                          )}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-muted-foreground">
+                        <span>상한 적용 시 순유입 차이</span>
+                        <span className="font-medium text-foreground">
+                          {base.maxLimitComparison.cashGapDeltaFromDesiredWon >
+                          0
+                            ? '+'
+                            : base.maxLimitComparison
+                                  .cashGapDeltaFromDesiredWon < 0
+                              ? '−'
+                              : ''}
+                          {formatCurrencyToKoreanUnits(
+                            Math.abs(
+                              base.maxLimitComparison.cashGapDeltaFromDesiredWon
+                            )
+                          )}
+                        </span>
+                      </div>
+                      {base.maxLimitComparison.desiredLoanExceedsLimitByWon >
+                      0 ? (
+                        <p className="font-medium text-destructive">
+                          입력한 희망 대출이 추정 상한보다{' '}
+                          {formatCurrencyToKoreanUnits(
+                            base.maxLimitComparison.desiredLoanExceedsLimitByWon
+                          )}{' '}
+                          많습니다. (입력값은 그대로 보존했습니다)
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  <p className="rounded-md bg-surface p-2.5 text-xs text-muted-foreground">
+                    {base.mortgageLimit.improvementTip}
+                  </p>
+                </>
+              ) : (
                 <div
-                  key={point.year}
-                  className="rounded-md bg-surface px-2.5 py-2"
+                  data-testid="policy-hold-box"
+                  className="rounded-md border border-hairline-soft bg-surface p-3 text-xs text-muted-foreground"
                 >
-                  <p className="text-muted-foreground">{point.year}년 후</p>
-                  <p className="font-semibold">
-                    {formatCurrencyToKoreanUnits(point.remainingBalanceWon)}
+                  <p className="font-semibold text-foreground">
+                    정책·한도 판정을 표시하지 않았습니다
+                  </p>
+                  <p className="mt-1">
+                    {report.policyScope.mortgageLimitHoldReason ??
+                      '심사용 연소득 또는 지역 정보를 입력하면 추정 한도를 확인할 수 있어요.'}
                   </p>
                 </div>
-              ))}
-            </div>
-            {base.loanSchedule.scheduleRows.length > 0 ? (
-              <details
-                data-testid="loan-schedule-details"
-                className="rounded-md border border-hairline-soft bg-surface px-3 py-2 text-xs"
-              >
-                <summary className="cursor-pointer font-medium text-foreground">
-                  회차별 원리금 상환표 보기 (초기 1~12회차 · 주요 연차)
-                </summary>
-                <div className="mt-2 overflow-x-auto">
-                  <table className="w-full min-w-[26rem] border-collapse text-right text-[11px]">
-                    <thead>
-                      <tr className="border-b border-hairline-soft text-muted-foreground">
-                        <th className="py-1.5 text-left font-medium">회차</th>
-                        <th className="py-1.5 font-medium">월 납입</th>
-                        <th className="py-1.5 font-medium">원금</th>
-                        <th className="py-1.5 font-medium">이자</th>
-                        <th className="py-1.5 font-medium">남은 원금</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-hairline-soft">
-                      {base.loanSchedule.scheduleRows.map(row => (
-                        <tr key={row.month}>
-                          <td className="py-1.5 text-left font-medium text-foreground">
-                            {row.month}회차
-                          </td>
-                          <td className="py-1.5">
-                            {formatCurrencyToKoreanUnits(row.paymentWon)}
-                          </td>
-                          <td className="py-1.5 text-muted-foreground">
-                            {formatCurrencyToKoreanUnits(row.principalWon)}
-                          </td>
-                          <td className="py-1.5 text-muted-foreground">
-                            {formatCurrencyToKoreanUnits(row.interestWon)}
-                          </td>
-                          <td className="py-1.5 font-medium">
-                            {formatCurrencyToKoreanUnits(
-                              row.remainingBalanceWon
-                            )}
-                          </td>
+              )}
+            </ReportDetailSection>
+
+            <ReportDetailSection
+              {...disclosureFor('repayment')}
+              title={`희망 대출 상환 요약 (${input.newLoanRate.toFixed(1)}%)`}
+              summary={`첫 달 ${formatCurrencyToKoreanUnits(base.loanSchedule.firstMonthPaymentWon)} · 만기까지 이자 ${formatCurrencyToKoreanUnits(base.loanSchedule.totalInterestWon)}`}
+              description="첫 납입일 미정 시 회차 기준으로 표시합니다."
+              action={
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  className="print:hidden"
+                  onClick={() => jumpToStep(4)}
+                >
+                  대출 조건 수정하기
+                </Button>
+              }
+              contentClassName="space-y-2.5 text-xs sm:text-sm"
+            >
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">선택 대출 원금</span>
+                <span className="font-semibold">
+                  {formatCurrencyToKoreanUnits(base.loanSchedule.principalWon)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">최대 월 납입액</span>
+                <span className="font-medium">
+                  {formatCurrencyToKoreanUnits(
+                    base.loanSchedule.maxMonthlyPaymentWon
+                  )}{' '}
+                  <span className="text-xs text-muted-foreground">
+                    ({base.loanSchedule.maxMonthlyPaymentMonth}회차)
+                  </span>
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">만기까지 총이자</span>
+                <span className="font-medium">
+                  {formatCurrencyToKoreanUnits(
+                    base.loanSchedule.totalInterestWon
+                  )}
+                </span>
+              </div>
+              <Separator />
+              <p className="text-xs font-medium text-foreground">
+                경과 연차별 남은 원금
+              </p>
+              <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+                {base.loanSchedule.yearlyCheckpoints.map(point => (
+                  <div
+                    key={point.year}
+                    className="rounded-md bg-surface px-2.5 py-2"
+                  >
+                    <p className="text-muted-foreground">{point.year}년 후</p>
+                    <p className="font-semibold">
+                      {formatCurrencyToKoreanUnits(point.remainingBalanceWon)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+              {base.loanSchedule.scheduleRows.length > 0 ? (
+                <details
+                  data-testid="loan-schedule-details"
+                  className="rounded-md border border-hairline-soft bg-surface px-3 py-2 text-xs"
+                >
+                  <summary className="cursor-pointer font-medium text-foreground">
+                    회차별 원리금 상환표 보기 (초기 1~12회차 · 주요 연차)
+                  </summary>
+                  <div className="mt-2 overflow-x-auto">
+                    <table className="w-full min-w-[26rem] border-collapse text-right text-[11px]">
+                      <thead>
+                        <tr className="border-b border-hairline-soft text-muted-foreground">
+                          <th className="py-1.5 text-left font-medium">회차</th>
+                          <th className="py-1.5 font-medium">월 납입</th>
+                          <th className="py-1.5 font-medium">원금</th>
+                          <th className="py-1.5 font-medium">이자</th>
+                          <th className="py-1.5 font-medium">남은 원금</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </details>
-            ) : null}
-          </CardContent>
-        </Card>
+                      </thead>
+                      <tbody className="divide-y divide-hairline-soft">
+                        {base.loanSchedule.scheduleRows.map(row => (
+                          <tr key={row.month}>
+                            <td className="py-1.5 text-left font-medium text-foreground">
+                              {row.month}회차
+                            </td>
+                            <td className="py-1.5">
+                              {formatCurrencyToKoreanUnits(row.paymentWon)}
+                            </td>
+                            <td className="py-1.5 text-muted-foreground">
+                              {formatCurrencyToKoreanUnits(row.principalWon)}
+                            </td>
+                            <td className="py-1.5 text-muted-foreground">
+                              {formatCurrencyToKoreanUnits(row.interestWon)}
+                            </td>
+                            <td className="py-1.5 font-medium">
+                              {formatCurrencyToKoreanUnits(
+                                row.remainingBalanceWon
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              ) : null}
+            </ReportDetailSection>
+          </div>
+
+          {/* 구입·입주 비용 상세 */}
+          <CostBreakdownList
+            {...disclosureFor('costs')}
+            breakdown={base.funds.breakdown}
+            additionalCostWon={base.funds.acquisitionAndPracticalCostWon}
+            onEditCosts={() => jumpToStep(5, { openMore: true })}
+          />
+
+          {/* 인쇄용 기준 및 출처 푸터 */}
+          <footer
+            data-testid="report-print-footer"
+            className="rounded-xl border border-hairline-soft bg-surface p-4 text-xs text-muted-foreground"
+          >
+            <h2 className="font-semibold text-foreground">
+              리포트 출력 기준 및 안내 (Zento)
+            </h2>
+            <ul className="mt-1.5 list-disc space-y-1 pl-4">
+              <li>
+                대상·가격 출처:{' '}
+                {input.complexName ? `${input.complexName} · ` : ''}
+                {input.priceSourceLabel} (
+                {formatCurrencyToKoreanUnits(input.purchasePriceWon)} · 전용{' '}
+                {input.exclusiveAreaM2}㎡)
+              </li>
+              <li>
+                적용 가정:{' '}
+                {input.ownedHouseCount === 0
+                  ? '무주택'
+                  : `${input.ownedHouseCount}주택`}
+                {' · '}대출 {input.newLoanRate.toFixed(1)}% (
+                {REPAYMENT_METHOD_LABELS[input.repaymentMethod]}{' '}
+                {Math.round(input.termMonths / 12)}년) · 방공제 보증보험{' '}
+                {input.hasDefenseFundInsurance ? '가입 가정' : '미가입 차감'} ·
+                예비비율 기본 5% / 보수적 10%
+              </li>
+              <li>
+                적용 정책 기준일: {report.policyScope.applicationDate} (DSR 확인
+                유효기간 ~{report.policyScope.dsrEffectiveTo})
+              </li>
+              <li>
+                누락·확인 필요 항목:{' '}
+                {report.missingRequiredFields.length > 0
+                  ? report.missingRequiredFields.join(', ')
+                  : '필수 입력값 모두 입력됨'}
+              </li>
+              <li>
+                주의·사전 확인 안내:{' '}
+                {report.preCalcNotices.length > 0
+                  ? report.preCalcNotices.map(notice => notice.title).join(', ')
+                  : '미확정 외부 변수 없음'}
+              </li>
+            </ul>
+          </footer>
+        </div>
       </div>
 
-      {/* 구입·입주 비용 상세 */}
-      <CostBreakdownList
-        breakdown={base.funds.breakdown}
-        onEditCosts={() => jumpToStep(5)}
-      />
-
-      {/* 인쇄용 기준 및 출처 푸터 */}
-      <footer
-        data-testid="report-print-footer"
-        className="rounded-xl border border-hairline-soft bg-surface p-4 text-xs text-muted-foreground"
-      >
-        <p className="font-semibold text-foreground">
-          리포트 출력 기준 및 안내 (Zento)
-        </p>
-        <ul className="mt-1.5 list-disc space-y-1 pl-4">
-          <li>
-            대상·가격 출처: {input.complexName ? `${input.complexName} · ` : ''}
-            {input.priceSourceLabel} (
-            {formatCurrencyToKoreanUnits(input.purchasePriceWon)} · 전용{' '}
-            {input.exclusiveAreaM2}㎡)
-          </li>
-          <li>
-            적용 가정:{' '}
-            {input.ownedHouseCount === 0
-              ? '무주택'
-              : `${input.ownedHouseCount}주택`}
-            {' · '}대출 {input.newLoanRate.toFixed(1)}% (
-            {input.repaymentMethod === 'equal-payment'
-              ? '원리금균등'
-              : input.repaymentMethod === 'equal-principal'
-                ? '원금균등'
-                : '만기일시'}{' '}
-            {Math.round(input.termMonths / 12)}년) · 방공제 보증보험{' '}
-            {input.hasDefenseFundInsurance ? '가입 가정' : '미가입 차감'} ·
-            예비비율 기본 5% / 보수적 10%
-          </li>
-          <li>
-            적용 정책 기준일: {report.policyScope.applicationDate} (DSR 확인
-            유효기간 ~{report.policyScope.dsrEffectiveTo})
-          </li>
-          <li>
-            누락·확인 필요 항목:{' '}
-            {report.missingRequiredFields.length > 0
-              ? report.missingRequiredFields.join(', ')
-              : '필수 입력값 모두 입력됨'}
-          </li>
-          <li>
-            주의·사전 확인 안내:{' '}
-            {report.preCalcNotices.length > 0
-              ? report.preCalcNotices.map(notice => notice.title).join(', ')
-              : '미확정 외부 변수 없음'}
-          </li>
-        </ul>
-      </footer>
+      <PurchaseReportAnswerBar report={report} onShowAnswers={showAnswers} />
     </div>
   );
 }

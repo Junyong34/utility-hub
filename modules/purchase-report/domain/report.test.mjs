@@ -393,3 +393,62 @@ test('computes maxMonthlyPaymentMonth and milestone scheduleRows across repaymen
     0
   );
 });
+
+test('withholds cash verdict until held cash is answered and treats an explicit 0 won as an answer', () => {
+  const unanswered = calculatePurchaseReport({
+    ...SAMPLE_FEASIBILITY_INPUT,
+    heldCashWon: null,
+  });
+
+  assert.ok(unanswered.missingRequiredFields.includes('보유 현금'));
+  assert.equal(unanswered.scenarios.base.funds.cashGap, null);
+  assert.equal(unanswered.scenarios.conservative.funds.cashGap, null);
+  assert.deepEqual(
+    unanswered.statusBadges
+      .map(badge => badge.code)
+      .filter(code => code === 'cash-shortage' || code === 'sufficient'),
+    []
+  );
+
+  const answeredZero = calculatePurchaseReport({
+    ...SAMPLE_FEASIBILITY_INPUT,
+    heldCashWon: 0,
+  });
+
+  assert.ok(!answeredZero.missingRequiredFields.includes('보유 현금'));
+  assert.equal(
+    answeredZero.scenarios.base.funds.cashGap,
+    -5_448_840 - 230_000_000
+  );
+  assert.ok(
+    answeredZero.statusBadges.some(badge => badge.code === 'cash-shortage')
+  );
+});
+
+test('withholds monthly surplus until net income, debt status, and living cost are all answered', () => {
+  const cases = [
+    [{ monthlyNetIncomeWon: null }, ['가구 월 실수령액']],
+    [{ debtStatus: 'unanswered' }, ['기존 대출 보유 여부']],
+    [{ monthlyLivingCostWon: null }, ['월 생활비']],
+  ];
+
+  for (const [override, missingMonthlyFields] of cases) {
+    const report = calculatePurchaseReport({
+      ...SAMPLE_FEASIBILITY_INPUT,
+      ...override,
+    });
+
+    assert.deepEqual(report.missingMonthlyFields, missingMonthlyFields);
+    assert.equal(report.scenarios.base.monthlyCashflow.surplusWon, null);
+    assert.equal(report.scenarios.base.monthlyCashflow.goalGapWon, null);
+    assert.ok(
+      !report.statusBadges.some(
+        badge => badge.code === 'monthly-goal-shortfall'
+      )
+    );
+    assert.equal(
+      report.scenarios.base.loanSchedule.firstMonthPaymentWon,
+      1_909_661
+    );
+  }
+});

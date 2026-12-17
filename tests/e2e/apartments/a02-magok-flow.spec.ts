@@ -4,6 +4,7 @@ import {
   openSection,
   readDistrictCounts,
 } from './live-data';
+import { openMoreInputs } from './report-sections';
 
 function attachZeroExternalRequestGuard(page: Page): string[] {
   const externalRequests: string[] = [];
@@ -179,6 +180,7 @@ test.describe('A02 마곡나루역 주변 실데이터 탐색 및 홈 지도 장
     // 5단계 프로세스 스테퍼로 생활·입주 이동 및 고지서 중복 합산 방지 안내 확인
     await page.getByRole('tab', { name: '5. 생활·입주' }).click();
     await expect(stepProgress).toContainText('STEP 5 / 5');
+    await openMoreInputs(page);
     await expect(
       page.getByText(
         /고지서 총액을 입력하면 공용관리비·개별사용료·장기수선충당금을 다시 합산하지 않습니다/

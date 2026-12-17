@@ -96,7 +96,8 @@ export interface PurchaseReportInput {
   applicationDate: string;
 
   // 현재와 미래 자금
-  heldCashWon: number;
+  /** null은 미입력이다. 직접 입력한 0원과 구분한다. */
+  heldCashWon: number | null;
   emergencyFundWon: number;
   paidDownPaymentWon: number;
   interimPaymentWon?: number;
@@ -194,11 +195,13 @@ export interface ScenarioResult {
   appliedAnnualRate: number;
   adjustedMonthlyNetIncomeWon: number;
   adjustedMonthlyLivingCostWon: number;
-  availableCashBeforeBalanceWon: number;
+  /** 보유 현금 미입력 시 null */
+  availableCashBeforeBalanceWon: number | null;
   funds: {
     totalRequiredEquity: number;
     minRequiredCash: number;
-    cashGap: number;
+    /** 보유 현금 미입력 시 null */
+    cashGap: number | null;
     acquisitionAndPracticalCostWon: number;
     contingencyWon: number;
     contingencyDeltaFromBaseWon: number;
@@ -222,8 +225,9 @@ export interface ScenarioResult {
   maxLimitComparison: MaxLimitComparisonSummary | null;
   cashflowTimeline: CashflowTimelineResult;
   monthlyCashflow: {
-    surplusWon: number;
-    goalGapWon: number;
+    /** 실수령액·기존 대출 여부·생활비 중 하나라도 미입력이면 null */
+    surplusWon: number | null;
+    goalGapWon: number | null;
     rateDeltaFromBaseWon: number;
     incomeDeltaFromBaseWon: number;
     livingCostDeltaFromBaseWon: number;
@@ -235,6 +239,8 @@ export interface PurchaseReportResult {
   regionalDefenseFundWon: number;
   preCalcNotices: PreCalcNotice[];
   missingRequiredFields: string[];
+  /** 월 여유 계산에 필요한 미입력 항목 */
+  missingMonthlyFields: string[];
   statusBadges: ReportStatusBadge[];
   scenarios: Record<ScenarioPresetId, ScenarioResult>;
 }
@@ -303,18 +309,9 @@ function roundWon(value: number): number {
   return Math.round(value);
 }
 
-function collectMissingRequiredFields(input: PurchaseReportInput): string[] {
+function collectMissingMonthlyFields(input: PurchaseReportInput): string[] {
   const missing: string[] = [];
 
-  if (input.purchasePriceWon <= 0) {
-    missing.push('매수 희망 가격');
-  }
-  if (!resolveHousingRegion(input.regionCode)) {
-    missing.push('지원 지역 선택');
-  }
-  if (input.annualIncomeWon === null || input.annualIncomeWon < 0) {
-    missing.push('심사용 연소득');
-  }
   if (input.monthlyNetIncomeWon === null || input.monthlyNetIncomeWon < 0) {
     missing.push('가구 월 실수령액');
   }
@@ -326,6 +323,25 @@ function collectMissingRequiredFields(input: PurchaseReportInput): string[] {
   }
 
   return missing;
+}
+
+function collectMissingRequiredFields(input: PurchaseReportInput): string[] {
+  const missing: string[] = [];
+
+  if (input.purchasePriceWon <= 0) {
+    missing.push('매수 희망 가격');
+  }
+  if (!resolveHousingRegion(input.regionCode)) {
+    missing.push('지원 지역 선택');
+  }
+  if (input.heldCashWon === null) {
+    missing.push('보유 현금');
+  }
+  if (input.annualIncomeWon === null || input.annualIncomeWon < 0) {
+    missing.push('심사용 연소득');
+  }
+
+  return [...missing, ...collectMissingMonthlyFields(input)];
 }
 
 function calculateSingleScenario({
@@ -359,8 +375,10 @@ function calculateSingleScenario({
       ? Math.max(0, input.expectedInflowWon)
       : 0;
   const availableCashBeforeBalanceWon =
-    Math.max(0, input.heldCashWon - input.emergencyFundWon) +
-    availableInflowWon;
+    input.heldCashWon === null
+      ? null
+      : Math.max(0, input.heldCashWon - input.emergencyFundWon) +
+        availableInflowWon;
 
   const isTempTwoHouse =
     input.ownedHouseCount === 1 &&
@@ -370,7 +388,7 @@ function calculateSingleScenario({
     purchaseType: 'resale',
     salePrice: Math.max(0, input.purchasePriceWon),
     loanAmount: Math.max(0, input.desiredLoanWon),
-    currentCash: availableCashBeforeBalanceWon,
+    currentCash: availableCashBeforeBalanceWon ?? 0,
     downPaymentRatio: 10,
     hasDefenseFund: !input.hasDefenseFundInsurance,
     hasDownPaymentPaid: false,
@@ -530,12 +548,17 @@ function calculateSingleScenario({
       : 0;
   const housingFixedCost = Math.max(0, input.housingFixedCostWon);
   const surplusWon =
-    adjustedMonthlyNetIncomeWon -
-    existingPayment -
-    loanResult.monthlyPayment -
-    housingFixedCost -
-    adjustedMonthlyLivingCostWon;
-  const goalGapWon = surplusWon - Math.max(0, input.monthlySavingsGoalWon);
+    collectMissingMonthlyFields(input).length > 0
+      ? null
+      : adjustedMonthlyNetIncomeWon -
+        existingPayment -
+        loanResult.monthlyPayment -
+        housingFixedCost -
+        adjustedMonthlyLivingCostWon;
+  const goalGapWon =
+    surplusWon === null
+      ? null
+      : surplusWon - Math.max(0, input.monthlySavingsGoalWon);
 
   const rateDeltaFromBaseWon = baseScenario
     ? baseScenario.loanSchedule.firstMonthPaymentWon - loanResult.monthlyPayment
@@ -613,7 +636,8 @@ function calculateSingleScenario({
     funds: {
       totalRequiredEquity: fundsResult.totalRequiredEquity,
       minRequiredCash: fundsResult.minRequiredCash,
-      cashGap: fundsResult.cashGap,
+      cashGap:
+        availableCashBeforeBalanceWon === null ? null : fundsResult.cashGap,
       acquisitionAndPracticalCostWon,
       contingencyWon,
       contingencyDeltaFromBaseWon,
@@ -655,6 +679,8 @@ function buildStatusBadges({
   missingRequiredFields: string[];
 }): ReportStatusBadge[] {
   const badges: ReportStatusBadge[] = [];
+  const { cashGap } = baseScenario.funds;
+  const { goalGapWon } = baseScenario.monthlyCashflow;
 
   if (missingRequiredFields.length > 0) {
     badges.push({
@@ -686,25 +712,21 @@ function buildStatusBadges({
     });
   }
 
-  if (baseScenario.funds.cashGap < 0) {
+  if (cashGap !== null && cashGap < 0) {
     badges.push({
       code: 'cash-shortage',
       tone: 'danger',
-      label: `현금 ${Math.abs(baseScenario.funds.cashGap).toLocaleString('ko-KR')}원 부족`,
+      label: `현금 ${Math.abs(cashGap).toLocaleString('ko-KR')}원 부족`,
       detail:
         '보존할 비상금을 제외한 가용 현금이 구입·입주 필요 현금보다 적어요.',
     });
   }
 
-  if (
-    input.monthlyNetIncomeWon !== null &&
-    input.monthlyLivingCostWon !== null &&
-    baseScenario.monthlyCashflow.goalGapWon < 0
-  ) {
+  if (goalGapWon !== null && goalGapWon < 0) {
     badges.push({
       code: 'monthly-goal-shortfall',
       tone: 'warning',
-      label: `월 목표보다 ${Math.abs(baseScenario.monthlyCashflow.goalGapWon).toLocaleString('ko-KR')}원 부족`,
+      label: `월 목표보다 ${Math.abs(goalGapWon).toLocaleString('ko-KR')}원 부족`,
       detail:
         '신규 대출 원리금과 생활비·고정비를 빼면 설정한 월 저축 목표에 못 미쳐요.',
     });
@@ -791,6 +813,7 @@ export function calculatePurchaseReport(
     regionalDefenseFundWon,
     preCalcNotices,
     missingRequiredFields,
+    missingMonthlyFields: collectMissingMonthlyFields(input),
     statusBadges,
     scenarios: {
       base,
