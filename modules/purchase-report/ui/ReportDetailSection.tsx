@@ -18,7 +18,7 @@ export interface ReportSectionDisclosure {
 export interface ReportDetailSectionProps extends ReportSectionDisclosure {
   title: string;
   /** 접힌 상태에서도 보이는 한 줄 결과 */
-  summary: string;
+  summary: React.ReactNode;
   icon?: React.ReactNode;
   description?: React.ReactNode;
   action?: React.ReactNode;
@@ -65,7 +65,7 @@ export function ReportDetailSection({
           </CardTitle>
           <p
             id={summaryId}
-            className="text-xs text-muted-foreground sm:text-sm"
+            className="text-xs leading-relaxed break-keep text-muted-foreground tabular-nums sm:text-sm"
           >
             {summary}
           </p>
@@ -83,9 +83,9 @@ export function ReportDetailSection({
         className={cn('pt-4', !open && 'hidden print:block')}
       >
         {description || action ? (
-          <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             {description ? (
-              <CardDescription className="min-w-0 flex-1 basis-60">
+              <CardDescription className="min-w-0 flex-1 basis-40 leading-relaxed break-keep">
                 {description}
               </CardDescription>
             ) : null}
