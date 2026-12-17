@@ -22,6 +22,11 @@ export {
   type CollectDistrictResult,
 } from './server/collect-district.ts';
 export {
+  reportSalesMatch,
+  type ReportSalesMatchInput,
+  type SalesMatchReport,
+} from './server/sales-match-report.ts';
+export {
   DEFAULT_DISTRICT_DATA_DIR,
   listApartmentDistricts,
 } from './server/district-store.ts';

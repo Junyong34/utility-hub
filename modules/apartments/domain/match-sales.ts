@@ -228,26 +228,44 @@ function normalizeJibunNumber(raw: string): string | null {
   return sub > 0 ? `${main}-${sub}` : main;
 }
 
+/** 읍·면의 번지는 리마다 따로 매기므로 리가 있으면 키에 함께 넣는다. */
+function toJibunKey(ri: string | null, jibun: string): string {
+  return ri ? `${ri}|${jibun}` : jibun;
+}
+
 function extractJibunKeys(
   legalDong: string,
   addressList: readonly string[]
 ): string[] {
   const keys = new Set<string>();
   const escapedDong = legalDong.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const pattern = new RegExp(`${escapedDong}\\s+(\\d+(?:-\\d+)?)`);
+  const pattern = new RegExp(
+    `${escapedDong}\\s+(?:([가-힣0-9]+리)\\s+)?(\\d+(?:-\\d+)?)`
+  );
   for (const addr of addressList) {
     const match = addr.match(pattern);
     if (match) {
-      const normalized = normalizeJibunNumber(match[1]);
+      const normalized = normalizeJibunNumber(match[2]);
       if (normalized) {
-        keys.add(normalized);
+        keys.add(toJibunKey(match[1] ?? null, normalized));
       }
     }
   }
   return [...keys];
 }
 
-function buildSaleJibunKey(sale: PublicApartmentSaleItem): string | null {
+/** 실거래는 읍·면 지역의 동 이름을 `통진읍 마송리`처럼 리까지 붙여 준다. */
+function splitSaleLegalDong(legalDongName: string): {
+  dong: string;
+  ri: string | null;
+} {
+  const match = legalDongName.trim().match(/^(\S+[읍면])\s+(\S+리)$/);
+  return match
+    ? { dong: match[1], ri: match[2] }
+    : { dong: legalDongName.trim(), ri: null };
+}
+
+function buildSaleJibunNumber(sale: PublicApartmentSaleItem): string | null {
   if (sale.bonbun) {
     const mainNum = Number.parseInt(sale.bonbun, 10);
     if (Number.isFinite(mainNum) && mainNum > 0) {
@@ -259,6 +277,13 @@ function buildSaleJibunKey(sale: PublicApartmentSaleItem): string | null {
     return normalizeJibunNumber(sale.jibun);
   }
   return null;
+}
+
+function buildSaleJibunKey(sale: PublicApartmentSaleItem): string | null {
+  const jibun = buildSaleJibunNumber(sale);
+  return jibun
+    ? toJibunKey(splitSaleLegalDong(sale.legalDongName).ri, jibun)
+    : null;
 }
 
 function buildNameVariants(rawName: string, legalDong: string): string[] {
@@ -369,7 +394,10 @@ function matchSaleToComplexes(
     }
   }
 
-  const saleVariants = buildNameVariants(sale.aptName, sale.legalDongName);
+  const saleVariants = buildNameVariants(
+    sale.aptName,
+    splitSaleLegalDong(sale.legalDongName).dong
+  );
   const nameMatches = dongCandidates.filter(
     candidate =>
       isNameCompatibleCandidate(candidate.record, sale) &&
@@ -546,7 +574,7 @@ export function attachSalesToComplexes({
   let cancelledRows = 0;
 
   for (const sale of sales) {
-    const key = `${sale.districtCode}|${sale.legalDongName}`;
+    const key = `${sale.districtCode}|${splitSaleLegalDong(sale.legalDongName).dong}`;
     const dongCandidates = byDongKey.get(key) ?? [];
     const matches = matchSaleToComplexes(
       sale,

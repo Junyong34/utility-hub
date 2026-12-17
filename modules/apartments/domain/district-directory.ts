@@ -1,3 +1,4 @@
+import { listDistrictPaths } from '../../housing-region/public.ts';
 import type { ApartmentDetail } from './contract.ts';
 import type { CollectedApartmentRecord } from './normalize.ts';
 
@@ -42,12 +43,31 @@ export const DEFAULT_DISTRICT_CODE = '11500';
 
 export const DISTRICT_CODE_PATTERN = /^\d{5}$/;
 
-/** `서울특별시` + `강서구` → `서울 강서구` */
-export function buildRegionLabel(sidoName: string, districtName: string) {
-  const shortSido = sidoName.replace(
-    /(?:통합특별시|특별자치시|특별자치도|특별시|광역시)$/,
+function shortSidoName(sidoName: string): string {
+  return sidoName.replace(
+    /(?:통합특별시|특별자치시|특별자치도|특별시|광역시|도)$/,
     ''
   );
+}
+
+/**
+ * 행정구역 목록의 경로로 지역 이름을 만든다. 공급처는 `성남분당구`처럼 시와 구를 붙여 주므로
+ * `경기 성남시 분당구`로 바꾼다. 목록에 없는 코드는 공급처 이름을 쓴다.
+ */
+export function buildRegionLabel(
+  districtCode: string,
+  sidoName: string,
+  districtName: string
+): string {
+  for (const sido of listDistrictPaths()) {
+    const district = sido.districts.find(item => item.code === districtCode);
+    if (district) {
+      return [shortSidoName(sido.name), district.city, district.name]
+        .filter(Boolean)
+        .join(' ');
+    }
+  }
+  const shortSido = shortSidoName(sidoName);
   return districtName.startsWith(shortSido)
     ? districtName
     : `${shortSido} ${districtName}`;

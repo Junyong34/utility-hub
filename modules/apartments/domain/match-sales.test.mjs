@@ -668,7 +668,7 @@ function createAddressedComplexes(items) {
       sidoName: '서울특별시',
       sigunguName: '강서구',
       legalDongName: item.legalDong,
-      riName: null,
+      riName: item.ri ?? null,
     })),
     profilesByCode: new Map(
       items.map(item => [
@@ -677,7 +677,7 @@ function createAddressedComplexes(items) {
           kaptCode: item.kaptCode,
           kaptName: item.name,
           bjdCode: '1150010900',
-          jibunAddress: `서울특별시 강서구 ${item.legalDong} ${item.jibun} ${item.name}`,
+          jibunAddress: `서울특별시 강서구 ${item.legalDong} ${item.ri ? `${item.ri} ` : ''}${item.jibun} ${item.name}`,
           roadAddress: `서울특별시 강서구 ${item.road}`,
           approvalDate: null,
           approvalYear: item.approvalYear,
@@ -833,5 +833,85 @@ test('single-complex sale attaches to a combined complex name only at the same a
       }),
     ]),
     { '벽산블루밍1단지,2단지': ['first'] }
+  );
+});
+
+const MASONG = {
+  kaptCode: 'A10023145',
+  name: '김포마송디에트르퍼스티지아파트',
+  legalDong: '통진읍',
+  ri: '마송리',
+  jibun: '568',
+  road: '율마로450번길 17',
+  approvalYear: 2023,
+};
+
+const DOSA = {
+  kaptCode: 'A41577002',
+  name: '백석마을신일해피트리',
+  legalDong: '통진읍',
+  ri: '도사리',
+  jibun: '972',
+  road: '김포대로 1991',
+  approvalYear: 2004,
+};
+
+const MASONG_SALE = {
+  legalDongName: '통진읍 마송리',
+  aptName: '마송디에트르퍼스티지',
+  jibun: '568',
+  bonbun: '0568',
+  bubun: '0000',
+  roadName: '율마로450번길',
+  roadBuildingNumber: '17',
+  buildYear: 2023,
+};
+
+test('eup sale naming its ri attaches to the complex in that eup by road address', () => {
+  assert.deepEqual(
+    matchedSaleIdsByName(createAddressedComplexes([MASONG, DOSA]), [
+      makeSale({ ...MASONG_SALE, sourceRecordKey: 'road' }),
+    ]),
+    { 김포마송디에트르퍼스티지아파트: ['road'], 백석마을신일해피트리: [] }
+  );
+});
+
+test('eup sale without road address attaches by jibun only within the same ri', () => {
+  const noRoad = { roadName: null, roadBuildingNumber: null };
+  assert.deepEqual(
+    matchedSaleIdsByName(
+      createAddressedComplexes([MASONG, { ...DOSA, jibun: '568' }]),
+      [
+        makeSale({ ...MASONG_SALE, ...noRoad, sourceRecordKey: 'masong' }),
+        makeSale({
+          ...MASONG_SALE,
+          ...noRoad,
+          sourceRecordKey: 'other-ri',
+          legalDongName: '통진읍 가현리',
+          aptName: '가현마을',
+        }),
+      ]
+    ),
+    { 김포마송디에트르퍼스티지아파트: ['masong'], 백석마을신일해피트리: [] }
+  );
+});
+
+test('eup sale without address attaches by unique name within the same eup', () => {
+  assert.deepEqual(
+    matchedSaleIdsByName(createAddressedComplexes([MASONG, DOSA]), [
+      makeSale({
+        ...MASONG_SALE,
+        sourceRecordKey: 'name',
+        aptName: '백석마을신일해피트리',
+        legalDongName: '통진읍 도사리',
+        jibun: null,
+        bonbun: null,
+        bubun: null,
+        roadName: null,
+        roadBuildingNumber: null,
+        buildYear: 2004,
+      }),
+    ]),
+    { 김포마송디에트르퍼스티지아파트: [], 백석마을신일해피트리: ['name'] }
   );
 });

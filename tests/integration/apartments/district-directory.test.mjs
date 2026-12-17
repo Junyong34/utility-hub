@@ -119,8 +119,9 @@ function createFakeApis({ quotaAfterProfiles = Infinity } = {}) {
   return { calls, dataGoKr, juso };
 }
 
-function collect(dataDir, apis) {
+function collect(dataDir, apis, extra = {}) {
   return collectApartmentDistrict({
+    ...extra,
     districtCode: '11470',
     dataDir,
     now: new Date('2026-12-16T03:00:00Z'),
@@ -211,6 +212,38 @@ test('한도 오류로 멈춘 시군구는 공개하지 않고, 다시 실행하
     resumed.calls.profile,
     ['A1', 'A2'].filter(code => code !== done)
   );
+});
+
+test('기본정보 호출 상한에 닿으면 공개하지 않고 멈추며, 다음 실행은 남은 단지만 조회한다', async t => {
+  const dataDir = tempDir(t);
+  const first = createFakeApis();
+  const stopped = await collect(dataDir, first, { profileCallLimit: 1 });
+  assert.deepEqual(
+    {
+      ok: stopped.ok,
+      budgetExhausted: stopped.budgetExhausted,
+      profileCount: stopped.profileCount,
+      profileRequestCount: stopped.profileRequestCount,
+      profileCalls: first.calls.profile.length,
+      published: listApartmentDistricts(dataDir).length,
+    },
+    {
+      ok: false,
+      budgetExhausted: true,
+      profileCount: 1,
+      profileRequestCount: 1,
+      profileCalls: 1,
+      published: 0,
+    }
+  );
+
+  const resumed = createFakeApis();
+  const result = await collect(dataDir, resumed, { profileCallLimit: 1 });
+  assert.equal(result.ok, true);
+  assert.equal(result.profileRequestCount, 1);
+  assert.deepEqual(resumed.calls.profile, [
+    ['A1', 'A2'].find(code => code !== first.calls.profile[0]),
+  ]);
 });
 
 test('구로구 목록에서 확인된 시험 단지만 제외하고 기본정보가 없는 일반 단지는 유지한다', async t => {

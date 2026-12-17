@@ -34,7 +34,8 @@
     "generate-brand": "node --experimental-strip-types scripts/generate-brand-assets.mjs && node --experimental-strip-types scripts/generate-section-og-images.mjs",
     "update-lotto": "node scripts/update-lotto-draws.js",
     "collect-rates": "node --env-file-if-exists=.env --experimental-strip-types scripts/rates/collect.mjs",
-    "collect-apartments": "node --env-file-if-exists=.env --experimental-strip-types scripts/apartments/collect.mjs"
+    "collect-apartments": "node --env-file-if-exists=.env --experimental-strip-types scripts/apartments/collect.mjs",
+    "report-apartment-sales": "node --env-file-if-exists=.env --experimental-strip-types scripts/apartments/sales-match-report.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.2.0",

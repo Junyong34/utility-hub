@@ -72,3 +72,16 @@ test('단지 수가 맞지 않거나 같은 코드를 두 번 받은 자료를 �
     assert.throws(() => buildRegionTree(invalid));
   }
 });
+
+test('region label follows the administrative path instead of the supplier district name', async () => {
+  const { buildRegionLabel } = await import('./district-directory.ts');
+  assert.deepEqual(
+    [
+      buildRegionLabel('11500', '서울특별시', '강서구'),
+      buildRegionLabel('41135', '경기도', '성남분당구'),
+      buildRegionLabel('41570', '경기도', '김포시'),
+      buildRegionLabel('99999', '경기도', '없는시'),
+    ],
+    ['서울 강서구', '경기 성남시 분당구', '경기 김포시', '경기 없는시']
+  );
+});

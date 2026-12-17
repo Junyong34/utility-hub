@@ -15,9 +15,13 @@
  * - pnpm collect-apartments -- --districts=11500,11470
  * - pnpm collect-apartments -- --all-districts (아직 끝나지 않은 전국 시군구만)
  *   한도 오류가 나면 저장하고 멈춘다. 같은 명령을 다시 실행하면 이어서 수집한다.
+ * - --data-dir=<경로>: 공개 폴더 대신 다른 곳에 수집한다. 공개 전 매칭 점검에 쓴다.
+ * - --profile-call-limit=<횟수>: 한 번 실행에서 기본정보(D2) 호출 상한(기본 3,000).
+ *   화면의 주변시설 조회와 같은 하루 한도를 쓰므로 남겨 둔다. 다음 날 같은 명령으로 이어서 수집한다.
  * 필요 환경변수: DATA_GO_KR_SERVICE_KEY (Decoding 키, 로그·파일에 기록 금지)
  */
 import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -46,9 +50,12 @@ if (args.has('--coordinates-only')) {
 
 const districtArg = [...args].find(arg => arg.startsWith('--districts='));
 if (districtArg || args.has('--all-districts')) {
-  const dataDir = fileURLToPath(
-    new URL('../../data/apartments/districts', import.meta.url)
-  );
+  const dataDirArg = [...args].find(arg => arg.startsWith('--data-dir='));
+  const dataDir = dataDirArg
+    ? path.resolve(dataDirArg.slice('--data-dir='.length))
+    : fileURLToPath(
+        new URL('../../data/apartments/districts', import.meta.url)
+      );
   const published = new Set(
     listApartmentDistricts(dataDir).map(item => item.districtCode)
   );
@@ -58,17 +65,34 @@ if (districtArg || args.has('--all-districts')) {
         .flatMap(sido => sido.districts.map(district => district.code))
         .filter(code => !published.has(code));
   const seeds = JSON.parse(readFileSync(outputPath, 'utf8')).complexes;
+  const limitArg = [...args].find(arg =>
+    arg.startsWith('--profile-call-limit=')
+  );
+  let remainingProfileCalls = limitArg
+    ? Number(limitArg.slice('--profile-call-limit='.length))
+    : 3_000;
+  if (!Number.isInteger(remainingProfileCalls) || remainingProfileCalls < 0) {
+    console.error('--profile-call-limit 는 0 이상의 정수여야 합니다.');
+    process.exit(1);
+  }
 
   for (const districtCode of districtCodes) {
     const collected = await collectApartmentDistrict({
       districtCode,
       dataDir,
       seeds,
+      profileCallLimit: remainingProfileCalls,
       // 공급처의 일시 오류(5xx)가 수십 초 이어지는 일이 잦아 간격을 늘려 다시 시도한다.
       dataGoKr: { maxRetries: 5, retryDelayMs: 3_000 },
       juso: { maxRetries: 4, retryDelayMs: 3_000 },
     });
     console.log('시군구 단지 수집', collected);
+    remainingProfileCalls -= collected.profileRequestCount;
+    if (collected.budgetExhausted) {
+      console.log(
+        '기본정보 호출 상한에 닿아 멈췄습니다. 내일 같은 명령으로 이어서 수집하세요.'
+      );
+    }
     if (!collected.ok) {
       process.exitCode = 1;
       if (STOP_REASONS.has(collected.reason)) break;

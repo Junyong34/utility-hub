@@ -45,6 +45,11 @@ export interface CollectDistrictInput {
   seeds?: readonly CollectedApartmentRecord[];
   now?: Date;
   profileDelayMs?: number;
+  /**
+   * 이번 실행에서 기본정보(D2)를 호출할 최대 횟수. 화면의 주변시설 조회와 같은 서비스 한도를 쓰므로
+   * 수집이 하루 한도를 모두 쓰지 않게 막는다. 닿으면 저장하고 멈춘다.
+   */
+  profileCallLimit?: number;
   coordinateDelayMs?: number;
   dataGoKr?: DataGoKrClientOptions;
   juso?: JusoOptions;
@@ -57,6 +62,10 @@ export interface CollectDistrictResult {
   complexCount: number;
   profileCount: number;
   locatedCount: number;
+  /** 이번 실행에서 기본정보(D2)를 호출한 횟수(재시도 포함) */
+  profileRequestCount: number;
+  /** 기본정보 호출 상한에 닿아 멈췄다. 다음 실행에서 남은 단지부터 이어서 조회한다. */
+  budgetExhausted?: boolean;
 }
 
 export async function collectApartmentDistrict({
@@ -65,6 +74,7 @@ export async function collectApartmentDistrict({
   seeds = [],
   now = new Date(),
   profileDelayMs = 300,
+  profileCallLimit = Infinity,
   coordinateDelayMs = 1200,
   dataGoKr = {},
   juso = {},
@@ -82,6 +92,7 @@ export async function collectApartmentDistrict({
       complexCount: 0,
       profileCount: 0,
       locatedCount: 0,
+      profileRequestCount: 0,
     };
   }
 
@@ -127,7 +138,7 @@ export async function collectApartmentDistrict({
   const listByCode = new Map(list.data.map(item => [item.kaptCode, item]));
   const first = list.data[0];
   const regionLabel = first
-    ? buildRegionLabel(first.sidoName, first.sigunguName)
+    ? buildRegionLabel(districtCode, first.sidoName, first.sigunguName)
     : districtCode;
 
   const save = (complete: boolean) => {
@@ -144,12 +155,18 @@ export async function collectApartmentDistrict({
     writeDistrictDirectory(directory, dataDir);
     rebuildDistrictIndex(dataDir);
   };
-  const finish = (reason?: PublicDataErrorReason): CollectDistrictResult => {
+  let profileRequestCount = 0;
+  const finish = (
+    reason?: PublicDataErrorReason,
+    budgetExhausted = false
+  ): CollectDistrictResult => {
     save(reason === undefined);
     return {
       ok: reason === undefined,
       districtCode,
       ...(reason ? { reason } : {}),
+      profileRequestCount,
+      ...(budgetExhausted ? { budgetExhausted } : {}),
       complexCount: complexes.length,
       profileCount: complexes.filter(item => item.profileCheckedAt).length,
       locatedCount: complexes.filter(item => item.coordinates).length,
@@ -159,10 +176,12 @@ export async function collectApartmentDistrict({
   let failures = 0;
   for (const [index, complex] of complexes.entries()) {
     if (complex.profileCheckedAt) continue;
+    if (profileRequestCount >= profileCallLimit) return finish('quota', true);
     const profile = await getComplexProfile(
       { kaptCode: complex.kaptCode },
       dataGoKr
     );
+    profileRequestCount += profile.requestCount;
     if (profile.ok) {
       failures = 0;
       const [record] = normalizeCollectedComplexes({
