@@ -30,6 +30,16 @@ function attachDocumentExternalGuard(page: Page) {
   return external;
 }
 
+async function loadUntilComplexVisible(page: Page, complexId: string) {
+  const card = page.locator(`[data-complex-id="${complexId}"]`);
+  const loadMore = page.getByTestId('explore-list-load-more');
+  while ((await card.count()) === 0) {
+    await expect(loadMore).toBeVisible();
+    await loadMore.click();
+  }
+  return card;
+}
+
 test.describe('아파트 탐색 화면 UI 개선 회귀 검증 (U0-1 ~ U5)', () => {
   test.beforeEach(async ({ page }) => {
     await mockApartmentLiveData(page);
@@ -64,7 +74,7 @@ test.describe('아파트 탐색 화면 UI 개선 회귀 검증 (U0-1 ~ U5)', () 
     });
 
     // 1) A 단지(마곡엠밸리6단지) 선택 후 가격 수정
-    const complexA = page.locator('[data-complex-id="kapt-A15721006"]');
+    const complexA = await loadUntilComplexVisible(page, 'kapt-A15721006');
     await complexA.click();
     const priceInput = page.locator('#explore-purchase-price');
     await expect(priceInput).toBeVisible();
@@ -118,6 +128,7 @@ test.describe('아파트 탐색 화면 UI 개선 회귀 검증 (U0-1 ~ U5)', () 
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/home-buying/apartments');
 
+    await page.getByRole('searchbox').fill('마곡벽산');
     await page.locator('[data-complex-id="kapt-A15721005"]').click();
     await openSection(page, '실거래가');
     const priceInput = page.locator('#explore-purchase-price');
@@ -246,7 +257,15 @@ test.describe('아파트 탐색 화면 UI 개선 회귀 검증 (U0-1 ~ U5)', () 
     });
     expect(visibleCards).toBeGreaterThanOrEqual(5);
 
-    // 목록 끝까지 내려 마지막 카드 클릭
+    // 더보기 버튼으로 80건까지 펼친 뒤 71번째 카드 클릭
+    const loadMoreBtn = page.getByTestId('explore-list-load-more');
+    for (const expectedCount of [40, 60, 80]) {
+      await loadMoreBtn.scrollIntoViewIfNeeded();
+      await loadMoreBtn.click();
+      await expect(page.locator('[data-complex-id]')).toHaveCount(
+        expectedCount
+      );
+    }
     const mobileTargetCard = page.locator('[data-complex-id]').nth(70);
     await mobileTargetCard.scrollIntoViewIfNeeded();
     const beforeScrollY = await page.evaluate(() => window.scrollY);
@@ -278,8 +297,9 @@ test.describe('아파트 탐색 화면 UI 개선 회귀 검증 (U0-1 ~ U5)', () 
     expect(mobileAfterSelect.top).toBeGreaterThanOrEqual(56);
     expect(mobileAfterSelect.bottom).toBeLessThanOrEqual(812);
 
-    // 화면 '검색 목록으로' 버튼으로 복귀 시 원래 스크롤 위치와 카드 포커스 복원
+    // 화면 '검색 목록으로' 버튼으로 복귀 시 펼쳐 둔 80건·원래 스크롤 위치·카드 포커스 복원
     await page.getByRole('button', { name: '검색 목록으로' }).click();
+    await expect(page.locator('[data-complex-id]')).toHaveCount(80);
     await expect(mobileTargetCard).toBeVisible();
     await page.waitForTimeout(100);
     const restoredByButton = await page.evaluate(() => ({
@@ -291,12 +311,13 @@ test.describe('아파트 탐색 화면 UI 개선 회귀 검증 (U0-1 ~ U5)', () 
       await mobileTargetCard.getAttribute('data-complex-id')
     );
 
-    // 브라우저 뒤로 가기로 복귀 시에도 원래 위치·포커스 복원 (중복 이력 없음)
+    // 브라우저 뒤로 가기로 복귀 시에도 펼쳐 둔 80건·원래 위치·포커스 복원 (중복 이력 없음)
     await mobileTargetCard.click();
     await expect(
       page.getByRole('button', { name: '검색 목록으로' })
     ).toBeVisible();
     await page.goBack();
+    await expect(page.locator('[data-complex-id]')).toHaveCount(80);
     await expect(mobileTargetCard).toBeVisible();
     await page.waitForTimeout(100);
     const restoredByBrowser = await page.evaluate(() => ({
@@ -474,6 +495,7 @@ test.describe('아파트 탐색 화면 UI 개선 회귀 검증 (U0-1 ~ U5)', () 
 
     // 다크 모드 클래스 적용 시에도 레이아웃 유지 및 상세 화면 가로 스크롤 0
     await page.evaluate(() => document.documentElement.classList.add('dark'));
+    await page.getByRole('searchbox').fill('마곡엠밸리6단지');
     await page.locator('[data-complex-id="kapt-A15721006"]').click();
     await expect(
       page.getByRole('button', { name: '검색 목록으로' })
@@ -519,7 +541,8 @@ test.describe('아파트 탐색 화면 UI 개선 회귀 검증 (U0-1 ~ U5)', () 
     await expect(guideTrigger).toBeFocused();
 
     // 2) 단지 선택 → '자료 출처' 팝오버 열기 → 다른 단지 클릭 시 닫힘·자료 교체
-    await page.locator('[data-complex-id="kapt-A15721006"]').click();
+    const magok6Card = await loadUntilComplexVisible(page, 'kapt-A15721006');
+    await magok6Card.click();
     await openSection(page, '실거래가');
     const sourceTrigger = page.getByRole('button', { name: '자료 출처' });
     await expect(sourceTrigger).toBeVisible();
@@ -548,6 +571,7 @@ test.describe('아파트 탐색 화면 UI 개선 회귀 검증 (U0-1 ~ U5)', () 
     // 3) 모바일(375x812) 상세에서도 목록 복귀 없이 '자료 출처' 열기 가능
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/home-buying/apartments');
+    await page.getByRole('searchbox').fill('마곡엠밸리6단지');
     await page.locator('[data-complex-id="kapt-A15721006"]').click();
     await expect(
       page.getByRole('button', { name: '검색 목록으로' })
@@ -789,5 +813,60 @@ test.describe('아파트 탐색 화면 UI 개선 회귀 검증 (U0-1 ~ U5)', () 
         .getByTestId('explore-quick-calc-result')
         .getByRole('button', { name: '내 조건으로 리포트 보기' })
     ).toBeVisible();
+  });
+
+  test('단지 목록 페이징: 초기 20건 렌더링·더보기 이어붙이기·검색/필터 시 초기화 확인', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/home-buying/apartments');
+
+    const { total } = await readDistrictCounts('11500');
+    await expect(page.getByText(`검색 결과 ${total}곳`)).toBeVisible();
+
+    const cards = page.locator('[data-complex-id]');
+    const loadMoreBtn = page.getByTestId('explore-list-load-more');
+
+    await expect(cards).toHaveCount(20);
+    await expect(loadMoreBtn).toBeVisible();
+    await expect(loadMoreBtn).toContainText(`20곳 더 · 20/${total}`);
+
+    await loadMoreBtn.click();
+    await expect(cards).toHaveCount(40);
+    await expect(loadMoreBtn).toContainText(`20곳 더 · 40/${total}`);
+
+    await loadMoreBtn.click();
+    await expect(cards).toHaveCount(60);
+    await expect(loadMoreBtn).toContainText(`20곳 더 · 60/${total}`);
+
+    const searchInput = page.getByRole('searchbox');
+    await searchInput.fill('마곡엠밸리');
+    await expect(page.getByText('검색 결과 15곳')).toBeVisible();
+    await expect(cards).toHaveCount(15);
+    await expect(loadMoreBtn).toHaveCount(0);
+
+    await searchInput.fill('');
+    await expect(page.getByText(`검색 결과 ${total}곳`)).toBeVisible();
+    await expect(cards).toHaveCount(20);
+    await expect(loadMoreBtn).toContainText(`20곳 더 · 20/${total}`);
+
+    await page.getByRole('button', { name: '84㎡대', exact: true }).click();
+    const priceTrigger = page
+      .getByRole('group', { name: '단지 조건 필터' })
+      .locator('[aria-haspopup="dialog"]');
+    await priceTrigger.click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: '12억 이하' })
+      .click();
+    await page.getByRole('button', { name: '적용', exact: true }).click();
+
+    await expect(page.getByText('검색 결과 29곳')).toBeVisible();
+    await expect(cards).toHaveCount(20);
+    await expect(loadMoreBtn).toContainText('9곳 더 · 20/29');
+
+    await loadMoreBtn.click();
+    await expect(cards).toHaveCount(29);
+    await expect(loadMoreBtn).toHaveCount(0);
   });
 });

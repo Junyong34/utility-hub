@@ -159,9 +159,15 @@ test('홈 동의 후 공용 동의가 유지되고 화면을 벗어난 핀을 �
   ).toHaveCount(0);
   const { total, located } = await readDistrictCounts('11500');
   await expect(pins).toHaveCount(located);
+  const renderedBeforeMove = await page.locator('[data-complex-id]').count();
+  expect(renderedBeforeMove).toBeGreaterThanOrEqual(20);
+  expect(renderedBeforeMove).toBeLessThan(total);
   await move(127);
   await expect(pins).toHaveCount(0);
-  await expect(page.locator('[data-complex-id]')).toHaveCount(total);
+  await expect(page.locator('[data-complex-id]')).toHaveCount(
+    renderedBeforeMove
+  );
+  await expect(page.getByText(`검색 결과 ${total}곳`)).toBeVisible();
   await move(126);
   await expect(pins).toHaveCount(located);
 });

@@ -115,3 +115,9 @@ export {
   DISTRICT_CODE_PATTERN,
   type DistrictIndexEntry,
 } from './domain/district-directory.ts';
+export {
+  APARTMENT_LIST_PAGE_SIZE,
+  paginateApartmentList,
+  resolveVisibleCountForItem,
+  type ApartmentListPage,
+} from './domain/list-pagination.ts';

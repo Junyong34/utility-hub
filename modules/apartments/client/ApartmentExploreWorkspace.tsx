@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import * as React from 'react';
 import dynamic from 'next/dynamic';
-import { ArrowLeft, Edit3, RotateCcw, Search } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Edit3, RotateCcw, Search } from 'lucide-react';
 import { useHydrated } from '@/shared/client/use-hydrated';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
@@ -18,11 +18,14 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { PopoverClose } from '@/shared/ui/popover';
 import {
+  APARTMENT_LIST_PAGE_SIZE,
   DEFAULT_DISTRICT_CODE,
   DEFAULT_EXPLORE_FILTER_STATE,
   filterAndSortApartments,
   mergeDistrictSales,
+  paginateApartmentList,
   requiresSalesData,
+  resolveVisibleCountForItem,
   type ApartmentAreaFilter,
   type ApartmentExploreHistoryState,
   matchesApartmentQuery,
@@ -186,6 +189,10 @@ export function ApartmentExploreWorkspace({
   const [filterState, setFilterState] = React.useState<ExploreFilterState>(
     DEFAULT_EXPLORE_FILTER_STATE
   );
+  const [visibleCount, setVisibleCount] = React.useState(
+    APARTMENT_LIST_PAGE_SIZE
+  );
+  const loadMoreButtonRef = React.useRef<HTMLButtonElement | null>(null);
 
   const [mobileView, setMobileView] = React.useState<'map' | 'list' | 'detail'>(
     'list'
@@ -342,6 +349,34 @@ export function ApartmentExploreWorkspace({
     [searchResponse.complexes, districtSales.sales, filterState]
   );
 
+  const effectiveVisibleCount = React.useMemo(() => {
+    if (!selectedComplexId) return visibleCount;
+    return resolveVisibleCountForItem(
+      filteredResult.items,
+      visibleCount,
+      item => item.complex.id === selectedComplexId
+    );
+  }, [filteredResult.items, selectedComplexId, visibleCount]);
+
+  const listPage = React.useMemo(
+    () => paginateApartmentList(filteredResult.items, effectiveVisibleCount),
+    [filteredResult.items, effectiveVisibleCount]
+  );
+
+  const handleLoadMore = () => {
+    const prevCount = effectiveVisibleCount;
+    const firstNewId = filteredResult.items[prevCount]?.complex.id ?? null;
+    const hadFocusVisible = Boolean(
+      loadMoreButtonRef.current?.matches(':focus-visible')
+    );
+    setVisibleCount(prevCount + APARTMENT_LIST_PAGE_SIZE);
+    if (hadFocusVisible && firstNewId) {
+      requestAnimationFrame(() => {
+        cardRefs.current[firstNewId]?.focus({ preventScroll: true });
+      });
+    }
+  };
+
   const isLiveMode = searchResponse.mode === 'collected';
   const isAwaitingSales =
     isLiveMode &&
@@ -384,7 +419,10 @@ export function ApartmentExploreWorkspace({
   const runSearch = React.useCallback(
     async (
       nextQuery: string,
-      options: { closeMissingSelection?: boolean } = {}
+      options: {
+        closeMissingSelection?: boolean;
+        resetPagination?: boolean;
+      } = {}
     ) => {
       searchAbortRef.current?.abort();
       const controller = new AbortController();
@@ -409,6 +447,10 @@ export function ApartmentExploreWorkspace({
           return;
         }
         setSearchResponse(response);
+        if (options.resetPagination) {
+          setVisibleCount(APARTMENT_LIST_PAGE_SIZE);
+          listScrollRef.current?.scrollTo({ top: 0 });
+        }
 
         if (options.closeMissingSelection) {
           closeSelectionIfHiddenRef.current(
@@ -442,6 +484,7 @@ export function ApartmentExploreWorkspace({
     const requestedCode = districtCodeRef.current;
     const sales = await districtSales.load(requestedCode);
     if (!sales || districtCodeRef.current !== requestedCode) return;
+    setVisibleCount(APARTMENT_LIST_PAGE_SIZE);
     closeSelectionIfHidden(
       searchResponse.complexes,
       filterStateRef.current,
@@ -460,6 +503,7 @@ export function ApartmentExploreWorkspace({
     districtCodeRef.current = code;
     setRegion({ districtCode: code, search: response });
     setSearchResponse(response);
+    setVisibleCount(APARTMENT_LIST_PAGE_SIZE);
     districtSalesRef.current = districtSales.restoreFromBrowser(code);
     lastFocusedComplexIdRef.current = null;
     setRestoreMarker(null);
@@ -518,8 +562,9 @@ export function ApartmentExploreWorkspace({
     const unavailable =
       !preferSampleData && !districts.some(x => x.districtCode === requested);
     const code = unavailable ? initialDistrictCode : requested;
+    const switchedDistrict = code !== districtCodeRef.current;
     let response = region.search;
-    if (code !== districtCodeRef.current) {
+    if (switchedDistrict) {
       setRestoring(true);
       try {
         response = await fetchDistrict(code, controller.signal);
@@ -574,6 +619,24 @@ export function ApartmentExploreWorkspace({
     );
     filterStateRef.current = filters;
     setFilterState(filters);
+    const targetComplexId = fallback
+      ? null
+      : (saved.selectedComplexId ?? saved.focusComplexId ?? null);
+    const restoredItems = filterAndSortApartments(
+      mergeDistrictSales(matches, districtSalesRef.current),
+      filters,
+      2026
+    ).items;
+    setVisibleCount(prev => {
+      const base =
+        mount || fallback || switchedDistrict ? APARTMENT_LIST_PAGE_SIZE : prev;
+      if (!targetComplexId) return base;
+      return resolveVisibleCountForItem(
+        restoredItems,
+        base,
+        item => item.complex.id === targetComplexId
+      );
+    });
     const validDetail =
       !unavailable &&
       !missingDong &&
@@ -686,8 +749,9 @@ export function ApartmentExploreWorkspace({
     const changedDong = nextFilters.dong !== filterState.dong;
     if (changedDong) {
       resetMap();
-      listScrollRef.current?.scrollTo({ top: 0 });
     }
+    setVisibleCount(APARTMENT_LIST_PAGE_SIZE);
+    listScrollRef.current?.scrollTo({ top: 0 });
     setFilterState(nextFilters);
     filterStateRef.current = nextFilters;
 
@@ -786,7 +850,7 @@ export function ApartmentExploreWorkspace({
     queryRef.current = '';
     setQuery('');
     handleResetFilters();
-    void runSearch('');
+    void runSearch('', { resetPagination: true });
   }
 
   const handleResetFilters = () => {
@@ -939,8 +1003,17 @@ export function ApartmentExploreWorkspace({
           setMobileView('list');
         }}
         onSelectComplex={id => {
-          cardRefs.current[id]?.scrollIntoView({ block: 'nearest' });
+          setVisibleCount(prev =>
+            resolveVisibleCountForItem(
+              filteredResult.items,
+              prev,
+              item => item.complex.id === id
+            )
+          );
           handleSelectComplex(id);
+          requestAnimationFrame(() => {
+            cardRefs.current[id]?.scrollIntoView({ block: 'nearest' });
+          });
         }}
         emptyFallback={emptySelectionCard}
       />
@@ -1206,7 +1279,10 @@ export function ApartmentExploreWorkspace({
                   const nextValue = event.target.value;
                   queryRef.current = nextValue;
                   setQuery(nextValue);
-                  void runSearch(nextValue, { closeMissingSelection: true });
+                  void runSearch(nextValue, {
+                    closeMissingSelection: true,
+                    resetPagination: true,
+                  });
                 }}
                 placeholder={
                   searchResponse.mode === 'sample'
@@ -1386,20 +1462,42 @@ export function ApartmentExploreWorkspace({
               </Card>
             </div>
           ) : (
-            <div className="divide-y divide-hairline-soft">
-              {filteredResult.items.map(({ complex, representativeSale }) => (
-                <ApartmentSummaryCard
-                  key={complex.id}
-                  complex={complex}
-                  representativeSale={representativeSale}
-                  selected={selectedComplexId === complex.id}
-                  onSelect={handleSelectComplex}
-                  buttonRef={el => {
-                    cardRefs.current[complex.id] = el;
-                  }}
-                />
-              ))}
-            </div>
+            <>
+              <div className="divide-y divide-hairline-soft">
+                {listPage.visibleItems.map(
+                  ({ complex, representativeSale }) => (
+                    <ApartmentSummaryCard
+                      key={complex.id}
+                      complex={complex}
+                      representativeSale={representativeSale}
+                      selected={selectedComplexId === complex.id}
+                      onSelect={handleSelectComplex}
+                      buttonRef={el => {
+                        cardRefs.current[complex.id] = el;
+                      }}
+                    />
+                  )
+                )}
+              </div>
+              {listPage.hasMore ? (
+                <div className="border-t border-hairline-soft bg-canvas px-4 py-3">
+                  <Button
+                    ref={loadMoreButtonRef}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    data-testid="explore-list-load-more"
+                    className="w-full tabular-nums"
+                    onClick={handleLoadMore}
+                  >
+                    단지 더보기 ({listPage.nextBatchCount}곳 더 ·{' '}
+                    {listPage.visibleCount.toLocaleString('ko-KR')}/
+                    {listPage.totalCount.toLocaleString('ko-KR')})
+                    <ChevronDown aria-hidden="true" className="size-4" />
+                  </Button>
+                </div>
+              ) : null}
+            </>
           )}
         </div>
       </section>
