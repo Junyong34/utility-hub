@@ -806,6 +806,50 @@ test('combined sale name attaches to every listed complex sharing its address', 
   );
 });
 
+test('sale naming a builder attaches to the only complex with that builder at a shared address', () => {
+  assert.deepEqual(
+    matchedSaleIdsByName(
+      createAddressedComplexes([
+        { ...DEUNGCHON, kaptCode: 'A1', name: '야탑장미마을동부' },
+        { ...DEUNGCHON, kaptCode: 'A2', name: '야탑장미마을코오롱' },
+      ]),
+      [
+        makeSale({
+          ...DEUNGCHON_SALE,
+          sourceRecordKey: 'dongbu',
+          aptName: '장미마을(동부)',
+        }),
+        makeSale({
+          ...DEUNGCHON_SALE,
+          sourceRecordKey: 'kolon',
+          aptName: '장미마을(코오롱)1',
+          contractDate: '2026-10-01',
+        }),
+      ]
+    ),
+    { 야탑장미마을동부: ['dongbu'], 야탑장미마을코오롱: ['kolon'] }
+  );
+});
+
+test('sale naming a builder shared by several complexes at one address stays unattached', () => {
+  assert.deepEqual(
+    matchedSaleIdsByName(
+      createAddressedComplexes([
+        { ...DEUNGCHON, kaptCode: 'A1', name: '수내양지마을한양1단지' },
+        { ...DEUNGCHON, kaptCode: 'A2', name: '수내양지마을한양2단지' },
+      ]),
+      [
+        makeSale({
+          ...DEUNGCHON_SALE,
+          sourceRecordKey: 'hanyang',
+          aptName: '양지마을(5단지)(한양501-514)',
+        }),
+      ]
+    ),
+    { 수내양지마을한양1단지: [], 수내양지마을한양2단지: [] }
+  );
+});
+
 test('single-complex sale attaches to a combined complex name only at the same address', () => {
   const complexes = createAddressedComplexes([
     { ...DEUNGCHON, kaptCode: 'A1', name: '벽산블루밍1단지,2단지' },

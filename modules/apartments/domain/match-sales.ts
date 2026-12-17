@@ -363,7 +363,38 @@ function resolveAddressMatches(
     saleDanji.length > 1 &&
     matchDanji.every(tokens => tokens.length === 1) &&
     new Set(matchDanji.flat()).size === matches.length;
-  return isCombinedSale ? matches : [];
+  return isCombinedSale ? matches : resolveByBuilderName(sale, matches);
+}
+
+/** `장미마을(동부)`처럼 괄호에 적힌 이름을 꺼낸다. 숫자와 `단지`는 버린다. */
+function extractBracketNames(saleAptName: string): string[] {
+  return [...saleAptName.matchAll(/\(([^)]*)\)/g)]
+    .flatMap(match => match[1].split(/[,·\s]+/))
+    .map(token => token.replace(/\d+(?:-\d+)?\s*단지|[\d-]+|동$/g, ''))
+    .filter(token => token.length >= 2);
+}
+
+/**
+ * 같은 주소의 단지들을 괄호 속 시공사 이름으로 가른다.
+ * 이름마다 그 이름을 가진 단지가 하나뿐일 때만 연결하고, 여럿이면 연결하지 않는다.
+ */
+function resolveByBuilderName(
+  sale: PublicApartmentSaleItem,
+  matches: readonly IndexedComplex[]
+): readonly IndexedComplex[] {
+  const names = extractBracketNames(sale.aptName);
+  if (names.length === 0) {
+    return [];
+  }
+  const picked = new Set<IndexedComplex>();
+  for (const name of names) {
+    const owners = matches.filter(match => match.record.name.includes(name));
+    if (owners.length > 1) {
+      return [];
+    }
+    owners.forEach(owner => picked.add(owner));
+  }
+  return [...picked];
 }
 
 function matchSaleToComplexes(
