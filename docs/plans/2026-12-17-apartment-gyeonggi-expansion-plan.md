@@ -106,7 +106,7 @@
 
 - [ ] G0 단위 테스트: 읍·면·리 매칭, 다른 리 차단, 호출 예산 중단과 이어받기
 - [x] 서울 25개 구 매칭 기준값과 G1 3곳 보고서
-- [ ] G1 공개 후 PC·모바일 E2E: 분당구 정자동, 광명시 전체, 김포시 읍·면 선택에서 목록·지도·실거래·리포트
+- [x] G1 공개 후 PC·모바일 E2E: 분당구 정자동, 광명시 전체, 김포시 읍·면 선택에서 목록·지도·실거래·리포트([a14](../../tests/e2e/apartments/a14-gyeonggi-pilot.spec.ts)). 같은 매수가에서 LTV 한도가 분당구(규제) 40%, 김포시(비규제) 70%로 나온다.
 - [ ] 단계마다 `pnpm type-check`, `pnpm test:architecture`, `pnpm test:contracts`, `pnpm test:integration`, 아파트 E2E, `pnpm build`
 - [ ] 운영 배포 뒤 경기 지역의 실거래·관리비·주변시설 실제 조회와 서버 응답 시간
 

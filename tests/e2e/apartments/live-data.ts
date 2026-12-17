@@ -13,8 +13,12 @@ const FIXTURE = {
 /**
  * 버튼을 눌렀을 때의 공공데이터 응답을 이미 수집한 마곡권 자료로 대신한다.
  * 어떤 조회가 일어났는지 순서대로 돌려준다.
+ * 마곡권 밖 단지는 `stand-in`으로 준 마곡권 단지의 응답을 대신 쓴다.
  */
-export async function mockApartmentLiveData(page: Page): Promise<string[]> {
+export async function mockApartmentLiveData(
+  page: Page,
+  { standInComplexId }: { standInComplexId?: string } = {}
+): Promise<string[]> {
   const requests: string[] = [];
 
   await page.route('**/api/apartments/district-sales', async route => {
@@ -46,7 +50,11 @@ export async function mockApartmentLiveData(page: Page): Promise<string[]> {
       section: 'sales' | 'managementFee' | 'facilities';
     };
     requests.push(`${section}:${complexId}`);
-    const detail = await getApartmentDetail(complexId, FIXTURE);
+    const detail =
+      (await getApartmentDetail(complexId, FIXTURE)) ??
+      (standInComplexId
+        ? await getApartmentDetail(standInComplexId, FIXTURE)
+        : null);
     if (!detail) {
       await route.fulfill({
         status: 503,
@@ -96,5 +104,18 @@ export async function readDistrictCounts(districtCode: string) {
   return {
     total: complexes.length,
     located: complexes.filter(item => item.coordinates).length,
+  };
+}
+
+/** 수집한 시군구 파일 기준으로 한 법정동의 단지 수와 좌표가 있는 단지 수 */
+export async function readDongCounts(districtCode: string, dong: string) {
+  const { complexes } = await searchApartments({
+    allowSampleData: false,
+    districtCode,
+  });
+  const inDong = complexes.filter(item => item.legalDong === dong);
+  return {
+    total: inDong.length,
+    located: inDong.filter(item => item.coordinates).length,
   };
 }
