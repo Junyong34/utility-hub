@@ -392,3 +392,42 @@ test('지역을 바꾸면 지도를 다시 불러오지 않고 그 지역으로 
   expect(sdkRequests).toBe(1);
   expect(liveRequests).toEqual([]);
 });
+
+test('모바일(375x812) 홈 히어로에서 동의 후 실제 네이버 지도와 마커를 표시한다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  let requests = 0;
+  await page.route(sdk, route => {
+    requests++;
+    return route.fulfill({
+      contentType: 'application/javascript',
+      body: script,
+    });
+  });
+
+  await page.goto('/');
+  expect(requests).toBe(0);
+  await expect(page.getByTestId('home-live-map')).toHaveCount(0);
+
+  const consentButton = page.getByRole('button', {
+    name: '동의하고 지도 보기',
+  });
+  await expect(consentButton).toBeVisible();
+  await consentButton.click();
+
+  const liveMap = page.getByTestId('home-live-map');
+  await expect(liveMap).toBeVisible();
+  expect(requests).toBe(1);
+
+  const mapRegion = liveMap.getByRole('region', {
+    name: '네이버 아파트 지도',
+  });
+  await expect(mapRegion).toBeVisible();
+  const box = await mapRegion.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.width).toBeGreaterThan(200);
+  expect(box!.height).toBeGreaterThanOrEqual(200);
+
+  await expect(liveMap.locator('[data-map-marker]').first()).toBeVisible();
+});

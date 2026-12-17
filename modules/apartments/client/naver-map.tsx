@@ -626,7 +626,7 @@ export function NaverMap({
         ref={container}
         className={
           hero
-            ? 'h-40 w-full sm:h-60 lg:h-80'
+            ? 'h-56 w-full sm:h-64 lg:h-80'
             : fullScreen
               ? 'h-full w-full'
               : 'h-[min(65dvh,520px)] w-full lg:h-[clamp(400px,50dvh,520px)]'
