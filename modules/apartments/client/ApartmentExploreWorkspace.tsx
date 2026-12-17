@@ -23,6 +23,8 @@ import {
   mergeDistrictSales,
   requiresSalesData,
   type ApartmentAreaFilter,
+  type ApartmentExploreHistoryState,
+  matchesApartmentQuery,
   type ApartmentDistrictSalesResponse,
   type ApartmentMapViewState,
   type ApartmentQuickAreaBand,
@@ -38,8 +40,13 @@ import {
   ApartmentRegionSelect,
   ApartmentSummaryCard,
 } from '../ui.ts';
+import {
+  buildRegionTree,
+  type RegionSelection,
+} from '../domain/region-picker.ts';
 import type { MapView } from './naver-map';
 import { clearApartmentCache } from './apartment-cache.ts';
+import { writeExploreHistoryState } from './explore-history.ts';
 import { fetchApartmentSearch } from './api.ts';
 import { useApartmentDetail } from './use-apartment-detail.ts';
 import { useDistrictSales } from './use-district-sales.ts';
@@ -88,6 +95,41 @@ export interface ApartmentExploreWorkspaceProps {
 
 const REGION_HOME_ZOOM = 14;
 
+/** 가상 키보드가 차지한 높이는 dvh에 반영되지 않는 브라우저도 있다. */
+function fitVisibleViewport(sheet: HTMLDivElement | null) {
+  const viewport = window.visualViewport;
+  if (!sheet || !viewport) return;
+  const resize = () => {
+    sheet.style.maxHeight = `${Math.max(0, viewport.height - 8)}px`;
+    sheet.style.bottom = `${Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)}px`;
+  };
+  resize();
+  viewport.addEventListener('resize', resize);
+  viewport.addEventListener('scroll', resize);
+  return () => {
+    viewport.removeEventListener('resize', resize);
+    viewport.removeEventListener('scroll', resize);
+  };
+}
+
+function subscribeToLayout(notify: () => void) {
+  const media = window.matchMedia('(width < 64rem)');
+  media.addEventListener('change', notify);
+  return () => media.removeEventListener('change', notify);
+}
+
+async function fetchDistrict(districtCode: string, signal: AbortSignal) {
+  const response = await fetchApartmentSearch({ districtCode }, signal);
+  if (
+    response.mode !== 'collected' ||
+    !response.complexes.length ||
+    response.complexes.some(item => item.districtCode !== districtCode)
+  ) {
+    throw new Error('지역 단지 목록을 확인할 수 없습니다.');
+  }
+  return response;
+}
+
 function median(values: readonly number[]): number {
   const sorted = [...values].sort((left, right) => left - right);
   return sorted[Math.floor(sorted.length / 2)];
@@ -120,7 +162,17 @@ export function ApartmentExploreWorkspace({
     districtCode: initialDistrictCode,
     search: initialSearch,
   });
-  const [districtCode, setDistrictCode] = React.useState(initialDistrictCode);
+  const { districtCode } = region;
+  const tree = React.useMemo(() => buildRegionTree(districts), [districts]);
+  const compact = React.useSyncExternalStore(
+    subscribeToLayout,
+    () => window.matchMedia('(width < 64rem)').matches,
+    () => false
+  );
+  const [pickerQuery, setPickerQuery] = React.useState<string | null>(null);
+  const [restoring, setRestoring] = React.useState(false);
+  const restoreRequest = React.useRef<AbortController | null>(null);
+  const [fitRegion, setFitRegion] = React.useState(false);
   const districtCodeRef = React.useRef(initialDistrictCode);
   const districtSales = useDistrictSales();
   const districtSalesRef = React.useRef<ApartmentDistrictSalesResponse | null>(
@@ -178,6 +230,7 @@ export function ApartmentExploreWorkspace({
   React.useEffect(() => {
     return () => {
       searchAbortRef.current?.abort();
+      restoreRequest.current?.abort();
     };
   }, []);
 
@@ -248,13 +301,19 @@ export function ApartmentExploreWorkspace({
     [regionComplexes, searchResponse.complexes]
   );
 
-  const regionHomeView = React.useMemo(
-    () =>
-      region.districtCode === DEFAULT_DISTRICT_CODE
-        ? null
-        : resolveRegionHomeView(region.search.complexes),
-    [region]
-  );
+  const regionHomeView = React.useMemo(() => {
+    if (
+      !fitRegion &&
+      districtCode === DEFAULT_DISTRICT_CODE &&
+      filterState.dong === 'all'
+    )
+      return null;
+    return resolveRegionHomeView(
+      filterState.dong === 'all'
+        ? regionComplexes
+        : regionComplexes.filter(x => x.legalDong === filterState.dong)
+    );
+  }, [regionComplexes, filterState.dong, districtCode, fitRegion]);
 
   const availableDongs = React.useMemo(
     () =>
@@ -296,7 +355,17 @@ export function ApartmentExploreWorkspace({
   ) => {
     const activeComplexId = getSelectedComplexId();
     if (isDirectInputActive() || activeComplexId === null) return;
-    if (isLiveMode && sales === null && requiresSalesData(filters)) return;
+    if (
+      isLiveMode &&
+      sales === null &&
+      requiresSalesData(filters) &&
+      complexes.some(
+        item =>
+          item.id === activeComplexId &&
+          (filters.dong === 'all' || item.legalDong === filters.dong)
+      )
+    )
+      return;
     const isVisible = filterAndSortApartments(
       mergeDistrictSales(complexes, sales),
       filters,
@@ -379,83 +448,200 @@ export function ApartmentExploreWorkspace({
     );
   };
 
-  /** 지역 목록을 바꾼다. 실패하면 직전 지역을 그대로 유지한다. */
-  const switchDistrict = async (
-    nextCode: string,
-    { query: nextQuery = '', loadSales = false } = {}
-  ) => {
+  // 선택창의 미확정 요청은 현재 목록, 조회 중인 상세와 방문 기록에 영향을 주지 않는다.
+  function commitDistrict(code: string, response: ApartmentSearchResponse) {
     searchAbortRef.current?.abort();
-    const controller = new AbortController();
-    searchAbortRef.current = controller;
-    const requestSeq = searchSeqRef.current + 1;
-    searchSeqRef.current = requestSeq;
-
-    districtCodeRef.current = nextCode;
-    setDistrictCode(nextCode);
-    setIsSearching(true);
+    searchSeqRef.current++;
+    setIsSearching(false);
     setSearchError(null);
-
-    try {
-      const response = await fetchApartmentSearch(
-        { districtCode: nextCode },
-        controller.signal
-      );
-      if (searchSeqRef.current !== requestSeq) return;
-      if (response.mode !== 'collected')
-        throw new Error('district-unavailable');
-      setRegion({ districtCode: nextCode, search: response });
-      setSearchResponse(response);
-      setIsSearching(false);
-
-      if (loadSales || requiresSalesData(filterStateRef.current)) {
-        void districtSales.load(nextCode);
-      } else {
-        districtSales.restoreFromBrowser(nextCode);
-      }
-      if (nextQuery.trim()) void runSearch(nextQuery);
-    } catch (error) {
-      if (
-        (error as Error).name === 'AbortError' ||
-        searchSeqRef.current !== requestSeq
-      ) {
-        return;
-      }
-      districtCodeRef.current = region.districtCode;
-      setDistrictCode(region.districtCode);
-      setIsSearching(false);
-      setSearchError(
-        '선택한 지역의 단지를 불러오지 못했습니다. 다시 선택해 주세요.'
-      );
-    }
-  };
-
-  const handleChangeDistrict = (nextCode: string) => {
-    if (nextCode === districtCodeRef.current) return;
     clearSelection();
+    if (isDirectInputActive()) exitDirectInputMode();
+    districtCodeRef.current = code;
+    setRegion({ districtCode: code, search: response });
+    setSearchResponse(response);
+    districtSalesRef.current = districtSales.restoreFromBrowser(code);
+    lastFocusedComplexIdRef.current = null;
     setRestoreMarker(null);
+    listScrollRef.current?.scrollTo({ top: 0 });
+  }
+
+  function resetMap() {
+    savedMapView.current = null;
+    setCurrentMapView(null);
+    setInitialMapView(null);
+    setFitRegion(true);
+    setRestoreMarker(null);
+  }
+
+  async function chooseRegion(
+    { districtCode: code, dong }: RegionSelection,
+    signal: AbortSignal
+  ) {
+    if (code === districtCode) {
+      if (dong !== filterState.dong)
+        applyFilterUpdate(prev => ({ ...prev, dong }));
+      return;
+    }
+    const response = await fetchDistrict(code, signal);
+    if (signal.aborted) return;
+    if (dong !== 'all' && !response.complexes.some(x => x.legalDong === dong))
+      throw new Error('동 정보가 변경되었습니다.');
+    commitDistrict(code, response);
+    resetMap();
     setQuery('');
     queryRef.current = '';
-    setFilterState(prev => ({ ...prev, dong: 'all' }));
-    filterStateRef.current = { ...filterStateRef.current, dong: 'all' };
-    savedMapView.current = null;
-    setInitialMapView(null);
-    void switchDistrict(nextCode);
-  };
+    const filters = { ...filterStateRef.current, dong };
+    setFilterState(filters);
+    filterStateRef.current = filters;
+    setMobileView(view =>
+      view === 'map' && response.complexes.some(x => x.coordinates)
+        ? 'map'
+        : 'list'
+    );
+    if (compact) window.scrollTo({ top: 0 });
+    if (requiresSalesData(filters)) void districtSales.load(code);
+  }
 
-  const canRestoreDistrict = (code: string | undefined): code is string =>
-    code !== undefined &&
-    // 복원 중 요청이 취소된 경우 선택값만 바뀌고 목록은 이전 지역일 수 있다.
-    (code !== districtCodeRef.current ||
-      (code !== region.districtCode &&
-        searchAbortRef.current?.signal.aborted === true)) &&
-    districts.some(item => item.districtCode === code);
+  async function restoreRegion(
+    saved: ApartmentExploreHistoryState,
+    mount: boolean
+  ) {
+    restoreRequest.current?.abort();
+    const controller = new AbortController();
+    restoreRequest.current = controller;
+    setPickerQuery(null);
+    setRestoring(false);
+    const requested = preferSampleData
+      ? initialDistrictCode
+      : (saved.districtCode ?? initialDistrictCode);
+    const unavailable =
+      !preferSampleData && !districts.some(x => x.districtCode === requested);
+    const code = unavailable ? initialDistrictCode : requested;
+    let response = region.search;
+    if (code !== districtCodeRef.current) {
+      setRestoring(true);
+      try {
+        response = await fetchDistrict(code, controller.signal);
+        if (controller.signal.aborted) return;
+        commitDistrict(code, response);
+      } catch {
+        if (!controller.signal.aborted)
+          setSearchError(
+            '이전 지역을 불러오지 못했습니다. 현재 지역을 유지합니다.'
+          );
+        return;
+      } finally {
+        if (!controller.signal.aborted) setRestoring(false);
+      }
+    }
+    const missingDong =
+      saved.dong !== 'all' &&
+      !response.complexes.some(x => x.legalDong === saved.dong);
+    const dong = unavailable || missingDong ? 'all' : saved.dong;
+    const fallback = unavailable || missingDong;
+    const nextQuery = fallback ? '' : saved.query;
+    const filters: ExploreFilterState = {
+      dong,
+      areaFilter: saved.areaFilter,
+      minPriceWon: mount ? null : filterStateRef.current.minPriceWon,
+      maxPriceWon: mount ? null : filterStateRef.current.maxPriceWon,
+      minHouseholds: saved.minHouseholds,
+      maxAgeYears: saved.maxAgeYears,
+      sortBy: saved.sortBy,
+    };
+    searchAbortRef.current?.abort();
+    searchSeqRef.current++;
+    setIsSearching(false);
+    setQuery(nextQuery);
+    queryRef.current = nextQuery;
+    const matches = nextQuery.trim()
+      ? response.complexes.filter(item =>
+          matchesApartmentQuery(item, nextQuery)
+        )
+      : response.complexes;
+    setSearchResponse({
+      ...response,
+      complexes: matches,
+      totalCount: matches.length,
+    });
+    setSearchError(
+      unavailable
+        ? '이전에 보던 지역의 자료가 없어 기본 지역을 표시합니다.'
+        : missingDong
+          ? '이전에 보던 동의 자료가 없어 지역 전체를 표시합니다.'
+          : null
+    );
+    filterStateRef.current = filters;
+    setFilterState(filters);
+    const validDetail =
+      !unavailable &&
+      !missingDong &&
+      matches.some(
+        x =>
+          x.id === saved.selectedComplexId &&
+          (dong === 'all' || x.legalDong === dong)
+      );
+    const nextView =
+      (saved.mobileView === 'detail' && !validDetail) ||
+      fallback ||
+      (saved.mobileView === 'map' &&
+        !response.complexes.some(item => item.coordinates))
+        ? 'list'
+        : saved.mobileView;
+    setMobileView(nextView);
+    // 복원 중에는 자동 저장을 멈추므로 더 이상 유효하지 않은 기록만 여기서 교체한다.
+    if (fallback) {
+      writeExploreHistoryState({
+        districtCode: code,
+        query: nextQuery,
+        dong,
+        mobileView: nextView,
+        selectedComplexId: null,
+        selectedAreaGroupKey: null,
+        selectedAreaM2: null,
+        areaFilter: filters.areaFilter,
+        minHouseholds: filters.minHouseholds,
+        maxAgeYears: filters.maxAgeYears,
+        sortBy: filters.sortBy,
+      });
+    }
+    if (
+      fallback ||
+      saved.mapView ||
+      code !== districtCode ||
+      saved.dong !== filterState.dong
+    ) {
+      savedMapView.current = null;
+      const view = fallback ? null : (saved.mapView ?? null);
+      setFitRegion(!view);
+      setInitialMapView(view);
+      setCurrentMapView(view);
+    }
+    lastFocusedComplexIdRef.current = fallback
+      ? null
+      : (saved.focusComplexId ?? null);
+    if (
+      isLiveMode &&
+      (requiresSalesData(filters) ||
+        (!unavailable && saved.districtSalesLoaded))
+    )
+      void districtSales.load(code);
+    else if (isLiveMode && mount && code === initialDistrictCode)
+      districtSalesRef.current = districtSales.restoreFromBrowser(code);
+    if (!validDetail) restoreFromPopState(null);
+    else if (mount) restoreFromMountHistory(saved);
+    else restoreFromPopState(saved);
+  }
 
   // 이 브라우저에서 3일 안에 조회한 실거래가가 있으면 요청 없이 다시 보여준다.
   const restoreDistrictSales = districtSales.restoreFromBrowser;
   React.useEffect(() => {
     if (preferSampleData) return;
     const frame = requestAnimationFrame(() => {
-      if (districtCodeRef.current === initialDistrictCode) {
+      if (
+        !restoreRequest.current &&
+        districtCodeRef.current === initialDistrictCode
+      ) {
         restoreDistrictSales(initialDistrictCode);
       }
     });
@@ -464,6 +650,7 @@ export function ApartmentExploreWorkspace({
 
   const exploreHistory = useExploreHistory({
     initialComplexes: initialSearch.complexes,
+    restoringRegion: restoring,
     preferSampleData,
     query,
     districtCode,
@@ -477,78 +664,16 @@ export function ApartmentExploreWorkspace({
     cardRefs,
     searchInputRef,
     lastFocusedComplexIdRef,
-    onRestoreMount: saved => {
-      setQuery(saved.query);
-      queryRef.current = saved.query;
-      const restoredFilters: ExploreFilterState = {
-        dong: saved.dong,
-        areaFilter: saved.areaFilter,
-        minPriceWon: null,
-        maxPriceWon: null,
-        minHouseholds: saved.minHouseholds,
-        maxAgeYears: saved.maxAgeYears,
-        sortBy: saved.sortBy,
-      };
-      setFilterState(restoredFilters);
-      filterStateRef.current = restoredFilters;
-      setMobileView(saved.mobileView);
-      if (saved.mapView) {
-        savedMapView.current = null;
-        setInitialMapView(saved.mapView);
-        setCurrentMapView(saved.mapView);
-      }
-      if (saved.focusComplexId) {
-        lastFocusedComplexIdRef.current = saved.focusComplexId;
-      }
-
-      if (canRestoreDistrict(saved.districtCode)) {
-        void switchDistrict(saved.districtCode, {
-          query: saved.query,
-          loadSales: saved.districtSalesLoaded,
-        });
-      } else {
-        if (saved.query.trim()) {
-          void runSearchRef.current(saved.query);
-        }
-        if (
-          isLiveMode &&
-          (saved.districtSalesLoaded || requiresSalesData(restoredFilters))
-        ) {
-          void districtSales.load(districtCodeRef.current);
-        }
-      }
-      restoreFromMountHistory(saved);
-    },
+    onRestoreMount: saved => void restoreRegion(saved, true),
     onPopStateRestore: restored => {
-      if (!restored) {
+      if (restored) void restoreRegion(restored, false);
+      else {
+        restoreRequest.current?.abort();
+        setPickerQuery(null);
+        setRestoring(false);
         setMobileView('list');
         restoreFromPopState(null);
-        return;
       }
-
-      setQuery(restored.query);
-      queryRef.current = restored.query;
-      setFilterState(prev => ({
-        ...prev,
-        dong: restored.dong,
-        areaFilter: restored.areaFilter,
-        minHouseholds: restored.minHouseholds,
-        maxAgeYears: restored.maxAgeYears,
-        sortBy: restored.sortBy,
-      }));
-      setMobileView(restored.mobileView);
-      if (restored.mapView) {
-        savedMapView.current = null;
-        setInitialMapView(restored.mapView);
-        setCurrentMapView(restored.mapView);
-      }
-      if (canRestoreDistrict(restored.districtCode)) {
-        void switchDistrict(restored.districtCode, {
-          query: restored.query,
-          loadSales: restored.districtSalesLoaded,
-        });
-      }
-      restoreFromPopState(restored);
     },
     onRestoreMapMarker: setRestoreMarker,
   });
@@ -557,6 +682,11 @@ export function ApartmentExploreWorkspace({
     updater: (prev: ExploreFilterState) => ExploreFilterState
   ) => {
     const nextFilters = updater(filterState);
+    const changedDong = nextFilters.dong !== filterState.dong;
+    if (changedDong) {
+      resetMap();
+      listScrollRef.current?.scrollTo({ top: 0 });
+    }
     setFilterState(nextFilters);
     filterStateRef.current = nextFilters;
 
@@ -565,7 +695,10 @@ export function ApartmentExploreWorkspace({
       districtSales.sales === null &&
       requiresSalesData(nextFilters)
     ) {
-      if (districtSales.status !== 'loading') void loadDistrictSales();
+      if (changedDong)
+        closeSelectionIfHidden(searchResponse.complexes, nextFilters, null);
+      if (!changedDong && districtSales.status !== 'loading')
+        void loadDistrictSales();
       return;
     }
     closeSelectionIfHidden(
@@ -647,6 +780,13 @@ export function ApartmentExploreWorkspace({
     onChangePriceRange: (minPriceWon, maxPriceWon) =>
       applyFilterUpdate(prev => ({ ...prev, minPriceWon, maxPriceWon })),
   });
+
+  function resetSearchAndFilters() {
+    queryRef.current = '';
+    setQuery('');
+    handleResetFilters();
+    void runSearch('');
+  }
 
   const handleResetFilters = () => {
     filterBar.resetRailAndPriceDraft();
@@ -741,11 +881,29 @@ export function ApartmentExploreWorkspace({
     </Card>
   );
 
+  const mobileMap =
+    compact && mobileView === 'map' && !showMobileDetail && canShowMapArea;
+  const regionPicker = isLiveMode ? (
+    <ApartmentRegionSelect
+      disabled={!hydrated || restoring}
+      mobile={compact}
+      sheetRef={fitVisibleViewport}
+      mapMode={mobileMap}
+      tree={tree}
+      current={{ districtCode, dong: filterState.dong }}
+      openQuery={pickerQuery}
+      onOpenChange={setPickerQuery}
+      onChoose={chooseRegion}
+      onDirectInput={handleEnterDirectInputMode}
+      needsSales={requiresSalesData(filterState)}
+    />
+  ) : null;
+
   const mapNode = canShowMapArea ? (
     <div
       className={
         mobileView === 'map' && !showMobileDetail
-          ? 'h-[calc(100dvh-6.5rem)] min-h-[360px] w-full lg:h-full lg:min-w-0 lg:flex-1'
+          ? 'min-h-0 w-full flex-1 lg:h-full lg:min-w-0'
           : isMapLive && !listOnlyFallback
             ? 'hidden lg:block lg:h-full lg:min-w-0 lg:flex-1'
             : !hasActiveWorkspaceSelection
@@ -757,7 +915,11 @@ export function ApartmentExploreWorkspace({
         fullScreen
         viewRef={savedMapView}
         initialView={initialMapView}
-        regionKey={region.districtCode}
+        regionKey={`${districtCode}/${filterState.dong}`}
+        fitRegion={fitRegion}
+        onShowList={() => setMobileView('list')}
+        waitingForSales={isAwaitingSales}
+        onResetFilters={resetSearchAndFilters}
         homeView={regionHomeView}
         onViewChange={handleMapViewChange}
         complexes={mapComplexes}
@@ -785,7 +947,17 @@ export function ApartmentExploreWorkspace({
   ) : null;
 
   return (
-    <div className="w-full lg:flex lg:h-full lg:overflow-hidden">
+    <div
+      className={
+        mobileMap
+          ? 'flex h-[calc(100dvh-3.5rem)] w-full flex-col'
+          : 'w-full lg:flex lg:h-full lg:overflow-hidden'
+      }
+      inert={restoring}
+    >
+      {restoring ? (
+        <p className="p-3 text-sm">이전 지역을 불러오는 중…</p>
+      ) : null}
       {/* 모바일 지도/목록 전환 바 */}
       {!directInputMode &&
       !showMobileDetail &&
@@ -807,7 +979,7 @@ export function ApartmentExploreWorkspace({
               setMobileView('list');
             }}
           >
-            목록 ({filteredResult.items.length})
+            {isAwaitingSales ? '목록' : `목록 (${filteredResult.items.length})`}
           </Button>
           <Button
             type="button"
@@ -825,6 +997,11 @@ export function ApartmentExploreWorkspace({
         </div>
       ) : null}
 
+      {mobileMap && regionPicker ? (
+        <div className="flex border-b border-hairline-soft bg-canvas px-4 py-2">
+          {regionPicker}
+        </div>
+      ) : null}
       {/* 좌측 목록 패널 (데스크톱 380px 고정·독립 스크롤, 모바일 전체 화면) */}
       <section
         aria-label="검색 결과 목록"
@@ -871,12 +1048,9 @@ export function ApartmentExploreWorkspace({
             className="flex items-center justify-between gap-2 text-xs text-muted-foreground"
           >
             {isLiveMode ? (
-              <ApartmentRegionSelect
-                disabled={!hydrated}
-                districts={districts}
-                districtCode={districtCode}
-                onChangeDistrict={handleChangeDistrict}
-              />
+              mobileMap ? null : (
+                regionPicker
+              )
             ) : (
               <span className="font-medium">{regionHeadline}</span>
             )}
@@ -1034,7 +1208,7 @@ export function ApartmentExploreWorkspace({
                 placeholder={
                   searchResponse.mode === 'sample'
                     ? '단지명·초성(ㅅㅌㄹㅍㅋ)·동 검색'
-                    : '단지명·초성(ㅁㄱㅇㅂㄹ)·동 검색'
+                    : `${regionComplexes[0]?.districtName ?? '현재 지역'}에서 단지명·초성·주소 검색`
                 }
                 className="h-10 pe-12 ps-9 text-base md:text-sm"
               />
@@ -1071,7 +1245,9 @@ export function ApartmentExploreWorkspace({
             minHouseholds={filterState.minHouseholds}
             maxAgeYears={filterState.maxAgeYears}
             sortBy={filterState.sortBy}
-            totalFilteredCount={filteredResult.items.length}
+            totalFilteredCount={
+              isAwaitingSales ? null : filteredResult.items.length
+            }
             excludedMissingCount={
               isAwaitingSales ? 0 : filteredResult.excludedMissingCount
             }
@@ -1176,18 +1352,22 @@ export function ApartmentExploreWorkspace({
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-wrap gap-2">
+                  {isLiveMode && query.trim() ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setPickerQuery(query.trim())}
+                    >
+                      다른 지역에서 찾기
+                    </Button>
+                  ) : null}
                   {hasActiveFilters || query.trim() !== '' ? (
                     <Button
                       type="button"
                       size="sm"
                       variant="outline"
-                      onClick={() => {
-                        queryRef.current = '';
-                        setQuery('');
-                        filterBar.resetRailAndPriceDraft();
-                        applyFilterUpdate(() => DEFAULT_EXPLORE_FILTER_STATE);
-                        void runSearch('');
-                      }}
+                      onClick={resetSearchAndFilters}
                     >
                       조건 초기화
                     </Button>
@@ -1226,7 +1406,9 @@ export function ApartmentExploreWorkspace({
         className={
           !directInputMode && mobileView === 'list'
             ? 'hidden lg:flex lg:h-full lg:min-w-0 lg:flex-1 lg:overflow-hidden'
-            : 'flex min-h-[calc(100dvh-3.5rem)] flex-col lg:h-full lg:min-h-0 lg:min-w-0 lg:flex-1 lg:flex-row lg:overflow-hidden'
+            : mobileMap
+              ? 'flex min-h-0 flex-1 flex-col'
+              : 'flex min-h-[calc(100dvh-3.5rem)] flex-col lg:h-full lg:min-h-0 lg:min-w-0 lg:flex-1 lg:flex-row lg:overflow-hidden'
         }
       >
         {showMobileDetail ? (

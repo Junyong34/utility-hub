@@ -46,10 +46,19 @@ export function listRegionOptions(): SidoOption[] {
   return SIDO_RECORDS.map(({ code, name, districts }) => ({
     code,
     name,
-    districts: districts.map(([districtCode, districtName]) => ({
+    districts: districts.map(([districtCode, districtName, city]) => ({
       code: districtCode,
-      name: districtName,
+      name: city ? `${city} ${districtName}` : districtName,
       defenseFundZoneSplit: findDefenseFundZoneSplit(districtCode),
     })),
+  }));
+}
+
+/** 일반구와 상위 도시를 구분한다. 지역 조회는 항상 5자리 코드로 한다. */
+export function listDistrictPaths() {
+  return SIDO_RECORDS.map(({ code, name, districts }) => ({
+    code,
+    name,
+    districts: districts.map(([code, name, city]) => ({ code, name, city })),
   }));
 }

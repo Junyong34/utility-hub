@@ -52,6 +52,7 @@
 - [홈·매매·아파트 탐색 화면 후속 개선 계획](./plans/2026-12-16-home-buying-explore-ux-plan.md)
 - [아파트 탐색 지도 중심 화면 개편 계획](./plans/2026-12-16-apartment-map-first-redesign-plan.md)
 - [아파트 검색 목록과 단지 상세 재배치 계획](./plans/2026-12-16-apartment-panel-layout-plan.md)
+- [서울·경기 아파트 지역 선택 UI 개선 계획](./plans/2026-12-16-apartment-region-picker-plan.md)
 
 ## Implementation
 

@@ -51,7 +51,11 @@ scripts/apartments/collect.mjs
 - 한 요청의 공공 API 호출은 8초 안에 끝낸다. 실패는 저장하지 않으며 다시 시도 버튼과 직접 입력을 제공한다.
 - 브라우저 캐시(`zento:apartment-cache:v1:*`)는 완전히 받은 공개 자료만 3일 동안 보관한다. 입력 금액·대출 조건은 넣지 않는다. 자료 안내에서 지울 수 있고 저장소가 막혀도 조회는 동작한다.
 
-지역 수집은 한도 오류가 나면 저장하고 멈추며, 같은 명령을 다시 실행하면 남은 단지만 조회한다. 모든 단지를 한 번 이상 확인한 시군구만 `index.json`에 올라가 화면에 공개된다. DB로 옮길 때는 `district-store.ts`(단지 목록)와 `app/api/apartments/_lib/live-reader.ts`의 공용 캐시를 교체한다. [기존 금리 조회](../../modules/mortgage-rates/server/load-snapshot.ts)처럼 수집과 조회를 나누며 기존 금리 코드는 이번 이관 대상에서 제외한다.
+지역 수집은 한도 오류가 나면 저장하고 멈추며, 같은 명령을 다시 실행하면 남은 단지만 조회한다. 수집을 마친 시군구만 `index.json`에 올라간다. [단지 저장소](../../modules/apartments/server/district-store.ts)는 각 지역의 `dongs`에 법정 읍·면·동별 이름과 등록 단지 수를 집계하고, 코드와 합계를 검증한 뒤 색인을 교체한다.
+
+[지역 선택창](../plans/2026-12-16-apartment-region-picker-plan.md)은 공개된 5자리 코드와 `housing-region`의 행정구역 경로를 연결한다. 시·도와 상위 도시를 탐색할 때는 이미 받은 색인만 사용한다. 다른 시군구를 확정하면 `POST /api/apartments/search`에서 단지 목록을 받아 화면에 반영한다. 같은 구의 읍·면·동은 현재 목록에서 필터링한다.
+
+DB로 옮길 때는 `district-store.ts`(단지 목록)와 `app/api/apartments/_lib/live-reader.ts`의 공용 캐시를 교체한다. [기존 금리 조회](../../modules/mortgage-rates/server/load-snapshot.ts)처럼 수집과 조회를 나누며 기존 금리 코드는 이번 이관 대상에서 제외한다.
 
 ## 책임과 파일 배치
 

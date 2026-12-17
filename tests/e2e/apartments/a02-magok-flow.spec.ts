@@ -47,9 +47,9 @@ test.describe('A02 마곡나루역 주변 실데이터 탐색 및 홈 지도 장
 
     const externalExploreRequests = attachZeroExternalRequestGuard(page);
 
-    await expect(page.getByLabel('시·군·구', { exact: true })).toHaveValue(
-      '11500'
-    );
+    await expect(
+      page.getByRole('button', { name: '지역 선택 서울 강서구' })
+    ).toBeVisible();
     await expect(page.getByText(`검색 결과 ${total}곳`)).toBeVisible();
 
     const searchInput = page.getByRole('searchbox');

@@ -370,7 +370,10 @@ test('지역을 바꾸면 지도를 다시 불러오지 않고 그 지역으로 
   await page.getByRole('button', { name: '동의하고 지도 보기' }).click();
   await expect(page.locator('[data-map-marker]').first()).toBeVisible();
 
-  await page.getByLabel('시·군·구', { exact: true }).selectOption('11470');
+  await page.getByRole('button', { name: '지역 선택 서울 강서구' }).click();
+  const picker = page.getByRole('dialog', { name: '지역 선택' });
+  await picker.getByRole('searchbox').fill('양천구');
+  await picker.getByRole('button', { name: /서울 양천구 전체 보기/ }).click();
   await expect(page.locator('[data-map-marker]')).toHaveCount(located);
   await expect
     .poll(() =>

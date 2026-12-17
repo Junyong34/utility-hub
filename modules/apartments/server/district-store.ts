@@ -8,6 +8,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
+import { buildRegionTree } from '../domain/region-picker.ts';
 import {
   DISTRICT_CODE_PATTERN,
   type DistrictDirectory,
@@ -77,8 +78,23 @@ export function rebuildDistrictIndex(dataDir: string): DistrictIndexEntry[] {
     .flatMap(name => {
       const directory = readDistrictDirectory(name.slice(0, 5), dataDir);
       if (!directory?.complete) return [];
+      if (
+        directory.districtCode !== name.slice(0, 5) ||
+        directory.complexes.some(
+          item => item.districtCode !== directory.districtCode
+        )
+      ) {
+        throw new Error(`시군구 코드 불일치: ${name}`);
+      }
+      const counts = new Map<string, number>();
+      for (const { legalDong } of directory.complexes) {
+        counts.set(legalDong, (counts.get(legalDong) ?? 0) + 1);
+      }
       return [
         {
+          dongs: Array.from(counts, ([name, count]) => ({ name, count })).sort(
+            (a, b) => a.name.localeCompare(b.name, 'ko')
+          ),
           districtCode: directory.districtCode,
           regionLabel: directory.regionLabel,
           asOfDate: directory.asOfDate,
@@ -88,6 +104,7 @@ export function rebuildDistrictIndex(dataDir: string): DistrictIndexEntry[] {
         },
       ];
     });
+  buildRegionTree(districts);
   const index: DistrictIndex = { schemaVersion: 1, districts };
   writeJson(path.join(dataDir, INDEX_FILE), index);
   return districts;
