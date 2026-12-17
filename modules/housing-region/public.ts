@@ -1,5 +1,6 @@
 export {
   listRegionOptions,
+  listDistrictPaths,
   resolveHousingRegion,
 } from './domain/housing-region.ts';
 export type {

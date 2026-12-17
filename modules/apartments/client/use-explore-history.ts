@@ -16,6 +16,7 @@ import { consumeHeroSelection } from './hero-selection';
 
 export interface UseExploreHistoryOptions {
   initialComplexes: readonly ApartmentSummary[];
+  restoringRegion: boolean;
   preferSampleData: boolean;
   query: string;
   districtCode: string;
@@ -36,6 +37,7 @@ export interface UseExploreHistoryOptions {
 
 export function useExploreHistory({
   initialComplexes,
+  restoringRegion,
   preferSampleData,
   query,
   districtCode,
@@ -159,8 +161,13 @@ export function useExploreHistory({
 
   // 현재 비금융 탐색 상태를 history.state(URL 미노출)에 동기화
   React.useEffect(() => {
-    if (restoringFromHistoryRef.current) return;
-    const existing = readExploreHistoryState();
+    if (restoringFromHistoryRef.current || restoringRegion) return;
+    const previous = readExploreHistoryState();
+    const existing =
+      previous?.districtCode === districtCode &&
+      previous.dong === filterState.dong
+        ? previous
+        : null;
     writeExploreHistoryState(
       {
         query,
@@ -186,6 +193,7 @@ export function useExploreHistory({
       'replace'
     );
   }, [
+    restoringRegion,
     query,
     districtCode,
     districtSalesLoaded,

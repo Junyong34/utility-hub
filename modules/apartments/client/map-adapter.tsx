@@ -25,6 +25,10 @@ export interface ApartmentMapProps {
   initialView?: ApartmentMapViewState | null;
   /** 지역을 바꿨을 때 지도를 옮길 기준. 값이 바뀌면 homeView로 이동한다. */
   regionKey?: string;
+  fitRegion?: boolean;
+  onShowList: () => void;
+  onResetFilters: () => void;
+  waitingForSales: boolean;
   homeView?: ApartmentMapViewState | null;
   onViewChange?: (view: ApartmentMapViewState) => void;
   fullScreen?: boolean;
@@ -45,6 +49,10 @@ export function ApartmentMap({
   onFailure,
   initialView = null,
   regionKey,
+  fitRegion,
+  onShowList,
+  onResetFilters,
+  waitingForSales,
   homeView = null,
   onViewChange,
   fullScreen = false,
@@ -110,11 +118,32 @@ export function ApartmentMap({
         >
           <MapPinOff aria-hidden="true" className="mb-2 size-6 text-stone" />
           <p className="font-medium text-foreground">
-            표시할 좌표가 있는 단지가 없습니다.
+            {waitingForSales
+              ? '현재 조건에는 실거래 정보가 필요해요.'
+              : complexes.length
+                ? '위치를 확인한 단지가 없어요.'
+                : '조건에 맞는 단지가 없어요.'}
           </p>
-          <p className="mt-1 text-xs">
-            검색어를 바꾸거나 아래 직접 입력으로 매수 자금을 계산할 수 있어요.
-          </p>
+          <Button
+            type="button"
+            className="mt-3 lg:hidden"
+            variant="outline"
+            onClick={onShowList}
+          >
+            {waitingForSales
+              ? '목록에서 확인하기'
+              : `목록 ${complexes.length}곳 보기`}
+          </Button>
+          {!complexes.length && !waitingForSales ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-2"
+              onClick={onResetFilters}
+            >
+              조건 초기화
+            </Button>
+          ) : null}
         </div>
       ) : mode === 'naver-sdk' ? (
         consentStatus === 'pending' ? (
@@ -129,6 +158,7 @@ export function ApartmentMap({
               viewRef={viewRef}
               initialView={initialView}
               regionKey={regionKey}
+              fitRegion={fitRegion}
               homeView={homeView}
               onViewChange={onViewChange}
               complexes={complexes}

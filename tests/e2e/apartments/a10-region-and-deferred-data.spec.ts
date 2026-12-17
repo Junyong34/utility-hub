@@ -18,7 +18,10 @@ test('지역을 바꾸면 그 지역 단지만 보이고 새로고침해도 지�
   const { total } = await readDistrictCounts('11470');
   await page.goto('/home-buying/apartments');
 
-  await page.getByLabel('시·군·구', { exact: true }).selectOption('11470');
+  await page.getByRole('button', { name: '지역 선택 서울 강서구' }).click();
+  const picker = page.getByRole('dialog', { name: '지역 선택' });
+  await picker.getByRole('searchbox').fill('양천구');
+  await picker.getByRole('button', { name: /서울 양천구 전체 보기/ }).click();
   await expect(page.getByText(`검색 결과 ${total}곳`)).toBeVisible();
   await expect(page.locator('[data-complex-id]')).toHaveCount(total);
   await expect(page.locator(`[data-complex-id="${COMPLEX_ID}"]`)).toHaveCount(
@@ -27,9 +30,9 @@ test('지역을 바꾸면 그 지역 단지만 보이고 새로고침해도 지�
 
   await page.reload();
   await expect(page.getByText(`검색 결과 ${total}곳`)).toBeVisible();
-  await expect(page.getByLabel('시·군·구', { exact: true })).toHaveValue(
-    '11470'
-  );
+  await expect(
+    page.getByRole('button', { name: '지역 선택 서울 양천구' })
+  ).toBeVisible();
   expect(liveRequests).toEqual([]);
 });
 

@@ -29,6 +29,7 @@ export interface DistrictIndexEntry {
   asOfDate: string;
   complexCount: number;
   locatedCount: number;
+  dongs: { name: string; count: number }[];
 }
 
 export interface DistrictIndex {

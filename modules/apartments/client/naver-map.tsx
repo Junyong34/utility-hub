@@ -157,6 +157,7 @@ interface Props {
   viewRef?: React.RefObject<MapView | null>;
   initialView?: ApartmentMapViewState | null;
   regionKey?: string;
+  fitRegion?: boolean;
   homeView?: ApartmentMapViewState | null;
   onViewChange?: (view: ApartmentMapViewState) => void;
   complexes: readonly MapComplex[];
@@ -172,6 +173,7 @@ export function NaverMap({
   viewRef,
   initialView = null,
   regionKey,
+  fitRegion,
   homeView = null,
   onViewChange,
   complexes,
@@ -232,10 +234,34 @@ export function NaverMap({
         homeView,
         viewportWidth: window.innerWidth,
       });
+    const positions = complexes.flatMap(item =>
+      item.coordinates
+        ? [new naver.maps.LatLng(item.coordinates.lat, item.coordinates.lng)]
+        : []
+    );
+    if (fitRegion && !initialView && positions.length === 1) {
+      target.setZoom(getDefaultExploreZoom(window.innerWidth));
+      target.setCenter(positions[0]);
+      setZoom(target.getZoom());
+      return;
+    }
     target.setZoom(view.zoom);
     target.setCenter(new naver.maps.LatLng(view.lat, view.lng));
-    setZoom(view.zoom);
+    if (fitRegion && !initialView && positions.length > 1) {
+      target.fitBounds(positions, {
+        top: 60,
+        left: 32,
+        bottom: 48,
+        right: 32,
+        maxZoom: 16,
+      });
+    }
+    setZoom(target.getZoom());
   });
+
+  const shouldFitOnMount = useEffectEvent(
+    () => fitRegion && !initialView && !viewRef?.current && !selectedComplexId
+  );
 
   // 지도를 다시 만들면 네이버 지도 로드 횟수가 늘어나므로 기존 지도를 옮긴다.
   useLayoutEffect(() => {
@@ -283,6 +309,7 @@ export function NaverMap({
                 }
               : {}),
           });
+          if (shouldFitOnMount()) moveToRegion(instance);
           activeMapRef.current = instance;
           setZoom(instance.getZoom());
           setMinZoom(instance.getMinZoom?.() ?? 6);

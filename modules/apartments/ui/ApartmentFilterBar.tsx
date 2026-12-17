@@ -23,7 +23,7 @@ export interface ApartmentFilterBarProps {
   minHouseholds: number | null;
   maxAgeYears: number | null;
   sortBy: ApartmentSortKey;
-  totalFilteredCount: number;
+  totalFilteredCount: number | null;
   excludedMissingCount: number;
   railRef: React.RefObject<HTMLDivElement | null>;
   canScrollPrev: boolean;
@@ -143,7 +143,11 @@ export function ApartmentFilterBar({
                   : 'border-hairline-strong bg-canvas text-foreground'
               )}
             >
-              <option value="all">동 전체</option>
+              <option value="all">
+                {dongs.some(name => /[읍면]$/.test(name))
+                  ? '읍·면·동 전체'
+                  : '동 전체'}
+              </option>
               {dongs.map(item => (
                 <option key={item} value={item}>
                   {item}
@@ -411,10 +415,16 @@ export function ApartmentFilterBar({
       {/* 결과 요약 & 정렬 */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline-soft pt-2 text-caption text-muted-foreground">
         <span role="status">
-          검색 결과{' '}
-          <strong className="font-semibold text-foreground tabular-nums">
-            {totalFilteredCount}곳
-          </strong>
+          {totalFilteredCount === null ? (
+            '실거래 확인 필요'
+          ) : (
+            <>
+              검색 결과{' '}
+              <strong className="font-semibold text-foreground tabular-nums">
+                {totalFilteredCount}곳
+              </strong>
+            </>
+          )}
           {excludedMissingCount > 0
             ? ` · 정보 없음 ${excludedMissingCount}곳 제외`
             : ''}

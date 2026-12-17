@@ -21,6 +21,13 @@ test('서울 모든 자치구를 선택하면 해당 구의 법정동과 단지�
     const result = await searchApartments({ districtCode: code });
     assert.ok(result.complexes.length > 0, name);
     assert.equal(result.complexes.length, district.complexCount, name);
+    const groups = Object.groupBy(result.complexes, item => item.legalDong);
+    assert.deepEqual(
+      district.dongs,
+      Object.keys(groups)
+        .sort((a, b) => a.localeCompare(b, 'ko'))
+        .map(name => ({ name, count: groups[name].length }))
+    );
     assert.ok(
       result.complexes.every(
         item => item.districtCode === code && item.legalDong.trim()
@@ -142,6 +149,7 @@ test('수집을 마친 시군구는 거래·관리비를 조회하지 않은 상
       asOfDate: '2026-12-16',
       complexCount: 2,
       locatedCount: 2,
+      dongs: [{ name: '목동', count: 2 }],
     },
   ]);
 
