@@ -16,6 +16,7 @@ import {
 } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
+import { PopoverClose } from '@/shared/ui/popover';
 import {
   DEFAULT_DISTRICT_CODE,
   DEFAULT_EXPLORE_FILTER_STATE,
@@ -1117,20 +1118,22 @@ export function ApartmentExploreWorkspace({
                           : '아직 지도 표시 전입니다. 동의 후 지도를 볼 수 있습니다.'}
                       </p>
                       {mapConsent.consented ? (
-                        <Button
-                          type="button"
-                          size="xs"
-                          variant="outline"
-                          onClick={() => {
-                            mapConsent.revoke();
-                            savedMapView.current = null;
-                            setInitialMapView(null);
-                            setCurrentMapView(null);
-                            setMapFailed(false);
-                          }}
-                        >
-                          네이버 지도 동의 철회
-                        </Button>
+                        <PopoverClose asChild>
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            onClick={() => {
+                              mapConsent.revoke();
+                              savedMapView.current = null;
+                              setInitialMapView(null);
+                              setCurrentMapView(null);
+                              setMapFailed(false);
+                            }}
+                          >
+                            네이버 지도 동의 철회
+                          </Button>
+                        </PopoverClose>
                       ) : null}
                     </dd>
                   </div>
