@@ -18,12 +18,16 @@ import {
   generateMetadata as createMetadata,
 } from '@/lib/seo';
 import { createHomeBuyingMetadataInput } from '@/lib/seo/site-section-seo';
+import { ApartmentHeroMap } from '@/modules/apartments/client';
 import { getApartmentPilotSummary } from '@/modules/apartments/server';
 import {
   HomeHeroCalculator,
   PriceInputJumpButton,
 } from '@/modules/home/client';
-import { HomeSearchAndCostSection } from '@/modules/home/ui';
+import {
+  ApartmentMapSchematicPreview,
+  HomeSearchAndCostSection,
+} from '@/modules/home/ui';
 import {
   getToolGroupWithTools,
   isValidToolId,
@@ -145,7 +149,16 @@ export default async function HomeBuyingPage({
 
           <HomeSearchAndCostSection
             apartmentPilot={apartmentPilot}
-            mapReady={false}
+            heroMap={
+              apartmentPilot.mapComplexes.length ? (
+                <ApartmentHeroMap
+                  complexes={apartmentPilot.mapComplexes}
+                  fallbackPreview={
+                    <ApartmentMapSchematicPreview summary={apartmentPilot} />
+                  }
+                />
+              ) : null
+            }
             calculatorSectionId="price"
             mobilePriceShortcut={<PriceInputJumpButton />}
             heroCalculator={

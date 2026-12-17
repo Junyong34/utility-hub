@@ -340,6 +340,13 @@ test.describe('주거·생활비 홈', () => {
     await page.getByRole('button', { name: '동의하고 지도 보기' }).click();
     await expect(page.getByTestId('home-live-map')).toBeVisible();
 
+    // 매매 페이지도 같은 동의로 도식 대신 실제 지도를 보여준다
+    await page.goto('/home-buying');
+    await expect(page.getByTestId('home-live-map')).toBeVisible();
+    await expect(
+      page.getByTestId('home-apartment-map-preview-card')
+    ).toHaveCount(0);
+
     // 2) sample 모드: 예시 구분 표시
     for (const path of ['/?dataset=sample', '/home-buying?dataset=sample']) {
       await page.goto(path);
