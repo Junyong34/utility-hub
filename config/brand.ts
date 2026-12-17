@@ -3,6 +3,8 @@
  * 헤더 로고, 파비콘·앱 아이콘, OG 이미지가 모두 이 도형을 쓴다.
  * 값을 바꾸면 `pnpm generate-brand`로 정적 파일을 다시 만든다.
  */
+export const BRAND_ASSET_VERSION = '20261217';
+
 export const BRAND_MARK = {
   viewBox: '0 0 64 64',
   size: 64,

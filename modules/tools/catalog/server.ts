@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { BRAND_ASSET_VERSION } from '../../../config/brand.ts';
 import { SITE_CONFIG } from '../../../config/site.ts';
 import type { BreadcrumbLink } from '../../../shared/contracts/navigation.ts';
 import type { ToolConfig } from '../../../shared/contracts/tool-manifest.ts';
@@ -29,12 +30,17 @@ function requireToolConfig(toolId: string): ToolConfig {
   return tool;
 }
 
+const CATALOG_SITE_CONTEXT = {
+  ...SITE_CONFIG,
+  assetVersion: BRAND_ASSET_VERSION,
+};
+
 export function generateToolMetadata(toolId: string): Metadata {
-  return buildToolMetadata(SITE_CONFIG, requireToolConfig(toolId));
+  return buildToolMetadata(CATALOG_SITE_CONTEXT, requireToolConfig(toolId));
 }
 
 export function generateToolsMainMetadata(): Metadata {
-  return buildToolsMainMetadata(SITE_CONFIG);
+  return buildToolsMainMetadata(CATALOG_SITE_CONTEXT);
 }
 
 export function getToolUrl(toolId: string): string {

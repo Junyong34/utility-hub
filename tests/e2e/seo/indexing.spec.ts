@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { BRAND_ASSET_VERSION } from '../../../config/brand';
 
 const PAGE_URL_TAG =
   /<(?:link\b[^>]*\srel=["']canonical["']|meta\b[^>]*\sproperty=["']og:url["'])/i;
@@ -315,6 +316,16 @@ test('public routes and move-in-planner emit non-legacy OG and Twitter image met
     expect(twitterImage, `${route.path} twitter:image`).toContain(
       route.expectedSubstring
     );
+
+    if (route.expectedSubstring.startsWith('/og-images/')) {
+      const versionedPath = `${route.expectedSubstring}?v=${BRAND_ASSET_VERSION}`;
+      expect(ogImage, `${route.path} og:image version`).toContain(
+        versionedPath
+      );
+      expect(twitterImage, `${route.path} twitter:image version`).toContain(
+        versionedPath
+      );
+    }
 
     for (const extra of route.extraSubstrings ?? []) {
       expect(ogImage, `${route.path} og:image extra`).toContain(extra);

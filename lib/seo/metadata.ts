@@ -1,10 +1,31 @@
 import type { Metadata } from 'next';
+import { BRAND_ASSET_VERSION } from '../../config/brand.ts';
 import { SITE_CONFIG } from '../../config/site.ts';
 import type { SEOMetadata, OpenGraphImage } from '../../types/seo.ts';
 import { buildCustomOgImagePath } from './og.ts';
 import { resolveBlogPostOgImage } from './og-policy.ts';
 
 export { SITE_CONFIG } from '../../config/site.ts';
+
+/**
+ * 정적 `/og-images/` 경로에 브랜드 자산 버전 쿼리를 붙여 외부 SNS 캐시를 무효화한다.
+ */
+export function resolveOgImageUrl(
+  ogImageUrl: string,
+  siteUrl: string = SITE_CONFIG.url,
+  version: string = BRAND_ASSET_VERSION
+): string {
+  if (ogImageUrl.startsWith('http')) {
+    return ogImageUrl;
+  }
+
+  const versionedPath =
+    ogImageUrl.startsWith('/og-images/') && !ogImageUrl.includes('?')
+      ? `${ogImageUrl}?v=${version}`
+      : ogImageUrl;
+
+  return `${siteUrl}${versionedPath}`;
+}
 
 /**
  * Next.js Metadata 생성 헬퍼
@@ -27,9 +48,7 @@ export function generateMetadata(seo: SEOMetadata): Metadata {
 
   // OG 이미지 처리
   const ogImageUrl = ogImage || SITE_CONFIG.ogImage;
-  const fullOgImageUrl = ogImageUrl.startsWith('http')
-    ? ogImageUrl
-    : `${SITE_CONFIG.url}${ogImageUrl}`;
+  const fullOgImageUrl = resolveOgImageUrl(ogImageUrl);
   const robots = {
     index: robotsOverride?.index ?? true,
     follow: robotsOverride?.follow ?? true,

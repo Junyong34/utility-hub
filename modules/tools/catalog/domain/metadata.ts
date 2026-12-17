@@ -6,6 +6,7 @@ export interface CatalogSiteContext {
   ogImage: string;
   locale: string;
   author: string;
+  assetVersion?: string;
 }
 
 interface CatalogMetadataInput {
@@ -71,9 +72,16 @@ function buildMetadata(
   input: CatalogMetadataInput
 ): CatalogMetadata {
   const ogImage = input.ogImage ?? site.ogImage;
-  const fullOgImageUrl = ogImage.startsWith('http')
-    ? ogImage
-    : `${site.url}${ogImage}`;
+  const versionedOgImage =
+    !ogImage.startsWith('http') &&
+    ogImage.startsWith('/og-images/') &&
+    !ogImage.includes('?') &&
+    site.assetVersion
+      ? `${ogImage}?v=${site.assetVersion}`
+      : ogImage;
+  const fullOgImageUrl = versionedOgImage.startsWith('http')
+    ? versionedOgImage
+    : `${site.url}${versionedOgImage}`;
 
   return {
     title: {
