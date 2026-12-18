@@ -4,6 +4,16 @@
 
 ## 2026-12-18
 
+### 아파트 탐색·매수 자금 리포트 판정 오류 3건 수정
+
+- [수정 계획](../docs/plans/2026-12-18-apartment-report-correctness-plan.md)의 오류 3건을 회귀 테스트 선작성 → 구현 → 검증 순서로 별도 커밋으로 반영했다.
+  1. **예정 자금 인정 기준 통합 및 일정 중 부족 감지 (`abed0a1`)**: `modules/purchase-report/domain/expected-inflow.ts`에서 예정 금액·수령 시점·수령일·잔금일을 단일 해석해 기본·보수적·위기 시나리오, 일정표, 사전 안내, 종합 배지에 동일하게 적용했다. 잔금일과 같거나 늦은 수령일은 앞당겨 더하지 않고, 일정 중 일시적 자금 부족이 확인되면 최초 부족일과 최저 잔액을 안내하며 충족 판정을 보류한다(최종 부족과 중복 합산하지 않음).
+  2. **직접 입력 초기 지역을 확정한 탐색 지역으로 동기화 (`05277a5`)**: `modules/apartments/domain/quick-calculation.ts`(`resolveDirectInputRegionCode`)와 `use-apartment-detail.ts`·`ApartmentExploreWorkspace.tsx`에서 지역 전환·방문 기록 복원으로 확정된 시군구를 직접 입력의 기본 지역으로 쓰고, 같은 탐색 시군구에 머무는 동안(동 필터·취소·조회 실패) 사용자의 수동 선택을 보호하며, 다른 시군구 전환 성공 시에만 수동 선택을 해제한다.
+  3. **기존 대출 공란·0원 구분 및 불완전 입력 충족 방지 (`1d1df26`)**: `modules/purchase-report/domain/existing-debt.ts`(`evaluateExistingDebt`)로 공란(`null`)과 직접 입력한 `0`원을 구분하고 단계 완료, 월 여유, 추정 한도·최대 대출 비교, 요약/모바일 바/비교표/인쇄본이 같은 누락 판단을 공유하도록 통합했다. 일반 대출 잔액과 한도대출 한도가 모두 0원인 경우 보유 여부를 재확인하도록 안내하고, 정책 판정 보류와 입력 부족을 분리 표시한다.
+- **검증 결과**:
+  - 통과: `pnpm format:check`, `pnpm type-check`, `pnpm test:architecture`(20/20), `pnpm test:contracts`(51/51), `pnpm test:integration`(50/50), 도메인 단위 테스트(`node --test modules/purchase-report/domain/*.test.mjs modules/apartments/domain/quick-calculation.test.mjs`, 46/46), 변경 범위 ESLint(`modules/purchase-report`, `modules/apartments`, `tests/e2e/apartments`, 0 errors), `pnpm test:e2e:public`(전체 172/172 통과, `tests/e2e/apartments` 50/50 및 PC 1280px·모바일 390px·인쇄 미리보기·복합 조건 포함), `pnpm build`.
+  - 이번 변경과 무관한 기존 실패(미수정): 전체 `pnpm lint:check`의 `modules/tools/last-digit-game/client/LastDigitGameTool.tsx:616` (`react-hooks/set-state-in-effect` 1건), `playwright.finance.config.ts`의 `tests/e2e/finance/month-switch.spec.ts:49` (`/finance/input` 로컬스토리지 전환과 fixture 시드 불일치 1건; 나머지 finance E2E 8/9 통과).
+
 ### 경기도 G2 공개
 
 - 수원·성남(수정·중원)·안양·부천·안산·고양·용인(기흥·수지)·화성(병점·동탄)·의정부·동두천·과천·구리·오산·시흥·군포·의왕·하남 29곳 3,457개 단지를 공개했다. 경기 탭은 31개 시·군 중 19곳이 됐다.
