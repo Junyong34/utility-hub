@@ -59,6 +59,10 @@ export default function ApartmentPriceChart({
       ? focusedRecord
       : (records.find(r => r.id === selectedSaleId) ?? records[0] ?? null);
 
+  const hasDirectDeal = records.some(record =>
+    isDirectDeal(record.dealingType)
+  );
+
   return (
     <div
       data-testid="apartment-price-scatter-chart"
@@ -173,6 +177,32 @@ export default function ApartmentPriceChart({
           </ScatterChart>
         </ResponsiveContainer>
       </div>
+
+      <ul
+        aria-label="차트 점 설명"
+        className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground"
+      >
+        <li className="flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className="size-2 rounded-full bg-ink opacity-65"
+          />
+          중개거래
+        </li>
+        {hasDirectDeal ? (
+          <li className="flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="size-2 rounded-full border-[1.75px] border-primary-deep bg-canvas"
+            />
+            직거래
+          </li>
+        ) : null}
+        <li className="flex items-center gap-1.5">
+          <span aria-hidden="true" className="size-3 rounded-full bg-primary" />
+          선택한 거래
+        </li>
+      </ul>
     </div>
   );
 }

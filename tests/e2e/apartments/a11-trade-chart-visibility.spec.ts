@@ -24,4 +24,7 @@ test('거래가 5건 미만인 면적에서는 차트 대신 이유를 안내하
   await areas.getByRole('button', { name: '84㎡대' }).click();
   await expect(chart).toBeVisible();
   await expect(notice).toHaveCount(0);
+  await expect(
+    chart.getByRole('list', { name: '차트 점 설명' }).getByRole('listitem')
+  ).toContainText(['중개거래', '선택한 거래']);
 });
