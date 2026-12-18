@@ -170,3 +170,47 @@ test('공개가 끝난 지역 기록은 기본 구로 돌아가고 새로고침 
   await expect(trigger).toBeEnabled();
   await expect(page.getByText(/이전에 보던 지역의 자료가 없어/)).toHaveCount(0);
 });
+
+test('PC에서 이전 지역을 다시 불러오는 동안 목록 자리가 옆으로 밀리지 않는다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/home-buying/apartments');
+  const list = page.getByTestId('explore-list-scroll');
+  await expect(list).toBeVisible();
+  const before = (await list.boundingBox())!.x;
+
+  let release: () => void = () => {};
+  const gate = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  await page.route('**/api/apartments/search', async route => {
+    await gate;
+    await route.fallback();
+  });
+  await page.evaluate(() =>
+    window.history.replaceState(
+      {
+        ...window.history.state,
+        zentoApartmentExplore: {
+          query: '',
+          districtCode: '11470',
+          dong: 'all',
+        },
+      },
+      ''
+    )
+  );
+  await page.reload();
+
+  const status = page.getByRole('status').filter({
+    hasText: '이전 지역을 불러오는 중',
+  });
+  await expect(status).toBeVisible();
+  expect((await list.boundingBox())!.x).toBe(before);
+  release();
+  await expect(
+    page.getByRole('button', { name: '지역 선택 서울 양천구' })
+  ).toBeVisible();
+  expect((await list.boundingBox())!.x).toBe(before);
+});

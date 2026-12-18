@@ -1024,13 +1024,19 @@ export function ApartmentExploreWorkspace({
     <div
       className={
         mobileMap
-          ? 'flex h-[calc(100dvh-3.5rem)] w-full flex-col'
-          : 'w-full lg:flex lg:h-full lg:overflow-hidden'
+          ? 'relative flex h-[calc(100dvh-3.5rem)] w-full flex-col'
+          : 'relative w-full lg:flex lg:h-full lg:overflow-hidden'
       }
       inert={restoring}
     >
       {restoring ? (
-        <p className="p-3 text-sm">이전 지역을 불러오는 중…</p>
+        // 목록·지도와 나란히 놓이면 PC에서 목록을 옆으로 밀어내므로 위에 띄운다.
+        <p
+          role="status"
+          className="absolute top-3 left-1/2 z-20 -translate-x-1/2 rounded-full border border-hairline-soft bg-canvas px-3 py-1.5 text-sm shadow-sm"
+        >
+          이전 지역을 불러오는 중…
+        </p>
       ) : null}
       {/* 모바일 지도/목록 전환 바 */}
       {!directInputMode &&
