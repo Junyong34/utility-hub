@@ -1,6 +1,76 @@
 import { test, expect } from '@playwright/test';
 import { mockApartmentLiveData } from './live-data';
 
+for (const width of [390, 1280]) {
+  test(`${width}px에서 뒤로 가면 지역 선택창만 닫고 검색 조건과 다음 뒤로 가기를 유지한다`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/home-buying');
+    await page.goto('/home-buying/apartments');
+    const query = page.getByRole('searchbox');
+    const searchTerm = width === 390 ? '' : '마곡엠밸리';
+    if (searchTerm) await query.fill(searchTerm);
+    const results = searchTerm
+      ? page.getByRole('button', { name: /마곡엠밸리10단지/ })
+      : page.getByRole('button', { name: /^목록 \(\d+\)/ });
+    await expect(results).toBeVisible();
+    const before = await results.innerText();
+    const trigger = page.getByRole('button', { name: '지역 선택 서울 강서구' });
+    await trigger.click();
+    const picker = page.getByRole('dialog', { name: '지역 선택' });
+    await expect(picker).toBeVisible();
+    if (searchTerm) await picker.getByRole('searchbox').fill('신사동');
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/home-buying\/apartments$/);
+    await expect(picker).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(query).toHaveValue(searchTerm);
+    await expect(results).toHaveText(before, { useInnerText: true });
+    await page.goBack();
+    await expect(page).toHaveURL(/\/home-buying$/);
+  });
+}
+
+test('지역 선택을 확정하면 새로고침 후에도 선택한 구를 유지하고 한 번에 이전 페이지로 돌아간다', async ({
+  page,
+}) => {
+  await page.goto('/home-buying');
+  await page.goto('/home-buying/apartments');
+  await page.getByRole('button', { name: '지역 선택 서울 강서구' }).click();
+  const picker = page.getByRole('dialog', { name: '지역 선택' });
+  await picker.getByRole('searchbox').fill('강남구');
+  await picker.getByRole('button', { name: /강남구 전체 보기/ }).click();
+  await expect(picker).toBeHidden();
+  const selected = page.getByRole('button', { name: '지역 선택 서울 강남구' });
+  await expect(selected).toBeEnabled();
+  await page.reload();
+  await expect(selected).toBeEnabled();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/home-buying$/);
+});
+
+test('모바일 상세에서 뒤로 가면 자료 출처를 먼저 닫고 다음에 목록을 복원한다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockApartmentLiveData(page);
+  await page.goto('/home-buying/apartments');
+  await page.getByRole('searchbox').fill('마곡엠밸리6단지');
+  const card = page.locator('[data-complex-id="kapt-A15721006"]');
+  await card.click();
+  const source = page.getByRole('button', { name: '자료 출처' });
+  await source.click();
+  const dialog = page.getByRole('dialog', { name: /자료 출처/ });
+  await expect(dialog).toBeVisible();
+  await page.goBack();
+  await expect(dialog).toBeHidden();
+  await expect(source).toBeFocused();
+  await page.goBack();
+  await expect(card).toBeFocused();
+});
+
 test('지역을 바꾸지 못하면 선택한 단지와 검색 조건을 유지한다', async ({
   page,
 }) => {

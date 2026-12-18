@@ -3,7 +3,7 @@ export const SELECT_BACK_STATE_KEY = '__zentoSelectDismissId';
 export interface HistoryLike {
   readonly state: unknown;
   pushState(data: unknown, unused: string, url?: string | URL | null): void;
-  replaceState?(data: unknown, unused: string, url?: string | URL | null): void;
+  replaceState(data: unknown, unused: string, url?: string | URL | null): void;
   back(): void;
 }
 
@@ -14,62 +14,9 @@ export interface DismissOnBackCloseOptions {
 
 export interface DismissOnBackController {
   onOpen(): void;
-  onClose(options?: DismissOnBackCloseOptions): void;
+  onClose(options?: DismissOnBackCloseOptions): boolean;
   onPopState(): boolean;
   isPushed(): boolean;
-}
-
-export interface BrowserBackHost {
-  history: HistoryLike;
-  getCurrentUrl(): string;
-  subscribePopState(listener: () => void): () => void;
-}
-
-export function getBrowserBackHost(): BrowserBackHost | null {
-  const host = globalThis as {
-    history?: HistoryLike;
-    History?: { prototype?: { pushState?: HistoryLike['pushState'] } };
-    location?: { href: string };
-    addEventListener?: (type: 'popstate', listener: () => void) => void;
-    removeEventListener?: (type: 'popstate', listener: () => void) => void;
-  };
-
-  if (
-    !host.history ||
-    !host.location ||
-    typeof host.addEventListener !== 'function' ||
-    typeof host.removeEventListener !== 'function'
-  ) {
-    return null;
-  }
-
-  const rawHistory = host.history;
-  const nativePushState = host.History?.prototype?.pushState;
-  const history: HistoryLike = {
-    get state() {
-      return rawHistory.state;
-    },
-    pushState(data, unused, url) {
-      if (typeof nativePushState === 'function') {
-        nativePushState.call(rawHistory, data, unused, url);
-        return;
-      }
-      rawHistory.pushState(data, unused, url);
-    },
-    back() {
-      rawHistory.back();
-    },
-  };
-  const { location, addEventListener, removeEventListener } = host;
-
-  return {
-    history,
-    getCurrentUrl: () => location.href,
-    subscribePopState(listener: () => void) {
-      addEventListener('popstate', listener);
-      return () => removeEventListener('popstate', listener);
-    },
-  };
 }
 
 function getStateRecord(state: unknown): Record<string, unknown> {
@@ -86,6 +33,8 @@ export function createDismissOnBackController(
 ): DismissOnBackController {
   let pushed = false;
   let openedUrl = '';
+  let parentId: unknown;
+  let stateOnClose: Record<string, unknown> | null = null;
 
   return {
     onOpen() {
@@ -93,6 +42,7 @@ export function createDismissOnBackController(
         return;
       }
       openedUrl = getCurrentUrl();
+      parentId = getStateRecord(history.state)[SELECT_BACK_STATE_KEY];
       const nextState = {
         ...getStateRecord(history.state),
         [SELECT_BACK_STATE_KEY]: id,
@@ -102,8 +52,16 @@ export function createDismissOnBackController(
     },
 
     onPopState() {
-      if (!pushed) {
+      if (
+        (!pushed && !stateOnClose) ||
+        getCurrentUrl() !== openedUrl ||
+        getStateRecord(history.state)[SELECT_BACK_STATE_KEY] !== parentId
+      ) {
         return false;
+      }
+      if (stateOnClose) {
+        history.replaceState(stateOnClose, '');
+        stateOnClose = null;
       }
       pushed = false;
       return true;
@@ -111,20 +69,25 @@ export function createDismissOnBackController(
 
     onClose(options?: DismissOnBackCloseOptions) {
       if (!pushed) {
-        return;
+        return false;
       }
       pushed = false;
       const currentState = getStateRecord(history.state);
       if (currentState[SELECT_BACK_STATE_KEY] !== id) {
-        return;
+        return false;
       }
 
       const closingUrl = getCurrentUrl();
       if (options?.preserveHistory || closingUrl !== openedUrl) {
-        return;
+        return false;
       }
 
+      // 선택을 확정하며 갱신한 탐색 상태는 유지하고 팝업 식별자만 원래대로 돌린다.
+      stateOnClose = { ...currentState };
+      if (parentId === undefined) delete stateOnClose[SELECT_BACK_STATE_KEY];
+      else stateOnClose[SELECT_BACK_STATE_KEY] = parentId;
       history.back();
+      return true;
     },
 
     isPushed() {

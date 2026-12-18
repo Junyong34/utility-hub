@@ -3,13 +3,22 @@
 import * as React from 'react';
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui';
 
+import { usePopupOpen } from '@/shared/ui/use-dismiss-on-back';
 import { cn } from '@/shared/ui/class-names';
 import { CheckIcon, ChevronRightIcon } from 'lucide-react';
 
-function DropdownMenu({
-  ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
-  return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
+function DropdownMenu(
+  props: React.ComponentProps<typeof DropdownMenuPrimitive.Root>
+) {
+  const { open, onOpenChange } = usePopupOpen(props);
+  return (
+    <DropdownMenuPrimitive.Root
+      data-slot="dropdown-menu"
+      {...props}
+      open={open}
+      onOpenChange={onOpenChange}
+    />
+  );
 }
 
 function DropdownMenuPortal({

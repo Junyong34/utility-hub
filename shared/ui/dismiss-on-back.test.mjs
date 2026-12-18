@@ -95,6 +95,41 @@ test('pops_virtual_history_entry_when_closed_normally', () => {
   assert.equal(controller.isPushed(), false);
 });
 
+test('closing_a_popup_keeps_changes_on_the_page_below_it', () => {
+  const history = createFakeHistory({ district: '강서구' });
+  const popup = createDismissOnBackController(
+    'region',
+    history,
+    () => history.currentUrl
+  );
+  popup.onOpen();
+  history.replaceState({ ...history.state, district: '강남구' }, '');
+  popup.onClose();
+  assert.equal(popup.onPopState(), true);
+  assert.deepEqual(history.state, { district: '강남구' });
+});
+
+test('back_dismisses_only_the_innermost_open_popup', () => {
+  const history = createFakeHistory();
+  const parent = createDismissOnBackController(
+    'parent',
+    history,
+    () => history.currentUrl
+  );
+  const nested = createDismissOnBackController(
+    'nested',
+    history,
+    () => history.currentUrl
+  );
+  parent.onOpen();
+  nested.onOpen();
+  history.back();
+  assert.equal(parent.onPopState(), false);
+  assert.equal(nested.onPopState(), true);
+  history.back();
+  assert.equal(parent.onPopState(), true);
+});
+
 test('skips_history_back_when_current_state_was_replaced_by_navigation', () => {
   const history = createFakeHistory();
   const controller = createDismissOnBackController(

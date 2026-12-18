@@ -1,6 +1,45 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('/tools/loan-calculator', () => {
+  test('뒤로 가면 상환 계획만 닫고 대출 원금은 유지한다', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/tools');
+    await page.goto('/tools/loan-calculator');
+    const principal = page.getByPlaceholder('대출 원금을 입력하세요');
+    await principal.fill('100000000');
+    await page.getByPlaceholder('이자율을 입력하세요').fill('3.5');
+    await page.getByLabel('년', { exact: true }).click();
+    await page.getByPlaceholder('상환 기간을 입력하세요').fill('30');
+    await page.getByRole('button', { name: '계산하기' }).click();
+    const sheet = page.getByRole('dialog', { name: '상환 계획 상세' });
+    await expect(sheet).toBeVisible();
+    await page.goBack();
+    await expect(sheet).toBeHidden();
+    await expect(principal).toHaveValue('100,000,000');
+    await page.goBack();
+    await expect(page).toHaveURL(/\/tools$/);
+  });
+
+  test('초기화 메뉴에서 연 확인창은 뒤로 가면 취소되고 메뉴 기록을 남기지 않는다', async ({
+    page,
+  }) => {
+    await page.goto('/tools');
+    await page.goto('/tools/loan-calculator');
+    const principal = page.getByPlaceholder('대출 원금을 입력하세요');
+    await principal.fill('100000000');
+    const menu = page.getByRole('button', { name: '초기화 메뉴' });
+    await menu.click();
+    await page.getByRole('menuitem', { name: '모든 계산기 초기화' }).click();
+    const confirm = page.getByRole('alertdialog');
+    await expect(confirm).toBeVisible();
+    await page.goBack();
+    await expect(confirm).toBeHidden();
+    await expect(principal).toHaveValue('100,000,000');
+    await expect(menu).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/tools$/);
+  });
+
   test('대출을 계산하고 두 계산기 탭을 오가도 결과를 유지한다', async ({
     page,
   }) => {

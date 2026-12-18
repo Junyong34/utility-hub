@@ -3,9 +3,15 @@
 import * as React from 'react';
 import * as PopoverPrimitive from '@radix-ui/react-popover';
 
+import { usePopupOpen } from '@/shared/ui/use-dismiss-on-back';
 import { cn } from '@/shared/ui/class-names';
 
-const Popover = PopoverPrimitive.Root;
+function Popover(props: React.ComponentProps<typeof PopoverPrimitive.Root>) {
+  const { open, onOpenChange } = usePopupOpen(props);
+  return (
+    <PopoverPrimitive.Root {...props} open={open} onOpenChange={onOpenChange} />
+  );
+}
 
 const PopoverTrigger = PopoverPrimitive.Trigger;
 

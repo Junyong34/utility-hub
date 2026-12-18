@@ -3,101 +3,25 @@
 import * as React from 'react';
 import { Select as SelectPrimitive } from 'radix-ui';
 
+import { usePopupOpen } from '@/shared/ui/use-dismiss-on-back';
 import { cn } from '@/shared/ui/class-names';
-import {
-  createDismissOnBackController,
-  getBrowserBackHost,
-  type DismissOnBackController,
-} from '@/shared/ui/dismiss-on-back';
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from 'lucide-react';
 
 const EMPTY_SELECT_VALUE = '__zento_select_empty__';
 
-function Select({
-  open: openProp,
-  defaultOpen = false,
-  onOpenChange,
-  onValueChange,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Root>) {
-  const instanceId = React.useId();
-  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen);
-  const isControlled = openProp !== undefined;
-  const isOpen = isControlled ? openProp : uncontrolledOpen;
-
-  const onOpenChangeRef = React.useRef(onOpenChange);
-  React.useEffect(() => {
-    onOpenChangeRef.current = onOpenChange;
-  }, [onOpenChange]);
-
-  const onValueChangeRef = React.useRef(onValueChange);
-  React.useEffect(() => {
-    onValueChangeRef.current = onValueChange;
-  }, [onValueChange]);
-
-  const closedBySelectionRef = React.useRef(false);
-  const controllerRef = React.useRef<DismissOnBackController | null>(null);
-
-  const handleOpenChange = React.useCallback(
-    (nextOpen: boolean) => {
-      if (nextOpen) {
-        closedBySelectionRef.current = false;
-      }
-      if (!isControlled) {
-        setUncontrolledOpen(nextOpen);
-      }
-      onOpenChangeRef.current?.(nextOpen);
-    },
-    [isControlled]
-  );
-
-  const handleValueChange = React.useCallback((nextValue: string) => {
-    closedBySelectionRef.current = true;
-    onValueChangeRef.current?.(nextValue);
-  }, []);
-
-  React.useEffect(() => {
-    const host = getBrowserBackHost();
-    if (!host) {
-      return;
-    }
-
-    if (!controllerRef.current) {
-      controllerRef.current = createDismissOnBackController(
-        instanceId,
-        host.history,
-        host.getCurrentUrl
-      );
-    }
-    const controller = controllerRef.current;
-
-    if (!isOpen) {
-      const preserveHistory = closedBySelectionRef.current;
-      closedBySelectionRef.current = false;
-      controller.onClose({ preserveHistory });
-      return;
-    }
-
-    controller.onOpen();
-
-    return host.subscribePopState(() => {
-      if (controller.onPopState()) {
-        closedBySelectionRef.current = false;
-        if (!isControlled) {
-          setUncontrolledOpen(false);
-        }
-        onOpenChangeRef.current?.(false);
-      }
-    });
-  }, [instanceId, isControlled, isOpen]);
-
+function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
+  const { open, onOpenChange, preserveHistory } = usePopupOpen(props);
   return (
     <SelectPrimitive.Root
       data-slot="select"
-      open={isOpen}
-      onOpenChange={handleOpenChange}
-      onValueChange={handleValueChange}
       {...props}
+      open={open}
+      onOpenChange={onOpenChange}
+      onValueChange={value => {
+        // 옵션 선택으로 발생하는 URL 갱신이나 페이지 이동을 유지한다.
+        preserveHistory();
+        props.onValueChange?.(value);
+      }}
     />
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { ReactNode, useEffect, useId } from 'react';
+import { useDismissOnBack } from '@/shared/ui/use-dismiss-on-back';
 import { cn } from '@/shared/ui/class-names';
 import { X } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
@@ -27,6 +28,7 @@ export function BottomSheet({
   showCloseButton = true,
 }: BottomSheetProps) {
   const titleId = useId();
+  useDismissOnBack(isOpen, onClose);
 
   // isOpen일 때만 ESC 키를 바인딩하고, 닫힘 시 정리해 이벤트 중복 바인딩을 막습니다.
   useEffect(() => {

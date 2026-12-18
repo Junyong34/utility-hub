@@ -3,13 +3,22 @@
 import * as React from 'react';
 import { AlertDialog as AlertDialogPrimitive } from 'radix-ui';
 
+import { usePopupOpen } from '@/shared/ui/use-dismiss-on-back';
 import { cn } from '@/shared/ui/class-names';
 import { Button } from '@/shared/ui/button';
 
-function AlertDialog({
-  ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Root>) {
-  return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
+function AlertDialog(
+  props: React.ComponentProps<typeof AlertDialogPrimitive.Root>
+) {
+  const { open, onOpenChange } = usePopupOpen(props);
+  return (
+    <AlertDialogPrimitive.Root
+      data-slot="alert-dialog"
+      {...props}
+      open={open}
+      onOpenChange={onOpenChange}
+    />
+  );
 }
 
 function AlertDialogTrigger({

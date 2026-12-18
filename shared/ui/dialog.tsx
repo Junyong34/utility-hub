@@ -4,12 +4,19 @@ import * as React from 'react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { X } from 'lucide-react';
 
+import { usePopupOpen } from '@/shared/ui/use-dismiss-on-back';
 import { cn } from '@/shared/ui/class-names';
 
-function Dialog({
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />;
+function Dialog(props: React.ComponentProps<typeof DialogPrimitive.Root>) {
+  const { open, onOpenChange } = usePopupOpen(props);
+  return (
+    <DialogPrimitive.Root
+      data-slot="dialog"
+      {...props}
+      open={open}
+      onOpenChange={onOpenChange}
+    />
+  );
 }
 
 function DialogTrigger({

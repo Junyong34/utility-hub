@@ -1,7 +1,12 @@
 'use client';
 
+import {
+  listenForPopupBack,
+  registerPopup,
+} from '@/shared/client/popup-history';
+import { DismissOnBackContext } from '@/shared/ui/use-dismiss-on-back';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ReactNode, useState } from 'react';
+import { ReactNode, useLayoutEffect, useState } from 'react';
 
 /**
  * React Query Provider
@@ -11,6 +16,9 @@ import { ReactNode, useState } from 'react';
  * 동일한 캐시 정책을 재사용할 수 있도록 최상위 레벨에서 QueryClient를 제공합니다.
  */
 export function Providers({ children }: { children: ReactNode }) {
+  // Chrome은 window의 popstate를 등록 순서대로 전달하므로 페이지 복원보다 먼저 구독한다.
+  useLayoutEffect(listenForPopupBack, []);
+
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -27,6 +35,10 @@ export function Providers({ children }: { children: ReactNode }) {
   );
 
   return (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    <QueryClientProvider client={queryClient}>
+      <DismissOnBackContext value={registerPopup}>
+        {children}
+      </DismissOnBackContext>
+    </QueryClientProvider>
   );
 }
