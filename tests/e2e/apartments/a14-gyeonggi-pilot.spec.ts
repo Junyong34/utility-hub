@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import {
   mockApartmentLiveData,
@@ -6,7 +8,7 @@ import {
   readDongCounts,
 } from './live-data';
 
-// 경기 시범 지역(G1)의 실거래 응답은 마곡엠밸리6단지 자료로 대신한다.
+// 경기 지역의 실거래 응답은 마곡엠밸리6단지 자료로 대신한다.
 const STAND_IN_COMPLEX_ID = 'kapt-A15721006';
 
 const NAVER_SDK = '**/maps.js?*';
@@ -25,6 +27,21 @@ Marker:class {constructor({map,icon}){this.el=icon.content;map.el.append(this.el
 Event:{addListener(marker,event,fn){marker.el.addEventListener(event,fn);return {marker,event,fn}},removeListener({marker,event,fn}){marker.el.removeEventListener(event,fn)}}
 }};
 `;
+
+/** 공개한 경기 시군구가 속한 시·군 수. `경기 수원시 장안구`의 `수원시`로 센다. */
+async function countPublishedGyeonggiCities(): Promise<number> {
+  const index = JSON.parse(
+    await readFile(
+      path.join(process.cwd(), 'data/apartments/districts/index.json'),
+      'utf8'
+    )
+  ) as { districts: { districtCode: string; regionLabel: string }[] };
+  return new Set(
+    index.districts
+      .filter(item => item.districtCode.startsWith('41'))
+      .map(item => item.regionLabel.split(' ')[1])
+  ).size;
+}
 
 async function stubNaverMap(page: Page) {
   await page.route(NAVER_SDK, route =>
@@ -92,7 +109,10 @@ test.describe('경기 시범 지역(G1) 탐색에서 리포트까지', () => {
     await page.getByRole('button', { name: /^지역 선택 / }).click();
     const picker = page.getByRole('dialog', { name: '지역 선택' });
     await picker.getByRole('radio', { name: '경기' }).click();
-    await expect(picker).toContainText('경기 31개 시·군 중 3곳에서 검색 가능');
+    const cities = await countPublishedGyeonggiCities();
+    await expect(picker).toContainText(
+      `경기 31개 시·군 중 ${cities}곳에서 검색 가능`
+    );
     await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: /^지역 선택 / }).click();

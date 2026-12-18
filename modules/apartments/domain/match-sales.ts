@@ -355,6 +355,14 @@ function resolveAddressMatches(
   if (matches.length <= 1) {
     return matches;
   }
+  // 같은 도로명주소에 여러 단지가 있으면 지번이 같은 단지로 좁힌다.
+  const saleJibunKey = buildSaleJibunKey(sale);
+  const sameJibun = saleJibunKey
+    ? matches.filter(match => match.jibunKeys.has(saleJibunKey))
+    : [];
+  if (sameJibun.length > 0 && sameJibun.length < matches.length) {
+    return resolveAddressMatches(sale, sameJibun);
+  }
   const saleDanji = extractComplexNumbers(sale.aptName).danjiTokens;
   const matchDanji = matches.map(
     match => extractComplexNumbers(match.record.name).danjiTokens
@@ -366,29 +374,65 @@ function resolveAddressMatches(
   return isCombinedSale ? matches : resolveByBuilderName(sale, matches);
 }
 
-/** `장미마을(동부)`처럼 괄호에 적힌 이름을 꺼낸다. 숫자와 `단지`는 버린다. */
-function extractBracketNames(saleAptName: string): string[] {
+interface BracketName {
+  name: string;
+  /** `주공4`처럼 이름 뒤에 붙은 단지 번호 */
+  number: string | null;
+}
+
+/** `장미마을(동부)`, `덕유마을(주공4)`처럼 괄호에 적힌 이름과 단지 번호를 꺼낸다. */
+function extractBracketNames(saleAptName: string): BracketName[] {
   return [...saleAptName.matchAll(/\(([^)]*)\)/g)]
     .flatMap(match => match[1].split(/[,·\s]+/))
-    .map(token => token.replace(/\d+(?:-\d+)?\s*단지|[\d-]+|동$/g, ''))
-    .filter(token => token.length >= 2);
+    .map(token => {
+      const numbered = token.match(/^([^\d-]{2,})(\d{1,2})$/);
+      if (numbered) {
+        return {
+          name: numbered[1],
+          number: String(Number.parseInt(numbered[2], 10)),
+        };
+      }
+      return {
+        name: token.replace(/\d+(?:-\d+)?\s*단지|[\d-]+|동$/g, ''),
+        number: null,
+      };
+    })
+    .filter(token => token.name.length >= 2);
+}
+
+/** 단지 이름이 그 번호의 단지(`주공4단지`, `2차`, `충무1`)인지 본다. */
+function hasComplexNumber(complexName: string, bracket: BracketName): boolean {
+  if (bracket.number === null) {
+    return true;
+  }
+  const numbers = new Set([
+    ...extractComplexNumbers(complexName).danjiTokens,
+    ...extractPhaseNumbers(complexName),
+  ]);
+  const trailing = complexName.match(/(\d{1,2})(?!\d)(?!\s*[차단])/g) ?? [];
+  trailing.forEach(value => numbers.add(String(Number.parseInt(value, 10))));
+  return numbers.has(bracket.number);
 }
 
 /**
- * 같은 주소의 단지들을 괄호 속 시공사 이름으로 가른다.
+ * 같은 주소의 단지들을 괄호 속 시공사 이름(과 단지 번호)으로 가른다.
  * 이름마다 그 이름을 가진 단지가 하나뿐일 때만 연결하고, 여럿이면 연결하지 않는다.
  */
 function resolveByBuilderName(
   sale: PublicApartmentSaleItem,
   matches: readonly IndexedComplex[]
 ): readonly IndexedComplex[] {
-  const names = extractBracketNames(sale.aptName);
-  if (names.length === 0) {
+  const brackets = extractBracketNames(sale.aptName);
+  if (brackets.length === 0) {
     return [];
   }
   const picked = new Set<IndexedComplex>();
-  for (const name of names) {
-    const owners = matches.filter(match => match.record.name.includes(name));
+  for (const bracket of brackets) {
+    const owners = matches.filter(
+      match =>
+        match.record.name.includes(bracket.name) &&
+        hasComplexNumber(match.record.name, bracket)
+    );
     if (owners.length > 1) {
       return [];
     }

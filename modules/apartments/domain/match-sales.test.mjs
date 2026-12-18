@@ -831,6 +831,51 @@ test('sale naming a builder attaches to the only complex with that builder at a 
   );
 });
 
+test('sale attaches to the complex whose jibun matches when several share its road address', () => {
+  assert.deepEqual(
+    matchedSaleIdsByName(
+      createAddressedComplexes([
+        { ...DEUNGCHON, kaptCode: 'A1', name: '산본주공충무1', jibun: '872' },
+        { ...DEUNGCHON, kaptCode: 'A2', name: '산본충무2차', jibun: '873-2' },
+      ]),
+      [
+        makeSale({
+          ...DEUNGCHON_SALE,
+          sourceRecordKey: 'first',
+          aptName: '충무주공(872)',
+          jibun: '872',
+          bonbun: '0872',
+        }),
+      ]
+    ),
+    { 산본주공충무1: ['first'], 산본충무2차: [] }
+  );
+});
+
+test('sale naming a numbered builder attaches to that numbered complex at a shared address', () => {
+  assert.deepEqual(
+    matchedSaleIdsByName(
+      createAddressedComplexes([
+        { ...DEUNGCHON, kaptCode: 'A1', name: '덕유마을주공2단지' },
+        { ...DEUNGCHON, kaptCode: 'A2', name: '중동덕유마을주공4단지' },
+        { ...DEUNGCHON, kaptCode: 'A3', name: '중동덕유1(공단)' },
+      ]),
+      [
+        makeSale({
+          ...DEUNGCHON_SALE,
+          sourceRecordKey: 'fourth',
+          aptName: '덕유마을(주공4)',
+        }),
+      ]
+    ),
+    {
+      덕유마을주공2단지: [],
+      중동덕유마을주공4단지: ['fourth'],
+      '중동덕유1(공단)': [],
+    }
+  );
+});
+
 test('sale naming a builder shared by several complexes at one address stays unattached', () => {
   assert.deepEqual(
     matchedSaleIdsByName(
