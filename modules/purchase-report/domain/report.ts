@@ -23,15 +23,16 @@ import {
   type CashflowTimelineResult,
 } from './cashflow-timeline.ts';
 import {
+  resolveExpectedInflow,
+  type ExpectedInflowResolution,
+  type InflowTiming,
+} from './expected-inflow.ts';
+import {
   evaluatePolicyScope,
   type DisposalPlan,
   type PolicyScopeEvaluation,
 } from './policy-scope.ts';
-import {
-  buildPreCalcNotices,
-  type InflowTiming,
-  type PreCalcNotice,
-} from './pre-calc-notices.ts';
+import { buildPreCalcNotices, type PreCalcNotice } from './pre-calc-notices.ts';
 
 export type ScenarioPresetId = 'base' | 'conservative' | 'crisis';
 export type DebtStatus = 'unanswered' | 'none' | 'has-debt';
@@ -147,6 +148,7 @@ export interface PurchaseReportInput {
 export type ReportStatusCode =
   | 'sufficient'
   | 'cash-shortage'
+  | 'timeline-cash-shortage'
   | 'monthly-goal-shortfall'
   | 'over-estimated-limit'
   | 'inflow-order-unconfirmed'
@@ -237,6 +239,7 @@ export interface ScenarioResult {
 export interface PurchaseReportResult {
   policyScope: PolicyScopeEvaluation;
   regionalDefenseFundWon: number;
+  expectedInflow: ExpectedInflowResolution;
   preCalcNotices: PreCalcNotice[];
   missingRequiredFields: string[];
   /** 월 여유 계산에 필요한 미입력 항목 */
@@ -348,11 +351,13 @@ function calculateSingleScenario({
   input,
   preset,
   policyScope,
+  expectedInflow,
   baseScenario,
 }: {
   input: PurchaseReportInput;
   preset: ScenarioPreset;
   policyScope: PolicyScopeEvaluation;
+  expectedInflow: ExpectedInflowResolution;
   baseScenario?: ScenarioResult;
 }): ScenarioResult {
   const region = resolveHousingRegion(input.regionCode);
@@ -369,11 +374,8 @@ function calculateSingleScenario({
     baseLivingCost * (1 + preset.livingCostDeltaRatio)
   );
 
-  // 당일 입금 순서 미확정·잔금 후 수령 예정 자금은 잔금 전 가용 현금에 앞당겨 넣지 않는다.
-  const availableInflowWon =
-    input.inflowTiming === 'before-balance'
-      ? Math.max(0, input.expectedInflowWon)
-      : 0;
+  // 수령 시점·수령일·잔금일을 함께 해석한 잔금 전 가용 예정 자금만 반영한다.
+  const availableInflowWon = expectedInflow.availableBeforeBalanceWon;
   const availableCashBeforeBalanceWon =
     input.heldCashWon === null
       ? null
@@ -668,19 +670,20 @@ function calculateSingleScenario({
 }
 
 function buildStatusBadges({
-  input,
   baseScenario,
   policyScope,
+  expectedInflow,
   missingRequiredFields,
 }: {
-  input: PurchaseReportInput;
   baseScenario: ScenarioResult;
   policyScope: PolicyScopeEvaluation;
+  expectedInflow: ExpectedInflowResolution;
   missingRequiredFields: string[];
 }): ReportStatusBadge[] {
   const badges: ReportStatusBadge[] = [];
   const { cashGap } = baseScenario.funds;
   const { goalGapWon } = baseScenario.monthlyCashflow;
+  const { cashflowTimeline } = baseScenario;
 
   if (missingRequiredFields.length > 0) {
     badges.push({
@@ -702,12 +705,13 @@ function buildStatusBadges({
     });
   }
 
-  if (input.expectedInflowWon > 0 && input.inflowTiming !== 'before-balance') {
+  if (expectedInflow.hasTimingConflictOrUnconfirmed) {
     badges.push({
       code: 'inflow-order-unconfirmed',
       tone: 'warning',
-      label: '당일 입금 순서 확인 필요',
+      label: expectedInflow.badgeLabel ?? '당일 입금 순서 확인 필요',
       detail:
+        expectedInflow.badgeDetail ??
         '수령 시점이 불분명하거나 잔금 후 입금 예정 자금은 잔금 전 가용 현금에서 제외했어요.',
     });
   }
@@ -719,6 +723,23 @@ function buildStatusBadges({
       label: `현금 ${Math.abs(cashGap).toLocaleString('ko-KR')}원 부족`,
       detail:
         '보존할 비상금을 제외한 가용 현금이 구입·입주 필요 현금보다 적어요.',
+    });
+  }
+
+  if (
+    cashflowTimeline.status === 'calculated' &&
+    cashflowTimeline.firstShortageDate !== null &&
+    cashflowTimeline.lowestBalanceWon !== null &&
+    cashflowTimeline.lowestBalanceWon < 0 &&
+    (cashGap === null ||
+      cashGap >= 0 ||
+      cashflowTimeline.lowestBalanceWon < cashGap)
+  ) {
+    badges.push({
+      code: 'timeline-cash-shortage',
+      tone: 'danger',
+      label: `일정 중 현금 부족 (${cashflowTimeline.firstShortageDate} · 최저 −${Math.abs(cashflowTimeline.lowestBalanceWon).toLocaleString('ko-KR')}원)`,
+      detail: `최종 요약과 별도로 ${cashflowTimeline.firstShortageDate}에 현금이 일시적으로 부족할 수 있어요(최종 과부족과 중복 합산하지 않음).`,
     });
   }
 
@@ -771,12 +792,21 @@ export function calculatePurchaseReport(
     disposalPlan: input.disposalPlan ?? 'none',
   });
 
+  const expectedInflow = resolveExpectedInflow({
+    expectedInflowWon: input.expectedInflowWon,
+    inflowTiming: input.inflowTiming,
+    balanceDate: input.balanceDate,
+    expectedInflowDate: input.expectedInflowDate,
+  });
+
   const preCalcNotices = buildPreCalcNotices({
     collateralConfirmed: input.collateralConfirmed,
     loanRateConfirmed: input.loanRateConfirmed,
     canJudgeMortgageLimit: policyScope.canJudgeMortgageLimit,
     expectedInflowWon: input.expectedInflowWon,
     inflowTiming: input.inflowTiming,
+    balanceDate: input.balanceDate,
+    expectedInflowDate: input.expectedInflowDate,
     managementFeeSource: input.managementFeeSource,
     moveInCostsEstimated: input.moveInCostsEstimated,
   });
@@ -787,30 +817,34 @@ export function calculatePurchaseReport(
     input,
     preset: SCENARIO_PRESETS[0],
     policyScope,
+    expectedInflow,
   });
   const conservative = calculateSingleScenario({
     input,
     preset: SCENARIO_PRESETS[1],
     policyScope,
+    expectedInflow,
     baseScenario: base,
   });
   const crisis = calculateSingleScenario({
     input,
     preset: SCENARIO_PRESETS[2],
     policyScope,
+    expectedInflow,
     baseScenario: base,
   });
 
   const statusBadges = buildStatusBadges({
-    input,
     baseScenario: base,
     policyScope,
+    expectedInflow,
     missingRequiredFields,
   });
 
   return {
     policyScope,
     regionalDefenseFundWon,
+    expectedInflow,
     preCalcNotices,
     missingRequiredFields,
     missingMonthlyFields: collectMissingMonthlyFields(input),

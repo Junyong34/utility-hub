@@ -59,4 +59,83 @@ test.describe('A08-1 날짜별 현금흐름 타임라인', () => {
       '입금 순서가 확인되기 전까지'
     );
   });
+
+  test('예정 자금 수령일 충돌 전환·안내 이동·경고 해소 및 중도금 일시 부족 판정', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/home-buying/apartments/report');
+    await page.getByRole('button', { name: /가상 사례로 체험하기/ }).click();
+
+    // 월 저축 목표 0원
+    await page.getByRole('tab', { name: '5. 생활·입주' }).click();
+    await openMoreInputs(page);
+    await page.locator('#report-savings-goal').fill('0');
+
+    // 예정 자금 5천만 원 + 잔금일 이전(2027-02-19) → 요약 +4,455만 1,160원 & 충족
+    await page.getByRole('tab', { name: '2. 현금·일정' }).click();
+    await page.locator('#report-expected-inflow').fill('50000000');
+    await page.locator('#report-inflow-timing').selectOption('before-balance');
+    await openMoreInputs(page);
+    await page.locator('#report-expected-inflow-date').fill('2027-02-19');
+
+    await expect(page.getByTestId('summary-cash-gap')).toContainText(
+      '+4,455만 1,160원'
+    );
+    await expect(page.getByText('입력한 기본 조건 충족')).toBeVisible();
+
+    // 수령일을 잔금일(2027-02-20) 이후인 2027-02-21로 변경 → 요약 -544만 8,840원, 충족 없음, 충돌 사유 표시
+    await page.locator('#report-expected-inflow-date').fill('2027-02-21');
+    await expect(page.getByTestId('summary-cash-gap')).toContainText(
+      '-544만 8,840원'
+    );
+    await expect(page.getByText('입력한 기본 조건 충족')).toHaveCount(0);
+    await expect(
+      page.getByText('예정 자금 수령일 확인 필요', { exact: true })
+    ).toBeVisible();
+    await openReportSection(page, '날짜별 자금 일정');
+    await expect(
+      page.getByTestId('timeline-status-unconfirmed-order')
+    ).toBeVisible();
+
+    // 1단계로 이동한 뒤 사전 안내 클릭 시 2단계의 수령일 입력을 펼쳐 포커스
+    await page.getByRole('tab', { name: '1. 집·계약' }).click();
+    const inflowNotice = page.locator('[data-notice-id="inflow-timing"]');
+    await expect(inflowNotice).toBeVisible();
+    await inflowNotice.getByRole('button').click();
+    await expect(page.locator('#report-expected-inflow-date')).toBeVisible();
+    await expect(page.locator('#report-expected-inflow-date')).toBeFocused();
+
+    // 예정 금액을 지우면 관련 경고가 모두 사라짐
+    await page.locator('#report-expected-inflow').fill('');
+    await expect(inflowNotice).toHaveCount(0);
+    await expect(
+      page.getByText('예정 자금 수령일 확인 필요', { exact: true })
+    ).toHaveCount(0);
+
+    // 일시적 자금 부족: 현금 2억 + 중도금 2억(2027-01-01) + 2월 19일 5천만 원 수령
+    await page.locator('#report-held-cash').fill('200000000');
+    await page.locator('#report-expected-inflow').fill('50000000');
+    await page.locator('#report-inflow-timing').selectOption('before-balance');
+    await page.locator('#report-interim-payment').fill('200000000');
+    await page.locator('#report-interim-date').fill('2027-01-01');
+    await page.locator('#report-expected-inflow-date').fill('2027-02-19');
+
+    await expect(page.getByTestId('summary-cash-gap')).toContainText(
+      '+1,455만 1,160원'
+    );
+    await expect(page.getByTestId('summary-interim-shortage')).toContainText(
+      '2027-01-01'
+    );
+    await expect(page.getByTestId('summary-interim-shortage')).toContainText(
+      '-6,183만 8,040원'
+    );
+    await expect(page.getByText('입력한 기본 조건 충족')).toHaveCount(0);
+    await expect(
+      page
+        .getByLabel('조건 충족 및 확인 필요 상태')
+        .getByText(/일정 중 현금 부족/)
+        .first()
+    ).toBeVisible();
+  });
 });

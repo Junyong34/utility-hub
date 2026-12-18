@@ -1,13 +1,12 @@
+import { resolveExpectedInflow, type InflowTiming } from './expected-inflow.ts';
+
+export type { InflowTiming };
+
 export type PreCalcNoticeId =
   | 'collateral-and-rate'
   | 'policy-scope'
   | 'inflow-timing'
   | 'estimated-costs';
-
-export type InflowTiming =
-  | 'before-balance'
-  | 'same-day-unknown'
-  | 'after-balance';
 
 export interface PreCalcNoticeInput {
   collateralConfirmed: boolean;
@@ -15,6 +14,8 @@ export interface PreCalcNoticeInput {
   canJudgeMortgageLimit: boolean;
   expectedInflowWon: number;
   inflowTiming: InflowTiming;
+  balanceDate?: string;
+  expectedInflowDate?: string;
   managementFeeSource: 'bill' | 'complex-reference' | 'estimated' | 'none';
   moveInCostsEstimated: boolean;
 }
@@ -51,16 +52,18 @@ export function buildPreCalcNotices(
     });
   }
 
-  if (
-    input.expectedInflowWon > 0 &&
-    (input.inflowTiming === 'same-day-unknown' ||
-      input.inflowTiming === 'after-balance')
-  ) {
+  const inflowResolution = resolveExpectedInflow({
+    expectedInflowWon: input.expectedInflowWon,
+    inflowTiming: input.inflowTiming,
+    balanceDate: input.balanceDate,
+    expectedInflowDate: input.expectedInflowDate,
+  });
+
+  if (inflowResolution.noticeTitle && inflowResolution.noticeMessage) {
     notices.push({
       id: 'inflow-timing',
-      title: '잔금일 당일 입금 순서 확인 필요',
-      message:
-        '입금이 잔금 지급보다 늦으면 당일 자금이 부족할 수 있어요. 은행과 거래 상대방에게 입금 시간을 확인해 주세요.',
+      title: inflowResolution.noticeTitle,
+      message: inflowResolution.noticeMessage,
       actionLabel: '자금 일정 수정하기',
     });
   }

@@ -51,3 +51,66 @@ test('skips inflow notice when expected inflow is zero even if timing is same-da
 
   assert.deepEqual(notices, []);
 });
+
+test('emits inflow-timing notice when expected inflow dates conflict with balanceDate and clears when amount is zero', () => {
+  const lateBefore = buildPreCalcNotices({
+    collateralConfirmed: true,
+    loanRateConfirmed: true,
+    canJudgeMortgageLimit: true,
+    expectedInflowWon: 50_000_000,
+    inflowTiming: 'before-balance',
+    balanceDate: '2027-02-20',
+    expectedInflowDate: '2027-02-21',
+    managementFeeSource: 'bill',
+    moveInCostsEstimated: false,
+  });
+  assert.deepEqual(
+    lateBefore.map(notice => notice.id),
+    ['inflow-timing']
+  );
+
+  const sameDayBefore = buildPreCalcNotices({
+    collateralConfirmed: true,
+    loanRateConfirmed: true,
+    canJudgeMortgageLimit: true,
+    expectedInflowWon: 50_000_000,
+    inflowTiming: 'before-balance',
+    balanceDate: '2027-02-20',
+    expectedInflowDate: '2027-02-20',
+    managementFeeSource: 'bill',
+    moveInCostsEstimated: false,
+  });
+  assert.deepEqual(
+    sameDayBefore.map(notice => notice.id),
+    ['inflow-timing']
+  );
+
+  const earlyAfter = buildPreCalcNotices({
+    collateralConfirmed: true,
+    loanRateConfirmed: true,
+    canJudgeMortgageLimit: true,
+    expectedInflowWon: 50_000_000,
+    inflowTiming: 'after-balance',
+    balanceDate: '2027-02-20',
+    expectedInflowDate: '2027-02-20',
+    managementFeeSource: 'bill',
+    moveInCostsEstimated: false,
+  });
+  assert.deepEqual(
+    earlyAfter.map(notice => notice.id),
+    ['inflow-timing']
+  );
+
+  const cleared = buildPreCalcNotices({
+    collateralConfirmed: true,
+    loanRateConfirmed: true,
+    canJudgeMortgageLimit: true,
+    expectedInflowWon: 0,
+    inflowTiming: 'before-balance',
+    balanceDate: '2027-02-20',
+    expectedInflowDate: '2027-02-21',
+    managementFeeSource: 'bill',
+    moveInCostsEstimated: false,
+  });
+  assert.deepEqual(cleared, []);
+});

@@ -438,7 +438,14 @@ export function PurchaseReportWorkspace() {
         jumpToStep(1, { openMore: true });
         return;
       case 'inflow-timing':
-        jumpToStep(2);
+        if (input.inflowTiming === 'same-day-unknown') {
+          jumpToStep(2, { openMore: true, fieldId: 'report-inflow-timing' });
+        } else {
+          jumpToStep(2, {
+            openMore: true,
+            fieldId: 'report-expected-inflow-date',
+          });
+        }
         return;
       case 'estimated-costs':
         jumpToStep(5, { openMore: true });
@@ -2237,6 +2244,17 @@ export function PurchaseReportWorkspace() {
                 {report.missingRequiredFields.length > 0
                   ? report.missingRequiredFields.join(', ')
                   : '필수 입력값 모두 입력됨'}
+              </li>
+              <li>
+                확인·부족 사유:{' '}
+                {(() => {
+                  const issues = report.statusBadges.filter(
+                    badge => badge.code !== 'sufficient'
+                  );
+                  return issues.length > 0
+                    ? issues.map(badge => badge.label).join(', ')
+                    : '추가 부족·충돌 사유 없음';
+                })()}
               </li>
               <li>
                 주의·사전 확인 안내:{' '}

@@ -185,3 +185,38 @@ test('withholds balances and shortage date when held cash is unanswered even if 
     timeline.unconfirmedChecks.some(text => text.includes('보유 현금'))
   );
 });
+
+test('marks before-balance inflow on balanceDate itself as unconfirmed-order and withholds lowest balance', () => {
+  const report = calculatePurchaseReport({
+    ...SAMPLE_FEASIBILITY_INPUT,
+    expectedInflowWon: 50_000_000,
+    inflowTiming: 'before-balance',
+    balanceDate: '2027-02-20',
+    expectedInflowDate: '2027-02-20',
+  });
+  const timeline = report.scenarios.base.cashflowTimeline;
+
+  assert.equal(timeline.status, 'unconfirmed-order');
+  assert.equal(timeline.lowestBalanceWon, null);
+  assert.equal(timeline.firstShortageDate, null);
+  assert.equal(timeline.unconfirmedInflowWon, 50_000_000);
+});
+
+test('reflects after-balance inflow once on its scheduled date when date is after balanceDate', () => {
+  const report = calculatePurchaseReport({
+    ...SAMPLE_FEASIBILITY_INPUT,
+    expectedInflowWon: 50_000_000,
+    inflowTiming: 'after-balance',
+    balanceDate: '2027-02-20',
+    expectedInflowDate: '2027-02-26',
+  });
+  const timeline = report.scenarios.base.cashflowTimeline;
+
+  assert.equal(timeline.status, 'calculated');
+  assert.equal(timeline.afterBalanceInflowWon, 50_000_000);
+  assert.equal(timeline.endingBalanceWon, 44_551_160);
+  assert.equal(
+    timeline.events.filter(event => event.id === 'inflow-expected').length,
+    1
+  );
+});

@@ -18,8 +18,14 @@ export {
   type PolicySourceLink,
 } from './domain/policy-scope.ts';
 export {
-  buildPreCalcNotices,
+  resolveExpectedInflow,
+  type ExpectedInflowResolution,
+  type ExpectedInflowStatus,
   type InflowTiming,
+  type ResolveExpectedInflowInput,
+} from './domain/expected-inflow.ts';
+export {
+  buildPreCalcNotices,
   type PreCalcNotice,
   type PreCalcNoticeId,
   type PreCalcNoticeInput,

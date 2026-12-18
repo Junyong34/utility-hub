@@ -1,5 +1,9 @@
 import type { CostBreakdownItem } from '../../tools/home-buying-funds-calculator/public.ts';
-import type { InflowTiming } from './pre-calc-notices.ts';
+import {
+  parseIsoDate,
+  resolveExpectedInflow,
+  type InflowTiming,
+} from './expected-inflow.ts';
 
 export type CashflowTimelineStatus =
   | 'calculated'
@@ -54,6 +58,7 @@ export interface CashflowTimelineResult {
   paidAmountAppliedWon: number;
   totalConfirmedInflowWon: number;
   unconfirmedInflowWon: number;
+  afterBalanceInflowWon: number;
   totalPlannedOutflowWon: number;
   endingBalanceWon: number | null;
   lowestBalanceWon: number | null;
@@ -61,26 +66,6 @@ export interface CashflowTimelineResult {
   firstShortageDate: string | null;
   events: CashflowTimelineEvent[];
   unconfirmedChecks: string[];
-}
-
-const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-
-function parseValidDate(value: string | undefined): string | null {
-  if (!value) {
-    return null;
-  }
-  const trimmed = value.trim();
-  if (!ISO_DATE_PATTERN.test(trimmed)) {
-    return null;
-  }
-  const parsed = new Date(`${trimmed}T00:00:00Z`);
-  if (
-    Number.isNaN(parsed.getTime()) ||
-    parsed.toISOString().slice(0, 10) !== trimmed
-  ) {
-    return null;
-  }
-  return trimmed;
 }
 
 const CONTRACT_COST_IDS = new Set(['contract-stamp-tax']);
@@ -96,13 +81,12 @@ export function buildCashflowTimeline(
   input: CashflowTimelineInput
 ): CashflowTimelineResult {
   const schedule = input.schedule ?? {};
-  const contractDate = parseValidDate(schedule.contractDate);
-  const interimDate = parseValidDate(schedule.interimDate);
-  const balanceDate = parseValidDate(schedule.balanceDate);
+  const contractDate = parseIsoDate(schedule.contractDate);
+  const interimDate = parseIsoDate(schedule.interimDate);
+  const balanceDate = parseIsoDate(schedule.balanceDate);
   const loanDisbursementDate =
-    parseValidDate(schedule.loanDisbursementDate) ?? balanceDate;
-  const expectedInflowDate = parseValidDate(schedule.expectedInflowDate);
-  const moveInDate = parseValidDate(schedule.moveInDate) ?? balanceDate;
+    parseIsoDate(schedule.loanDisbursementDate) ?? balanceDate;
+  const moveInDate = parseIsoDate(schedule.moveInDate) ?? balanceDate;
 
   const purchasePriceWon = Math.max(0, Math.round(input.purchasePriceWon));
   const emergencyFundWon = Math.max(0, Math.round(input.emergencyFundWon));
@@ -152,8 +136,6 @@ export function buildCashflowTimeline(
         ? desiredLoanWon
         : Math.max(0, desiredLoanWon - defenseFundWon);
 
-  const expectedInflowWon = Math.max(0, Math.round(input.expectedInflowWon));
-
   const unconfirmedChecks: string[] = [];
   let hasMissingDates = false;
   let hasUnconfirmedOrder = false;
@@ -188,62 +170,29 @@ export function buildCashflowTimeline(
     );
   }
 
-  let confirmedInflowAmount = 0;
-  let unconfirmedInflowWon = 0;
-  let scheduledInflowDate: string | null = null;
-  let scheduledInflowOrder = 10;
-  let scheduledInflowLabel = '보증금·매각 순대금 수령';
+  const inflowResolution = resolveExpectedInflow({
+    expectedInflowWon: input.expectedInflowWon,
+    inflowTiming: input.inflowTiming,
+    balanceDate: balanceDate ?? undefined,
+    expectedInflowDate: schedule.expectedInflowDate,
+  });
 
-  if (expectedInflowWon > 0) {
-    if (input.inflowTiming === 'same-day-unknown') {
-      hasUnconfirmedOrder = true;
-      unconfirmedInflowWon = expectedInflowWon;
-      unconfirmedChecks.push(
-        '잔금 당일 입금 예정 자금은 입금 순서가 확인되기 전까지 가용 현금 계산에 앞당겨 넣지 않았습니다.'
-      );
-    } else if (input.inflowTiming === 'before-balance') {
-      if (!expectedInflowDate) {
-        hasMissingDates = true;
-        confirmedInflowAmount = expectedInflowWon;
-        unconfirmedChecks.push(
-          '잔금 전 수령 예정 자금의 수령일을 입력하면 날짜별 잔액에 정확히 반영됩니다.'
-        );
-      } else if (balanceDate && expectedInflowDate > balanceDate) {
-        hasUnconfirmedOrder = true;
-        unconfirmedInflowWon = expectedInflowWon;
-        unconfirmedChecks.push(
-          `예정 자금 수령일(${expectedInflowDate})이 잔금일(${balanceDate})보다 늦어 잔금 전 가용 현금에서 제외했습니다.`
-        );
-      } else {
-        confirmedInflowAmount = expectedInflowWon;
-        scheduledInflowDate = expectedInflowDate;
-        scheduledInflowOrder = 10;
-      }
-    } else {
-      // after-balance
-      if (
-        expectedInflowDate &&
-        balanceDate &&
-        expectedInflowDate <= balanceDate
-      ) {
-        hasUnconfirmedOrder = true;
-        unconfirmedInflowWon = expectedInflowWon;
-        unconfirmedChecks.push(
-          `수령 시점이 '잔금일 이후'로 선택되었지만 수령일(${expectedInflowDate})이 잔금일(${balanceDate}) 이전이어서 확인이 필요합니다.`
-        );
-      } else if (!expectedInflowDate) {
-        unconfirmedInflowWon = expectedInflowWon;
-        unconfirmedChecks.push(
-          '잔금 이후 수령 예정 자금은 수령일 미입력으로 날짜별 일정표에 포함하지 않았습니다.'
-        );
-      } else {
-        confirmedInflowAmount = expectedInflowWon;
-        scheduledInflowDate = expectedInflowDate;
-        scheduledInflowOrder = 60;
-        scheduledInflowLabel = '보증금·매각 순대금 수령 (잔금 이후)';
-      }
-    }
+  if (inflowResolution.hasMissingInflowDate) {
+    hasMissingDates = true;
   }
+  if (inflowResolution.hasTimingConflictOrUnconfirmed) {
+    hasUnconfirmedOrder = true;
+  }
+  if (inflowResolution.timelineCheckMessage) {
+    unconfirmedChecks.push(inflowResolution.timelineCheckMessage);
+  }
+
+  const confirmedInflowAmount = inflowResolution.timelineConfirmedWon;
+  const unconfirmedInflowWon = inflowResolution.timelineUnconfirmedWon;
+  const afterBalanceInflowWon = inflowResolution.afterBalanceConfirmedWon;
+  const scheduledInflowDate = inflowResolution.timelineDate;
+  const scheduledInflowOrder = inflowResolution.timelineOrder;
+  const scheduledInflowLabel = inflowResolution.timelineLabel;
 
   const draftEvents: Array<Omit<CashflowTimelineEvent, 'runningBalanceWon'>> =
     [];
@@ -392,6 +341,7 @@ export function buildCashflowTimeline(
       paidAmountAppliedWon,
       totalConfirmedInflowWon,
       unconfirmedInflowWon,
+      afterBalanceInflowWon,
       totalPlannedOutflowWon,
       endingBalanceWon,
       lowestBalanceWon: null,
@@ -440,6 +390,7 @@ export function buildCashflowTimeline(
     paidAmountAppliedWon,
     totalConfirmedInflowWon,
     unconfirmedInflowWon,
+    afterBalanceInflowWon,
     totalPlannedOutflowWon,
     endingBalanceWon,
     lowestBalanceWon,

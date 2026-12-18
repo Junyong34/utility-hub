@@ -122,6 +122,20 @@ export function ScenarioComparisonTable({
                       {formatSignedWon(col.funds.contingencyDeltaFromBaseWon)}
                     </p>
                   ) : null}
+                  {col.cashflowTimeline.status === 'calculated' &&
+                  col.cashflowTimeline.firstShortageDate &&
+                  col.cashflowTimeline.lowestBalanceWon !== null &&
+                  col.cashflowTimeline.lowestBalanceWon < 0 &&
+                  (col.funds.cashGap === null ||
+                    col.funds.cashGap >= 0 ||
+                    col.cashflowTimeline.lowestBalanceWon <
+                      col.funds.cashGap) ? (
+                    <p className="text-[11px] font-medium text-destructive">
+                      일정 중 최저{' '}
+                      {formatSignedWon(col.cashflowTimeline.lowestBalanceWon)} (
+                      {col.cashflowTimeline.firstShortageDate})
+                    </p>
+                  ) : null}
                 </td>
               ))}
             </tr>

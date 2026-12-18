@@ -452,3 +452,240 @@ test('withholds monthly surplus until net income, debt status, and living cost a
     );
   }
 });
+
+test('excludes before-balance expected inflow when expectedInflowDate is on or after balanceDate and withholds sufficient verdict', () => {
+  const validBefore = calculatePurchaseReport({
+    ...SAMPLE_FEASIBILITY_INPUT,
+    monthlySavingsGoalWon: 0,
+    expectedInflowWon: 50_000_000,
+    inflowTiming: 'before-balance',
+    balanceDate: '2027-02-20',
+    expectedInflowDate: '2027-02-19',
+  });
+
+  assert.equal(
+    validBefore.scenarios.base.availableCashBeforeBalanceWon,
+    280_000_000
+  );
+  assert.equal(validBefore.scenarios.base.funds.cashGap, 44_551_160);
+  assert.equal(
+    validBefore.scenarios.base.cashflowTimeline.status,
+    'calculated'
+  );
+  assert.ok(
+    validBefore.statusBadges.some(badge => badge.code === 'sufficient')
+  );
+
+  const lateDateConflict = calculatePurchaseReport({
+    ...SAMPLE_FEASIBILITY_INPUT,
+    monthlySavingsGoalWon: 0,
+    expectedInflowWon: 50_000_000,
+    inflowTiming: 'before-balance',
+    balanceDate: '2027-02-20',
+    expectedInflowDate: '2027-02-21',
+  });
+
+  assert.equal(
+    lateDateConflict.scenarios.base.availableCashBeforeBalanceWon,
+    230_000_000
+  );
+  assert.equal(
+    lateDateConflict.scenarios.conservative.availableCashBeforeBalanceWon,
+    230_000_000
+  );
+  assert.equal(
+    lateDateConflict.scenarios.crisis.availableCashBeforeBalanceWon,
+    230_000_000
+  );
+  assert.equal(lateDateConflict.scenarios.base.funds.cashGap, -5_448_840);
+  assert.equal(
+    lateDateConflict.scenarios.base.cashflowTimeline.status,
+    'unconfirmed-order'
+  );
+  assert.equal(
+    lateDateConflict.scenarios.base.cashflowTimeline.endingBalanceWon,
+    -5_448_840
+  );
+  assert.ok(
+    lateDateConflict.preCalcNotices.some(
+      notice => notice.id === 'inflow-timing'
+    )
+  );
+  assert.ok(
+    lateDateConflict.statusBadges.some(
+      badge => badge.code === 'inflow-order-unconfirmed'
+    )
+  );
+  assert.ok(
+    lateDateConflict.statusBadges.some(badge => badge.code === 'cash-shortage')
+  );
+  assert.ok(
+    !lateDateConflict.statusBadges.some(badge => badge.code === 'sufficient')
+  );
+
+  const sameDayConflict = calculatePurchaseReport({
+    ...SAMPLE_FEASIBILITY_INPUT,
+    heldCashWon: 230_000_000,
+    monthlySavingsGoalWon: 0,
+    expectedInflowWon: 50_000_000,
+    inflowTiming: 'before-balance',
+    balanceDate: '2027-02-20',
+    expectedInflowDate: '2027-02-20',
+  });
+
+  assert.equal(
+    sameDayConflict.scenarios.base.availableCashBeforeBalanceWon,
+    230_000_000
+  );
+  assert.equal(
+    sameDayConflict.scenarios.base.cashflowTimeline.status,
+    'unconfirmed-order'
+  );
+  assert.equal(
+    sameDayConflict.scenarios.base.cashflowTimeline.lowestBalanceWon,
+    null
+  );
+  assert.equal(
+    sameDayConflict.scenarios.base.cashflowTimeline.firstShortageDate,
+    null
+  );
+  assert.ok(
+    !sameDayConflict.statusBadges.some(badge => badge.code === 'sufficient')
+  );
+});
+
+test('keeps after-balance inflow out of before-balance cash while recording it once on the timeline date', () => {
+  const afterBalance = calculatePurchaseReport({
+    ...SAMPLE_FEASIBILITY_INPUT,
+    monthlySavingsGoalWon: 0,
+    expectedInflowWon: 50_000_000,
+    inflowTiming: 'after-balance',
+    balanceDate: '2027-02-20',
+    expectedInflowDate: '2027-02-26',
+  });
+
+  assert.equal(
+    afterBalance.scenarios.base.availableCashBeforeBalanceWon,
+    230_000_000
+  );
+  assert.equal(afterBalance.scenarios.base.funds.cashGap, -5_448_840);
+  assert.equal(
+    afterBalance.scenarios.base.cashflowTimeline.status,
+    'calculated'
+  );
+  assert.equal(
+    afterBalance.scenarios.base.cashflowTimeline.endingBalanceWon,
+    44_551_160
+  );
+  const inflowEvents =
+    afterBalance.scenarios.base.cashflowTimeline.events.filter(
+      event => event.id === 'inflow-expected'
+    );
+  assert.equal(inflowEvents.length, 1);
+  assert.equal(inflowEvents[0].date, '2027-02-26');
+  assert.equal(inflowEvents[0].amountWon, 50_000_000);
+});
+
+test('preserves total cash estimate when before-balance inflow has no date while holding timeline shortage judgment', () => {
+  const noDateBefore = calculatePurchaseReport({
+    ...SAMPLE_FEASIBILITY_INPUT,
+    monthlySavingsGoalWon: 0,
+    expectedInflowWon: 50_000_000,
+    inflowTiming: 'before-balance',
+    expectedInflowDate: '',
+  });
+
+  assert.equal(
+    noDateBefore.scenarios.base.availableCashBeforeBalanceWon,
+    280_000_000
+  );
+  assert.equal(noDateBefore.scenarios.base.funds.cashGap, 44_551_160);
+  assert.equal(
+    noDateBefore.scenarios.base.cashflowTimeline.status,
+    'missing-dates'
+  );
+  assert.equal(
+    noDateBefore.scenarios.base.cashflowTimeline.lowestBalanceWon,
+    null
+  );
+  assert.equal(
+    noDateBefore.scenarios.base.cashflowTimeline.firstShortageDate,
+    null
+  );
+  assert.ok(
+    noDateBefore.scenarios.base.cashflowTimeline.unconfirmedChecks.some(text =>
+      text.includes('수령일')
+    )
+  );
+  assert.ok(
+    !noDateBefore.statusBadges.some(
+      badge => badge.code === 'inflow-order-unconfirmed'
+    )
+  );
+});
+
+test('surfaces interim timeline cash shortage without sufficient badge or double-counting ending shortage', () => {
+  const interimShortage = calculatePurchaseReport({
+    ...SAMPLE_FEASIBILITY_INPUT,
+    monthlySavingsGoalWon: 0,
+    heldCashWon: 200_000_000,
+    interimPaymentWon: 200_000_000,
+    interimDate: '2027-01-01',
+    expectedInflowWon: 50_000_000,
+    inflowTiming: 'before-balance',
+    expectedInflowDate: '2027-02-19',
+  });
+
+  assert.equal(interimShortage.scenarios.base.funds.cashGap, 14_551_160);
+  assert.equal(
+    interimShortage.scenarios.base.cashflowTimeline.status,
+    'calculated'
+  );
+  assert.equal(
+    interimShortage.scenarios.base.cashflowTimeline.firstShortageDate,
+    '2027-01-01'
+  );
+  assert.equal(
+    interimShortage.scenarios.base.cashflowTimeline.lowestBalanceWon,
+    -61_838_040
+  );
+  assert.equal(
+    interimShortage.scenarios.base.cashflowTimeline.endingBalanceWon,
+    14_551_160
+  );
+  const timelineBadge = interimShortage.statusBadges.find(
+    badge => badge.code === 'timeline-cash-shortage'
+  );
+  assert.ok(timelineBadge);
+  assert.match(timelineBadge.label, /2027-01-01/);
+  assert.match(timelineBadge.label, /61,838,040원/);
+  assert.ok(
+    !interimShortage.statusBadges.some(badge => badge.code === 'sufficient')
+  );
+  assert.ok(
+    !interimShortage.statusBadges.some(badge => badge.code === 'cash-shortage')
+  );
+});
+
+test('clears inflow warnings when expectedInflowWon is cleared even if conflicting date remains', () => {
+  const clearedAmount = calculatePurchaseReport({
+    ...SAMPLE_FEASIBILITY_INPUT,
+    expectedInflowWon: 0,
+    inflowTiming: 'before-balance',
+    balanceDate: '2027-02-20',
+    expectedInflowDate: '2027-02-21',
+  });
+
+  assert.ok(
+    !clearedAmount.preCalcNotices.some(notice => notice.id === 'inflow-timing')
+  );
+  assert.ok(
+    !clearedAmount.statusBadges.some(
+      badge => badge.code === 'inflow-order-unconfirmed'
+    )
+  );
+  assert.equal(
+    clearedAmount.scenarios.base.cashflowTimeline.unconfirmedChecks.length,
+    0
+  );
+});

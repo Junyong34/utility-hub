@@ -235,6 +235,22 @@ export function CashflowTimelineCard({
         </div>
       ) : null}
 
+      {isCalculated && timeline.afterBalanceInflowWon > 0 ? (
+        <div
+          data-testid="timeline-after-balance-note"
+          role="note"
+          className="rounded-lg border border-hairline-soft bg-surface p-3 text-xs text-muted-foreground"
+        >
+          잔금일 이후 수령 예정 자금{' '}
+          <strong className="font-semibold text-foreground">
+            {formatCurrencyToKoreanUnits(timeline.afterBalanceInflowWon)}
+          </strong>
+          은 잔금 전 가용 현금(요약)에서는 0원으로 제외하고, 일정표의 실제
+          수령일에 1회만 반영해 종료 잔액이 잔금 전 기준 요약과 다를 수
+          있습니다.
+        </div>
+      ) : null}
+
       {isCalculated && timeline.events.length > 0 ? (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[34rem] border-collapse text-xs sm:text-sm">

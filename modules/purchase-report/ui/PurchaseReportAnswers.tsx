@@ -101,6 +101,25 @@ export function PurchaseReportAnswers({
                   base.availableCashBeforeBalanceWon
                 )}
               </p>
+              {report.expectedInflow.summaryExclusionNote ? (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {report.expectedInflow.summaryExclusionNote}
+                </p>
+              ) : null}
+              {base.cashflowTimeline.status === 'calculated' &&
+              base.cashflowTimeline.firstShortageDate &&
+              base.cashflowTimeline.lowestBalanceWon !== null &&
+              base.cashflowTimeline.lowestBalanceWon < 0 &&
+              (cashGap >= 0 ||
+                base.cashflowTimeline.lowestBalanceWon < cashGap) ? (
+                <p
+                  data-testid="summary-interim-shortage"
+                  className="mt-1 text-xs font-medium text-destructive"
+                >
+                  일정 중 {base.cashflowTimeline.firstShortageDate} 최초 부족 ·
+                  최저 {formatSigned(base.cashflowTimeline.lowestBalanceWon)}
+                </p>
+              ) : null}
             </>
           )}
         </div>
