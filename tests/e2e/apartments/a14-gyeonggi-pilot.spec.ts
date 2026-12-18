@@ -197,4 +197,79 @@ test.describe('경기 시범 지역(G1) 탐색에서 리포트까지', () => {
     // 비규제 지역이라 같은 가격의 70%다.
     expect(await readLtvLimit(page)).toBe('12억 8,800만원');
   });
+
+  test('PC: 김포시에서 단지를 열지 않고 직접 입력해도 김포시로 시작하고 수동 선택과 복원을 지킨다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const liveRequests = await mockApartmentLiveData(page, {
+      standInComplexId: STAND_IN_COMPLEX_ID,
+    });
+    await page.goto('/home-buying/apartments');
+
+    // 1. 김포시 전체 보기 전환 후 단지를 열지 않고 직접 입력 진입 → 김포시(41570)
+    await pickRegion(page, '김포', /경기 김포시 전체 보기/);
+    await page.getByRole('button', { name: '직접 입력', exact: true }).click();
+    await expect(page.locator('#direct-sido')).toHaveValue('41');
+    await expect(page.locator('#direct-district')).toHaveValue('41570');
+    expect(liveRequests).toEqual([]);
+
+    // 2. 직접 입력에서 수동으로 부산 해운대구 선택 → 동 필터·취소·조회 실패에도 수동 선택 유지
+    await page.locator('#direct-sido').selectOption('26');
+    await page.locator('#direct-district').selectOption('26350');
+    await expect(page.locator('#direct-district')).toHaveValue('26350');
+
+    await page.getByLabel('법정동 필터').selectOption('통진읍');
+    await expect(page.locator('#direct-district')).toHaveValue('26350');
+
+    await page.getByRole('button', { name: /^지역 선택 / }).click();
+    const picker = page.getByRole('dialog', { name: '지역 선택' });
+    await picker.getByRole('button', { name: '닫기' }).click();
+    await expect(page.locator('#direct-district')).toHaveValue('26350');
+
+    await page.route('**/api/apartments/search', route =>
+      route.fulfill({ status: 503, json: { error: '요청 실패' } })
+    );
+    await page.getByRole('button', { name: /^지역 선택 / }).click();
+    await picker.getByRole('searchbox').fill('광명');
+    await picker.getByRole('button', { name: /경기 광명시 전체 보기/ }).click();
+    await expect(picker.getByRole('alert')).toContainText('불러오지 못했어요');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#direct-district')).toHaveValue('26350');
+
+    // 3. 다른 시군구(광명시) 전환이 성공하면 이전 수동 선택을 해제해 광명시로 시작
+    await page.unroute('**/api/apartments/search');
+    await pickRegion(page, '광명', /경기 광명시 전체 보기/);
+    await page.getByRole('button', { name: '직접 입력', exact: true }).click();
+    await expect(page.locator('#direct-sido')).toHaveValue('41');
+    await expect(page.locator('#direct-district')).toHaveValue('41210');
+
+    // 4. 김포시 복원(새로고침) 후 직접 입력 → 김포시(41570) + 리포트 1단계도 김포시(41570), URL/history에 금액 미노출
+    await pickRegion(page, '김포', /경기 김포시 전체 보기/);
+    await page.reload();
+    await expect(
+      page.getByRole('button', { name: '지역 선택 경기 김포시' })
+    ).toBeVisible();
+    await page.getByRole('button', { name: '직접 입력', exact: true }).click();
+    await expect(page.locator('#direct-sido')).toHaveValue('41');
+    await expect(page.locator('#direct-district')).toHaveValue('41570');
+
+    await page.locator('#explore-area-m2').fill('84');
+    await page.locator('#explore-purchase-price').fill('910000000');
+    const confirm = page.getByRole('button', { name: '필요 현금 확인하기' });
+    if (await confirm.isVisible()) {
+      await confirm.click();
+    }
+    const exploreHistory = await page.evaluate(
+      () => window.history.state?.zentoApartmentExplore
+    );
+    expect(JSON.stringify(exploreHistory ?? {})).not.toContain('910000000');
+
+    await page.getByRole('button', { name: '내 자금으로 분석하기' }).click();
+    await page.waitForURL('**/home-buying/apartments/report');
+    expect(new URL(page.url()).search).toBe('');
+    await expect(page.getByText('탐색 조건 이어받음')).toBeVisible();
+    await expectReportRegion(page, '41570');
+    expect(liveRequests).toEqual([]);
+  });
 });

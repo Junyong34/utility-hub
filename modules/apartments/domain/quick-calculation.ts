@@ -115,6 +115,16 @@ export function findSidoForDistrict(
   return matched?.code ?? regionOptions[0]?.code ?? '11';
 }
 
+export function resolveDirectInputRegionCode({
+  confirmedDistrictCode,
+  manualOverrideRegionCode,
+}: {
+  confirmedDistrictCode: string;
+  manualOverrideRegionCode: string | null;
+}): string {
+  return manualOverrideRegionCode ?? confirmedDistrictCode;
+}
+
 export function computeApartmentQuickCalculation({
   directInputMode,
   selectedDetail,

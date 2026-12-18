@@ -71,6 +71,7 @@ export {
   buildApartmentReportHandoffPayload,
   computeApartmentQuickCalculation,
   findSidoForDistrict,
+  resolveDirectInputRegionCode,
   type ApartmentQuickCalcConditions,
   type ApartmentQuickCalculationResult,
   type ApartmentReportHandoffInput,

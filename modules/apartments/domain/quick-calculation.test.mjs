@@ -7,6 +7,7 @@ import {
   buildApartmentReportHandoffPayload,
   computeApartmentQuickCalculation,
   findSidoForDistrict,
+  resolveDirectInputRegionCode,
 } from './quick-calculation.ts';
 
 function makeSampleComplex(overrides = {}) {
@@ -274,4 +275,28 @@ test('buildApartmentReportHandoffPayload_matches_financial_fields_across_drawer_
   ]) {
     assert.equal(drawerPayload[key], directPayload[key]);
   }
+});
+
+test('resolveDirectInputRegionCode_uses_confirmed_district_unless_manual_override_exists', () => {
+  assert.equal(
+    resolveDirectInputRegionCode({
+      confirmedDistrictCode: '41570',
+      manualOverrideRegionCode: null,
+    }),
+    '41570'
+  );
+  assert.equal(
+    resolveDirectInputRegionCode({
+      confirmedDistrictCode: '41570',
+      manualOverrideRegionCode: '26350',
+    }),
+    '26350'
+  );
+  assert.equal(
+    resolveDirectInputRegionCode({
+      confirmedDistrictCode: '41210',
+      manualOverrideRegionCode: null,
+    }),
+    '41210'
+  );
 });

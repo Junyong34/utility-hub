@@ -242,14 +242,15 @@ export function ApartmentExploreWorkspace({
     };
   }, []);
 
-  const initialManualRegionCode =
-    initialSearch.complexes[0]?.districtCode ??
-    (initialSearch.mode === 'sample' ? '28185' : initialDistrictCode);
+  const confirmedRegionCode =
+    region.search.mode === 'sample'
+      ? (region.search.complexes[0]?.districtCode ?? '28185')
+      : region.districtCode;
 
   const detail = useApartmentDetail({
     preferSampleData,
     initialDirectInputMode: initialSearch.mode === 'unavailable',
-    initialManualRegionCode,
+    confirmedRegionCode,
     getDistrictCode,
     shouldAutoLoadSales: hasDistrictSales,
     onStaleSaleDetected: () => {
@@ -294,6 +295,7 @@ export function ApartmentExploreWorkspace({
     setSelectedAreaM2,
     updatePrice,
     setManualRegionCode,
+    clearManualRegionOverride,
     setHasViewedPreCalcNotice,
     restoreFromMountHistory,
     restoreFromPopState,
@@ -499,6 +501,7 @@ export function ApartmentExploreWorkspace({
     setIsSearching(false);
     setSearchError(null);
     clearSelection();
+    clearManualRegionOverride();
     if (isDirectInputActive()) exitDirectInputMode();
     districtCodeRef.current = code;
     setRegion({ districtCode: code, search: response });

@@ -6,6 +6,7 @@ import {
   buildApartmentAreaGroups,
   hasCompleteSalesBaseline,
   mergeSectionPayload,
+  resolveDirectInputRegionCode,
   selectDetailSaleForEntry,
   type ApartmentDetail,
   type ApartmentExploreHistoryState,
@@ -73,7 +74,7 @@ export interface LoadApartmentDetailOptions {
 export interface UseApartmentDetailOptions {
   preferSampleData: boolean;
   initialDirectInputMode: boolean;
-  initialManualRegionCode: string;
+  confirmedRegionCode: string;
   getDistrictCode: () => string;
   /** 목록 실거래가를 이미 조회했으면 상세 실거래도 이어서 보여준다. */
   shouldAutoLoadSales: () => boolean;
@@ -83,7 +84,7 @@ export interface UseApartmentDetailOptions {
 export function useApartmentDetail({
   preferSampleData,
   initialDirectInputMode,
-  initialManualRegionCode,
+  confirmedRegionCode,
   getDistrictCode,
   shouldAutoLoadSales,
   onStaleSaleDetected,
@@ -121,9 +122,19 @@ export function useApartmentDetail({
   const [priceModified, setPriceModified] = React.useState<boolean>(false);
   const [hasViewedPreCalcNotice, setHasViewedPreCalcNotice] =
     React.useState(false);
-  const [manualRegionCode, setManualRegionCode] = React.useState(
-    initialManualRegionCode
-  );
+  const [manualRegionOverride, setManualRegionOverride] = React.useState<
+    string | null
+  >(null);
+  const manualRegionCode = resolveDirectInputRegionCode({
+    confirmedDistrictCode: confirmedRegionCode,
+    manualOverrideRegionCode: manualRegionOverride,
+  });
+  const setManualRegionCode = React.useCallback((regionCode: string) => {
+    setManualRegionOverride(regionCode);
+  }, []);
+  const clearManualRegionOverride = React.useCallback(() => {
+    setManualRegionOverride(null);
+  }, []);
 
   const detailAbortRef = React.useRef<AbortController | null>(null);
   const detailSeqRef = React.useRef(0);
@@ -377,7 +388,6 @@ export function useApartmentDetail({
           options.expectedSaleId ?? null
         );
         setSelectedDetail(complex);
-        setManualRegionCode(complex.districtCode);
 
         applySalesToSelection(complex, options);
         if (complex.sales.status === 'deferred' && shouldAutoLoadSales()) {
@@ -651,6 +661,7 @@ export function useApartmentDetail({
     setSelectedAreaM2,
     updatePrice,
     setManualRegionCode,
+    clearManualRegionOverride,
     setHasViewedPreCalcNotice,
     restoreFromMountHistory,
     restoreFromPopState,
