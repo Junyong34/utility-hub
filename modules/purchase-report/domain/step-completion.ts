@@ -1,3 +1,4 @@
+import { evaluateExistingDebt } from './existing-debt.ts';
 import type { PurchaseReportInput } from './report.ts';
 
 export type ReportStepId = 1 | 2 | 3 | 4 | 5;
@@ -10,6 +11,8 @@ export function resolveCompletedSteps(
   input: PurchaseReportInput,
   confirmedSteps: ReadonlySet<ReportStepId>
 ): ReportStepId[] {
+  const debtComplete = evaluateExistingDebt(input).isStepComplete;
+
   const completion: Record<ReportStepId, boolean> = {
     1:
       confirmedSteps.has(1) &&
@@ -19,7 +22,7 @@ export function resolveCompletedSteps(
     3:
       input.annualIncomeWon !== null &&
       input.monthlyNetIncomeWon !== null &&
-      input.debtStatus !== 'unanswered',
+      debtComplete,
     4:
       confirmedSteps.has(4) &&
       input.desiredLoanWon > 0 &&

@@ -173,7 +173,11 @@ export function PurchaseReportAnswers({
           ) : report.policyScope.mortgageLimitHoldReason === null ? (
             <PendingAnswer
               testId="summary-mortgage-limit-pending"
-              requiredInputs={['심사용 연소득']}
+              requiredInputs={
+                report.missingLimitFields.length > 0
+                  ? report.missingLimitFields
+                  : ['심사용 연소득']
+              }
               onRequestInput={onRequestInput}
             />
           ) : (

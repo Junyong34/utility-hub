@@ -34,3 +34,99 @@ test('personal steps complete only when answered, regardless of confirmation', (
     [2, 3, 5]
   );
 });
+
+test('distinguishes unanswered, none, incomplete has-debt, all-zero recheck, and valid overdraft-only debt for step 3', () => {
+  const baseWithCash = {
+    ...SAMPLE_FEASIBILITY_INPUT,
+    heldCashWon: 300_000_000,
+    existingLoanBalanceWon: null,
+    existingLoans: [],
+    existingMonthlyDebtPaymentWon: null,
+    overdraftLimitWon: null,
+  };
+
+  assert.equal(
+    resolveCompletedSteps(
+      { ...baseWithCash, debtStatus: 'unanswered' },
+      new Set()
+    ).includes(3),
+    false
+  );
+  assert.equal(
+    resolveCompletedSteps(
+      { ...baseWithCash, debtStatus: 'none' },
+      new Set()
+    ).includes(3),
+    true
+  );
+  assert.equal(
+    resolveCompletedSteps(
+      { ...baseWithCash, debtStatus: 'has-debt' },
+      new Set()
+    ).includes(3),
+    false
+  );
+  assert.equal(
+    resolveCompletedSteps(
+      {
+        ...baseWithCash,
+        debtStatus: 'has-debt',
+        existingMonthlyDebtPaymentWon: 800_000,
+      },
+      new Set()
+    ).includes(3),
+    false
+  );
+  assert.equal(
+    resolveCompletedSteps(
+      {
+        ...baseWithCash,
+        debtStatus: 'has-debt',
+        existingLoanBalanceWon: 30_000_000,
+        overdraftLimitWon: 0,
+        existingMonthlyDebtPaymentWon: null,
+      },
+      new Set()
+    ).includes(3),
+    false
+  );
+  assert.equal(
+    resolveCompletedSteps(
+      {
+        ...baseWithCash,
+        debtStatus: 'has-debt',
+        existingLoanBalanceWon: 0,
+        overdraftLimitWon: 0,
+        existingMonthlyDebtPaymentWon: 0,
+      },
+      new Set()
+    ).includes(3),
+    false
+  );
+  assert.equal(
+    resolveCompletedSteps(
+      {
+        ...baseWithCash,
+        debtStatus: 'has-debt',
+        existingLoanBalanceWon: 0,
+        overdraftLimitWon: 30_000_000,
+        existingMonthlyDebtPaymentWon: 0,
+      },
+      new Set()
+    ).includes(3),
+    true
+  );
+  assert.equal(
+    resolveCompletedSteps(
+      {
+        ...baseWithCash,
+        debtStatus: 'has-debt',
+        existingLoanBalanceWon: 30_000_000,
+        overdraftLimitWon: 0,
+        existingMonthlyDebtPaymentWon: 550_000,
+      },
+      new Set()
+    ).includes(3),
+    true
+  );
+});

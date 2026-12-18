@@ -86,6 +86,7 @@ async function expectReportRegion(page: Page, districtCode: string) {
 async function readLtvLimit(page: Page): Promise<string> {
   await page.getByRole('tab', { name: '3. 소득·빚' }).click();
   await page.locator('#report-annual-income').fill('150000000');
+  await page.locator('#report-debt-status').selectOption('none');
   const toggle = page.getByRole('button', { name: /대출 한도 판단/ });
   if ((await toggle.getAttribute('aria-expanded')) === 'false') {
     await toggle.click();

@@ -33,6 +33,10 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { Separator } from '@/shared/ui/separator';
 import { WonInput } from '@/shared/ui/won-input';
+import {
+  evaluateExistingDebt,
+  type DebtStatus,
+} from '../domain/existing-debt.ts';
 import type { DisposalPlan } from '../domain/policy-scope.ts';
 import type {
   InflowTiming,
@@ -41,7 +45,6 @@ import type {
 import {
   SAMPLE_FEASIBILITY_INPUT,
   calculatePurchaseReport,
-  type DebtStatus,
   type PurchaseReportInput,
   type PurchaseReportResult,
 } from '../domain/report.ts';
@@ -131,10 +134,16 @@ const REPAYMENT_METHOD_LABELS: Record<RepaymentMethod, string> = {
 const REQUIRED_INPUT_LOCATIONS: Readonly<
   Record<string, { step: StepId; fieldId: string }>
 > = {
+  '매수 희망 가격': { step: 1, fieldId: 'report-purchase-price' },
+  '지원 지역 선택': { step: 1, fieldId: 'report-sido' },
   '보유 현금': { step: 2, fieldId: 'report-held-cash' },
   '심사용 연소득': { step: 3, fieldId: 'report-annual-income' },
   '가구 월 실수령액': { step: 3, fieldId: 'report-net-income' },
   '기존 대출 보유 여부': { step: 3, fieldId: 'report-debt-status' },
+  '기존 대출 보유 여부 다시 확인': { step: 3, fieldId: 'report-debt-status' },
+  '기존 대출 잔액': { step: 3, fieldId: 'report-debt-balance' },
+  '기존 대출 월 상환액': { step: 3, fieldId: 'report-debt-monthly' },
+  '한도대출 약정 한도': { step: 3, fieldId: 'report-overdraft-limit' },
   '월 생활비': { step: 5, fieldId: 'report-living-cost' },
 };
 
@@ -195,8 +204,9 @@ function createBlankInput(): PurchaseReportInput {
     monthlyNetIncomeWon: null,
     debtStatus: 'unanswered',
     existingLoans: [],
-    existingMonthlyDebtPaymentWon: 0,
-    overdraftLimitWon: 0,
+    existingLoanBalanceWon: null,
+    existingMonthlyDebtPaymentWon: null,
+    overdraftLimitWon: null,
 
     desiredLoanWon: 350_000_000,
     newLoanRate: 4.0,
@@ -244,7 +254,9 @@ function buildLimitSummary(report: PurchaseReportResult): React.ReactNode {
     );
   }
   return report.policyScope.mortgageLimitHoldReason === null
-    ? '심사용 연소득을 입력하면 추정 한도를 볼 수 있어요'
+    ? report.missingLimitFields.length > 0
+      ? `${report.missingLimitFields.join(', ')}을(를) 입력하면 추정 한도를 볼 수 있어요`
+      : '필요한 조건을 입력하면 추정 한도를 볼 수 있어요'
     : '적용 기준을 확인할 때까지 한도 판정을 보류했어요';
 }
 
@@ -293,10 +305,6 @@ export function PurchaseReportWorkspace() {
   const editedFieldsRef = React.useRef<Set<string>>(new Set());
   const [sessionSuggestion, setSessionSuggestion] =
     React.useState<SessionImportSuggestion | null>(null);
-  const [existingDebtBalanceText, setExistingDebtBalanceText] =
-    React.useState('');
-  const [existingDebtMonthlyText, setExistingDebtMonthlyText] =
-    React.useState('');
   const [existingDebtRateText, setExistingDebtRateText] = React.useState('4.5');
 
   const inputSectionRef = React.useRef<HTMLDivElement | null>(null);
@@ -499,8 +507,6 @@ export function PurchaseReportWorkspace() {
     setResetNotice(false);
     editedFieldsRef.current.clear();
     setInput(SAMPLE_FEASIBILITY_INPUT);
-    setExistingDebtBalanceText('');
-    setExistingDebtMonthlyText('');
     setExistingDebtRateText('4.5');
     setFormVersion(prev => prev + 1);
   };
@@ -515,8 +521,6 @@ export function PurchaseReportWorkspace() {
     setResetNotice(true);
     setInput(createBlankInput());
     setConfirmedSteps(new Set());
-    setExistingDebtBalanceText('');
-    setExistingDebtMonthlyText('');
     setExistingDebtRateText('4.5');
     setOpenMoreInputs(new Set());
     setActiveStep(1);
@@ -557,45 +561,89 @@ export function PurchaseReportWorkspace() {
           field === 'heldCashWon' ||
           field === 'annualIncomeWon' ||
           field === 'monthlyNetIncomeWon' ||
-          field === 'monthlyLivingCostWon'
+          field === 'monthlyLivingCostWon' ||
+          field === 'existingLoanBalanceWon' ||
+          field === 'existingMonthlyDebtPaymentWon' ||
+          field === 'overdraftLimitWon'
             ? null
             : 0,
       }));
     }
   };
 
-  const updateExistingLoanSummary = (
-    balanceRaw: string,
-    monthlyRaw: string,
+  const buildExistingLoansFromBalance = (
+    balance: number | null,
     rateRaw: string
-  ) => {
-    const balance = parseWonAmount(balanceRaw) ?? 0;
-    const monthly = parseWonAmount(monthlyRaw) ?? 0;
+  ): DsrLoanInput[] => {
+    if (balance === null || balance <= 0) {
+      return [];
+    }
     const rate = Math.max(0, Number.parseFloat(rateRaw) || 4.5);
+    return [
+      {
+        id: 'existing-loan-1',
+        name: '기존 보유 대출',
+        loanType: 'credit',
+        balance,
+        annualRate: rate,
+        termMonths: 60,
+        repaymentMethod: 'equal-payment',
+        rateType: 'variable',
+        regionType: 'none',
+      },
+    ];
+  };
 
-    const nextLoans: DsrLoanInput[] =
-      balance > 0
-        ? [
-            {
-              id: 'existing-loan-1',
-              name: '기존 보유 대출',
-              loanType: 'credit',
-              balance,
-              annualRate: rate,
-              termMonths: 60,
-              repaymentMethod: 'equal-payment',
-              rateType: 'variable',
-              regionType: 'none',
-            },
-          ]
-        : [];
+  const updateExistingDebtBalance = (rawValue: string) => {
+    setResetNotice(false);
+    const parsed = parseWonAmount(rawValue);
+    if (parsed !== null) {
+      setInput(prev => ({
+        ...prev,
+        existingLoanBalanceWon: parsed,
+        existingLoans: buildExistingLoansFromBalance(
+          parsed,
+          existingDebtRateText
+        ),
+      }));
+    } else if (rawValue.trim() === '') {
+      setInput(prev => ({
+        ...prev,
+        existingLoanBalanceWon: null,
+        existingLoans: [],
+      }));
+    }
+  };
 
+  const updateExistingDebtMonthly = (rawValue: string) => {
+    setResetNotice(false);
+    const parsed = parseWonAmount(rawValue);
+    if (parsed !== null) {
+      setInput(prev => ({
+        ...prev,
+        existingMonthlyDebtPaymentWon: parsed,
+      }));
+    } else if (rawValue.trim() === '') {
+      setInput(prev => ({
+        ...prev,
+        existingMonthlyDebtPaymentWon: null,
+      }));
+    }
+  };
+
+  const updateExistingDebtRate = (rateRaw: string) => {
+    setResetNotice(false);
+    setExistingDebtRateText(rateRaw);
     setInput(prev => ({
       ...prev,
-      existingLoans: nextLoans,
-      existingMonthlyDebtPaymentWon: monthly,
+      existingLoans: buildExistingLoansFromBalance(
+        prev.existingLoanBalanceWon ?? null,
+        rateRaw
+      ),
     }));
   };
+
+  const debtEvaluation = evaluateExistingDebt(input);
 
   const activeSidoCode = findSidoForDistrict(input.regionCode);
   const activeSido = REGION_OPTIONS.find(item => item.code === activeSidoCode);
@@ -1422,18 +1470,27 @@ export function PurchaseReportWorkspace() {
                       <WonInput
                         key={`debt-balance-${input.debtStatus}-${formVersion}`}
                         id="report-debt-balance"
-                        defaultValue={existingDebtBalanceText}
-                        onInput={event => {
-                          const raw = event.currentTarget.value;
-                          setExistingDebtBalanceText(raw);
-                          updateExistingLoanSummary(
-                            raw,
-                            existingDebtMonthlyText,
-                            existingDebtRateText
-                          );
-                        }}
-                        placeholder="예: 30,000,000"
+                        defaultValue={
+                          input.existingLoanBalanceWon !== null &&
+                          input.existingLoanBalanceWon !== undefined
+                            ? formatNumberWithCommas(
+                                input.existingLoanBalanceWon
+                              )
+                            : ''
+                        }
+                        onInput={event =>
+                          updateExistingDebtBalance(event.currentTarget.value)
+                        }
+                        placeholder="예: 30,000,000 (없으면 0 입력)"
                       />
+                      <p className="text-xs text-muted-foreground">
+                        {input.existingLoanBalanceWon !== null &&
+                        input.existingLoanBalanceWon !== undefined
+                          ? formatCurrencyToKoreanUnits(
+                              input.existingLoanBalanceWon
+                            )
+                          : '미입력 (일반 대출이 없으면 0원을 직접 입력해 주세요)'}
+                      </p>
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="report-debt-monthly">
@@ -1442,18 +1499,25 @@ export function PurchaseReportWorkspace() {
                       <WonInput
                         key={`debt-monthly-${input.debtStatus}-${formVersion}`}
                         id="report-debt-monthly"
-                        defaultValue={existingDebtMonthlyText}
-                        onInput={event => {
-                          const raw = event.currentTarget.value;
-                          setExistingDebtMonthlyText(raw);
-                          updateExistingLoanSummary(
-                            existingDebtBalanceText,
-                            raw,
-                            existingDebtRateText
-                          );
-                        }}
-                        placeholder="예: 550,000"
+                        defaultValue={
+                          input.existingMonthlyDebtPaymentWon !== null
+                            ? formatNumberWithCommas(
+                                input.existingMonthlyDebtPaymentWon
+                              )
+                            : ''
+                        }
+                        onInput={event =>
+                          updateExistingDebtMonthly(event.currentTarget.value)
+                        }
+                        placeholder="예: 550,000 (없으면 0 입력)"
                       />
+                      <p className="text-xs text-muted-foreground">
+                        {input.existingMonthlyDebtPaymentWon !== null
+                          ? formatCurrencyToKoreanUnits(
+                              input.existingMonthlyDebtPaymentWon
+                            )
+                          : '미입력 (월 여유 계산에 필요, 이자만 내거나 없으면 0원)'}
+                      </p>
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="report-debt-rate">평균 연 금리 (%)</Label>
@@ -1462,16 +1526,15 @@ export function PurchaseReportWorkspace() {
                         type="number"
                         step="0.1"
                         value={existingDebtRateText}
-                        onChange={event => {
-                          const raw = event.target.value;
-                          setExistingDebtRateText(raw);
-                          updateExistingLoanSummary(
-                            existingDebtBalanceText,
-                            existingDebtMonthlyText,
-                            raw
-                          );
-                        }}
+                        onChange={event =>
+                          updateExistingDebtRate(event.target.value)
+                        }
                       />
+                      <p className="text-xs text-muted-foreground">
+                        {(input.existingLoanBalanceWon ?? 0) > 0
+                          ? '일반 대출 잔액 기준으로 DSR 심사에 반영해요.'
+                          : '일반 대출 잔액이 있을 때만 DSR 심사에 반영해요.'}
+                      </p>
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="report-overdraft-limit">
@@ -1481,7 +1544,7 @@ export function PurchaseReportWorkspace() {
                         key={`overdraft-${input.debtStatus}-${formVersion}`}
                         id="report-overdraft-limit"
                         defaultValue={
-                          input.overdraftLimitWon > 0
+                          input.overdraftLimitWon !== null
                             ? formatNumberWithCommas(input.overdraftLimitWon)
                             : ''
                         }
@@ -1491,9 +1554,24 @@ export function PurchaseReportWorkspace() {
                             event.currentTarget.value
                           )
                         }
-                        placeholder="없으면 0 (한도 기준 DSR 반영)"
+                        placeholder="없으면 0 입력 (한도 기준 DSR 반영)"
                       />
+                      <p className="text-xs text-muted-foreground">
+                        {input.overdraftLimitWon !== null
+                          ? formatCurrencyToKoreanUnits(input.overdraftLimitWon)
+                          : '미입력 (한도대출이 없으면 0원을 직접 입력해 주세요)'}
+                      </p>
                     </div>
+                    {debtEvaluation.needsZeroDebtRecheck ? (
+                      <p
+                        role="alert"
+                        className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+                      >
+                        일반 대출 잔액과 한도대출 한도가 모두 0원입니다. 기존
+                        대출이 없다면 위에서 ‘기존 대출 없음 (0원)’을 선택해
+                        주세요.
+                      </p>
+                    ) : null}
                   </div>
                 ) : null}
               </div>
@@ -2051,7 +2129,7 @@ export function PurchaseReportWorkspace() {
                     {base.mortgageLimit.improvementTip}
                   </p>
                 </>
-              ) : (
+              ) : report.policyScope.mortgageLimitHoldReason !== null ? (
                 <div
                   data-testid="policy-hold-box"
                   className="rounded-md border border-hairline-soft bg-surface p-3 text-xs text-muted-foreground"
@@ -2060,9 +2138,36 @@ export function PurchaseReportWorkspace() {
                     정책·한도 판정을 표시하지 않았습니다
                   </p>
                   <p className="mt-1 leading-relaxed break-keep">
-                    {report.policyScope.mortgageLimitHoldReason ??
-                      '심사용 연소득 또는 지역 정보를 입력하면 추정 한도를 확인할 수 있어요.'}
+                    {report.policyScope.mortgageLimitHoldReason}
                   </p>
+                </div>
+              ) : (
+                <div
+                  data-testid="limit-missing-inputs-box"
+                  className="space-y-2 rounded-md border border-hairline-soft bg-surface p-3 text-xs text-muted-foreground"
+                >
+                  <p className="font-semibold text-foreground">
+                    한도 계산에 필요한 입력이 비어 있습니다
+                  </p>
+                  <p className="leading-relaxed break-keep">
+                    필요한 입력:{' '}
+                    {report.missingLimitFields.length > 0
+                      ? report.missingLimitFields.join(', ')
+                      : '심사용 연소득 또는 기존 대출 정보'}
+                  </p>
+                  {report.missingLimitFields[0] ? (
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      className="print:hidden"
+                      onClick={() =>
+                        handleRequestInput(report.missingLimitFields[0])
+                      }
+                    >
+                      {report.missingLimitFields[0]} 입력하기
+                    </Button>
+                  ) : null}
                 </div>
               )}
             </ReportDetailSection>
@@ -2244,17 +2349,6 @@ export function PurchaseReportWorkspace() {
                 {report.missingRequiredFields.length > 0
                   ? report.missingRequiredFields.join(', ')
                   : '필수 입력값 모두 입력됨'}
-              </li>
-              <li>
-                확인·부족 사유:{' '}
-                {(() => {
-                  const issues = report.statusBadges.filter(
-                    badge => badge.code !== 'sufficient'
-                  );
-                  return issues.length > 0
-                    ? issues.map(badge => badge.label).join(', ')
-                    : '추가 부족·충돌 사유 없음';
-                })()}
               </li>
               <li>
                 주의·사전 확인 안내:{' '}

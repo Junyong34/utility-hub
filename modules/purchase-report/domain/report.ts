@@ -22,6 +22,7 @@ import {
   buildCashflowTimeline,
   type CashflowTimelineResult,
 } from './cashflow-timeline.ts';
+import { evaluateExistingDebt, type DebtStatus } from './existing-debt.ts';
 import {
   resolveExpectedInflow,
   type ExpectedInflowResolution,
@@ -35,7 +36,7 @@ import {
 import { buildPreCalcNotices, type PreCalcNotice } from './pre-calc-notices.ts';
 
 export type ScenarioPresetId = 'base' | 'conservative' | 'crisis';
-export type DebtStatus = 'unanswered' | 'none' | 'has-debt';
+export type { DebtStatus };
 
 export interface ScenarioPreset {
   id: ScenarioPresetId;
@@ -116,8 +117,12 @@ export interface PurchaseReportInput {
   monthlyNetIncomeWon: number | null;
   debtStatus: DebtStatus;
   existingLoans: DsrLoanInput[];
-  existingMonthlyDebtPaymentWon: number;
-  overdraftLimitWon: number;
+  /** null은 미입력이다. 직접 입력한 0원과 구분한다. */
+  existingLoanBalanceWon?: number | null;
+  /** null은 미입력이다. 직접 입력한 0원과 구분한다. */
+  existingMonthlyDebtPaymentWon: number | null;
+  /** null은 미입력이다. 직접 입력한 0원과 구분한다. */
+  overdraftLimitWon: number | null;
 
   // 신규 대출
   desiredLoanWon: number;
@@ -242,6 +247,8 @@ export interface PurchaseReportResult {
   expectedInflow: ExpectedInflowResolution;
   preCalcNotices: PreCalcNotice[];
   missingRequiredFields: string[];
+  /** 추정 한도 계산에 필요한 미입력 항목 */
+  missingLimitFields: string[];
   /** 월 여유 계산에 필요한 미입력 항목 */
   missingMonthlyFields: string[];
   statusBadges: ReportStatusBadge[];
@@ -283,8 +290,9 @@ export const SAMPLE_FEASIBILITY_INPUT: PurchaseReportInput = {
   monthlyNetIncomeWon: 5_500_000,
   debtStatus: 'none',
   existingLoans: [],
-  existingMonthlyDebtPaymentWon: 0,
-  overdraftLimitWon: 0,
+  existingLoanBalanceWon: null,
+  existingMonthlyDebtPaymentWon: null,
+  overdraftLimitWon: null,
 
   desiredLoanWon: 400_000_000,
   newLoanRate: 4.0,
@@ -318,8 +326,10 @@ function collectMissingMonthlyFields(input: PurchaseReportInput): string[] {
   if (input.monthlyNetIncomeWon === null || input.monthlyNetIncomeWon < 0) {
     missing.push('가구 월 실수령액');
   }
-  if (input.debtStatus === 'unanswered') {
-    missing.push('기존 대출 보유 여부');
+  for (const field of evaluateExistingDebt(input).missingMonthlyFields) {
+    if (!missing.includes(field)) {
+      missing.push(field);
+    }
   }
   if (input.monthlyLivingCostWon === null || input.monthlyLivingCostWon < 0) {
     missing.push('월 생활비');
@@ -328,7 +338,7 @@ function collectMissingMonthlyFields(input: PurchaseReportInput): string[] {
   return missing;
 }
 
-function collectMissingRequiredFields(input: PurchaseReportInput): string[] {
+function collectMissingLimitFields(input: PurchaseReportInput): string[] {
   const missing: string[] = [];
 
   if (input.purchasePriceWon <= 0) {
@@ -337,14 +347,35 @@ function collectMissingRequiredFields(input: PurchaseReportInput): string[] {
   if (!resolveHousingRegion(input.regionCode)) {
     missing.push('지원 지역 선택');
   }
-  if (input.heldCashWon === null) {
-    missing.push('보유 현금');
-  }
   if (input.annualIncomeWon === null || input.annualIncomeWon < 0) {
     missing.push('심사용 연소득');
   }
+  for (const field of evaluateExistingDebt(input).missingLimitFields) {
+    if (!missing.includes(field)) {
+      missing.push(field);
+    }
+  }
 
-  return [...missing, ...collectMissingMonthlyFields(input)];
+  return missing;
+}
+
+function collectMissingRequiredFields(input: PurchaseReportInput): string[] {
+  const missing: string[] = [];
+  const appendUnique = (items: readonly string[]) => {
+    for (const item of items) {
+      if (!missing.includes(item)) {
+        missing.push(item);
+      }
+    }
+  };
+
+  if (input.heldCashWon === null) {
+    missing.push('보유 현금');
+  }
+  appendUnique(collectMissingLimitFields(input));
+  appendUnique(collectMissingMonthlyFields(input));
+
+  return missing;
 }
 
 function calculateSingleScenario({
@@ -491,17 +522,17 @@ function calculateSingleScenario({
       };
     });
 
-  const effectiveLoans =
-    input.debtStatus === 'has-debt' ? input.existingLoans : [];
-  const effectiveOverdraft =
-    input.debtStatus === 'has-debt' ? Math.max(0, input.overdraftLimitWon) : 0;
+  const debtEvaluation = evaluateExistingDebt(input);
+  const effectiveLoans = debtEvaluation.effectiveLoans;
+  const effectiveOverdraft = debtEvaluation.effectiveOverdraftLimitWon;
 
   let mortgageLimit: MortgageLimitScenarioSummary | null = null;
   if (
     policyScope.canJudgeMortgageLimit &&
     region &&
     input.annualIncomeWon !== null &&
-    input.purchasePriceWon > 0
+    input.purchasePriceWon > 0 &&
+    debtEvaluation.canCalculateMortgageLimit
   ) {
     const limitResult = calculateMortgageLimit({
       salePrice: input.purchasePriceWon,
@@ -544,10 +575,7 @@ function calculateSingleScenario({
     };
   }
 
-  const existingPayment =
-    input.debtStatus === 'has-debt'
-      ? Math.max(0, input.existingMonthlyDebtPaymentWon)
-      : 0;
+  const existingPayment = debtEvaluation.effectiveMonthlyPaymentWon;
   const housingFixedCost = Math.max(0, input.housingFixedCostWon);
   const surplusWon =
     collectMissingMonthlyFields(input).length > 0
@@ -812,6 +840,8 @@ export function calculatePurchaseReport(
   });
 
   const missingRequiredFields = collectMissingRequiredFields(input);
+  const missingLimitFields = collectMissingLimitFields(input);
+  const missingMonthlyFields = collectMissingMonthlyFields(input);
 
   const base = calculateSingleScenario({
     input,
@@ -847,7 +877,8 @@ export function calculatePurchaseReport(
     expectedInflow,
     preCalcNotices,
     missingRequiredFields,
-    missingMonthlyFields: collectMissingMonthlyFields(input),
+    missingLimitFields,
+    missingMonthlyFields,
     statusBadges,
     scenarios: {
       base,

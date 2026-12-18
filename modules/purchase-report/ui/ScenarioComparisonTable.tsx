@@ -171,7 +171,9 @@ export function ScenarioComparisonTable({
                   className="py-2.5 pr-3 font-semibold text-foreground"
                 >
                   {col.monthlyCashflow.surplusWon === null
-                    ? '소득·생활비 입력 필요'
+                    ? report.missingMonthlyFields.length > 0
+                      ? `${report.missingMonthlyFields.join(', ')} 입력 필요`
+                      : '소득·생활비 입력 필요'
                     : formatSignedWon(col.monthlyCashflow.surplusWon)}
                   {col.preset.id !== 'base' &&
                   col.monthlyCashflow.surplusWon !== null ? (

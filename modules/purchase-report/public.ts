@@ -18,6 +18,12 @@ export {
   type PolicySourceLink,
 } from './domain/policy-scope.ts';
 export {
+  evaluateExistingDebt,
+  type DebtStatus,
+  type ExistingDebtEvaluation,
+  type ExistingDebtInput,
+} from './domain/existing-debt.ts';
+export {
   resolveExpectedInflow,
   type ExpectedInflowResolution,
   type ExpectedInflowStatus,
@@ -34,7 +40,6 @@ export {
   SAMPLE_FEASIBILITY_INPUT,
   SCENARIO_PRESETS,
   calculatePurchaseReport,
-  type DebtStatus,
   type LoanScheduleRow,
   type MaxLimitComparisonSummary,
   type MortgageLimitScenarioSummary,

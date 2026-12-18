@@ -689,3 +689,165 @@ test('clears inflow warnings when expectedInflowWon is cleared even if conflicti
     0
   );
 });
+
+test('handles all six existing-debt states, all-zero recheck, and combined inflow conflict without false sufficient verdict', () => {
+  const baseSufficient = {
+    ...SAMPLE_FEASIBILITY_INPUT,
+    heldCashWon: 300_000_000,
+    monthlySavingsGoalWon: 0,
+    existingLoanBalanceWon: null,
+    existingLoans: [],
+    existingMonthlyDebtPaymentWon: null,
+    overdraftLimitWon: null,
+  };
+
+  // 1. 미응답
+  const unanswered = calculatePurchaseReport({
+    ...baseSufficient,
+    debtStatus: 'unanswered',
+  });
+  assert.equal(unanswered.scenarios.base.monthlyCashflow.surplusWon, null);
+  assert.equal(unanswered.scenarios.base.mortgageLimit, null);
+  assert.equal(unanswered.scenarios.base.maxLimitComparison, null);
+  assert.ok(unanswered.missingMonthlyFields.includes('기존 대출 보유 여부'));
+  assert.ok(unanswered.missingLimitFields.includes('기존 대출 보유 여부'));
+  assert.ok(unanswered.scenarios.base.funds.cashGap !== null);
+  assert.equal(
+    unanswered.scenarios.base.loanSchedule.firstMonthPaymentWon,
+    1_909_661
+  );
+  assert.ok(
+    !unanswered.statusBadges.some(badge => badge.code === 'sufficient')
+  );
+
+  // 2. 없음 (이전 세부값이 남아 있어도 무시)
+  const noneDebt = calculatePurchaseReport({
+    ...baseSufficient,
+    debtStatus: 'none',
+    existingLoanBalanceWon: 50_000_000,
+    existingMonthlyDebtPaymentWon: 800_000,
+    overdraftLimitWon: 30_000_000,
+  });
+  assert.equal(noneDebt.scenarios.base.monthlyCashflow.surplusWon, 290_339);
+  assert.equal(
+    noneDebt.scenarios.base.mortgageLimit?.commitmentAmount,
+    420_000_000
+  );
+  assert.ok(noneDebt.statusBadges.some(badge => badge.code === 'sufficient'));
+
+  // 3. 있음, 세부값 공란
+  const blankHasDebt = calculatePurchaseReport({
+    ...baseSufficient,
+    debtStatus: 'has-debt',
+  });
+  assert.equal(blankHasDebt.scenarios.base.monthlyCashflow.surplusWon, null);
+  assert.equal(blankHasDebt.scenarios.base.mortgageLimit, null);
+  assert.equal(blankHasDebt.scenarios.base.maxLimitComparison, null);
+  assert.ok(blankHasDebt.scenarios.base.funds.cashGap !== null);
+  assert.equal(
+    blankHasDebt.scenarios.base.loanSchedule.firstMonthPaymentWon,
+    1_909_661
+  );
+  assert.ok(
+    !blankHasDebt.statusBadges.some(badge => badge.code === 'sufficient')
+  );
+
+  // 4. 있음, 월 상환액만 입력 (80만 원)
+  const monthlyOnly = calculatePurchaseReport({
+    ...baseSufficient,
+    debtStatus: 'has-debt',
+    existingMonthlyDebtPaymentWon: 800_000,
+  });
+  assert.equal(monthlyOnly.scenarios.base.monthlyCashflow.surplusWon, -509_661);
+  assert.equal(monthlyOnly.scenarios.base.mortgageLimit, null);
+  assert.ok(monthlyOnly.missingLimitFields.includes('기존 대출 잔액'));
+  assert.ok(monthlyOnly.missingLimitFields.includes('한도대출 약정 한도'));
+  assert.ok(
+    !monthlyOnly.statusBadges.some(badge => badge.code === 'sufficient')
+  );
+
+  // 5. 있음, 심사 정보만 입력 (월 상환액 공란)
+  const limitOnly = calculatePurchaseReport({
+    ...baseSufficient,
+    debtStatus: 'has-debt',
+    existingLoanBalanceWon: 30_000_000,
+    overdraftLimitWon: 0,
+    existingMonthlyDebtPaymentWon: null,
+  });
+  assert.equal(limitOnly.scenarios.base.monthlyCashflow.surplusWon, null);
+  assert.ok(limitOnly.scenarios.base.mortgageLimit !== null);
+  assert.ok(limitOnly.missingMonthlyFields.includes('기존 대출 월 상환액'));
+  assert.ok(!limitOnly.statusBadges.some(badge => badge.code === 'sufficient'));
+
+  // 6. 있음, 한도대출만 있고 실제 월 상환액 0원 허용 (한도 범위 내 소득 기준)
+  const overdraftZeroMonthly = calculatePurchaseReport({
+    ...baseSufficient,
+    annualIncomeWon: 120_000_000,
+    debtStatus: 'has-debt',
+    existingLoanBalanceWon: 0,
+    overdraftLimitWon: 30_000_000,
+    existingMonthlyDebtPaymentWon: 0,
+  });
+  assert.equal(
+    overdraftZeroMonthly.scenarios.base.monthlyCashflow.surplusWon,
+    290_339
+  );
+  assert.ok(overdraftZeroMonthly.scenarios.base.mortgageLimit !== null);
+  assert.deepEqual(overdraftZeroMonthly.missingRequiredFields, []);
+  assert.ok(
+    overdraftZeroMonthly.statusBadges.some(badge => badge.code === 'sufficient')
+  );
+
+  // 7. 있음, 잔액 0원 + 한도대출 0원 → 보유 여부 재확인 필요
+  const bothZero = calculatePurchaseReport({
+    ...baseSufficient,
+    debtStatus: 'has-debt',
+    existingLoanBalanceWon: 0,
+    overdraftLimitWon: 0,
+    existingMonthlyDebtPaymentWon: 0,
+  });
+  assert.equal(bothZero.scenarios.base.mortgageLimit, null);
+  assert.ok(
+    bothZero.missingLimitFields.includes('기존 대출 보유 여부 다시 확인')
+  );
+  assert.ok(!bothZero.statusBadges.some(badge => badge.code === 'sufficient'));
+
+  // 8. 복합 조건: 입금일 충돌(2027-02-21) + 대출 세부값 공란
+  const combined = calculatePurchaseReport({
+    ...baseSufficient,
+    expectedInflowWon: 50_000_000,
+    inflowTiming: 'before-balance',
+    balanceDate: '2027-02-20',
+    expectedInflowDate: '2027-02-21',
+    debtStatus: 'has-debt',
+  });
+  assert.ok(
+    combined.statusBadges.some(badge => badge.code === 'missing-inputs')
+  );
+  assert.ok(
+    combined.statusBadges.some(
+      badge => badge.code === 'inflow-order-unconfirmed'
+    )
+  );
+  assert.ok(!combined.statusBadges.some(badge => badge.code === 'sufficient'));
+
+  const fixedDateOnly = calculatePurchaseReport({
+    ...baseSufficient,
+    expectedInflowWon: 50_000_000,
+    inflowTiming: 'before-balance',
+    balanceDate: '2027-02-20',
+    expectedInflowDate: '2027-02-19',
+    debtStatus: 'has-debt',
+  });
+  assert.ok(
+    fixedDateOnly.statusBadges.some(badge => badge.code === 'missing-inputs')
+  );
+  assert.ok(
+    !fixedDateOnly.statusBadges.some(
+      badge => badge.code === 'inflow-order-unconfirmed'
+    )
+  );
+  assert.ok(
+    !fixedDateOnly.statusBadges.some(badge => badge.code === 'sufficient')
+  );
+});
