@@ -1,4 +1,5 @@
 export {
+  getHousingRegionLabel,
   listRegionOptions,
   listDistrictPaths,
   resolveHousingRegion,
@@ -15,3 +16,7 @@ export {
   subscriptionRegion,
   type SubscriptionDesignation,
 } from './domain/subscription.ts';
+export {
+  resolveLandPermit,
+  type LandPermitResolution,
+} from './domain/land-permit.ts';

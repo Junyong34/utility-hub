@@ -38,6 +38,7 @@ import {
 import {
   listRegionOptions,
   resolveHousingRegion,
+  resolveLandPermit,
 } from '@/modules/housing-region/public';
 import {
   LoanEditorCard,
@@ -1367,6 +1368,7 @@ export function MortgageLimitCalculatorForm({
   }, [applySuggestionItem, dismissSuggestionItem, suggestions]);
 
   const asOfDate = useMemo(() => getKstIsoDate(), []);
+  const permit = resolveLandPermit(regionCode, asOfDate);
 
   const canCalculate = collateralValue > 0 && annualIncome > 0;
 
@@ -1678,6 +1680,23 @@ export function MortgageLimitCalculatorForm({
                     {DEFENSE_FUND_ZONE_LABELS[resolvedRegion.defenseFundZone]}
                   </Badge>
                 </div>
+                {permit.status !== 'unknown' && (
+                  <p
+                    aria-label="담보 지역 토지거래허가 안내"
+                    className="break-keep text-muted-foreground"
+                  >
+                    <span className="font-medium text-foreground">
+                      토지거래허가구역
+                    </span>{' '}
+                    {permit.message}{' '}
+                    <Link
+                      className="underline underline-offset-4"
+                      href="/blog/investment/land-transaction-permit-guide"
+                    >
+                      대상 확인 방법
+                    </Link>
+                  </p>
+                )}
                 {selectedDistrict?.defenseFundZoneSplit ? (
                   <p className="text-muted-foreground">
                     일부 읍·면 지역 안내:{' '}
@@ -2269,7 +2288,7 @@ export function MortgageLimitCalculatorForm({
                       ? formatCurrencyToKoreanUnits(seniorDebt)
                       : undefined
                   }
-                  tooltipContent="집에 선순위 세입자 보증금이나 기존 선순위 채권이 있으면 LTV 한도에서 차감됩니다."
+                  tooltipContent="집에 선순위 세입자 보증금이나 기존 선순위 채권이 있으면 LTV 한도에서 차감됩니다. 기존 임차인이 있는 집을 매수한다면 토지거래허가 대상 여부와 임대차 만료일, 실거주 유예 조건도 확인하세요."
                   quickActions={[
                     {
                       label: '+5천만',

@@ -1,4 +1,5 @@
 import { AlertTriangle } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Button } from '@/shared/ui/button';
 import type {
   PreCalcNotice,
@@ -8,13 +9,15 @@ import type {
 export interface PreCalcNoticePanelProps {
   notices: readonly PreCalcNotice[];
   onSelectNoticeAction?: (id: PreCalcNoticeId) => void;
+  landPermitCheck?: ReactNode;
 }
 
 export function PreCalcNoticePanel({
   notices,
   onSelectNoticeAction,
+  landPermitCheck,
 }: PreCalcNoticePanelProps) {
-  if (notices.length === 0) {
+  if (notices.length === 0 && !landPermitCheck) {
     return null;
   }
 
@@ -28,6 +31,7 @@ export function PreCalcNoticePanel({
         <h2>계산 결과를 해석하기 전에 먼저 확인해 주세요</h2>
       </div>
       <ul className="space-y-2.5 text-xs">
+        {landPermitCheck}
         {notices.map(notice => (
           <li
             key={notice.id}

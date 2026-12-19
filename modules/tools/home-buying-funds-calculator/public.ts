@@ -44,6 +44,7 @@ export {
 } from './domain/taxes.ts';
 export {
   getAcquisitionTaxDeadline,
+  LAND_PERMIT_TAX_DEADLINE_NOTICE,
   type AcquisitionTaxDeadline,
   type AcquisitionTaxDeadlineInput,
   type AcquisitionTaxDeadlineRule,

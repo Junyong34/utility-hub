@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import dynamic from 'next/dynamic';
+import { getKstIsoDate } from '@/modules/tools/mortgage-limit-calculator/public';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import {
@@ -391,6 +392,7 @@ export default function ApartmentDetailAndCalcSection({
               repaymentMethod={repaymentMethod}
               conditionsExpanded={conditionsExpanded}
               preCalcNotices={preCalcNotices}
+              landPermitAsOf={getKstIsoDate()}
               hasViewedPreCalcNotice={hasViewedPreCalcNotice}
               quickAcquisitionCosts={quickAcquisitionCosts}
               quickMinRequiredCash={

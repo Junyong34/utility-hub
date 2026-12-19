@@ -1,12 +1,23 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { listRegionOptions, resolveHousingRegion } from '../public.ts';
+import {
+  getHousingRegionLabel,
+  listRegionOptions,
+  resolveHousingRegion,
+} from '../public.ts';
 
 // 기대값 출처: 국토교통부공고 제2026-882호·제2026-883호(2026-07-01),
 // 주택임대차보호법 시행령 제10조, 수도권정비계획법 시행령 별표 1.
 
 const AS_OF = '2026-12-11';
+
+test('시군구 코드로 상위 지역을 포함한 행정구역 이름을 확인한다', () => {
+  assert.equal(getHousingRegionLabel('11500'), '서울특별시 강서구');
+  assert.equal(getHousingRegionLabel('41465'), '경기도 용인시 수지구');
+  assert.equal(getHousingRegionLabel('41'), null);
+  assert.equal(getHousingRegionLabel('99999'), null);
+});
 
 function findDistrict(code) {
   return listRegionOptions()

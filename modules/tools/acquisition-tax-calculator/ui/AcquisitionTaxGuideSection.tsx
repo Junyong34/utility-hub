@@ -42,6 +42,8 @@ export function AcquisitionTaxGuideSection() {
             <strong className="text-foreground">신고·납부 기한:</strong> 매매
             취득일(보통 잔금일)로부터 60일 이내에 신고·납부해야 하며, 그 전에
             소유권 이전등기를 신청하면 등기 신청 접수일까지 내야 합니다.
+            토지거래허가 전에 대금을 완납했다면 관할 세무부서에 기한을 계산하는
+            기준일을 확인하세요.
           </li>
           <li>
             <strong className="text-foreground">계산 범위 밖:</strong>{' '}

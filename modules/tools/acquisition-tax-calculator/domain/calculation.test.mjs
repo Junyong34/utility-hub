@@ -241,3 +241,43 @@ test('manifest는 E8 숫자형 FAQ 3개 이상과 HowTo를 포함한다', () => 
   assert.ok((ACQUISITION_TAX_CALCULATOR_MANIFEST.faq?.length ?? 0) >= 3);
   assert.ok((ACQUISITION_TAX_CALCULATOR_MANIFEST.howTo?.length ?? 0) >= 3);
 });
+
+test('허가 전에 대금을 완납하면 세액은 유지하고 일반 신고기한 계산은 보류한다', () => {
+  const input = {
+    salePrice: 600_000_000,
+    regionCode: '11500',
+    isOver85m2: false,
+    housesAfter: '1',
+    isFirstTime: false,
+    isTempTwoHouse: false,
+    acquisitionDate: '2026-12-20',
+    registrationDate: '2026-12-28',
+  };
+  const regular = calculateAcquisitionTaxBreakdown(input);
+  const exception = calculateAcquisitionTaxBreakdown({
+    ...input,
+    paidBeforeLandPermit: true,
+  });
+
+  assert.equal(regular.deadline?.dueDate, '2026-12-28');
+  assert.equal(exception.deadline, null);
+  assert.equal(exception.totalTax, regular.totalTax);
+});
+
+test('허가 전 완납 거래를 비용 계산기로 보내는 URL에는 기한 계산용 날짜를 싣지 않는다', () => {
+  const path = buildHomeBuyingFundsHandoffPath({
+    salePrice: 600_000_000,
+    regionCode: '11500',
+    isOver85m2: false,
+    housesAfter: '1',
+    isFirstTime: false,
+    isTempTwoHouse: false,
+    acquisitionDate: '2026-12-20',
+    registrationDate: '2026-12-28',
+    paidBeforeLandPermit: true,
+  });
+  const { searchParams } = new URL(path, 'https://www.zento.kr');
+  assert.equal(searchParams.has('paidBeforeLandPermit'), false);
+  assert.equal(searchParams.has('acquisitionDate'), false);
+  assert.equal(searchParams.has('registrationDate'), false);
+});

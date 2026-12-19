@@ -104,6 +104,7 @@ export type { BankChoice } from './domain/banks.ts';
 export { COST_QUICK_ADD_LABELS, summarizeCosts } from './domain/costs.ts';
 export type { CostSummary } from './domain/costs.ts';
 export {
+  addPermitTodos,
   calculateChecklistProgress,
   pickNextTodos,
   removeChecklistItem,

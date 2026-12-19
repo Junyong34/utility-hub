@@ -131,7 +131,7 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
     '09d2627791e35ec5cd361096eddcfcb49db20303de100c136068f589f15af86d',
   pomodoro: '9e27c507b9a97df9bf69298e5aa19ead3cc02476533a7353512d6189516da6b5',
   'home-buying-funds-calculator':
-    'a41078f14e7f7c37a3e9df64e724e367a4adc3d346b8a9e5d3f660a1fab5a4a3',
+    '5b772a13f70e6b7edac942c31a98674667ba12d8ae27705c4b286d21c448b240',
   'pyeong-calculator':
     '6e82cea2e4917244b2ee4721683e513373be75de101a00f7dfec9bb0268d9abf',
   'rent-conversion-calculator':
@@ -139,7 +139,7 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
   'mortgage-limit-calculator':
     '973b27b48fb89ae73bcf86a829cb69b93c7b91d7e555dbc0bc02aba3da2e17ae',
   'acquisition-tax-calculator':
-    '892f3a50e04d87ff83786717870c3b7a5836d6b0e24ae457dab2760316e89eb6',
+    'd8f1a02dfa1ebbfeb1077ddb1572488c64ad2c4451f1196fa5bf750ba95dd61b',
   'brokerage-fee-calculator':
     '367574b5735ecbc2dd2c462df93f186bda7c578708970d8eab4ef0ee9c004f75',
   'rent-tax-credit-calculator':
@@ -461,7 +461,7 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       category: 'calculator',
       ogImage: null,
       badge: '인기',
-      faqCount: 11,
+      faqCount: 12,
       howToCount: 5,
       applicationCategory: 'FinanceApplication',
       estimatedTime: 'PT3M',
@@ -525,7 +525,7 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       category: 'calculator',
       ogImage: null,
       badge: 'NEW',
-      faqCount: 5,
+      faqCount: 6,
       howToCount: 4,
       applicationCategory: 'FinanceApplication',
       estimatedTime: 'PT1M',

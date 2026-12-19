@@ -24,7 +24,7 @@ import {
   type SharedFieldKey,
 } from '@/modules/calculator-session/public';
 import {
-  listRegionOptions,
+  getHousingRegionLabel,
   resolveHousingRegion,
 } from '@/modules/housing-region/public';
 import { stripSensitiveParamsFromCurrentUrl } from '@/shared/client/analytics';
@@ -44,8 +44,9 @@ import {
   type AcquisitionTaxQuery,
 } from './parsers.ts';
 
+const TAX_DATE_FIELDS = ['acquisitionDate', 'registrationDate'] as const;
+
 const TOOL_ID: CalculatorToolId = 'acquisition-tax-calculator';
-const REGION_OPTIONS = listRegionOptions();
 
 const SHARED_FIELD_KEYS = {
   salePrice: 'purchase.priceWon',
@@ -65,14 +66,6 @@ type AcqSuggestionsMap = {
   [K in SharedAcqFieldName]?: FieldSuggestion<(typeof SHARED_FIELD_KEYS)[K]>;
 };
 
-function formatRegionName(code: string): string {
-  for (const sido of REGION_OPTIONS) {
-    const district = sido.districts.find(item => item.code === code);
-    if (district) return `${sido.name} ${district.name}`;
-  }
-  return code;
-}
-
 function stripAcquisitionTaxUrlParams(): void {
   stripSensitiveParamsFromCurrentUrl(['share', ...ACQUISITION_TAX_QUERY_KEYS]);
 }
@@ -87,6 +80,7 @@ function toAcquisitionTaxInput(
     housesAfter: query.housesAfter,
     isFirstTime: query.housesAfter === '1' && query.isFirstTime,
     isTempTwoHouse: query.housesAfter === '2' && query.isTempTwoHouse,
+    paidBeforeLandPermit: query.paidBeforeLandPermit,
     acquisitionDate: query.acquisitionDate || undefined,
     registrationDate: query.registrationDate || undefined,
   };
@@ -138,6 +132,10 @@ export function useAcquisitionTax() {
     }
     if (typeof draftValues.isTempTwoHouse === 'boolean') {
       nextQuery.isTempTwoHouse = draftValues.isTempTwoHouse;
+    }
+
+    if (typeof draftValues.paidBeforeLandPermit === 'boolean') {
+      nextQuery.paidBeforeLandPermit = draftValues.paidBeforeLandPermit;
     }
 
     // 1~2. salePrice + regionCode (같은 매매 흐름 쌍으로 충돌 검사)
@@ -249,7 +247,12 @@ export function useAcquisitionTax() {
     }
 
     // 4. acquisitionDate & registrationDate
-    for (const dateField of ['acquisitionDate', 'registrationDate'] as const) {
+    for (const dateField of TAX_DATE_FIELDS) {
+      if (nextQuery.paidBeforeLandPermit) {
+        const privateDate = draftValues[dateField];
+        if (typeof privateDate === 'string') nextQuery[dateField] = privateDate;
+        continue;
+      }
       const sharedKey = SHARED_FIELD_KEYS[dateField];
       const dateRes = resolveFieldHydration(nextSession, {
         toolId: TOOL_ID,
@@ -379,7 +382,7 @@ export function useAcquisitionTax() {
   );
 
   const commitQueryPatch = useCallback(
-    (patch: Partial<AcquisitionTaxQuery>) => {
+    (patch: Partial<AcquisitionTaxQuery>, paidBeforeLandPermit = false) => {
       updateCalculatorSession(current => {
         let next = current;
 
@@ -425,40 +428,32 @@ export function useAcquisitionTax() {
           });
         }
 
-        if (patch.acquisitionDate !== undefined) {
-          if (isValidIsoDateString(patch.acquisitionDate)) {
-            next = commitToolField(next, {
-              toolId: TOOL_ID,
-              fieldName: 'acquisitionDate',
-              value: patch.acquisitionDate,
-              sharedKey: 'purchase.acquisitionDate',
-              sharedValue: patch.acquisitionDate,
-            });
-          } else if (patch.acquisitionDate === '') {
+        for (const fieldName of TAX_DATE_FIELDS) {
+          const date = patch[fieldName];
+          if (patch.paidBeforeLandPermit === true) {
             next = clearToolField(next, {
               toolId: TOOL_ID,
-              fieldName: 'acquisitionDate',
+              fieldName,
               emptyValue: '',
-              sharedKey: 'purchase.acquisitionDate',
+              sharedKey: SHARED_FIELD_KEYS[fieldName],
             });
           }
-        }
-
-        if (patch.registrationDate !== undefined) {
-          if (isValidIsoDateString(patch.registrationDate)) {
+          const sharedKey = paidBeforeLandPermit
+            ? undefined
+            : SHARED_FIELD_KEYS[fieldName];
+          if (isValidIsoDateString(date)) {
             next = commitToolField(next, {
               toolId: TOOL_ID,
-              fieldName: 'registrationDate',
-              value: patch.registrationDate,
-              sharedKey: 'purchase.registrationDate',
-              sharedValue: patch.registrationDate,
+              fieldName,
+              value: date,
+              ...(sharedKey && { sharedKey, sharedValue: date }),
             });
-          } else if (patch.registrationDate === '') {
+          } else if (date === '') {
             next = clearToolField(next, {
               toolId: TOOL_ID,
-              fieldName: 'registrationDate',
+              fieldName,
               emptyValue: '',
-              sharedKey: 'purchase.registrationDate',
+              ...(sharedKey && { sharedKey }),
             });
           }
         }
@@ -475,6 +470,13 @@ export function useAcquisitionTax() {
             toolId: TOOL_ID,
             fieldName: 'isFirstTime',
             value: patch.isFirstTime,
+          });
+        }
+        if (patch.paidBeforeLandPermit !== undefined) {
+          next = commitToolField(next, {
+            toolId: TOOL_ID,
+            fieldName: 'paidBeforeLandPermit',
+            value: patch.paidBeforeLandPermit,
           });
         }
         if (patch.isTempTwoHouse !== undefined) {
@@ -505,6 +507,9 @@ export function useAcquisitionTax() {
       }
 
       if (isSharePreview) {
+        if (patch.paidBeforeLandPermit === true) {
+          stripSensitiveParamsFromCurrentUrl(TAX_DATE_FIELDS);
+        }
         setPreviewQuery(prev => (prev ? { ...prev, ...nextPatch } : prev));
         for (const k of Object.keys(nextPatch)) {
           if (k in SHARED_FIELD_KEYS) {
@@ -538,9 +543,16 @@ export function useAcquisitionTax() {
         return changed ? next : prev;
       });
 
-      commitQueryPatch(nextPatch);
+      if (patch.paidBeforeLandPermit !== undefined) {
+        for (const field of TAX_DATE_FIELDS)
+          nextPatch[field] = activeQuery[field];
+      }
+      commitQueryPatch(
+        nextPatch,
+        patch.paidBeforeLandPermit ?? activeQuery.paidBeforeLandPermit
+      );
     },
-    [commitQueryPatch, isSharePreview]
+    [activeQuery, commitQueryPatch, isSharePreview]
   );
 
   const returnToMyConditions = useCallback(() => {
@@ -564,11 +576,16 @@ export function useAcquisitionTax() {
       housesAfter: previewQuery.housesAfter,
       isFirstTime: previewQuery.isFirstTime,
       isTempTwoHouse: previewQuery.isTempTwoHouse,
+      paidBeforeLandPermit: previewQuery.paidBeforeLandPermit ?? false,
     };
     for (const key of explicitPreviewKeysRef.current) {
       (explicitPatch as Record<string, unknown>)[key] = previewQuery[key];
     }
-    commitQueryPatch(explicitPatch);
+    if (previewQuery.paidBeforeLandPermit) {
+      for (const field of TAX_DATE_FIELDS)
+        explicitPatch[field] = previewQuery[field];
+    }
+    commitQueryPatch(explicitPatch, previewQuery.paidBeforeLandPermit);
   }, [commitQueryPatch, previewQuery]);
 
   const reset = useCallback(() => {
@@ -618,8 +635,12 @@ export function useAcquisitionTax() {
       const sPrice = group.suggestions.salePrice;
       const sRegion = group.suggestions.regionCode;
       const sArea = group.suggestions.isOver85m2;
-      const sAcq = group.suggestions.acquisitionDate;
-      const sReg = group.suggestions.registrationDate;
+      const sAcq = activeQuery.paidBeforeLandPermit
+        ? undefined
+        : group.suggestions.acquisitionDate;
+      const sReg = activeQuery.paidBeforeLandPermit
+        ? undefined
+        : group.suggestions.registrationDate;
 
       const queryUpdate: Partial<AcquisitionTaxQuery> = {};
       updateCalculatorSession(current => {
@@ -689,7 +710,7 @@ export function useAcquisitionTax() {
         return next;
       });
     },
-    [sessionGeneration]
+    [activeQuery.paidBeforeLandPermit, sessionGeneration]
   );
 
   const dismissAcqSuggestionGroup = useCallback(
@@ -734,7 +755,12 @@ export function useAcquisitionTax() {
     for (const [fieldName, item] of Object.entries(suggestions) as Array<
       [SharedAcqFieldName, FieldSuggestion | undefined]
     >) {
-      if (!item) continue;
+      if (
+        !item ||
+        (activeQuery.paidBeforeLandPermit &&
+          (fieldName === 'acquisitionDate' || fieldName === 'registrationDate'))
+      )
+        continue;
       const existing = groups.get(item.sourceTool) ?? {
         fields: [],
         suggestions: {},
@@ -756,7 +782,9 @@ export function useAcquisitionTax() {
       }
       const sRegion = group.suggestions.regionCode;
       if (sRegion) {
-        parts.push(`소재지 ${formatRegionName(sRegion.value)}`);
+        parts.push(
+          `소재지 ${getHousingRegionLabel(sRegion.value) ?? sRegion.value}`
+        );
         if (sRegion.reason === 'after-reset') isAfterReset = true;
       }
       const sArea = group.suggestions.isOver85m2;
@@ -788,6 +816,7 @@ export function useAcquisitionTax() {
 
     return items;
   }, [
+    activeQuery.paidBeforeLandPermit,
     applyAcqSuggestionGroup,
     dismissAcqSuggestionGroup,
     isSharePreview,

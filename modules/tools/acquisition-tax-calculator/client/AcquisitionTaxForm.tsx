@@ -12,6 +12,7 @@ import {
   listRegionOptions,
   resolveHousingRegion,
 } from '@/modules/housing-region/public';
+import { LandPermitTaxDeadlineOption } from '@/modules/tools/home-buying-funds-calculator/ui';
 import { trackGaEvent } from '@/shared/client/analytics';
 import { writeHandoff } from '@/shared/client/session-handoff';
 import {
@@ -118,6 +119,11 @@ export function AcquisitionTaxForm({
       regionCode: input.regionCode,
       ownedHouseCount: result.ownedHouseCount,
       isFirstTime: result.ownedHouseCount === 0 && input.isFirstTime,
+      paidBeforeLandPermit: input.paidBeforeLandPermit ?? false,
+      ...(input.paidBeforeLandPermit && {
+        acquisitionDate: input.acquisitionDate,
+        registrationDate: input.registrationDate,
+      }),
     });
     trackGaEvent('tool_handoff_click', {
       from_tool: 'acquisition-tax-calculator',
@@ -404,6 +410,12 @@ export function AcquisitionTaxForm({
               </p>
             </div>
 
+            <LandPermitTaxDeadlineOption
+              checked={query.paidBeforeLandPermit ?? false}
+              onChange={paidBeforeLandPermit =>
+                update({ paidBeforeLandPermit })
+              }
+            />
             <div className="grid calculator-fields gap-3">
               <div className="space-y-1">
                 <Label
@@ -453,6 +465,7 @@ export function AcquisitionTaxForm({
 
           <AcquisitionTaxResultView
             result={result}
+            paidBeforeLandPermit={query.paidBeforeLandPermit}
             actionSlot={
               homeBuyingFundsHref ? (
                 <Button

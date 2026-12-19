@@ -541,3 +541,29 @@ test('apartment report handoff rejects invalid regionCode or purchasePriceWon', 
     false
   );
 });
+
+test('임대수익률에는 매입 비용과 함께 선택한 시군구 코드만 전달한다', t => {
+  setupBrowser(t);
+  const costs = { purchasePrice: 500_000_000, acquisitionCosts: 7_500_000 };
+  const selected = { ...costs, regionCode: '11500' };
+  writeHandoff(RENTAL_YIELD_KEY, { ...selected, address: '세부 주소' });
+  assert.deepEqual(consumeHandoff(RENTAL_YIELD_KEY), selected);
+  writeHandoff(RENTAL_YIELD_KEY, { ...costs, regionCode: '잘못된 지역' });
+  assert.deepEqual(consumeHandoff(RENTAL_YIELD_KEY), costs);
+});
+
+test('허가 전 완납을 표시하면 주택 구입 비용에 날짜와 예외를 함께 넘긴다', t => {
+  setupBrowser(t);
+  const value = {
+    salePrice: 400000000,
+    paidBeforeLandPermit: true,
+    acquisitionDate: '2026-12-18',
+    registrationDate: '2027-01-05',
+  };
+  assert.ok(writeHandoff(FUNDS_KEY, value));
+  assert.deepEqual(consumeHandoff(FUNDS_KEY), value);
+  assert.equal(
+    writeHandoff(FUNDS_KEY, { ...value, acquisitionDate: '2026-02-30' }),
+    false
+  );
+});

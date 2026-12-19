@@ -28,6 +28,7 @@ export interface AcquisitionTaxInput {
   housesAfter: HousesAfterPurchase;
   isFirstTime: boolean;
   isTempTwoHouse: boolean;
+  paidBeforeLandPermit?: boolean;
   acquisitionDate?: string;
   registrationDate?: string;
 }
@@ -240,7 +241,7 @@ export function calculateAcquisitionTaxBreakdown(
 
   let deadline: AcquisitionTaxDeadline | null = null;
   let deadlineError: string | null = null;
-  if (input.acquisitionDate && input.acquisitionDate.trim() !== '') {
+  if (!input.paidBeforeLandPermit && input.acquisitionDate?.trim()) {
     try {
       deadline = getAcquisitionTaxDeadline({
         acquisitionDate: input.acquisitionDate,
@@ -313,10 +314,10 @@ export function buildHomeBuyingFundsHandoffPath(
     isTempTwoHouse: String(ownedHouseCount === 1 && input.isTempTwoHouse),
   });
 
-  if (homeBuyingInput.acquisitionDate) {
+  if (!input.paidBeforeLandPermit && homeBuyingInput.acquisitionDate) {
     search.set('acquisitionDate', homeBuyingInput.acquisitionDate);
   }
-  if (homeBuyingInput.registrationDate) {
+  if (!input.paidBeforeLandPermit && homeBuyingInput.registrationDate) {
     search.set('registrationDate', homeBuyingInput.registrationDate);
   }
 

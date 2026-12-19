@@ -306,6 +306,11 @@ export const ALL_FUNDS_QUERY_PARSERS = {
 } as const;
 
 export interface HomeBuyingPersonalAmountsState {
+  paidBeforeLandPermit?: boolean;
+  permitDates?: {
+    acquisitionDate: string | null;
+    registrationDate: string | null;
+  };
   salePrice: number;
   balconyExtensionFee: number;
   optionFee: number;
@@ -359,7 +364,7 @@ export type HomeBuyingCalculatorState = {
   [K in keyof typeof ALL_FUNDS_QUERY_PARSERS]: ReturnType<
     (typeof ALL_FUNDS_QUERY_PARSERS)[K]['parseServerSide']
   >;
-};
+} & Pick<HomeBuyingPersonalAmountsState, 'paidBeforeLandPermit'>;
 
 export function parseSensitiveFundsFromSearchParams(
   searchParams: URLSearchParams
@@ -464,6 +469,27 @@ export function parsePersonalAmountsDraft(
       ) {
         next[key] = Math.floor(value);
       }
+    }
+
+    if (typeof candidate.paidBeforeLandPermit === 'boolean') {
+      next.paidBeforeLandPermit = candidate.paidBeforeLandPermit;
+    }
+    if (
+      next.paidBeforeLandPermit &&
+      candidate.permitDates &&
+      typeof candidate.permitDates === 'object'
+    ) {
+      const dates = candidate.permitDates as Record<string, unknown>;
+      next.permitDates = {
+        acquisitionDate:
+          typeof dates.acquisitionDate === 'string'
+            ? acquisitionDateParser.parseServerSide(dates.acquisitionDate)
+            : null,
+        registrationDate:
+          typeof dates.registrationDate === 'string'
+            ? registrationDateParser.parseServerSide(dates.registrationDate)
+            : null,
+      };
     }
 
     if (Array.isArray(candidate.paidInterimPayments)) {
@@ -575,6 +601,12 @@ export function buildHomeBuyingShareUrl(
   url.search = '';
 
   for (const [key, parser] of Object.entries(ALL_FUNDS_QUERY_PARSERS)) {
+    if (
+      state.paidBeforeLandPermit &&
+      (key === 'acquisitionDate' || key === 'registrationDate')
+    ) {
+      continue;
+    }
     const value = (state as Record<string, unknown>)[key];
     if (isDefaultParserValue(parser, value)) {
       continue;

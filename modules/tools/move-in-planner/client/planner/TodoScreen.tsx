@@ -20,6 +20,7 @@ import {
 } from '../../public';
 import { ProgressBar } from '../../ui/planner/ProgressBar';
 import { createItemId } from './ids';
+import { PermitTasks } from './PermitTasks';
 import { PlannerScreenIntro } from './PlannerScreenIntro';
 import { usePlanner } from './PlannerProvider';
 
@@ -172,6 +173,7 @@ function StageCard({ stage }: { stage: StageProgress }) {
           삭제한 기본 항목 {stage.hiddenIds.length}개 되돌리기
         </Button>
       ) : null}
+      {stage.stageId === 'before-contract' ? <PermitTasks /> : null}
       <form
         className="mt-2 flex gap-2"
         onSubmit={event => {

@@ -14,6 +14,7 @@ import type {
 } from '@/modules/tools/dsr-calculator/public';
 import type { AcquisitionTaxReliefType } from '@/modules/tools/home-buying-funds-calculator/public';
 import type { RepaymentMethod } from '@/modules/tools/loan-calculator/public';
+import { getKstIsoDate } from '@/modules/tools/mortgage-limit-calculator/public';
 import { consumeHandoff } from '@/shared/client/session-handoff';
 import {
   formatCurrencyToKoreanUnits,
@@ -56,6 +57,7 @@ import {
   type FinancialStepId,
   type FinancialStepItem,
 } from '../ui/FinancialStepProgress.tsx';
+import { LandPermitCheck } from '../ui/LandPermitCheck.tsx';
 import { MoreInputs } from '../ui/MoreInputs.tsx';
 import { PreCalcNoticePanel } from '../ui/PreCalcNoticePanel.tsx';
 import {
@@ -306,6 +308,7 @@ export function PurchaseReportWorkspace() {
   const [sessionSuggestion, setSessionSuggestion] =
     React.useState<SessionImportSuggestion | null>(null);
   const [existingDebtRateText, setExistingDebtRateText] = React.useState('4.5');
+  const [today, setToday] = React.useState('');
 
   const inputSectionRef = React.useRef<HTMLDivElement | null>(null);
   const questionRef = React.useRef<HTMLHeadingElement | null>(null);
@@ -313,6 +316,7 @@ export function PurchaseReportWorkspace() {
   const resultsRef = React.useRef<HTMLDivElement | null>(null);
 
   React.useEffect(() => {
+    setToday(getKstIsoDate());
     const handoff = consumeHandoff('zento:apartment-report-handoff:v1');
     if (handoff) {
       setHandoffImported(true);
@@ -1936,6 +1940,22 @@ export function PurchaseReportWorkspace() {
           <PreCalcNoticePanel
             notices={report.preCalcNotices}
             onSelectNoticeAction={handleNoticeAction}
+            landPermitCheck={
+              <LandPermitCheck
+                key={`${input.regionCode}-${formVersion}`}
+                regionCode={input.regionCode}
+                contractDate={input.contractDate ?? ''}
+                today={today}
+                balanceDate={input.balanceDate ?? ''}
+                moveInDate={input.moveInDate ?? ''}
+                onEditSchedule={() =>
+                  jumpToStep(2, {
+                    openMore: true,
+                    fieldId: 'report-contract-date',
+                  })
+                }
+              />
+            }
           />
 
           {/* 종합 리포트 요약 */}

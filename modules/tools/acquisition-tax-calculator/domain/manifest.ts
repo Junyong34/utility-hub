@@ -108,6 +108,11 @@ export const ACQUISITION_TAX_CALCULATOR_MANIFEST = {
       answer: `조정대상지역(예: 서울 강남구)·전용 85㎡ 이하 조건에서 일반 2주택은 8% 중과세율이 적용돼 취득세 ${formatCurrencyToKoreanUnits(twoHouseAdjusted900M.acquisitionTax)} + 지방교육세 ${formatCurrencyToKoreanUnits(twoHouseAdjusted900M.localEducationTax)}(0.4%) = 총 ${formatCurrencyToKoreanUnits(twoHouseAdjusted900M.totalTax)}(실효세율 ${twoHouseAdjusted900M.effectiveTotalRatePercent.toFixed(2)}%)입니다. 반면 일시적 2주택 요건을 충족하면 1주택 표준세율 3%가 적용돼 총 ${formatCurrencyToKoreanUnits(tempTwoHouse900M.totalTax)}(취득세 ${formatCurrencyToKoreanUnits(tempTwoHouse900M.acquisitionTax)} + 지방교육세 ${formatCurrencyToKoreanUnits(tempTwoHouse900M.localEducationTax)})가 됩니다.`,
     },
     {
+      question: '토지거래허가 전에 대금을 완납하면 취득세는 언제 내나요?',
+      answer:
+        '지방세법 제20조에 따라 허가일·지정 해제일·축소일 등 해당 사유가 발생한 날부터 60일 이내에 신고·납부합니다. 해당 기산일과 등기 신청 전 신고·납부 여부는 관할 시·군·구 세무부서에 확인하세요.',
+    },
+    {
       question: '취득세 신고·납부 기한은 언제까지인가요?',
       answer:
         '「지방세법」 제20조에 따라 매매 취득일(보통 잔금일)부터 60일 이내에 신고·납부해야 합니다. 다만 60일 이내라도 소유권 이전등기를 먼저 신청하는 경우에는 등기 신청 접수일까지 신고·납부를 마쳐야 하며, 주택담보대출을 받으면 통상 잔금일에 등기를 진행합니다.',

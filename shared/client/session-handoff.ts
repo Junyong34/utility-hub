@@ -63,6 +63,9 @@ export interface PlannerHandoffPayload {
 }
 
 export interface FundsHandoffPayload {
+  paidBeforeLandPermit?: boolean;
+  acquisitionDate?: string;
+  registrationDate?: string;
   salePrice?: number;
   regionCode?: string;
   loanCommitment?: number;
@@ -73,6 +76,7 @@ export interface FundsHandoffPayload {
 }
 
 export interface RentalYieldHandoffPayload {
+  regionCode?: string;
   purchasePrice: number;
   acquisitionCosts: number;
 }
@@ -346,6 +350,9 @@ function parseFundsHandoff(value: unknown): FundsHandoffPayload | null {
   if (!isRecord(value)) return null;
 
   const {
+    paidBeforeLandPermit,
+    acquisitionDate,
+    registrationDate,
     salePrice,
     regionCode,
     loanCommitment,
@@ -356,6 +363,9 @@ function parseFundsHandoff(value: unknown): FundsHandoffPayload | null {
   } = value;
 
   if (
+    !isOptionalBoolean(paidBeforeLandPermit) ||
+    !isOptionalIsoDate(acquisitionDate) ||
+    !isOptionalIsoDate(registrationDate) ||
     !isOptionalAmount(salePrice) ||
     !isOptionalNonEmptyString(regionCode) ||
     !isOptionalAmount(loanCommitment) ||
@@ -368,6 +378,9 @@ function parseFundsHandoff(value: unknown): FundsHandoffPayload | null {
   }
 
   return {
+    ...(paidBeforeLandPermit !== undefined && { paidBeforeLandPermit }),
+    ...(acquisitionDate !== undefined && { acquisitionDate }),
+    ...(registrationDate !== undefined && { registrationDate }),
     ...(salePrice !== undefined && { salePrice }),
     ...(regionCode !== undefined && { regionCode }),
     ...(loanCommitment !== undefined && { loanCommitment }),
@@ -384,7 +397,7 @@ function parseRentalYieldHandoff(
   value: unknown
 ): RentalYieldHandoffPayload | null {
   if (!isRecord(value)) return null;
-  const { purchasePrice, acquisitionCosts } = value;
+  const { purchasePrice, acquisitionCosts, regionCode } = value;
   if (
     !isAmount(purchasePrice) ||
     purchasePrice === 0 ||
@@ -393,7 +406,12 @@ function parseRentalYieldHandoff(
     !Number.isSafeInteger(acquisitionCosts)
   )
     return null;
-  return { purchasePrice, acquisitionCosts };
+  return {
+    purchasePrice,
+    acquisitionCosts,
+    ...(typeof regionCode === 'string' &&
+      /^\d{5}$/.test(regionCode) && { regionCode }),
+  };
 }
 
 function parseApartmentReportHandoff(

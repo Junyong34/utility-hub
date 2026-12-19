@@ -21,6 +21,7 @@ import {
   DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE_PERCENT,
   calculateNationalHousingBondBreakdown,
   getAcquisitionTaxDeadline,
+  LAND_PERMIT_TAX_DEADLINE_NOTICE,
   isNationalHousingBondMetro,
   resolveAcquisitionTaxRelief,
   resolveAcquisitionTaxReliefType,
@@ -35,6 +36,7 @@ import {
   FIELD_LABELS,
   FIELD_TOOLTIPS,
   HOUSE_COUNT_OPTIONS,
+  LandPermitTaxDeadlineOption,
 } from '../../ui';
 import { FieldHelpPopover } from './FieldHelpPopover';
 import { StandardPriceInfoDialog } from './StandardPriceInfoDialog';
@@ -107,7 +109,7 @@ export function TaxRuleCard({
     input.contractStampTaxShare ?? 'full';
 
   let taxDeadline: AcquisitionTaxDeadline | null = null;
-  if (input.acquisitionDate) {
+  if (!input.paidBeforeLandPermit && input.acquisitionDate) {
     try {
       taxDeadline = getAcquisitionTaxDeadline({
         acquisitionDate: input.acquisitionDate,
@@ -614,6 +616,12 @@ export function TaxRuleCard({
               자동 계산합니다.
             </p>
           </div>
+          <LandPermitTaxDeadlineOption
+            checked={input.paidBeforeLandPermit ?? false}
+            onChange={paidBeforeLandPermit =>
+              onChange({ paidBeforeLandPermit })
+            }
+          />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1">
               <Label
@@ -666,7 +674,14 @@ export function TaxRuleCard({
               ) : null}
             </div>
           </div>
-          {taxDeadline ? (
+          {input.paidBeforeLandPermit ? (
+            <p
+              data-testid="acquisition-tax-deadline"
+              className="rounded-lg border border-hairline-soft bg-canvas px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground"
+            >
+              {LAND_PERMIT_TAX_DEADLINE_NOTICE}
+            </p>
+          ) : taxDeadline ? (
             <div
               data-testid="acquisition-tax-deadline"
               className="space-y-1 rounded-lg border border-beige-deep/70 bg-cream-soft/65 px-3.5 py-2.5 text-xs"

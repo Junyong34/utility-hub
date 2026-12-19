@@ -14,6 +14,7 @@ export {
   QUICK_ACTIONS,
   STAGE_LABELS,
 } from './ui/constants.ts';
+export { LandPermitTaxDeadlineOption } from './ui/components/LandPermitTaxDeadlineOption.tsx';
 export { CashGapCard } from './ui/components/CashGapCard.tsx';
 export { HomeBuyingFundsGuideSection } from './ui/components/HomeBuyingFundsGuideSection.tsx';
 export { SpendingFlowChart } from './ui/components/SpendingFlowChart.tsx';

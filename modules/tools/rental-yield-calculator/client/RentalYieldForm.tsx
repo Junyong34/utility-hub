@@ -31,7 +31,15 @@ import {
   type CalculatorToolId,
   type FieldSuggestion,
 } from '@/modules/calculator-session/public';
-import { consumeHandoff } from '@/shared/client/session-handoff';
+import {
+  consumeHandoff,
+  type RentalYieldHandoffPayload,
+} from '@/shared/client/session-handoff';
+import {
+  getHousingRegionLabel,
+  resolveLandPermit,
+} from '@/modules/housing-region/public';
+import { getKstIsoDate } from '@/modules/tools/mortgage-limit-calculator/public';
 import { useHydrated } from '@/shared/client/use-hydrated';
 import {
   formatCurrencyToKoreanUnits,
@@ -165,10 +173,13 @@ export function RentalYieldForm({
   const [handoffSource, setHandoffSource] = useState<CalculatorToolId | null>(
     null
   );
-  const [handoffBundle, setHandoffBundle] = useState<{
-    purchasePrice: number;
-    acquisitionCosts: number;
-  } | null>(null);
+  const [handoffBundle, setHandoffBundle] =
+    useState<RentalYieldHandoffPayload | null>(null);
+  const [purchaseRegion, setPurchaseRegion] = useState<string>();
+  const regionLabel = purchaseRegion && getHousingRegionLabel(purchaseRegion);
+  const permit = purchaseRegion
+    ? resolveLandPermit(purchaseRegion, getKstIsoDate())
+    : null;
   const [priceSuggestion, setPriceSuggestion] =
     useState<FieldSuggestion<'purchase.priceWon'> | null>(null);
   const [sessionGeneration, setSessionGeneration] = useState(0);
@@ -184,6 +195,7 @@ export function RentalYieldForm({
         clearFormInputs(formRef.current);
         setResult(null);
         setHandoffSource(null);
+        setPurchaseRegion(undefined);
         setHandoffBundle(null);
         setPriceSuggestion(null);
       }
@@ -252,6 +264,7 @@ export function RentalYieldForm({
           formatAndValidateWonInput(acquisitionCosts.current, {
             max: MAX_AMOUNT,
           });
+          setPurchaseRegion(fromPurchase.regionCode);
           setHandoffSource('home-buying-funds-calculator');
 
           updateCalculatorSession(current => {
@@ -287,7 +300,7 @@ export function RentalYieldForm({
     };
   }, []);
 
-  const handleFormChange = () => {
+  const handleFormChange = (event: FormEvent<HTMLFormElement>) => {
     setResult(null);
     const form = formRef.current;
     if (!form) return;
@@ -314,8 +327,9 @@ export function RentalYieldForm({
       return next;
     }, generationRef.current);
 
-    if (purchasePrice.current && purchasePrice.current.value !== '') {
+    if (event.target === purchasePrice.current) {
       setHandoffSource(null);
+      setPurchaseRegion(undefined);
       setPriceSuggestion(null);
     }
   };
@@ -324,6 +338,7 @@ export function RentalYieldForm({
     clearFormInputs(formRef.current);
     setResult(null);
     setHandoffSource(null);
+    setPurchaseRegion(undefined);
     setHandoffBundle(null);
 
     const updated = updateCalculatorSession(
@@ -346,6 +361,7 @@ export function RentalYieldForm({
     clearFormInputs(formRef.current);
     setResult(null);
     setHandoffSource(null);
+    setPurchaseRegion(undefined);
     setHandoffBundle(null);
     setPriceSuggestion(null);
   };
@@ -369,6 +385,7 @@ export function RentalYieldForm({
     formatAndValidateWonInput(costsEl, { max: MAX_AMOUNT });
     setResult(null);
     setHandoffBundle(null);
+    setPurchaseRegion(handoffBundle.regionCode);
     setHandoffSource('home-buying-funds-calculator');
 
     updateCalculatorSession(current => {
@@ -397,6 +414,7 @@ export function RentalYieldForm({
     });
     setResult(null);
     setHandoffSource(null);
+    setPurchaseRegion(undefined);
 
     updateCalculatorSession(
       current =>
@@ -430,10 +448,13 @@ export function RentalYieldForm({
     const items: SuggestionGroupItem[] = [];
 
     if (handoffBundle) {
+      const location =
+        handoffBundle.regionCode &&
+        getHousingRegionLabel(handoffBundle.regionCode);
       items.push({
         id: 'handoff-bundle',
         sourceTool: 'home-buying-funds-calculator',
-        summaryText: `매매가 ${formatCurrencyToKoreanUnits(handoffBundle.purchasePrice)} · 취득 비용 ${formatCurrencyToKoreanUnits(handoffBundle.acquisitionCosts)}`,
+        summaryText: `${location ? location + ' · ' : ''}매매가 ${formatCurrencyToKoreanUnits(handoffBundle.purchasePrice)} · 취득 비용 ${formatCurrencyToKoreanUnits(handoffBundle.acquisitionCosts)}`,
         actionLabel: '적용',
         onApply: applyHandoffBundle,
         onDismiss: () => setHandoffBundle(null),
@@ -552,6 +573,27 @@ export function RentalYieldForm({
                 <FieldLegend className="text-base font-semibold">
                   임대 조건
                 </FieldLegend>
+                <p
+                  aria-label="임대 전 토지거래허가 안내"
+                  className="break-keep text-sm text-muted-foreground"
+                >
+                  {regionLabel && permit && permit.status !== 'unknown' && (
+                    <span>
+                      <strong className="font-semibold text-foreground">
+                        {regionLabel} 토지거래허가구역 안내
+                      </strong>{' '}
+                      {permit.message}{' '}
+                    </span>
+                  )}
+                  토지거래허가에 따른 실거주 의무가 있으면 매수 직후 임대가
+                  어려울 수 있어요.{' '}
+                  <Link
+                    className="underline underline-offset-4"
+                    href="/blog/investment/land-transaction-permit-guide"
+                  >
+                    입주·임대 조건 확인
+                  </Link>
+                </p>
                 <div className="grid min-w-0 gap-4 calculator-fields">
                   <NumericField name="deposit" label="세입자 보증금 (원)" />
                   <NumericField

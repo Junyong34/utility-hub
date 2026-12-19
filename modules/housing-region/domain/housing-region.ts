@@ -12,6 +12,22 @@ import {
 /** 행정구역·규제지역·방공제 구역을 원문과 마지막으로 함께 대조한 날짜 */
 const VERIFIED_ON = '2026-12-11';
 
+/** 시·군·구 코드에 해당하는 전체 행정구역 이름. */
+export function getHousingRegionLabel(code: string): string | null {
+  for (const sido of SIDO_RECORDS) {
+    const district = sido.districts.find(
+      ([districtCode]) => districtCode === code
+    );
+    if (district) {
+      const [, districtName, city] = district;
+      return city
+        ? `${sido.name} ${city} ${districtName}`
+        : `${sido.name} ${districtName}`;
+    }
+  }
+  return null;
+}
+
 /**
  * 시·군·구 code로 대출·취득세·방공제 판정을 각각 돌려준다.
  * 목록에 없는 code(폐지된 코드, 시·도 코드, 일반구가 있는 시의 코드 포함)는

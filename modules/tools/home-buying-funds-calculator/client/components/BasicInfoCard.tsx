@@ -5,8 +5,10 @@ import { AutoFillProvenanceHint } from '@/modules/calculator-session/client';
 import {
   listRegionOptions,
   resolveHousingRegion,
+  resolveLandPermit,
   type DefenseFundZone,
 } from '@/modules/housing-region/public';
+import { getKstIsoDate } from '@/modules/tools/mortgage-limit-calculator/public';
 import { trackGaEvent } from '@/shared/client/analytics';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
@@ -105,6 +107,9 @@ export function BasicInfoCard({
   );
   const resolvedRegion = input.regionCode
     ? resolveHousingRegion(input.regionCode)
+    : null;
+  const landPermit = input.regionCode
+    ? resolveLandPermit(input.regionCode, getKstIsoDate())
     : null;
 
   const handleSidoChange = (nextSidoCode: string) => {
@@ -489,6 +494,27 @@ export function BasicInfoCard({
               방공제 {DEFENSE_FUND_ZONE_LABELS[input.regionalType]})
             </p>
           )}
+          {landPermit ? (
+            <div className="space-y-1 rounded-lg border border-hairline-soft bg-canvas px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+              <p className="font-semibold text-foreground">
+                토지거래허가구역 확인
+              </p>
+              <p>{landPermit.message}</p>
+              <p>
+                계약 전에{' '}
+                <a
+                  href="https://www.eum.go.kr/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-foreground underline underline-offset-2"
+                >
+                  토지이음
+                </a>
+                과 관할 시·군·구에서 해당 필지, 주택 유형, 용도지역과 대지지분
+                기준을 확인하세요.
+              </p>
+            </div>
+          ) : null}
         </div>
 
         {/* 이미 납부한 금액 */}

@@ -434,3 +434,22 @@ test('parsePersonalAmountsDraft는 유효한 v1 draft를 복구하고 손상되�
     paidInterimPayments: [50_000_000, 0, 30_000_000],
   });
 });
+
+test('허가 전 완납 날짜를 세션 초안에서 복원하며 잘못된 날짜는 버린다', () => {
+  const draft = parsers.parsePersonalAmountsDraft(
+    JSON.stringify({
+      version: 1,
+      value: {
+        paidBeforeLandPermit: true,
+        permitDates: {
+          acquisitionDate: '2027-01-31',
+          registrationDate: '2027-02-30',
+        },
+      },
+    })
+  );
+  assert.deepEqual(draft?.permitDates, {
+    acquisitionDate: '2027-01-31',
+    registrationDate: null,
+  });
+});

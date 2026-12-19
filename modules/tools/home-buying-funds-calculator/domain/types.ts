@@ -68,6 +68,7 @@ export interface HomeBuyingInput {
   standardPrice: number;
   regionCode?: string; // 법정동코드 앞 5자리 (시·군·구). 지정 시 조정대상지역·방공제·국민주택채권 지역을 자동 도출
   regionalType: 'seoul' | 'overconcentration' | 'metro' | 'other'; // 지역 구분 (방공제 및 국민주택채권 계산용, regionCode 미지정 시 fallback)
+  paidBeforeLandPermit?: boolean;
   acquisitionDate?: string; // 잔금일(취득일, YYYY-MM-DD)
   registrationDate?: string; // 소유권 이전등기 예정일(선택, YYYY-MM-DD)
 

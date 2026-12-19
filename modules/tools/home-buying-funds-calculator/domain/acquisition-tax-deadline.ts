@@ -13,6 +13,9 @@ import { addDays, format, isValid, parseISO } from 'date-fns';
 //   https://www.law.go.kr/법령/지방세기본법/제24조
 const FILING_PERIOD_DAYS = 60;
 
+export const LAND_PERMIT_TAX_DEADLINE_NOTICE =
+  '토지거래허가 전에 대금을 완납했다면 허가일·지정 해제일·축소일 등 해당 사유가 발생한 날부터 60일 이내에 신고·납부해야 해요. 해당 날짜와 등기 신청 전 신고·납부 여부를 관할 시·군·구 세무부서에 확인하세요.';
+
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 const HOLIDAY_NOTICE =

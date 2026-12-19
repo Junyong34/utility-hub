@@ -284,3 +284,71 @@ test('PC에서 이전 지역을 다시 불러오는 동안 목록 자리가 옆�
   ).toBeVisible();
   expect((await list.boundingBox())!.x).toBe(before);
 });
+
+test('허가구역 안내가 단지와 직접 입력에서 실제 매수 지역을 따른다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  // UTC로는 12월 31일이지만 한국 기준으로는 연장 첫날이다.
+  await page.clock.setFixedTime(new Date('2026-12-31T15:00:00Z'));
+  await mockApartmentLiveData(page);
+  await page.goto('/home-buying/apartments');
+
+  const source = page.getByRole('link', { name: '토지이음' });
+  await expect(source).toHaveCount(0);
+  await page.getByRole('searchbox').fill('마곡엠밸리6단지');
+  await page.locator('[data-complex-id="kapt-A15721006"]').click();
+  const notice = page.locator('#explore-pre-calc-notice');
+  await expect(notice).toContainText('2027-01-01 기준');
+  await expect(notice).toContainText('2027-06-30');
+  await expect(source).toHaveCount(1);
+  await expect(source).toHaveAttribute('href', 'https://www.eum.go.kr/');
+
+  await page.getByRole('button', { name: '직접 입력', exact: true }).click();
+  await page.locator('#direct-sido').selectOption('41');
+  const district = page.getByLabel('시·군·구', { exact: true });
+  const price = page.locator('#explore-purchase-price');
+  await price.fill('950000000');
+  await district.selectOption('41463');
+  await expect(notice).toContainText('2027-12-31');
+  await expect(notice).not.toContainText('2027-06-30');
+
+  await district.selectOption('41113');
+  await expect(notice).toContainText('별도 지정 여부');
+  await expect(notice).not.toContainText('2027-12-31');
+  await expect(price).toHaveValue('950,000,000');
+  await expect(source).toHaveCount(1);
+});
+
+test('모바일 단지 상세에서 매수가를 유지한 채 허가 안내 글을 새 탭으로 연다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockApartmentLiveData(page);
+  await page.goto('/home-buying/apartments');
+  await page.getByRole('searchbox').fill('마곡엠밸리6단지');
+  await page.locator('[data-complex-id="kapt-A15721006"]').click();
+
+  const price = page.locator('#explore-purchase-price');
+  await price.fill('950000000');
+  const notice = page.locator('#explore-pre-calc-notice');
+  const guideLink = notice.getByRole('link', { name: '토지거래허가 안내 글' });
+  await expect(guideLink).toBeVisible();
+  expect(
+    await notice.evaluate(element => element.scrollWidth <= element.clientWidth)
+  ).toBe(true);
+  const [guide] = await Promise.all([
+    page.waitForEvent('popup'),
+    guideLink.click(),
+  ]);
+  await expect(guide).toHaveURL(
+    /\/blog\/investment\/land-transaction-permit-guide$/
+  );
+  await expect(
+    guide.getByRole('heading', {
+      name: '토지거래허가구역 아파트 매수 전 무엇을 확인해야 할까?',
+    })
+  ).toBeVisible();
+  await guide.close();
+  await expect(price).toHaveValue('950,000,000');
+});

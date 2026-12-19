@@ -20,7 +20,12 @@ test('주택 구입 비용을 가져와 직접 수정하고 임대수익률을 �
     '500,000,000'
   );
   const acquisitionCosts = page.getByLabel('취득 비용 (원)', { exact: true });
-  await expect(acquisitionCosts).toHaveValue('8,575,000');
+  // 5억 기본 조건에서 인지세 15만 + 취득세·교육세 550만 + 채권 127.4만
+  // + 중개보수 220만 + 법무사 비용 84만을 전달한다.
+  await expect(acquisitionCosts).toHaveValue('9,964,000');
+  await expect(page.getByLabel('임대 전 토지거래허가 안내')).toContainText(
+    '실거주'
+  );
   await acquisitionCosts.fill('10000000');
   await expect(acquisitionCosts).toHaveValue('10,000,000');
   await page.getByLabel('월세 (원)', { exact: true }).fill('2500000');

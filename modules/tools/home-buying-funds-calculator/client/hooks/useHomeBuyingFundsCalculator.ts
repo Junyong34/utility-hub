@@ -30,7 +30,7 @@ import {
   type SharedFieldKey,
 } from '@/modules/calculator-session/public';
 import {
-  listRegionOptions,
+  getHousingRegionLabel,
   resolveHousingRegion,
 } from '@/modules/housing-region/public';
 import {
@@ -66,7 +66,6 @@ const TOOL_ID: CalculatorToolId = 'home-buying-funds-calculator';
 const FUNDS_DRAFT_STORAGE_KEY = 'zento:funds-draft:v1';
 const SENSITIVE_KEY_SET = new Set<string>(SENSITIVE_FUNDS_QUERY_KEYS);
 const ALL_FUNDS_PARAM_KEYS = Object.keys(ALL_FUNDS_QUERY_PARSERS);
-const REGION_OPTIONS = listRegionOptions();
 
 const SHARED_RESALE_FIELD_KEYS = {
   salePrice: 'purchase.priceWon',
@@ -87,6 +86,8 @@ type FundsSuggestionsMap = {
     (typeof SHARED_RESALE_FIELD_KEYS)[K]
   >;
 };
+
+const TAX_DATE_FIELDS = ['acquisitionDate', 'registrationDate'] as const;
 
 const CLEARABLE_NULLABLE_KEYS = [
   'acquisitionDate',
@@ -184,14 +185,6 @@ function stripShareFlagFromCurrentUrl(): void {
   stripSensitiveParamsFromCurrentUrl(['share', ...SENSITIVE_FUNDS_QUERY_KEYS]);
 }
 
-function formatRegionName(code: string): string {
-  for (const sido of REGION_OPTIONS) {
-    const district = sido.districts.find(item => item.code === code);
-    if (district) return `${sido.name} ${district.name}`;
-  }
-  return code;
-}
-
 function buildInputFromState(
   state: HomeBuyingCalculatorState
 ): HomeBuyingInput {
@@ -231,6 +224,7 @@ function buildInputFromState(
           | 'overconcentration'
           | 'metro'
           | 'other'),
+    paidBeforeLandPermit: state.paidBeforeLandPermit,
     acquisitionDate: state.acquisitionDate ?? undefined,
     registrationDate: state.registrationDate ?? undefined,
     brokerageFeePreset: state.brokerageFeePreset as 'auto' | 'manual',
@@ -270,8 +264,36 @@ function buildInputFromState(
   };
 }
 
+// 같은 탭을 새로고침할 때 내부 계산 상태를 공유 링크로 해석하지 않는다.
+function rememberFundsUrlSearch(search: string, generation: number): void {
+  updateCalculatorSession(state => {
+    const key = getDraftKey(TOOL_ID, 'default');
+    const prevDraft = state.drafts[key];
+    if (prevDraft?.values.__lastUrlSearch === search) return state;
+    return {
+      ...state,
+      drafts: {
+        ...state.drafts,
+        [key]: {
+          toolId: TOOL_ID,
+          mode: 'default',
+          values: {
+            ...(prevDraft?.values ?? {}),
+            __lastUrlSearch: search,
+          },
+          fields: prevDraft?.fields ?? {},
+          ...(prevDraft?.resetAtSeq !== undefined
+            ? { resetAtSeq: prevDraft.resetAtSeq }
+            : {}),
+          updatedAt: Date.now(),
+        },
+      },
+    };
+  }, generation);
+}
+
 export function useHomeBuyingFundsCalculator() {
-  const [urlState, setUrlState] = useQueryStates(
+  const [urlState, setQueryStates] = useQueryStates(
     NON_SENSITIVE_FUNDS_QUERY_PARSERS,
     {
       history: 'replace',
@@ -296,6 +318,18 @@ export function useHomeBuyingFundsCalculator() {
   const generationRef = useRef(0);
   const explicitPreviewKeysRef = useRef<Set<SharedFundsFieldName>>(new Set());
   const purchaseTypeRef = useRef<'resale' | 'presale'>('resale');
+
+  const setUrlState = useCallback(
+    (patch: Parameters<typeof setQueryStates>[0]) => {
+      const { generation } = readCalculatorSession();
+      // nuqs 상태는 주소를 쓰기 전에 갱신되므로, 배치가 끝난 쿼리를 기록한다.
+      void setQueryStates(patch).then(searchParams => {
+        const search = searchParams.toString();
+        rememberFundsUrlSearch(search ? `?${search}` : '', generation);
+      });
+    },
+    [setQueryStates]
+  );
 
   const setStandardPriceManualMode = useCallback((manual: boolean) => {
     setIsStandardPriceManual(manual);
@@ -493,10 +527,9 @@ export function useHomeBuyingFundsCalculator() {
         }
 
         // 4. acquisitionDate & registrationDate
-        for (const dateField of [
-          'acquisitionDate',
-          'registrationDate',
-        ] as const) {
+        for (const dateField of nextPersonal.paidBeforeLandPermit
+          ? []
+          : TAX_DATE_FIELDS) {
           const sharedKey = SHARED_RESALE_FIELD_KEYS[dateField];
           const dateRes = resolveFieldHydration(nextSession, {
             toolId: TOOL_ID,
@@ -542,6 +575,21 @@ export function useHomeBuyingFundsCalculator() {
             nextSuggestions[dateField] = dateRes.suggestion as never;
           }
         }
+      }
+
+      if (nextPersonal.paidBeforeLandPermit) {
+        if (!nextPersonal.permitDates) {
+          // 기존 초안에는 예외 선택만 저장되어 날짜가 주소에 남아 있을 수 있다.
+          const previousDates = parseNonSensitiveFundsFromSearchParams(
+            new URLSearchParams(window.location.search)
+          );
+          nextPersonal.permitDates = {
+            acquisitionDate: previousDates.acquisitionDate ?? null,
+            registrationDate: previousDates.registrationDate ?? null,
+          };
+        }
+        nextUrlPatch.acquisitionDate = null;
+        nextUrlPatch.registrationDate = null;
       }
 
       if (sessionChanged) {
@@ -643,8 +691,9 @@ export function useHomeBuyingFundsCalculator() {
       const isSameTabNuqsRefresh =
         !hasExplicitShareFlag &&
         !hasSensitiveParams &&
-        window.location.search !== '' &&
-        window.location.search === lastSyncedSearch;
+        searchParams.size > 0 &&
+        searchParams.toString() ===
+          new URLSearchParams(lastSyncedSearch).toString();
 
       const canReadHandoff = !hasExplicitShareFlag && !hasSensitiveParams;
       const fundsHandoff = canReadHandoff
@@ -708,6 +757,13 @@ export function useHomeBuyingFundsCalculator() {
         return;
       }
 
+      // 주소 변경이 대기 중인 동안 새로고침해도 내부 진입을 복원한다.
+      const acceptedSearch = searchParams.toString();
+      rememberFundsUrlSearch(
+        acceptedSearch ? `?${acceptedSearch}` : '',
+        initialSession.generation
+      );
+
       // 일반 진입 또는 내부 handoff 진입
       const hasExplicitSalePrice = searchParams.has('salePrice');
       const hasExplicitLoanAmount = searchParams.has('loanAmount');
@@ -734,6 +790,21 @@ export function useHomeBuyingFundsCalculator() {
         handoffPersonal = baseDraft
           ? { ...baseDraft }
           : { ...DEFAULT_PERSONAL_AMOUNTS_STATE };
+
+        if (
+          fundsHandoff.paidBeforeLandPermit !== undefined ||
+          fundsHandoff.regionCode !== undefined ||
+          fundsHandoff.salePrice !== undefined
+        ) {
+          handoffPersonal.paidBeforeLandPermit =
+            fundsHandoff.paidBeforeLandPermit ?? false;
+        }
+        if (fundsHandoff.paidBeforeLandPermit) {
+          handoffPersonal.permitDates = {
+            acquisitionDate: fundsHandoff.acquisitionDate ?? null,
+            registrationDate: fundsHandoff.registrationDate ?? null,
+          };
+        }
 
         if (!hasExplicitSalePrice && fundsHandoff.salePrice !== undefined) {
           handoffPersonal.salePrice = fundsHandoff.salePrice;
@@ -816,25 +887,20 @@ export function useHomeBuyingFundsCalculator() {
               sharedValue: urlNonSensitivePatch.isOver85m2,
             });
           }
-          if (urlNonSensitivePatch.acquisitionDate) {
-            next = commitToolField(next, {
-              toolId: TOOL_ID,
-              mode: 'resale',
-              fieldName: 'acquisitionDate',
-              value: urlNonSensitivePatch.acquisitionDate,
-              sharedKey: 'purchase.acquisitionDate',
-              sharedValue: urlNonSensitivePatch.acquisitionDate,
-            });
-          }
-          if (urlNonSensitivePatch.registrationDate) {
-            next = commitToolField(next, {
-              toolId: TOOL_ID,
-              mode: 'resale',
-              fieldName: 'registrationDate',
-              value: urlNonSensitivePatch.registrationDate,
-              sharedKey: 'purchase.registrationDate',
-              sharedValue: urlNonSensitivePatch.registrationDate,
-            });
+          if (!fundsHandoff.paidBeforeLandPermit) {
+            for (const fieldName of TAX_DATE_FIELDS) {
+              const date = urlNonSensitivePatch[fieldName];
+              if (date) {
+                next = commitToolField(next, {
+                  toolId: TOOL_ID,
+                  mode: 'resale',
+                  fieldName,
+                  value: date,
+                  sharedKey: SHARED_RESALE_FIELD_KEYS[fieldName],
+                  sharedValue: date,
+                });
+              }
+            }
           }
           return next;
         }, initialSession.generation);
@@ -871,47 +937,6 @@ export function useHomeBuyingFundsCalculator() {
     };
   }, [hydrateNormalSession, setStandardPriceManualMode, setUrlState]);
 
-  // 현재 탭에서 nuqs가 관리하는 URL search를 기록해 새로고침과 공유 링크를 구분한다.
-  useEffect(() => {
-    if (
-      !didHydrateRef.current ||
-      isSharePreview ||
-      typeof window === 'undefined'
-    ) {
-      return;
-    }
-
-    const search = window.location.search;
-    const current = readCalculatorSession();
-    const existingSearch =
-      current.drafts[getDraftKey(TOOL_ID, 'default')]?.values.__lastUrlSearch;
-    if (existingSearch === search) return;
-
-    updateCalculatorSession(state => {
-      const key = getDraftKey(TOOL_ID, 'default');
-      const prevDraft = state.drafts[key];
-      return {
-        ...state,
-        drafts: {
-          ...state.drafts,
-          [key]: {
-            toolId: TOOL_ID,
-            mode: 'default',
-            values: {
-              ...(prevDraft?.values ?? {}),
-              __lastUrlSearch: search,
-            },
-            fields: prevDraft?.fields ?? {},
-            ...(prevDraft?.resetAtSeq !== undefined
-              ? { resetAtSeq: prevDraft.resetAtSeq }
-              : {}),
-            updatedAt: Date.now(),
-          },
-        },
-      };
-    }, generationRef.current);
-  }, [urlState, isSharePreview]);
-
   const state: HomeBuyingCalculatorState = useMemo(() => {
     if (isSharePreview && previewState) {
       return previewState;
@@ -919,6 +944,7 @@ export function useHomeBuyingFundsCalculator() {
     return {
       ...urlState,
       ...personalAmounts,
+      ...(personalAmounts.paidBeforeLandPermit && personalAmounts.permitDates),
     };
   }, [isSharePreview, previewState, urlState, personalAmounts]);
 
@@ -1078,6 +1104,7 @@ export function useHomeBuyingFundsCalculator() {
         for (const [k, v] of Object.entries(patch)) {
           if (
             SENSITIVE_KEY_SET.has(k) ||
+            k === 'paidBeforeLandPermit' ||
             k === 'salePrice' ||
             k === 'regionCode' ||
             k === 'isOver85m2' ||
@@ -1111,6 +1138,9 @@ export function useHomeBuyingFundsCalculator() {
   const applyPatch = useCallback(
     (patch: Record<string, unknown>) => {
       if (isSharePreview) {
+        if (patch.paidBeforeLandPermit === true) {
+          stripSensitiveParamsFromCurrentUrl(TAX_DATE_FIELDS);
+        }
         setPreviewState(prev => {
           if (!prev) return prev;
           return {
@@ -1135,10 +1165,33 @@ export function useHomeBuyingFundsCalculator() {
       const personalPatch: Partial<HomeBuyingPersonalAmountsState> = {};
 
       for (const [key, value] of Object.entries(patch)) {
-        if (SENSITIVE_KEY_SET.has(key)) {
+        if (SENSITIVE_KEY_SET.has(key) || key === 'paidBeforeLandPermit') {
           (personalPatch as Record<string, unknown>)[key] = value;
         } else {
           urlPatch[key] = value;
+        }
+      }
+
+      const nextPermitException =
+        patch.paidBeforeLandPermit ?? state.paidBeforeLandPermit;
+      const datesChanged = TAX_DATE_FIELDS.some(field => field in patch);
+      if (
+        (nextPermitException || state.paidBeforeLandPermit) &&
+        ('paidBeforeLandPermit' in patch || datesChanged)
+      ) {
+        const dates = {
+          acquisitionDate:
+            'acquisitionDate' in patch
+              ? (patch.acquisitionDate as string | null)
+              : state.acquisitionDate,
+          registrationDate:
+            'registrationDate' in patch
+              ? (patch.registrationDate as string | null)
+              : state.registrationDate,
+        };
+        personalPatch.permitDates = nextPermitException ? dates : undefined;
+        for (const field of TAX_DATE_FIELDS) {
+          urlPatch[field] = nextPermitException ? null : dates[field];
         }
       }
 
@@ -1180,9 +1233,29 @@ export function useHomeBuyingFundsCalculator() {
         return changed ? next : prev;
       });
 
-      commitNormalSessionFields(patch, nextMode);
+      const sessionPatch = { ...patch };
+      if (nextPermitException) {
+        for (const field of TAX_DATE_FIELDS) {
+          if (patch.paidBeforeLandPermit === true) sessionPatch[field] = null;
+          else delete sessionPatch[field];
+        }
+      } else if (
+        state.paidBeforeLandPermit &&
+        patch.paidBeforeLandPermit === false
+      ) {
+        for (const field of TAX_DATE_FIELDS)
+          sessionPatch[field] = urlPatch[field];
+      }
+      commitNormalSessionFields(sessionPatch, nextMode);
     },
-    [commitNormalSessionFields, isSharePreview, setUrlState]
+    [
+      commitNormalSessionFields,
+      isSharePreview,
+      setUrlState,
+      state.acquisitionDate,
+      state.registrationDate,
+      state.paidBeforeLandPermit,
+    ]
   );
 
   const setState = useCallback(
@@ -1204,6 +1277,13 @@ export function useHomeBuyingFundsCalculator() {
     const { ...full } = previewState;
 
     const nextPersonal: HomeBuyingPersonalAmountsState = {
+      paidBeforeLandPermit: full.paidBeforeLandPermit,
+      ...(full.paidBeforeLandPermit && {
+        permitDates: {
+          acquisitionDate: full.acquisitionDate,
+          registrationDate: full.registrationDate,
+        },
+      }),
       salePrice: full.salePrice,
       balconyExtensionFee: full.balconyExtensionFee,
       optionFee: full.optionFee,
@@ -1233,6 +1313,10 @@ export function useHomeBuyingFundsCalculator() {
       nextUrlPatch[key] = (full as Record<string, unknown>)[key];
     }
 
+    if (full.paidBeforeLandPermit) {
+      for (const field of TAX_DATE_FIELDS) nextUrlPatch[field] = null;
+    }
+
     stripShareFlagFromCurrentUrl();
     setIsSharePreview(false);
     setPreviewState(null);
@@ -1247,6 +1331,11 @@ export function useHomeBuyingFundsCalculator() {
       purchaseType: full.purchaseType,
     };
     for (const key of explicitPreviewKeysRef.current) {
+      if (
+        full.paidBeforeLandPermit &&
+        (key === 'acquisitionDate' || key === 'registrationDate')
+      )
+        continue;
       explicitPatch[key] = (full as Record<string, unknown>)[key];
     }
     const fullTotalPrice = resolvePurchasePrice(full).totalPrice;
@@ -1419,8 +1508,12 @@ export function useHomeBuyingFundsCalculator() {
       const sPrice = group.suggestions.salePrice;
       const sRegion = group.suggestions.regionCode;
       const sArea = group.suggestions.isOver85m2;
-      const sAcq = group.suggestions.acquisitionDate;
-      const sReg = group.suggestions.registrationDate;
+      const sAcq = state.paidBeforeLandPermit
+        ? undefined
+        : group.suggestions.acquisitionDate;
+      const sReg = state.paidBeforeLandPermit
+        ? undefined
+        : group.suggestions.registrationDate;
 
       const personalUpdate: Partial<HomeBuyingPersonalAmountsState> = {};
       const urlUpdate: Record<string, unknown> = {};
@@ -1529,6 +1622,7 @@ export function useHomeBuyingFundsCalculator() {
       state.balconyExtensionFee,
       state.optionFee,
       state.purchaseType,
+      state.paidBeforeLandPermit,
     ]
   );
 
@@ -1575,7 +1669,12 @@ export function useHomeBuyingFundsCalculator() {
     for (const [fieldName, item] of Object.entries(suggestions) as Array<
       [SharedFundsFieldName, FieldSuggestion | undefined]
     >) {
-      if (!item) continue;
+      if (
+        !item ||
+        (state.paidBeforeLandPermit &&
+          (fieldName === 'acquisitionDate' || fieldName === 'registrationDate'))
+      )
+        continue;
       const existing = groups.get(item.sourceTool) ?? {
         fields: [],
         suggestions: {},
@@ -1597,7 +1696,9 @@ export function useHomeBuyingFundsCalculator() {
       }
       const sRegion = group.suggestions.regionCode;
       if (sRegion) {
-        parts.push(`소재지 ${formatRegionName(sRegion.value)}`);
+        parts.push(
+          `소재지 ${getHousingRegionLabel(sRegion.value) ?? sRegion.value}`
+        );
         if (sRegion.reason === 'after-reset') isAfterReset = true;
       }
       const sArea = group.suggestions.isOver85m2;
@@ -1632,6 +1733,7 @@ export function useHomeBuyingFundsCalculator() {
     applyFundsSuggestionGroup,
     dismissFundsSuggestionGroup,
     isSharePreview,
+    state.paidBeforeLandPermit,
     suggestions,
   ]);
 

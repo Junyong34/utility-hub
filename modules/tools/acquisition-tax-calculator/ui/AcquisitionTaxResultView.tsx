@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { LAND_PERMIT_TAX_DEADLINE_NOTICE } from '@/modules/tools/home-buying-funds-calculator/public';
 import { formatCurrencyToKoreanUnits } from '@/shared/domain/money-formatting';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
@@ -11,6 +12,7 @@ import {
 
 interface AcquisitionTaxResultViewProps {
   result: AcquisitionTaxResult;
+  paidBeforeLandPermit?: boolean;
   /** 조건이 담긴 주택 구입 비용 계산기 링크. 미등록 시 null */
   homeBuyingFundsHref?: string | null;
   /** 클라이언트에서 sessionStorage handoff + router.push 등을 주입할 때 사용 */
@@ -19,6 +21,7 @@ interface AcquisitionTaxResultViewProps {
 
 export function AcquisitionTaxResultView({
   result,
+  paidBeforeLandPermit = false,
   homeBuyingFundsHref = null,
   actionSlot,
 }: AcquisitionTaxResultViewProps) {
@@ -176,7 +179,11 @@ export function AcquisitionTaxResultView({
         data-testid="acquisition-tax-deadline"
         className="space-y-1 rounded-md border border-hairline-soft bg-canvas px-3.5 py-3 text-xs leading-relaxed"
       >
-        {result.deadlineError ? (
+        {paidBeforeLandPermit ? (
+          <p className="text-muted-foreground">
+            {LAND_PERMIT_TAX_DEADLINE_NOTICE}
+          </p>
+        ) : result.deadlineError ? (
           <p role="alert" className="font-medium text-destructive">
             {result.deadlineError}
           </p>
@@ -201,12 +208,11 @@ export function AcquisitionTaxResultView({
         ) : (
           <>
             <p className="font-semibold text-foreground">
-              신고·납부 기한: 잔금일로부터 60일
+              일반 매매는 취득일부터 60일 이내 신고·납부
             </p>
             <p className="text-muted-foreground">
-              그 전에 소유권 이전등기를 신청하면 등기 접수일까지 납부해야
-              한다(대출을 받으면 보통 잔금일에 등기). 위에서 잔금일을 입력하면
-              정확한 마감일을 계산합니다.
+              등기를 먼저 신청하면 접수일까지 납부해야 합니다. 잔금일과 등기
+              예정일을 입력하면 예상 기한을 보여 드립니다.
             </p>
           </>
         )}

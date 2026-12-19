@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
+import { resolveLandPermit } from '@/modules/housing-region/public';
 import type { PreCalcNotice } from '@/modules/purchase-report/public';
 import type { RepaymentMethod } from '@/modules/tools/loan-calculator/public';
 import {
@@ -55,6 +56,7 @@ export interface ApartmentCalculationPanelProps {
   repaymentMethod: RepaymentMethod;
   conditionsExpanded: boolean;
   preCalcNotices: readonly PreCalcNotice[];
+  landPermitAsOf: string;
   hasViewedPreCalcNotice?: boolean;
   quickAcquisitionCosts: number;
   quickMinRequiredCash: number | null;
@@ -117,6 +119,7 @@ export function ApartmentCalculationPanel({
   repaymentMethod,
   conditionsExpanded,
   preCalcNotices,
+  landPermitAsOf,
   quickAcquisitionCosts,
   quickMinRequiredCash,
   quickMonthlyPayment,
@@ -141,6 +144,7 @@ export function ApartmentCalculationPanel({
         ? '1주택'
         : '2주택+';
   const conditionSummary = `${houseLabel} · ${formatReliefSummary(reliefType)} · 연 ${annualRateText || '0'}% · ${termYears}년 · ${formatRepaymentLabel(repaymentMethod)} 가정`;
+  const landPermit = resolveLandPermit(activeRegionCode, landPermitAsOf);
 
   return (
     <Card
@@ -393,6 +397,30 @@ export function ApartmentCalculationPanel({
                 {notice.message}
               </li>
             ))}
+            <li>
+              <span className="font-medium text-foreground">
+                토지거래허가 ({landPermitAsOf} 기준)
+              </span>{' '}
+              {landPermit.message} 계약 전에{' '}
+              <a
+                href="https://www.eum.go.kr/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-foreground underline underline-offset-2"
+              >
+                토지이음
+              </a>
+              과 관할 시·군·구에서 해당 필지의 최신 공고와 주택 유형, 용도지역,
+              대지지분을 확인해 주세요.{' '}
+              <a
+                href="/blog/investment/land-transaction-permit-guide"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="break-keep font-medium text-foreground underline underline-offset-2"
+              >
+                토지거래허가 안내 글
+              </a>
+            </li>
           </ul>
         </div>
 

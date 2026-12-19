@@ -1,6 +1,31 @@
 import { MOVING_CHECKLIST_STAGES } from './checklist-template.ts';
 import type { ChecklistStageId, PlannerState } from './planner-types.ts';
 
+const PERMIT_TODOS = [
+  ['permit-scope', '토지거래허가 대상 여부 확인'],
+  ['permit-application', '관할 시·군·구에 허가 신청 및 허가증 확인'],
+  ['permit-tenant', '기존 임차인 퇴거일 확인'],
+  ['permit-residence', '실거주 의무와 입주 기한 확인'],
+] as const;
+
+/** 매수자가 선택한 경우에만 추가해 기존 플래너의 진행률을 유지한다. */
+export function addPermitTodos(
+  checklist: PlannerState['checklist']
+): PlannerState['checklist'] {
+  const existing = new Set(checklist.customItems.map(item => item.id));
+  const additions = PERMIT_TODOS.filter(([id]) => !existing.has(id)).map(
+    ([id, label]) => ({
+      id,
+      label,
+      stageId: 'before-contract' as const,
+    })
+  );
+  return {
+    ...checklist,
+    customItems: [...checklist.customItems, ...additions],
+  };
+}
+
 export interface ChecklistEntry {
   id: string;
   stageId: ChecklistStageId;

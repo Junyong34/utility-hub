@@ -116,7 +116,7 @@ export function HomeBuyingResultSection({
   );
 
   let taxDeadline: AcquisitionTaxDeadline | null = null;
-  if (input.acquisitionDate) {
+  if (!input.paidBeforeLandPermit && input.acquisitionDate) {
     try {
       taxDeadline = getAcquisitionTaxDeadline({
         acquisitionDate: input.acquisitionDate,
@@ -150,13 +150,13 @@ export function HomeBuyingResultSection({
       }));
 
     writeHandoff('zento:planner-handoff:v1', {
-      ...(input.acquisitionDate
+      ...(!input.paidBeforeLandPermit && input.acquisitionDate
         ? { acquisitionDate: input.acquisitionDate }
         : {}),
-      ...(input.registrationDate
+      ...(!input.paidBeforeLandPermit && input.registrationDate
         ? { registrationDate: input.registrationDate }
         : {}),
-      ...(scheduleDueDate
+      ...(!input.paidBeforeLandPermit && scheduleDueDate
         ? {
             acquisitionTaxSchedule: {
               title: '취득세 신고·납부 기한',
@@ -176,6 +176,9 @@ export function HomeBuyingResultSection({
     const saved = writeHandoff('zento:rental-yield-handoff:v1', {
       purchasePrice: priceSummary.totalPrice,
       acquisitionCosts: sumHomeAcquisitionCosts(result.breakdown),
+      ...(input.regionCode && resolvedRegion
+        ? { regionCode: input.regionCode }
+        : {}),
     });
     if (saved) router.push(rentalYieldHref);
     else setRentalHandoffFailed(true);
@@ -216,15 +219,19 @@ export function HomeBuyingResultSection({
                 aria-hidden="true"
               />
               <span>
-                {taxDeadline
-                  ? `취득세 신고·납부 기한: ${taxDeadline.dueDate}`
-                  : '계산한 부대비용과 취득세 기한을 플래너에 담을 수 있어요'}
+                {input.paidBeforeLandPermit
+                  ? '계산한 부대비용을 플래너에 담을 수 있어요'
+                  : taxDeadline
+                    ? `취득세 신고·납부 기한: ${taxDeadline.dueDate}`
+                    : '계산한 부대비용과 취득세 기한을 플래너에 담을 수 있어요'}
               </span>
             </div>
             <p className="leading-relaxed text-muted-foreground">
-              {taxDeadline
-                ? taxDeadline.notice
-                : '세금·규제 정보에서 잔금일을 넣으면 취득세 신고·납부 기한 일정도 함께 넘어갑니다.'}
+              {input.paidBeforeLandPermit
+                ? '취득세 일정은 관할 세무부서에서 기한을 확인한 뒤 추가하세요.'
+                : taxDeadline
+                  ? taxDeadline.notice
+                  : '세금·규제 정보에서 잔금일을 넣으면 취득세 신고·납부 기한 일정도 함께 넘어갑니다.'}
             </p>
           </div>
           <Button
@@ -234,7 +241,9 @@ export function HomeBuyingResultSection({
             onClick={handleSendToPlanner}
             className="shrink-0"
           >
-            플래너로 일정·비용 넘기기
+            {input.paidBeforeLandPermit
+              ? '플래너로 비용 넘기기'
+              : '플래너로 일정·비용 넘기기'}
           </Button>
         </CardContent>
       </Card>

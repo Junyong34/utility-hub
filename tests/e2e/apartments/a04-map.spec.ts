@@ -424,7 +424,6 @@ test('모바일(375x812) 홈 히어로에서 동의 후 실제 네이버 지도�
 
   const liveMap = page.getByTestId('home-live-map');
   await expect(liveMap).toBeVisible();
-  expect(requests).toBe(1);
 
   const mapRegion = liveMap.getByRole('region', {
     name: '네이버 아파트 지도',
@@ -436,4 +435,5 @@ test('모바일(375x812) 홈 히어로에서 동의 후 실제 네이버 지도�
   expect(box!.height).toBeGreaterThanOrEqual(200);
 
   await expect(liveMap.locator('[data-map-marker]').first()).toBeVisible();
+  expect(requests).toBe(1);
 });

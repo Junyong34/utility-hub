@@ -36,6 +36,7 @@ export interface AcquisitionTaxQuery {
   housesAfter: HousesAfterPurchase;
   isFirstTime: boolean;
   isTempTwoHouse: boolean;
+  paidBeforeLandPermit?: boolean;
   acquisitionDate: string;
   registrationDate: string;
 }
@@ -92,7 +93,7 @@ export const ACQUISITION_TAX_QUERY_PARSERS = {
 
 export const ACQUISITION_TAX_QUERY_KEYS = Object.keys(
   ACQUISITION_TAX_QUERY_PARSERS
-) as (keyof AcquisitionTaxQuery)[];
+) as (keyof typeof ACQUISITION_TAX_QUERY_PARSERS)[];
 
 export function parseAcquisitionTaxFromSearchParams(
   searchParams: URLSearchParams
@@ -130,6 +131,12 @@ export function buildAcquisitionTaxShareUrl(
   url.search = '';
 
   for (const key of ACQUISITION_TAX_QUERY_KEYS) {
+    if (
+      query.paidBeforeLandPermit &&
+      (key === 'acquisitionDate' || key === 'registrationDate')
+    ) {
+      continue;
+    }
     const value = query[key];
     if (value === DEFAULT_ACQUISITION_TAX_QUERY[key]) {
       continue;
