@@ -322,23 +322,3 @@ test('rainy day indoor posts have the required editorial structure and links', (
     }
   }
 });
-
-test('rainy day indoor posts reference only publishable place ids', async () => {
-  const { ALL_PLACES } = await import('../../places/index.ts');
-  const placeById = new Map(ALL_PLACES.map(place => [place.id, place]));
-  const publishableStatuses = new Set(['official_verified', 'semi_verified']);
-
-  for (const post of EXPECTED_POSTS) {
-    const { data } = readPost(post.slug);
-
-    for (const placeId of data.placeIds) {
-      const place = placeById.get(placeId);
-      assert.ok(place, `${post.slug} references missing place ${placeId}`);
-      assert.equal(
-        publishableStatuses.has(place.verificationStatus),
-        true,
-        `${post.slug} references non-publishable place ${placeId}`
-      );
-    }
-  }
-});

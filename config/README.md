@@ -7,7 +7,7 @@
 - `site.ts`: 브라우저에 공개해도 되는 서비스 이름, URL, 사이트 검증 ID, 웹 분석 ID
 - `env/public.ts`: `NEXT_PUBLIC_*` 값의 기본값과 정규화
 - `env/ga4.server.ts`: GA4 서버 자격 증명의 지연 검증과 private key 정규화
-- `runtime/server.ts`: 개발, 번들 분석, Netlify/AWS 실행 환경과 private finance 저장 경로 해석
+- `runtime/server.ts`: 개발, 번들 분석, Netlify/AWS 실행 환경 해석
 
 `.server.ts` 파일은 client 또는 UI 진입점에서 import하거나 다시 export하지 않습니다. 서버 자격 증명 오류에는 환경 변수 이름만 포함하며 실제 값은 포함하지 않습니다.
 

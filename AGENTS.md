@@ -18,17 +18,17 @@ Zento는 집을 사고 옮기는 사람이 필요한 현금·대출·이사 비�
 
 - **홈·매매·금리·이사**: `/`, `/home-buying`, `/mortgage-rates`, `/moving`
 - **아파트 탐색·리포트(1차 구현 중)**: `/home-buying/apartments`, `/home-buying/apartments/report`, API `/api/apartments/{search,detail,section,district-sales}`
-- **도구**: `/tools`와 `/tools/<tool-id>`. 부동산·세금·대출·청약 계산기와 생활 도구(로또, 끝자리 게임, 포모도로)
+- **도구**: `/tools`와 `/tools/<tool-id>`. 부동산·세금·대출·청약 계산기와 생활 도구(로또, 끝자리 게임)
 - **블로그**: `/blog`, `/blog/[category]`, `/blog/[category]/[slug]`, `/api/posts`, `/rss.xml`
 - **보조 페이지**: `/benefits`(푸터에서만 연결), `/about`, `/faq`
-- **비공개 재무 워크스페이스**: `/finance/**`(noindex, 공개 네비게이션·sitemap·카탈로그에서 제외). 규칙은 `app/(site)/finance/AGENTS.md`
 - **내부용 OG 제작**: `/tools/og-image-studio`, `/api/og/custom`
 - **Route group**: `app/(site)`(일반 화면, 루트 layout), `app/(apartments-explore)`, `app/(purchase-report)`(각자 전용 layout), `app/(meta)`(sitemap)
 
 ### 종료·보존 영역
 
 - 장소 검색(`/places`)과 공개 장소 API는 종료됐습니다. 같은 장소의 주차 글이 있는 상세 주소는 `/blog/parking/*`로 영구 리디렉션합니다(`content/places/parking-redirects.ts` → `next.config.ts`). 계약: `tests/contracts/places-shutdown.test.mjs`
-- `content/places/**`, `content/benefits/**`, 육아·혜택 포스트와 `components/places`, `components/benefits`, `lib/places`, `lib/benefits`는 이관 전 자산으로 남아 있습니다. 새 기능의 의존 대상으로 삼지 않고, 삭제는 사용자 요청이 있을 때만 합니다.
+- 장소 원천과 화면 코드는 2026-12-21에 지웠고, `content/places`에는 주차 글 리디렉션 표만 남아 있습니다. 주차 글(`content/posts/parking/**`)은 계속 발행합니다.
+- `content/benefits/**`, 육아·혜택 포스트와 `components/benefits`, `lib/benefits`는 이관 전 자산으로 남아 있습니다. 새 기능의 의존 대상으로 삼지 않고, 삭제는 사용자 요청이 있을 때만 합니다.
 - 새 주제를 추가하면 홈, 네비게이션, 소개·FAQ, 메타데이터에서 이전 포지셔닝(육아, 아이와 갈 곳)이 남아 있지 않은지 함께 확인합니다.
 
 ## Stack
@@ -36,7 +36,7 @@ Zento는 집을 사고 옮기는 사람이 필요한 현금·대출·이사 비�
 버전은 `package.json`이 기준입니다. 주요 구성:
 
 - Next.js(App Router), React, TypeScript, Tailwind CSS 4
-- shadcn/ui + Radix UI + Base UI
+- shadcn/ui + Radix UI
 - `@tanstack/react-query`, `nuqs`(URL state)
 - Google Analytics 4 Data API, `@takumi-rs/image-response`(OG)
 - 네이버 지도, 공공데이터 API(`modules/public-data`), 한국은행 ECOS(금리 수집)
@@ -64,7 +64,6 @@ Zento는 집을 사고 옮기는 사람이 필요한 현금·대출·이사 비�
 - **[SEO 감사 스펙](docs/specs/2026-12-13-zento-seo-audit-and-optimization-spec.md)** — 메타데이터, sitemap, 구조화 데이터를 바꿀 때
 - **[금리 수집 계획](docs/plans/2026-12-10-mortgage-rate-data-pipeline.md)** — `modules/mortgage-rates`, `data/mortgage-rates`, `collect-rates`를 다룰 때
 - **[DESIGN.md](DESIGN.md)** — UI를 만들거나 `app/globals.css` 토큰을 바꿀 때
-- **[finance AGENTS.md](<app/(site)/finance/AGENTS.md>)** — `/finance/**`를 수정할 때
 - **[문서 지도](docs/README.md)** — 위 목록에 없는 계획·스펙을 찾을 때
 
 신규 메뉴·실행 계획의 canonical 위치는 `docs/plans/*`입니다.
@@ -80,7 +79,7 @@ Zento는 집을 사고 옮기는 사람이 필요한 현금·대출·이사 비�
 - `config/site.ts`, `config/env/*` — 사이트 정보와 검증된 환경 변수 진입점
 - `app/(site)/layout.tsx` — 전역 메타데이터, GA, AdSense, 네비게이션, `Providers`, `NuqsAdapter` 연결 지점
 - `app/providers.tsx` — React Query 기본 캐시 정책
-- `playwright.config.ts`, `playwright.finance.config.ts` — E2E 실행 방식과 개발 서버 부트 규칙
+- `playwright.config.ts` — E2E 실행 방식과 개발 서버 부트 규칙
 - `next.config.ts` — 이미지 최적화, 보안 헤더, 장소 리디렉션, 번들 분석, dev origin 정책
 
 ## Development Guidelines

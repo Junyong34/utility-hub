@@ -98,7 +98,10 @@ export function normalizeBlogPaginationPage(
   return Math.min(normalizedPage, normalizedTotalPages);
 }
 
-function normalizePositiveInteger(value: PageValue, fallback: number): number {
+export function normalizePositiveInteger(
+  value: PageValue,
+  fallback: number
+): number {
   const raw = Array.isArray(value) ? value[0] : value;
 
   if (raw === undefined || raw === null) {

@@ -31,15 +31,15 @@ pnpm build
 
 ## 코드 찾기
 
-| 변경 대상             | 첫 진입점                                  | 구현 소유 위치                           |
-| --------------------- | ------------------------------------------ | ---------------------------------------- |
-| 공개 페이지와 API     | `app/**`                                   | `modules/<domain>/**`로 점진 이관        |
-| 공통 UI·계약·adapter  | 해당 module entry                          | `shared/**`                              |
-| 환경 변수·런타임 설정 | 루트 설정 adapter                          | `config/**`                              |
-| 블로그 원문           | `content/posts/**`                         | `lib/blog/**`에서 module로 점진 이관     |
-| 장소·혜택 원천 데이터 | `content/places/**`, `content/benefits/**` | 대응 domain module                       |
-| 테스트                | source 인접 또는 `tests/**`                | unit, integration, E2E, live 목적별 위치 |
-| 문서                  | [문서 인덱스](docs/README.md)              | `docs/<purpose>/**`                      |
+| 변경 대상             | 첫 진입점                     | 구현 소유 위치                           |
+| --------------------- | ----------------------------- | ---------------------------------------- |
+| 공개 페이지와 API     | `app/**`                      | `modules/<domain>/**`로 점진 이관        |
+| 공통 UI·계약·adapter  | 해당 module entry             | `shared/**`                              |
+| 환경 변수·런타임 설정 | 루트 설정 adapter             | `config/**`                              |
+| 블로그 원문           | `content/posts/**`            | `lib/blog/**`에서 module로 점진 이관     |
+| 혜택 원천 데이터      | `content/benefits/**`         | 대응 domain module                       |
+| 테스트                | source 인접 또는 `tests/**`   | unit, integration, E2E, live 목적별 위치 |
+| 문서                  | [문서 인덱스](docs/README.md) | `docs/<purpose>/**`                      |
 
 현재 구조와 목표 모듈을 연결할 때는 [프로젝트 맵](docs/architecture/project-map.md)을 먼저 보고, import 가능 범위는 [모듈 경계](docs/architecture/module-boundaries.md)를 따릅니다.
 

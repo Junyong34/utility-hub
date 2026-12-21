@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -21,7 +21,6 @@ import {
   getToolStructuredDataBreadcrumbs,
 } from '../../modules/tools/catalog/public.ts';
 import { collectToolEntries } from '../../lib/seo/sitemap.ts';
-import * as legacyToolExports from '../../lib/tools/index.ts';
 
 const REPOSITORY_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -31,7 +30,6 @@ const EXPECTED_TOOL_IDS = [
   'savings-calculator',
   'lotto',
   'last-digit-game',
-  'pomodoro',
   'home-buying-funds-calculator',
   'pyeong-calculator',
   'rent-conversion-calculator',
@@ -58,10 +56,9 @@ const EXPECTED_MANIFEST_DIGESTS = {
     '5fb70975e333a2c94ab8fa1d752f73c9d37832c57e13f94ea76d12f6a1ac4ce0',
   'savings-calculator':
     'cba4232605ef92f548c156839d906f7a30a8a0cbb41e3b245ffa65482e7b7176',
-  lotto: '13ac83260aaa5e7e88fe27d92b12079b29d87014f989ac39e4e1f5b5a72d354e',
+  lotto: 'd90054ddd39965f4ef306b66fc95cb640d7c786411bae198e6f5794e76ac314a',
   'last-digit-game':
-    '09d2627791e35ec5cd361096eddcfcb49db20303de100c136068f589f15af86d',
-  pomodoro: '9e27c507b9a97df9bf69298e5aa19ead3cc02476533a7353512d6189516da6b5',
+    '555eca7726882a46e9da058c0c7158481f93062967e96f99c332be2bdcb89596',
   'home-buying-funds-calculator':
     '5b772a13f70e6b7edac942c31a98674667ba12d8ae27705c4b286d21c448b240',
   'pyeong-calculator':
@@ -97,47 +94,6 @@ const EXPECTED_MANIFEST_DIGESTS = {
   'holding-tax-calculator':
     'a4167ff9d197f1a41026aaa5bcbe1431919c945939c6d5984e450ec32b77c5e4',
 };
-
-const EXPECTED_LEGACY_RUNTIME_EXPORTS = [
-  'TOOLS_MAIN_LABEL',
-  'TOOLS_MAIN_URL',
-  'TOOL_CONFIGS',
-  'assertToolStructuredData',
-  'clearIconCache',
-  'createToolApplicationSchema',
-  'createToolStructuredData',
-  'createToolSubPageStructuredData',
-  'createToolsMainStructuredData',
-  'generateToolMetadata',
-  'generateToolsMainMetadata',
-  'getAllToolConfigs',
-  'getAvailableIcons',
-  'getToolBreadcrumbItems',
-  'getToolConfig',
-  'getToolCount',
-  'getToolIcon',
-  'getToolIcons',
-  'getToolShareText',
-  'getToolStructuredDataArray',
-  'getToolStructuredDataBreadcrumbs',
-  'getToolSubPageStructuredDataArray',
-  'getToolTitle',
-  'getToolUrl',
-  'getToolsByCategory',
-  'getToolsMainBreadcrumbItems',
-  'getToolsMainStructuredDataArray',
-  'isValidIcon',
-  'isValidToolId',
-  'validateToolStructuredData',
-].sort();
-
-const EXPECTED_LEGACY_TYPE_EXPORTS = [
-  'ToolCategory',
-  'ToolConfig',
-  'ToolFAQItem',
-  'ToolHowToStep',
-  'ToolListItem',
-].sort();
 
 function sortSerializableValue(value) {
   if (Array.isArray(value)) {
@@ -181,37 +137,6 @@ test('catalog 공개 인터페이스는 manifest 전체 값과 등록 순서를 
   }
 
   assert.equal(getToolConfig('missing-tool'), null);
-});
-
-test('legacy tools index는 기존 35개 named export와 Node ESM 경로를 유지한다', () => {
-  assert.deepEqual(
-    Object.keys(legacyToolExports).sort(),
-    EXPECTED_LEGACY_RUNTIME_EXPORTS
-  );
-
-  const indexSource = readFileSync(
-    path.join(REPOSITORY_ROOT, 'lib/tools/index.ts'),
-    'utf8'
-  );
-  const typeExportBlock = indexSource.match(
-    /export\s+type\s*\{([^}]+)\}\s*from\s*['"]\.\/types\.ts['"]/
-  );
-
-  assert.ok(typeExportBlock);
-  assert.deepEqual(
-    typeExportBlock[1]
-      .split(',')
-      .map(name => name.trim())
-      .filter(Boolean)
-      .sort(),
-    EXPECTED_LEGACY_TYPE_EXPORTS
-  );
-  assert.equal(
-    [...indexSource.matchAll(/from\s*['"](\.\/[^'"]+)['"]/g)].every(
-      ([, specifier]) => specifier.endsWith('.ts')
-    ),
-    true
-  );
 });
 
 test('catalog 등록은 유일한 공개 route와 존재하는 related tool만 가리킨다', () => {
@@ -287,13 +212,6 @@ test('client navigation DTO는 전체 FAQ와 HowTo를 노출하지 않는다', (
       shortName: '랜덤 스톱워치 게임',
       category: 'other',
       href: '/tools/last-digit-game',
-    },
-    {
-      id: 'pomodoro',
-      name: '뽀모도로 타이머',
-      shortName: '뽀모도로 타이머',
-      category: 'utility',
-      href: '/tools/pomodoro',
     },
     {
       id: 'home-buying-funds-calculator',

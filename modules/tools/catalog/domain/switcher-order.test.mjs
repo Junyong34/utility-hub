@@ -72,12 +72,12 @@ test('그룹 내부 도구 순서는 입력 items 순서가 아니라 그룹 too
 
 test('생활 도구에 속한 도구를 선택하면 생활 도구 그룹이 currentGroup이 되고 부동산 그룹 5개가 순서대로 뒤따른다', () => {
   const items = listToolNavigationItems();
-  const result = groupToolNavigationItems(items, 'pomodoro');
+  const result = groupToolNavigationItems(items, 'lotto');
 
   assert.equal(result.currentGroup?.groupId, 'living');
   assert.deepEqual(
     result.currentGroup?.items.map(item => item.id),
-    ['savings-calculator', 'lotto', 'last-digit-game', 'pomodoro']
+    ['savings-calculator', 'lotto', 'last-digit-game']
   );
   assert.deepEqual(
     result.otherGroups.map(group => group.groupId),

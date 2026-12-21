@@ -7,7 +7,6 @@ import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
 
 import { ALL_BENEFITS } from '../../content/benefits/index.ts';
-import { ALL_PLACES } from '../../content/places/index.ts';
 import { PLACE_PARKING_REDIRECTS } from '../../content/places/parking-redirects.ts';
 import { getAllPosts, getPostBySlug } from '../../lib/blog/posts.ts';
 import { collectSitemapEntries } from '../../lib/seo/sitemap.ts';
@@ -88,7 +87,6 @@ test('mapped place details redirect permanently to an existing parking post in o
 });
 
 test('place redirect mapping pairs one place detail with that same place parking post', () => {
-  const placeById = new Map(ALL_PLACES.map(place => [place.id, place]));
   const sources = PLACE_PARKING_REDIRECTS.map(({ source }) => source);
   const destinations = PLACE_PARKING_REDIRECTS.map(
     ({ destination }) => destination
@@ -103,20 +101,14 @@ test('place redirect mapping pairs one place detail with that same place parking
 
   for (const { source, destination } of PLACE_PARKING_REDIRECTS) {
     const [, , region, placeId, ...rest] = source.split('/');
-    const place = placeById.get(placeId);
     const { data } = readParkingPost(destination);
 
     assert.deepEqual(rest, [], `${source}는 /places/<region>/<placeId> 형식`);
-    assert.ok(place, `${source}의 장소 데이터가 없습니다.`);
-    assert.equal(place.region, region, `${source} region 불일치`);
+    assert.deepEqual(data.regions, [region], `${source} region 불일치`);
     assert.deepEqual(
       data.placeIds,
       [placeId],
       `${destination}는 ${placeId} 한 곳의 주차만 다뤄야 합니다.`
-    );
-    assert.ok(
-      data.title.includes(place.name.split(' ')[0]),
-      `${destination} 제목에 장소명(${place.name})이 없습니다.`
     );
   }
 });

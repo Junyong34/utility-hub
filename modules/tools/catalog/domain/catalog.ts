@@ -12,7 +12,6 @@ import { LAST_DIGIT_GAME_MANIFEST } from '../../last-digit-game/public.ts';
 import { LOAN_CALCULATOR_MANIFEST } from '../../loan-calculator/public.ts';
 import { LOTTO_MANIFEST } from '../../lotto/public.ts';
 import { MORTGAGE_LIMIT_CALCULATOR_MANIFEST } from '../../mortgage-limit-calculator/public.ts';
-import { POMODORO_MANIFEST } from '../../pomodoro/public.ts';
 import { PURCHASE_POLICY_LOAN_ELIGIBILITY_MANIFEST } from '../../purchase-policy-loan-eligibility/public.ts';
 import { PYEONG_CALCULATOR_MANIFEST } from '../../pyeong-calculator/public.ts';
 import { RENT_CONVERSION_CALCULATOR_MANIFEST } from '../../rent-conversion-calculator/public.ts';
@@ -38,7 +37,6 @@ export const TOOL_MANIFESTS = [
   SAVINGS_CALCULATOR_MANIFEST,
   LOTTO_MANIFEST,
   LAST_DIGIT_GAME_MANIFEST,
-  POMODORO_MANIFEST,
   HOME_BUYING_FUNDS_CALCULATOR_MANIFEST,
   PYEONG_CALCULATOR_MANIFEST,
   RENT_CONVERSION_CALCULATOR_MANIFEST,
@@ -66,7 +64,6 @@ export const TOOL_CONFIGS: Record<string, ToolManifest> = {
   [SAVINGS_CALCULATOR_MANIFEST.id]: SAVINGS_CALCULATOR_MANIFEST,
   [LOTTO_MANIFEST.id]: LOTTO_MANIFEST,
   [LAST_DIGIT_GAME_MANIFEST.id]: LAST_DIGIT_GAME_MANIFEST,
-  [POMODORO_MANIFEST.id]: POMODORO_MANIFEST,
   [HOME_BUYING_FUNDS_CALCULATOR_MANIFEST.id]:
     HOME_BUYING_FUNDS_CALCULATOR_MANIFEST,
   [PYEONG_CALCULATOR_MANIFEST.id]: PYEONG_CALCULATOR_MANIFEST,
@@ -198,12 +195,11 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
     id: 'living',
     section: 'living',
     name: '생활 도구',
-    description: '저축부터 집중 시간까지 일상에서 가볍게 써요.',
+    description: '저축 계산부터 로또 번호까지 일상에서 가볍게 써요.',
     toolIds: [
       'savings-calculator',
       'lotto',
       'last-digit-game',
-      'pomodoro',
     ],
   },
 ];

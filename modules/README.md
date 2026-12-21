@@ -19,8 +19,7 @@
 - `benefits`: 혜택 원천 계약, 발행/검증 정책, 허브 UI
 - `blog`: Markdown loader, category/post 계약, 목록·본문, RSS용 데이터
 - `tools/catalog`: 공개 tool ID, 순서, metadata, FAQ, HowTo, tool promotion DTO
-- `tools/<tool-id>`: 각 계산기·게임·Pomodoro·Lotto·내부 도구의 규칙과 UI
-- `finance`: 월별 snapshot 규칙, repository, workspace UI
+- `tools/<tool-id>`: 각 계산기·게임·Lotto·내부 도구의 규칙과 UI
 - `seo`: canonical, robots, JSON-LD, sitemap, OG renderer
 - `analytics`: GA4 visitor 계약, fresh/stale cache, client reader
 - `site-shell`: navigation, provider, 공통 layout/about/faq 표시
@@ -89,7 +88,6 @@ modules/tools/
   home-buying-funds-calculator/
   move-in-planner/
   last-digit-game/
-  pomodoro/
   lotto/
   og-image-studio/
 ```
@@ -100,7 +98,7 @@ modules/tools/
 
 - `page.tsx`, `route.ts`, metadata route의 framework export는 `app`에 둔다.
 - module은 framework 독립 결과를 반환하고 `app`이 `notFound()`와 Response를 조합한다.
-- `content/posts`, `content/places`, `content/benefits`, `data/private`, `public`의 원천 위치는 유지한다.
+- `content/posts`, `content/benefits`, `data/private`, `public`의 원천 위치는 유지한다.
 - server adapter가 원천 위치를 읽고, content는 필요할 때 `public.ts`의 타입만 `import type`한다.
 
 ## 새 module 추가 순서

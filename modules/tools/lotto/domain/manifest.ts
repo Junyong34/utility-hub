@@ -111,5 +111,5 @@ export const LOTTO_MANIFEST = {
   applicationCategory: 'UtilityApplication',
   estimatedTime: 'PT1M', // 1분
   tools: ['웹 브라우저'],
-  relatedTools: ['last-digit-game', 'pomodoro'],
+  relatedTools: ['last-digit-game'],
 } satisfies ToolManifest;

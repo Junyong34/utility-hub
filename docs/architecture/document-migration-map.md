@@ -22,7 +22,6 @@
 | 이전 경로                               | Canonical 경로                                                           |
 | --------------------------------------- | ------------------------------------------------------------------------ |
 | `app/tools/loan-calculator/loan-prd.md` | [docs/specs/tools/loan-calculator.md](../specs/tools/loan-calculator.md) |
-| `app/tools/pomodoro/pomodoro-prd.md`    | [docs/specs/tools/pomodoro.md](../specs/tools/pomodoro.md)               |
 
 ### Implementation
 
@@ -36,9 +35,8 @@
 
 ### Testing
 
-| 이전 경로                                  | Canonical 경로                                                 |
-| ------------------------------------------ | -------------------------------------------------------------- |
-| `app/tools/pomodoro/pomodoro-test-plan.md` | [docs/testing/tools/pomodoro.md](../testing/tools/pomodoro.md) |
+| 이전 경로 | Canonical 경로 |
+| --------- | -------------- |
 
 ## 결론
 

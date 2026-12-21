@@ -6,11 +6,6 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { ALL_BENEFITS } from '../../content/benefits/index.ts';
-import { ALL_PLACES, PLACES_BY_REGION } from '../../content/places/index.ts';
-import {
-  buildLocalDraftHref,
-  LOCAL_DRAFT_STORAGE_KEY,
-} from '../../components/finance/input/localDraft.ts';
 import {
   LOAN_QUERY_PARSERS,
   PREPAYMENT_QUERY_PARSERS,
@@ -26,8 +21,6 @@ import { getDsrPolicyVersions } from '../../modules/tools/dsr-calculator/public.
 import { queryBlogPostsPage } from '../../lib/blog/pagination.ts';
 import { getAllPosts, getCategoryName } from '../../lib/blog/posts.ts';
 import { buildBlogPostUrl } from '../../lib/blog/url.ts';
-import { FINANCE_PAGE_METADATA } from '../../lib/finance/metadata.ts';
-import { buildFinanceHref } from '../../lib/finance/url-state.ts';
 import {
   LOTTO_RECOMMEND_DEFAULTS,
   LOTTO_RECOMMEND_QUERY_KEYS,
@@ -41,10 +34,6 @@ import {
   collectStaticPageEntries,
 } from '../../lib/seo/sitemap.ts';
 import { getAllToolConfigs } from '../../lib/tools/tool-config.ts';
-import {
-  POMODORO_STORAGE_KEY,
-  POMODORO_STORAGE_VERSION,
-} from '../../lib/tools/pomodoro/storage.ts';
 
 const REPOSITORY_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const APP_ROOT = path.join(REPOSITORY_ROOT, 'app');
@@ -67,14 +56,6 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/blog/[category]/[slug]',
   '/faq',
   '/favicon.ico',
-  '/finance',
-  '/finance/assets',
-  '/finance/debts',
-  '/finance/expenses',
-  '/finance/input',
-  '/finance/investments',
-  '/finance/projection',
-  '/finance/reports',
   '/home-buying',
   '/home-buying/apartments',
   '/home-buying/apartments/report',
@@ -102,7 +83,6 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/tools/move-in-planner/schedule',
   '/tools/move-in-planner/todo',
   '/tools/og-image-studio',
-  '/tools/pomodoro',
   '/tools/purchase-policy-loan-eligibility',
   '/tools/pyeong-calculator',
   '/tools/rent-conversion-calculator',
@@ -126,10 +106,9 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
     '5fb70975e333a2c94ab8fa1d752f73c9d37832c57e13f94ea76d12f6a1ac4ce0',
   'savings-calculator':
     'cba4232605ef92f548c156839d906f7a30a8a0cbb41e3b245ffa65482e7b7176',
-  lotto: '13ac83260aaa5e7e88fe27d92b12079b29d87014f989ac39e4e1f5b5a72d354e',
+  lotto: 'd90054ddd39965f4ef306b66fc95cb640d7c786411bae198e6f5794e76ac314a',
   'last-digit-game':
-    '09d2627791e35ec5cd361096eddcfcb49db20303de100c136068f589f15af86d',
-  pomodoro: '9e27c507b9a97df9bf69298e5aa19ead3cc02476533a7353512d6189516da6b5',
+    '555eca7726882a46e9da058c0c7158481f93062967e96f99c332be2bdcb89596',
   'home-buying-funds-calculator':
     '5b772a13f70e6b7edac942c31a98674667ba12d8ae27705c4b286d21c448b240',
   'pyeong-calculator':
@@ -332,13 +311,6 @@ function summarizeParserDefaults(parsers) {
   );
 }
 
-function extractStaticHrefs(filePath) {
-  const source = readFileSync(filePath, 'utf8');
-  return [...source.matchAll(/href\s*[:=]\s*['"`]([^'"`]+)['"`]/g)].map(
-    ([, href]) => href
-  );
-}
-
 test('공개 App Router 표면은 현재 URL 패턴을 유지한다', () => {
   assert.deepEqual(discoverPublicAppRoutes(), EXPECTED_PUBLIC_APP_ROUTES);
 });
@@ -423,7 +395,7 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       howToCount: 5,
       applicationCategory: 'UtilityApplication',
       estimatedTime: 'PT1M',
-      relatedTools: ['last-digit-game', 'pomodoro'],
+      relatedTools: ['last-digit-game'],
     },
     {
       id: 'last-digit-game',
@@ -437,21 +409,7 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       howToCount: 5,
       applicationCategory: 'UtilityApplication',
       estimatedTime: 'PT2M',
-      relatedTools: ['lotto', 'pomodoro'],
-    },
-    {
-      id: 'pomodoro',
-      href: '/tools/pomodoro',
-      name: '뽀모도로 타이머',
-      publishedAt: '2026-04-01',
-      category: 'utility',
-      ogImage: null,
-      badge: 'NEW',
-      faqCount: 4,
-      howToCount: 4,
-      applicationCategory: 'ProductivityApplication',
-      estimatedTime: 'PT1M',
-      relatedTools: ['savings-calculator', 'last-digit-game'],
+      relatedTools: ['lotto'],
     },
     {
       id: 'home-buying-funds-calculator',
@@ -805,19 +763,8 @@ test('모든 현재 blog category 디렉터리는 명시적 표시 이름을 갖
   );
 });
 
-test('places와 benefits content entry는 공개 집계 결과를 제공한다', () => {
-  assert.deepEqual(
-    {
-      placeRegions: Object.keys(PLACES_BY_REGION),
-      hasPlaces: ALL_PLACES.length > 0,
-      hasBenefits: ALL_BENEFITS.length > 0,
-    },
-    {
-      placeRegions: ['seoul', 'gyeonggi-south', 'gyeonggi-north', 'incheon'],
-      hasPlaces: true,
-      hasBenefits: true,
-    }
-  );
+test('benefits content entry는 공개할 혜택을 제공한다', () => {
+  assert.equal(ALL_BENEFITS.length > 0, true);
 });
 
 test('Posts API는 GET 200/500·query·20개 기본 페이지·DTO 계약을 유지한다', () => {
@@ -1060,94 +1007,6 @@ test('sitemap·RSS는 공개 SEO와 feed 계약을 유지한다', () => {
   ]);
 });
 
-test('Finance는 noindex metadata를 공유하고 nav·tool·sitemap에 노출되지 않는다', () => {
-  const publicRoutes = discoverPublicAppRoutes();
-  const financeRoutes = publicRoutes.filter(
-    route => route === '/finance' || route.startsWith('/finance/')
-  );
-  const financePageFiles = listFiles(path.join(APP_ROOT, '(site)', 'finance'))
-    .filter(filePath => path.basename(filePath) === 'page.tsx')
-    .sort();
-  const navigationHrefs = [
-    ...extractStaticHrefs(
-      path.join(REPOSITORY_ROOT, 'components/layout/nav-config.ts')
-    ),
-    ...extractStaticHrefs(
-      path.join(REPOSITORY_ROOT, 'components/layout/site-footer.tsx')
-    ),
-  ];
-  const sitemapPaths = collectSitemapEntries().map(
-    entry => new URL(entry.url).pathname
-  );
-
-  assert.deepEqual(
-    {
-      routes: financeRoutes,
-      navExposure: navigationHrefs.filter(href => href.startsWith('/finance')),
-      toolCatalogExposure: getToolSurface().filter(({ href }) =>
-        href.startsWith('/finance')
-      ),
-      sitemapExposure: sitemapPaths.filter(
-        href => href === '/finance' || href.startsWith('/finance/')
-      ),
-      metadata: {
-        title: FINANCE_PAGE_METADATA.title,
-        description: FINANCE_PAGE_METADATA.description,
-        robots: FINANCE_PAGE_METADATA.robots,
-        canonical: FINANCE_PAGE_METADATA.alternates?.canonical ?? null,
-        openGraph: FINANCE_PAGE_METADATA.openGraph ?? null,
-      },
-      pagesUsingPrivateMetadata: financePageFiles
-        .map(filePath => ({
-          route: toPublicRoute(filePath),
-          usesFinanceMetadata: readFileSync(filePath, 'utf8').includes(
-            'export const metadata: Metadata = FINANCE_PAGE_METADATA;'
-          ),
-        }))
-        .sort((left, right) => left.route.localeCompare(right.route)),
-    },
-    {
-      routes: [
-        '/finance',
-        '/finance/assets',
-        '/finance/debts',
-        '/finance/expenses',
-        '/finance/input',
-        '/finance/investments',
-        '/finance/projection',
-        '/finance/reports',
-      ],
-      navExposure: [],
-      toolCatalogExposure: [],
-      sitemapExposure: [],
-      metadata: {
-        title: 'Finance Workspace',
-        description: '개인용 재무 워크스페이스',
-        robots: {
-          index: false,
-          follow: false,
-          googleBot: {
-            index: false,
-            follow: false,
-          },
-        },
-        canonical: null,
-        openGraph: null,
-      },
-      pagesUsingPrivateMetadata: [
-        { route: '/finance', usesFinanceMetadata: true },
-        { route: '/finance/assets', usesFinanceMetadata: true },
-        { route: '/finance/debts', usesFinanceMetadata: true },
-        { route: '/finance/expenses', usesFinanceMetadata: true },
-        { route: '/finance/input', usesFinanceMetadata: true },
-        { route: '/finance/investments', usesFinanceMetadata: true },
-        { route: '/finance/projection', usesFinanceMetadata: true },
-        { route: '/finance/reports', usesFinanceMetadata: true },
-      ],
-    }
-  );
-});
-
 test('공유 URL query key와 기본값은 현재 직렬화 계약을 유지한다', () => {
   const nonSensitiveHomeBuyingKeys = Object.keys(
     homeBuyingParsers.NON_SENSITIVE_FUNDS_QUERY_PARSERS
@@ -1165,17 +1024,6 @@ test('공유 URL query key와 기본값은 현재 직렬화 계약을 유지한�
       installment: summarizeParserDefaults(INSTALLMENT_QUERY_PARSERS),
       lottoKeys: LOTTO_RECOMMEND_QUERY_KEYS,
       lottoDefaults: LOTTO_RECOMMEND_DEFAULTS,
-      financeUrls: {
-        defaultComparison: buildFinanceHref('/finance', {
-          month: '2026-07',
-          compare: 'half',
-        }),
-        explicitComparison: buildFinanceHref('/finance', {
-          month: '2026-07',
-          compare: 'year',
-        }),
-        localDraft: buildLocalDraftHref('2026-07'),
-      },
       homeBuyingDefaults: {
         salePrice: homeBuyingParsers.salePriceParser.defaultValue,
         loanAmount: homeBuyingParsers.loanAmountParser.defaultValue,
@@ -1238,11 +1086,6 @@ test('공유 URL query key와 기본값은 현재 직렬화 계약을 유지한�
       lottoDefaults: {
         mode: 'stats',
         count: 5,
-      },
-      financeUrls: {
-        defaultComparison: '/finance?month=2026-07',
-        explicitComparison: '/finance?month=2026-07&compare=year',
-        localDraft: '/finance/input?month=2026-07&local=1',
       },
       homeBuyingDefaults: {
         salePrice: 0,
@@ -1375,18 +1218,12 @@ test('공유 URL query key와 기본값은 현재 직렬화 계약을 유지한�
 test('LocalStorage key와 schema version은 사용자 저장 상태 계약을 유지한다', () => {
   assert.deepEqual(
     {
-      financeLocalDraft: LOCAL_DRAFT_STORAGE_KEY,
-      pomodoro: POMODORO_STORAGE_KEY,
-      pomodoroVersion: POMODORO_STORAGE_VERSION,
       lottoWeeklyPick: extractStringConstant(
         'components/lotto/LottoRecommend/LottoRecommendProvider.tsx',
         'WEEKLY_PICK_STORAGE_KEY'
       ),
     },
     {
-      financeLocalDraft: 'zento-finance-input-local-draft-v1',
-      pomodoro: 'zento:pomodoro',
-      pomodoroVersion: 1,
       lottoWeeklyPick: 'lotto-weekly-pick',
     }
   );

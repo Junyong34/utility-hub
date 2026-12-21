@@ -19,7 +19,6 @@ export default defineConfig({
   projects: [
     {
       name: 'chrome-public',
-      testIgnore: '**/finance/**',
       use: {
         browserName: 'chromium',
         channel: 'chrome',

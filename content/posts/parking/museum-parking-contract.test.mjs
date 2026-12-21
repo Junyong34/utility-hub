@@ -5,18 +5,57 @@ import { fileURLToPath } from 'node:url';
 
 import matter from 'gray-matter';
 
-import { ALL_PLACES } from '../../places/index.ts';
 import { extractFaqItems } from '../../../lib/blog/markdown.ts';
 
 const PARKING_POSTS_DIRECTORY = fileURLToPath(new URL('.', import.meta.url));
 
-test('every museum publishes one reciprocal parking guide', () => {
-  const museums = ALL_PLACES.filter(place => place.category === 'museum');
+/** 종료된 장소 검색에서 주차 글을 발행한 박물관 ID */
+const MUSEUM_IDS = [
+  'national-children-museum',
+  'national-folk-museum',
+  'national-science-museum-gwacheon',
+  'seodaemun-nature-history-museum',
+  'seoul-national-museum-of-korea',
+  'seoul-nature-ecology-center',
+  'seoul-sangsangnara',
+  'national-children-science-center',
+  'seoul-baekje-childrens-museum',
+  'dooly-museum',
+  'national-aviation-museum',
+  'gyeonggi-children-museum',
+  'railroad-museum',
+  'bucheon-robopark',
+  'korea-comics-museum',
+  'uiwang-bird-eco-science-museum',
+  'siheung-marine-eco-science-museum',
+  'gyeonggi-south-siheung-bugsrium',
+  'gyeonggi-south-yangpyeong-insect-museum',
+  'jeongok-prehistory-museum',
+  'silhak-museum',
+  'gyeonggi-northern-childrens-museum',
+  'goyang-children-museum',
+  'pocheon-art-valley-astronomy-science-museum',
+  'gyeonggi-north-guri-insect-ecology-center',
+  'gyeonggi-north-yangju-insect-museum',
+  'incheon-children-science-museum',
+  'incheon-student-science-museum',
+  'ganghwa-history-museum',
+  'ganghwa-natural-history-museum',
+  'gyeyang-fortress-museum',
+  'national-institute-of-biological-resources',
+  'national-museum-of-world-writing',
+  'incheon-metropolitan-city-museum',
+  'incheon-urban-history-museum',
+  'national-incheon-marine-museum',
+  'geomdan-prehistory-museum',
+  'sudoguksan-museum-childrens-exhibition',
+  'incheon-childrens-museum',
+  'incheon-daeijakdo-marine-ecology-center',
+];
 
-  assert.equal(museums.length, 40);
-
-  for (const place of museums) {
-    const slug = `${place.id}-parking`;
+test('every museum keeps its parking guide', () => {
+  for (const museumId of MUSEUM_IDS) {
+    const slug = `${museumId}-parking`;
     const filePath = `${PARKING_POSTS_DIRECTORY}${slug}.md`;
 
     assert.equal(existsSync(filePath), true, `${slug}.md should exist`);
@@ -24,29 +63,16 @@ test('every museum publishes one reciprocal parking guide', () => {
     const { data } = matter(readFileSync(filePath, 'utf8'));
 
     assert.equal(data.categorySlug, 'parking', `${slug} category mismatch`);
-    assert.deepEqual(data.placeIds, [place.id], `${slug} placeIds mismatch`);
-    assert.deepEqual(data.regions, [place.region], `${slug} region mismatch`);
-    assert.deepEqual(data.ageBands, place.ageBands, `${slug} age mismatch`);
-    assert.equal(
-      data.indoorOutdoor,
-      place.indoorOutdoor,
-      `${slug} indoor/outdoor mismatch`
-    );
+    assert.deepEqual(data.placeIds, [museumId], `${slug} placeIds mismatch`);
     assert.match(
       data.updatedAt ?? '',
       /^2026-\d{2}-\d{2}$/,
       `${slug} should expose a 2026 update date`
     );
-    assert.deepEqual(
-      place.linkedPostSlugs,
-      [slug],
-      `${place.id} should link back to its parking guide`
-    );
   }
 });
 
 test('museum parking guides separate verified facts from recent visit tips', () => {
-  const museums = ALL_PLACES.filter(place => place.category === 'museum');
   const requiredSections = [
     'TL;DR',
     '주차장 이용방법',
@@ -59,8 +85,8 @@ test('museum parking guides separate verified facts from recent visit tips', () 
     '결론',
   ];
 
-  for (const place of museums) {
-    const slug = `${place.id}-parking`;
+  for (const museumId of MUSEUM_IDS) {
+    const slug = `${museumId}-parking`;
     const filePath = `${PARKING_POSTS_DIRECTORY}${slug}.md`;
     const { content } = matter(readFileSync(filePath, 'utf8'));
     let previousSectionIndex = -1;

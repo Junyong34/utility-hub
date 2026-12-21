@@ -219,7 +219,6 @@ test('sitemap publishes a date for an updated article and omits an untracked hub
 test('public OG endpoints serve 1200x630 images', async ({ request }) => {
   const paths = [
     '/api/og/tools/loan-calculator',
-    '/api/og/tools/pomodoro',
     '/api/og/tools/dsr-calculator',
     '/api/og/tools/pyeong-calculator',
     '/api/og/blog/investment/hbf-ai-memory-investment',
@@ -284,10 +283,6 @@ test('public routes and move-in-planner emit non-legacy OG and Twitter image met
     {
       path: '/tools/loan-calculator',
       expectedSubstring: '/api/og/tools/loan-calculator',
-    },
-    {
-      path: '/tools/pomodoro',
-      expectedSubstring: '/api/og/tools/pomodoro',
     },
     {
       path: '/tools/lotto/stats',

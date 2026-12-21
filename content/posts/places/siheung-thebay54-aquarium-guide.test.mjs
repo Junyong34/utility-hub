@@ -7,16 +7,11 @@ import remarkParse from 'remark-parse';
 const POST_SLUG = 'siheung-thebay54-aquarium-guide';
 const PLACE_ID = 'gyeonggi-south-siheung-thebay54-aquarium';
 
-test('더베이54 가이드는 장소와 연결된 이미지 없는 방문 정보 글로 발행된다', async () => {
-  const [{ getPostBySlug }, { ALL_PLACES }] = await Promise.all([
-    import('../../../lib/blog/posts.ts'),
-    import('../../../content/places/index.ts'),
-  ]);
+test('더베이54 가이드는 이미지 없는 방문 정보 글로 발행된다', async () => {
+  const { getPostBySlug } = await import('../../../lib/blog/posts.ts');
   const post = getPostBySlug(POST_SLUG, 'places');
-  const place = ALL_PLACES.find(candidate => candidate.id === PLACE_ID);
 
   assert.ok(post);
-  assert.ok(place);
   assert.deepEqual(post.placeIds, [PLACE_ID]);
   assert.deepEqual(post.regions, ['gyeonggi-south']);
   assert.deepEqual(post.ageBands, ['3-6y', '6-10y']);
@@ -35,8 +30,6 @@ test('더베이54 가이드는 장소와 연결된 이미지 없는 방문 정�
 
   const faqContent = post.content.split('## FAQ')[1] ?? '';
   assert.equal((faqContent.match(/^### /gm) ?? []).length, 6);
-  assert.deepEqual(place.linkedPostSlugs, [POST_SLUG]);
-  assert.equal(place.thumbnailImage, undefined);
 
   const markdownTree = unified()
     .use(remarkParse)

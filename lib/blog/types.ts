@@ -13,7 +13,7 @@ export interface BlogPostMetadata {
   categorySlug: string;
   ogImage?: string;
   homeFeatured?: HomeFeaturedMeta;
-  /** 연관 장소 seed ID 목록 (content/places/<region>/index.ts의 id 참조) */
+  /** 글이 다루는 장소 ID. 종료된 장소 주소의 리디렉션 계약에서 확인한다. */
   placeIds?: string[];
   /** 연관 수도권 지역 슬러그 */
   regions?: RegionSlug[];

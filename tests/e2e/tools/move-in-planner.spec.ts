@@ -399,6 +399,8 @@ test.describe('입주·이사 플래너', () => {
   test('비용계산기에서 넘긴 취득세 신고·납부 기한과 부대비용이 한 번만 반영되고 새로고침 후에도 중복되지 않는다', async ({
     page,
   }) => {
+    // 잔금일이 지나면 일정에서 빠지므로 시계를 잔금일 전으로 고정한다.
+    await page.clock.setFixedTime(new Date('2026-12-15T09:00:00+09:00'));
     await page.goto('/tools/home-buying-funds-calculator?salePrice=500000000');
 
     await page.getByLabel('잔금일 (취득일)').fill('2026-12-20');

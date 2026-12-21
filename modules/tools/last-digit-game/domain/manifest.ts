@@ -90,5 +90,5 @@ export const LAST_DIGIT_GAME_MANIFEST = {
   applicationCategory: 'UtilityApplication',
   estimatedTime: 'PT2M',
   tools: ['웹 브라우저'],
-  relatedTools: ['lotto', 'pomodoro'],
+  relatedTools: ['lotto'],
 } satisfies ToolManifest;

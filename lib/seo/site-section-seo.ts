@@ -1,5 +1,7 @@
-import { buildBlogPaginationHref } from '../blog/pagination.ts';
-import { normalizePositiveInteger } from '../places/place-list-contract.ts';
+import {
+  buildBlogPaginationHref,
+  normalizePositiveInteger,
+} from '../blog/pagination.ts';
 
 export interface MetadataInput {
   title: string;
@@ -14,7 +16,7 @@ export interface MetadataInput {
 }
 
 type PaginationMetadataOptions = {
-  page?: string | number | boolean | null | undefined | string[];
+  page?: string | number | null | undefined | string[];
   totalPages?: number;
 };
 

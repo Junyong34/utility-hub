@@ -230,6 +230,8 @@ test.describe('/tools/home-buying-funds-calculator', () => {
   test('취득세 신고·납부 기한을 계산하고 플래너로 일정·비용을 전달한다', async ({
     page,
   }) => {
+    // 잔금일이 지나면 일정에서 빠지므로 시계를 잔금일 전으로 고정한다.
+    await page.clock.setFixedTime(new Date('2026-12-15T09:00:00+09:00'));
     await page.goto('/tools/home-buying-funds-calculator?salePrice=500000000', {
       waitUntil: 'domcontentloaded',
     });

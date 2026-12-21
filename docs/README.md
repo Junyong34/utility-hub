@@ -10,7 +10,7 @@
 | `docs/specs`          | 제품 요구사항과 설계 기준                | [계산기 입력값 공유 스펙](./specs/tools/calculator-input-sharing/README.md)                  |
 | `docs/plans`          | 날짜 기반 실행 계획                      | [Zento 주거비·생활 도구 전환 계획](./plans/2026-12-10-zento-housing-cost-transition-plan.md) |
 | `docs/implementation` | 페이지·모듈 구현 방법                    | [신규 도구 페이지 가이드](./implementation/create-tools-page.md)                             |
-| `docs/testing`        | 테스트 전략과 수동 테스트 계획           | [Pomodoro 테스트 계획](./testing/tools/pomodoro.md)                                          |
+| `docs/testing`        | 테스트 전략과 수동 테스트 계획           | [계산기 레이아웃 테스트](./testing/tools/2026-12-14-calculator-layout.md)                    |
 | `docs/reference`      | 자주 바뀌지 않는 장기 참조 자료          | [은행·금융기관 기호 참고](./reference/bank-symbols.md)                                       |
 
 ## Architecture
@@ -35,7 +35,6 @@
   - [계산기별 입력 필드 연결표](./specs/tools/calculator-input-sharing/field-mapping.md)
   - [구현 순서와 검증 기준](./specs/tools/calculator-input-sharing/implementation-and-verification.md)
 - [대출 계산기 PRD](./specs/tools/loan-calculator.md)
-- [Pomodoro PRD](./specs/tools/pomodoro.md)
 
 ## Plans
 
@@ -68,7 +67,6 @@
 ## Testing
 
 - [계산기 레이아웃 테스트](./testing/tools/2026-12-14-calculator-layout.md)
-- [Pomodoro 테스트 계획](./testing/tools/pomodoro.md)
 
 테스트 코드 위치는 성격에 따라 나눕니다.
 

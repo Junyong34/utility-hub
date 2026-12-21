@@ -1,6 +1,6 @@
 /**
  * Tool 전용 Breadcrumb 래퍼 컴포넌트
- * lib/tools/tool-breadcrumb.ts의 헬퍼 함수를 사용하여 일관성 유지
+ * 도구 카탈로그의 헬퍼 함수를 사용하여 일관성 유지
  */
 
 import { Breadcrumb } from './Breadcrumb';

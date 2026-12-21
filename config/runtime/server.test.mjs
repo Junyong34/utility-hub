@@ -1,14 +1,11 @@
 import assert from 'node:assert/strict';
-import path from 'node:path';
 import test from 'node:test';
 
 import {
-  NETLIFY_FINANCE_SNAPSHOTS_PATH,
   isBundleAnalysisEnabled,
   isDevelopmentRuntime,
   isExternalScriptsDisabled,
   isNetlifyRuntime,
-  resolveFinanceSnapshotsPath,
 } from './server.ts';
 
 test('runtime flags preserve development, bundle-analysis, and Netlify detection', () => {
@@ -39,50 +36,6 @@ test('runtime flags preserve development, bundle-analysis, and Netlify detection
       netlifyTrue: true,
       netlifyOne: true,
       aws: true,
-    }
-  );
-});
-
-test('finance snapshot path preserves local and Netlify defaults', () => {
-  const cwd = '/workspace/utility-hub';
-
-  assert.equal(
-    resolveFinanceSnapshotsPath({}, cwd),
-    path.join(cwd, 'data/private/finance-snapshots.json')
-  );
-  assert.equal(
-    resolveFinanceSnapshotsPath({ NETLIFY: 'true' }, cwd),
-    NETLIFY_FINANCE_SNAPSHOTS_PATH
-  );
-});
-
-test('absolute finance snapshot overrides take precedence over runtime defaults', () => {
-  assert.equal(
-    resolveFinanceSnapshotsPath(
-      {
-        FINANCE_SNAPSHOTS_PATH: ' /tmp/utility-hub-finance/snapshots.json ',
-        NETLIFY: 'true',
-      },
-      '/workspace/utility-hub'
-    ),
-    '/tmp/utility-hub-finance/snapshots.json'
-  );
-});
-
-test('relative finance snapshot overrides fail without echoing the configured value', () => {
-  const configuredValue = 'relative/private-snapshots.json';
-
-  assert.throws(
-    () =>
-      resolveFinanceSnapshotsPath(
-        { FINANCE_SNAPSHOTS_PATH: configuredValue },
-        '/workspace/utility-hub'
-      ),
-    error => {
-      assert.match(error.message, /FINANCE_SNAPSHOTS_PATH/);
-      assert.match(error.message, /absolute/);
-      assert.doesNotMatch(error.message, new RegExp(configuredValue));
-      return true;
     }
   );
 });
