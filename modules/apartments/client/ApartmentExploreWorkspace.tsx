@@ -369,6 +369,24 @@ export function ApartmentExploreWorkspace({
     [searchResponse.complexes, districtSales.sales, filterState]
   );
 
+  /** 고른 동에 맞는 단지가 없을 때, 같은 조건으로 지역 전체에서 찾은 단지 수 */
+  const regionMatchCount = React.useMemo(
+    () =>
+      filterState.dong === 'all' || filteredResult.items.length > 0
+        ? 0
+        : filterAndSortApartments(
+            mergeDistrictSales(searchResponse.complexes, districtSales.sales),
+            { ...filterState, dong: 'all' },
+            2026
+          ).items.length,
+    [
+      searchResponse.complexes,
+      districtSales.sales,
+      filterState,
+      filteredResult.items.length,
+    ]
+  );
+
   const effectiveVisibleCount = React.useMemo(() => {
     if (!selectedComplexId) return visibleCount;
     return resolveVisibleCountForItem(
@@ -502,7 +520,10 @@ export function ApartmentExploreWorkspace({
 
   const loadDistrictSales = async () => {
     const requestedCode = districtCodeRef.current;
-    const sales = await districtSales.load(requestedCode);
+    // 이미 받은 거래가 있으면 화면에 둔 채로 빠진 달만 다시 조회한다.
+    const sales = await districtSales.load(requestedCode, {
+      refresh: districtSales.sales !== null,
+    });
     if (!sales || districtCodeRef.current !== requestedCode) return;
     setVisibleCount(APARTMENT_LIST_PAGE_SIZE);
     closeSelectionIfHidden(
@@ -899,6 +920,39 @@ export function ApartmentExploreWorkspace({
     baseFilters.maxPriceWon !== null &&
     !hasActiveFilters &&
     query.trim() === '';
+
+  const salesNotice =
+    districtSales.status === 'loading'
+      ? '최근 12개월 실거래가를 불러오는 중이에요.'
+      : (districtSales.error ??
+        (districtSales.incomplete
+          ? '일부 달의 실거래가를 못 불러왔어요. 받은 거래만 보여드려요.'
+          : '최근 12개월 거래'));
+
+  const emptyResult = (() => {
+    if (districtSales.incomplete && requiresSalesData(filterState))
+      return {
+        title: '받은 거래 중에는 맞는 단지가 없어요',
+        description:
+          '일부 달의 실거래가가 빠져 있어요. 다시 불러오면 결과가 달라질 수 있어요.',
+      };
+    if (regionMatchCount > 0)
+      return {
+        title: `${filterState.dong}에는 맞는 단지가 없어요`,
+        description: `같은 조건으로 ${searchResponse.regionLabel} 전체에는 ${regionMatchCount}곳이 있어요.`,
+      };
+    if (onlyBudgetApplied)
+      return {
+        title: '예산 안에서 거래된 단지가 없어요',
+        description:
+          '최근 12개월 거래가 모두 예산보다 높아요. 다른 지역을 고르거나 예산을 바꿔 보세요.',
+      };
+    return {
+      title: '일치하는 단지를 찾지 못했어요',
+      description:
+        '검색어나 조건을 초기화하거나, 직접 입력으로 원하는 지역의 매수 자금을 계산할 수 있어요.',
+    };
+  })();
 
   const filterBar = useExploreFilterBar({
     minPriceWon: filterState.minPriceWon,
@@ -1451,15 +1505,16 @@ export function ApartmentExploreWorkspace({
             }
           />
 
-          {isLiveMode && districtSales.sales === null ? (
+          {isLiveMode &&
+          (districtSales.sales === null ||
+            districtSales.incomplete ||
+            districtSales.error) ? (
             <div
               data-testid="district-sales-loader"
               className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface px-3 py-1.5 text-caption text-muted-foreground"
             >
               <span role={districtSales.error ? 'alert' : 'status'}>
-                {districtSales.status === 'loading'
-                  ? '최근 12개월 실거래가를 불러오는 중이에요.'
-                  : (districtSales.error ?? '최근 12개월 거래')}
+                {salesNotice}
               </span>
               <Button
                 type="button"
@@ -1469,7 +1524,9 @@ export function ApartmentExploreWorkspace({
                 disabled={districtSales.status === 'loading'}
                 onClick={() => void loadDistrictSales()}
               >
-                {districtSales.error ? '다시 시도' : '지역 실거래가 불러오기'}
+                {districtSales.error || districtSales.incomplete
+                  ? '다시 시도'
+                  : '지역 실거래가 불러오기'}
               </Button>
             </div>
           ) : null}
@@ -1510,17 +1567,24 @@ export function ApartmentExploreWorkspace({
               <Card className="bg-surface">
                 <CardHeader>
                   <CardTitle className="text-base">
-                    {onlyBudgetApplied
-                      ? '예산 안에서 거래된 단지가 없어요'
-                      : '일치하는 단지를 찾지 못했어요'}
+                    {emptyResult.title}
                   </CardTitle>
-                  <CardDescription>
-                    {onlyBudgetApplied
-                      ? '최근 12개월 거래가 모두 예산보다 높아요. 다른 지역을 고르거나 예산을 바꿔 보세요.'
-                      : '검색어나 조건을 초기화하거나, 직접 입력으로 원하는 지역의 매수 자금을 계산할 수 있어요.'}
-                  </CardDescription>
+                  <CardDescription>{emptyResult.description}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-wrap gap-2">
+                  {regionMatchCount > 0 ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        applyFilterUpdate(prev => ({ ...prev, dong: 'all' }))
+                      }
+                    >
+                      {searchResponse.regionLabel} 전체 {regionMatchCount}곳
+                      보기
+                    </Button>
+                  ) : null}
                   {isLiveMode && onlyBudgetApplied ? (
                     <Button
                       type="button"

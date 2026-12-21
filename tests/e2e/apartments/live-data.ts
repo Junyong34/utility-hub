@@ -17,7 +17,14 @@ const FIXTURE = {
  */
 export async function mockApartmentLiveData(
   page: Page,
-  { standInComplexId }: { standInComplexId?: string } = {}
+  {
+    standInComplexId,
+    partialSalesResponses = 0,
+  }: {
+    standInComplexId?: string;
+    /** 처음 몇 번의 지역 실거래가 응답을 일부 달이 빠진 자료로 돌려줄지 */
+    partialSalesResponses?: number;
+  } = {}
 ): Promise<string[]> {
   const requests: string[] = [];
 
@@ -26,6 +33,9 @@ export async function mockApartmentLiveData(
       districtCode: string;
     };
     requests.push(`district-sales:${districtCode}`);
+    const partial =
+      requests.filter(item => item.startsWith('district-sales:')).length <=
+      partialSalesResponses;
     const { asOfDate, complexes } = await searchApartments(FIXTURE);
     const salesById = Object.fromEntries(
       complexes.map(complex => [
@@ -38,6 +48,13 @@ export async function mockApartmentLiveData(
           salesAsOfDate: complex.salesAsOfDate,
           areaGroupSummaries: complex.areaGroupSummaries,
           quickBandSummaries: complex.quickBandSummaries,
+          ...(partial
+            ? {
+                saleStatus: 'partial',
+                salesCoverageState: 'partial',
+                salesHasCompleteBaseline: false,
+              }
+            : {}),
         },
       ])
     );

@@ -101,10 +101,6 @@ export function selectRepresentativeSaleForComplex(
     'areaFilter' | 'minPriceWon' | 'maxPriceWon'
   >
 ): ApartmentSaleRecord | null {
-  if (!hasCompleteSalesBaseline(complex)) {
-    return null;
-  }
-
   const { areaFilter, minPriceWon, maxPriceWon } = filters;
 
   if (areaFilter === 'band-59' || areaFilter === 'band-84') {
@@ -193,8 +189,10 @@ export function filterAndSortApartments(
     }
     if (
       (hasAreaFilter || hasPriceFilter) &&
-      !hasCompleteSalesBaseline(complex)
+      !hasCompleteSalesBaseline(complex) &&
+      complex.recentSaleSummary === null
     ) {
+      // 일부 달만 받았어도 확인된 거래가 있으면 그 거래로 판단한다.
       missingRequiredInfo = true;
     }
 

@@ -190,7 +190,7 @@ test('price filter checks only latest contract day per group and does not fall b
   assert.equal(result.items[0].representativeSale?.id, 'same-fit');
 });
 
-test('filterAndSortApartments counts missing info once per complex, excludes incomplete baselines from price filter, and sorts missing values last', () => {
+test('filterAndSortApartments counts missing info once per complex and judges partly collected sales by the trades already received', () => {
   const completeCheap = makeComplexSummary({
     id: 'c1',
     name: '가단지',
@@ -256,25 +256,50 @@ test('filterAndSortApartments counts missing info once per complex, excludes inc
     2026
   );
 
-  assert.equal(filtered.items.length, 1);
-  assert.equal(filtered.items[0].complex.id, 'c1');
-  // c2(세대수·준공 둘 다 누락 → 1곳으로 카운트) + c3(정상본 없는 부분 수집 → 가격 조건으로 제외 시 1곳)
-  assert.equal(filtered.excludedMissingCount, 2);
-
-  // 기본 필터 없이 가격순 정렬 시 거래/정상본 없는 단지는 뒤로 배치
-  const sortedAll = filterAndSortApartments(
-    [incompleteSales, completeCheap],
-    {
-      ...DEFAULT_EXPLORE_FILTER_STATE,
-      sortBy: 'price-asc',
-    },
-    2026
-  );
   assert.deepEqual(
-    sortedAll.items.map(i => i.complex.id),
-    ['c1', 'c3']
+    filtered.items.map(i => [i.complex.id, i.representativeSale?.id]),
+    [
+      ['c3', 's3'],
+      ['c1', 's1'],
+    ]
   );
-  assert.equal(sortedAll.items[1].representativeSale, null);
+  // c2는 세대수와 준공연도가 모두 없지만 한 곳으로 센다.
+  assert.equal(filtered.excludedMissingCount, 1);
+});
+
+test('partly collected complex counts as missing under a price cap only when no trade was received', () => {
+  const partial = {
+    salesCoverageState: 'partial',
+    salesHasCompleteBaseline: false,
+  };
+  const withoutTrades = makeComplexSummary({
+    id: 'unknown',
+    name: '거래를 받지 못한 단지',
+    ...partial,
+  });
+  const overBudget = makeComplexSummary({
+    id: 'over',
+    name: '예산을 넘는 단지',
+    ...partial,
+    records: [
+      {
+        id: 'over-sale',
+        contractDate: '2026-12-01',
+        exclusiveAreaM2: 84.9,
+        floor: 9,
+        priceWon: 850_000_000,
+        status: 'active',
+      },
+    ],
+  });
+
+  assert.deepEqual(
+    filterAndSortApartments([withoutTrades, overBudget], {
+      ...DEFAULT_EXPLORE_FILTER_STATE,
+      maxPriceWon: 520_000_000,
+    }),
+    { items: [], excludedMissingCount: 1 }
+  );
 });
 
 test('selectDetailSaleForEntry matches exact saleId or flags stale-sale when card trade is missing in detail', () => {

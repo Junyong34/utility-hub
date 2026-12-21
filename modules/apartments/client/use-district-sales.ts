@@ -25,7 +25,10 @@ function isComplete(sales: ApartmentDistrictSalesResponse): boolean {
   );
 }
 
-/** 선택한 시군구의 실거래 요약. 사용자가 요청했을 때만 서버에 조회한다. */
+/**
+ * 선택한 시군구의 실거래 요약. 사용자가 요청했을 때만 서버에 조회한다.
+ * 다시 조회하다 실패하면 먼저 받은 거래를 그대로 둔다.
+ */
 export function useDistrictSales() {
   const [state, setState] = React.useState<DistrictSalesState>(IDLE);
   const abortRef = React.useRef<AbortController | null>(null);
@@ -69,11 +72,11 @@ export function useDistrictSales() {
         return sales;
       } catch (error) {
         if (!controller.signal.aborted) {
-          setState({
+          setState(prev => ({
             status: 'error',
-            sales: null,
+            sales: prev.sales,
             error: getLiveDataErrorMessage(error),
-          });
+          }));
         }
         return null;
       }
@@ -87,5 +90,12 @@ export function useDistrictSales() {
     setState(IDLE);
   }, []);
 
-  return { ...state, load, restoreFromBrowser, reset };
+  return {
+    ...state,
+    /** 일부 계약월을 받지 못해 빠진 거래가 있을 수 있는 상태 */
+    incomplete: state.sales !== null && !isComplete(state.sales),
+    load,
+    restoreFromBrowser,
+    reset,
+  };
 }

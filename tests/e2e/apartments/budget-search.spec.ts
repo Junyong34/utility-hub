@@ -78,3 +78,44 @@ test('지역을 바꾸면 예산으로 살 수 있는 집값을 다시 구한다
   await page.reload();
   await expect(page.getByTestId('apartment-budget-form')).toBeVisible();
 });
+
+test('일부 달의 실거래가가 빠져도 받은 거래로 단지를 보여주고 다시 시도할 수 있다', async ({
+  page,
+}) => {
+  await mockApartmentLiveData(page, { partialSalesResponses: 1 });
+  await page.goto('/home-buying/apartments');
+  const cash = page.getByLabel('가진 현금 (원)');
+  await expect(cash).toBeEnabled();
+  await cash.fill('900000000');
+  await page.getByLabel('연소득 (세전, 원)').fill('120000000');
+  await page.getByRole('button', { name: '살 수 있는 집 보기' }).click();
+
+  const notice = page.getByTestId('district-sales-loader');
+  await expect(notice).toContainText('일부 달의 실거래가를 못 불러왔어요');
+  const cards = page.locator('[data-complex-id]');
+  await expect(cards.first()).toBeVisible();
+  const partialCount = await cards.count();
+
+  await notice.getByRole('button', { name: '다시 시도' }).click();
+  await expect(notice).toHaveCount(0);
+  await expect(cards).toHaveCount(partialCount);
+});
+
+test('고른 동에 예산에 맞는 단지가 없으면 지역 전체 결과로 넓혀 볼 수 있다', async ({
+  page,
+}) => {
+  await mockApartmentLiveData(page);
+  await page.goto('/home-buying/apartments');
+  const cash = page.getByLabel('가진 현금 (원)');
+  await expect(cash).toBeEnabled();
+  await cash.fill('900000000');
+  await page.getByLabel('연소득 (세전, 원)').fill('120000000');
+  await page.getByRole('button', { name: '살 수 있는 집 보기' }).click();
+  await expect(page.locator('[data-complex-id]').first()).toBeVisible();
+
+  // 마곡권 밖인 염창동은 시험 자료에 거래가 없다.
+  await page.getByRole('button', { name: /^염창동 \d+곳$/ }).click();
+  await expect(page.getByText('염창동에는 맞는 단지가 없어요')).toBeVisible();
+  await page.getByRole('button', { name: /^서울.* 전체 \d+곳 보기$/ }).click();
+  await expect(page.locator('[data-complex-id]').first()).toBeVisible();
+});
