@@ -1,4 +1,8 @@
 export {
+  ApartmentBudgetForm,
+  type ApartmentBudgetFormProps,
+} from './ui/ApartmentBudgetForm.tsx';
+export {
   ApartmentCalculationBar,
   type ApartmentCalculationBarProps,
 } from './ui/ApartmentCalculationBar.tsx';

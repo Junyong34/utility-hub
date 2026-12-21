@@ -345,6 +345,8 @@ export function PurchaseReportWorkspace() {
             ? resolvedIsFirstTime
             : (handoff.isFirstTime ?? prev.isFirstTime),
         acquisitionTaxReliefType: resolvedReliefType,
+        heldCashWon: handoff.heldCashWon ?? prev.heldCashWon,
+        annualIncomeWon: handoff.annualIncomeWon ?? prev.annualIncomeWon,
         desiredLoanWon: handoff.desiredLoanWon ?? prev.desiredLoanWon,
         newLoanRate: handoff.annualRate ?? prev.newLoanRate,
         termMonths: handoff.termMonths ?? prev.termMonths,
@@ -370,7 +372,11 @@ export function PurchaseReportWorkspace() {
     const suggestion: SessionImportSuggestion = { sourceLabels: [] };
 
     const incomeEntry = shared['loan.dsr.annualIncomeWon'];
-    if (incomeEntry && incomeEntry.value > 0) {
+    if (
+      handoff?.annualIncomeWon === undefined &&
+      incomeEntry &&
+      incomeEntry.value > 0
+    ) {
       suggestion.annualIncomeWon = incomeEntry.value;
       sources.add(CALCULATOR_TOOL_LABELS[incomeEntry.sourceTool]);
     }
@@ -751,7 +757,7 @@ export function PurchaseReportWorkspace() {
           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline-soft bg-cream-soft px-4 py-2.5 text-xs text-foreground"
         >
           <span>
-            방금 탐색한 단지·가격 조건을 불러왔습니다. 보유 현금·소득·생활비를
+            방금 탐색한 조건을 불러왔습니다. 비어 있는 현금·소득·생활비를
             입력하면 개인 맞춤 리포트가 즉시 갱신됩니다.
           </span>
           <Badge variant="outline">탐색 조건 이어받음</Badge>

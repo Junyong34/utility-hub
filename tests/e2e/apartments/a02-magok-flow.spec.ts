@@ -35,8 +35,12 @@ test.describe('A02 마곡나루역 주변 실데이터 탐색 및 홈 지도 장
 
     const previewSection = page.getByTestId('home-apartment-map-preview');
     await expect(previewSection).toBeVisible();
-    await expect(previewSection).toContainText('마곡나루역 주변');
-    await expect(previewSection).toContainText(/단지 89곳/);
+    await expect(previewSection).toContainText(
+      '살고 싶은 지역을 고르고 예산에 맞는 아파트 찾기'
+    );
+    await expect(previewSection).toContainText(
+      /서울·경기 57개 시·군·구\s*단지 7,384곳/
+    );
     await expect(
       page.getByTestId('home-apartment-map-preview-card')
     ).toBeVisible();

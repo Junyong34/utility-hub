@@ -4,6 +4,7 @@ import Link from 'next/link';
 import * as React from 'react';
 import dynamic from 'next/dynamic';
 import { ArrowLeft, ChevronDown, Edit3, RotateCcw, Search } from 'lucide-react';
+import { getKstIsoDate } from '@/modules/tools/mortgage-limit-calculator/public';
 import { useHydrated } from '@/shared/client/use-hydrated';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
@@ -26,7 +27,9 @@ import {
   paginateApartmentList,
   requiresSalesData,
   resolveVisibleCountForItem,
+  solveApartmentBudget,
   type ApartmentAreaFilter,
+  type ApartmentBudget,
   type ApartmentExploreHistoryState,
   matchesApartmentQuery,
   type ApartmentDistrictSalesResponse,
@@ -39,6 +42,7 @@ import {
   type ExploreFilterState,
 } from '../public.ts';
 import {
+  ApartmentBudgetForm,
   ApartmentFilterBar,
   ApartmentInfoPopover,
   ApartmentRegionSelect,
@@ -50,6 +54,7 @@ import {
 } from '../domain/region-picker.ts';
 import type { MapView } from './naver-map';
 import { clearApartmentCache } from './apartment-cache.ts';
+import { readStoredBudget, storeBudget } from './budget-store.ts';
 import { writeExploreHistoryState } from './explore-history.ts';
 import { fetchApartmentSearch } from './api.ts';
 import { useApartmentDetail } from './use-apartment-detail.ts';
@@ -152,6 +157,18 @@ function resolveRegionHomeView(
   };
 }
 
+function solveBudget(budget: ApartmentBudget | null, regionCode: string) {
+  return (
+    budget &&
+    solveApartmentBudget({ budget, regionCode, asOfDate: getKstIsoDate() })
+  );
+}
+
+/** 예산으로 정한 가격 상한. 예산이 없거나 살 수 있는 가격이 없으면 null */
+function budgetPriceCap(budget: ApartmentBudget | null, regionCode: string) {
+  return solveBudget(budget, regionCode)?.maxPriceWon || null;
+}
+
 export function ApartmentExploreWorkspace({
   initialSearch,
   initialDistrictCode,
@@ -189,6 +206,7 @@ export function ApartmentExploreWorkspace({
   const [filterState, setFilterState] = React.useState<ExploreFilterState>(
     DEFAULT_EXPLORE_FILTER_STATE
   );
+  const [budget, setBudget] = React.useState<ApartmentBudget | null>(null);
   const [visibleCount, setVisibleCount] = React.useState(
     APARTMENT_LIST_PAGE_SIZE
   );
@@ -538,7 +556,18 @@ export function ApartmentExploreWorkspace({
     resetMap();
     setQuery('');
     queryRef.current = '';
-    const filters = { ...filterStateRef.current, dong };
+    const current = filterStateRef.current;
+    // 가격 상한을 따로 고치지 않았다면 새 지역의 대출 기준으로 예산을 다시 맞춘다.
+    const followsBudget =
+      budget !== null &&
+      current.maxPriceWon === budgetPriceCap(budget, districtCode);
+    const filters = {
+      ...current,
+      dong,
+      maxPriceWon: followsBudget
+        ? budgetPriceCap(budget, code)
+        : current.maxPriceWon,
+    };
     setFilterState(filters);
     filterStateRef.current = filters;
     setMobileView(view =>
@@ -589,11 +618,16 @@ export function ApartmentExploreWorkspace({
     const dong = unavailable || missingDong ? 'all' : saved.dong;
     const fallback = unavailable || missingDong;
     const nextQuery = fallback ? '' : saved.query;
+    const storedBudget = mount ? readStoredBudget() : budget;
+    if (mount) setBudget(storedBudget);
     const filters: ExploreFilterState = {
       dong,
       areaFilter: saved.areaFilter,
       minPriceWon: mount ? null : filterStateRef.current.minPriceWon,
-      maxPriceWon: mount ? null : filterStateRef.current.maxPriceWon,
+      maxPriceWon:
+        mount || switchedDistrict
+          ? budgetPriceCap(storedBudget, code)
+          : filterStateRef.current.maxPriceWon,
       minHouseholds: saved.minHouseholds,
       maxAgeYears: saved.maxAgeYears,
       sortBy: saved.sortBy,
@@ -702,6 +736,7 @@ export function ApartmentExploreWorkspace({
 
   // 이 브라우저에서 3일 안에 조회한 실거래가가 있으면 요청 없이 다시 보여준다.
   const restoreDistrictSales = districtSales.restoreFromBrowser;
+  const loadSales = districtSales.load;
   React.useEffect(() => {
     if (preferSampleData) return;
     const frame = requestAnimationFrame(() => {
@@ -709,11 +744,18 @@ export function ApartmentExploreWorkspace({
         !restoreRequest.current &&
         districtCodeRef.current === initialDistrictCode
       ) {
-        restoreDistrictSales(initialDistrictCode);
+        const storedBudget = readStoredBudget();
+        const maxPriceWon = budgetPriceCap(storedBudget, initialDistrictCode);
+        setBudget(storedBudget);
+        if (maxPriceWon === null) restoreDistrictSales(initialDistrictCode);
+        else {
+          setFilterState(prev => ({ ...prev, maxPriceWon }));
+          void loadSales(initialDistrictCode);
+        }
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [initialDistrictCode, preferSampleData, restoreDistrictSales]);
+  }, [initialDistrictCode, loadSales, preferSampleData, restoreDistrictSales]);
 
   const exploreHistory = useExploreHistory({
     initialComplexes: initialSearch.complexes,
@@ -824,14 +866,39 @@ export function ApartmentExploreWorkspace({
   const showMobileDetail =
     mobileView === 'detail' && (directInputMode || selectedComplexId !== null);
 
+  const budgetResult = React.useMemo(
+    () => solveBudget(budget, confirmedRegionCode),
+    [budget, confirmedRegionCode]
+  );
+  // 필터 초기화는 예산으로 정한 가격 상한까지 지우지 않는다.
+  const baseFilters: ExploreFilterState = {
+    ...DEFAULT_EXPLORE_FILTER_STATE,
+    maxPriceWon: budgetResult?.maxPriceWon || null,
+  };
+
+  const changeBudget = (nextBudget: ApartmentBudget | null) => {
+    setBudget(nextBudget);
+    storeBudget(nextBudget);
+    applyFilterUpdate(prev => ({
+      ...prev,
+      minPriceWon: null,
+      maxPriceWon: budgetPriceCap(nextBudget, confirmedRegionCode),
+    }));
+  };
+
   const hasActiveFilters =
     filterState.dong !== 'all' ||
     filterState.areaFilter !== 'all' ||
     filterState.minPriceWon !== null ||
-    filterState.maxPriceWon !== null ||
+    filterState.maxPriceWon !== baseFilters.maxPriceWon ||
     filterState.minHouseholds !== null ||
     filterState.maxAgeYears !== null ||
     filterState.sortBy !== DEFAULT_EXPLORE_FILTER_STATE.sortBy;
+
+  const onlyBudgetApplied =
+    baseFilters.maxPriceWon !== null &&
+    !hasActiveFilters &&
+    query.trim() === '';
 
   const filterBar = useExploreFilterBar({
     minPriceWon: filterState.minPriceWon,
@@ -858,7 +925,7 @@ export function ApartmentExploreWorkspace({
 
   const handleResetFilters = () => {
     filterBar.resetRailAndPriceDraft();
-    applyFilterUpdate(() => DEFAULT_EXPLORE_FILTER_STATE);
+    applyFilterUpdate(() => baseFilters);
   };
 
   const regionHeadline =
@@ -1262,6 +1329,17 @@ export function ApartmentExploreWorkspace({
               </Button>
             </div>
           ) : null}
+          {searchResponse.mode !== 'unavailable' ? (
+            <ApartmentBudgetForm
+              disabled={!hydrated}
+              regionName={region.search.regionLabel}
+              budget={budget}
+              result={budgetResult}
+              onApply={changeBudget}
+              onClear={() => changeBudget(null)}
+            />
+          ) : null}
+
           {/* 검색 폼 (고정 높이, 레이아웃 시프트 방지) */}
           <form
             onSubmit={event => {
@@ -1432,14 +1510,27 @@ export function ApartmentExploreWorkspace({
               <Card className="bg-surface">
                 <CardHeader>
                   <CardTitle className="text-base">
-                    일치하는 단지를 찾지 못했어요
+                    {onlyBudgetApplied
+                      ? '예산 안에서 거래된 단지가 없어요'
+                      : '일치하는 단지를 찾지 못했어요'}
                   </CardTitle>
                   <CardDescription>
-                    검색어나 조건을 초기화하거나, 직접 입력으로 원하는 지역의
-                    매수 자금을 계산할 수 있어요.
+                    {onlyBudgetApplied
+                      ? '최근 12개월 거래가 모두 예산보다 높아요. 다른 지역을 고르거나 예산을 바꿔 보세요.'
+                      : '검색어나 조건을 초기화하거나, 직접 입력으로 원하는 지역의 매수 자금을 계산할 수 있어요.'}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-wrap gap-2">
+                  {isLiveMode && onlyBudgetApplied ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setPickerQuery('')}
+                    >
+                      다른 지역 고르기
+                    </Button>
+                  ) : null}
                   {isLiveMode && query.trim() ? (
                     <Button
                       type="button"
@@ -1559,6 +1650,8 @@ export function ApartmentExploreWorkspace({
             }
           >
             <DynamicApartmentDetailAndCalcSection
+              key={JSON.stringify(budget)}
+              budget={budget}
               searchMode={searchResponse.mode}
               searchSourceLabel={searchResponse.sourceLabel}
               searchAsOfDate={searchResponse.asOfDate}

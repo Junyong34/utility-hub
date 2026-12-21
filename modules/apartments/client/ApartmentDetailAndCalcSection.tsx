@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import {
   buildApartmentAreaGroups,
   matchesAreaFilter,
+  type ApartmentBudget,
   type ApartmentDataMode,
   type ApartmentDetail,
   type ApartmentQuickAreaBand,
@@ -63,6 +64,7 @@ export interface ApartmentDetailAndCalcSectionProps {
   priceSourceLabel: string;
   priceModified: boolean;
   manualRegionCode: string;
+  budget: ApartmentBudget | null;
   hasViewedPreCalcNotice: boolean;
   mapSlot?: React.ReactNode;
   onRetryDetail: () => void;
@@ -106,6 +108,7 @@ export default function ApartmentDetailAndCalcSection({
   priceSourceLabel,
   priceModified,
   manualRegionCode,
+  budget,
   hasViewedPreCalcNotice,
   mapSlot,
   onRetryDetail,
@@ -126,6 +129,7 @@ export default function ApartmentDetailAndCalcSection({
     setOwnedHouseCount,
     reliefType,
     setReliefType,
+    defaultLoanWon,
     desiredLoanWon,
     annualRateText,
     setAnnualRateText,
@@ -157,6 +161,7 @@ export default function ApartmentDetailAndCalcSection({
     purchasePriceWon,
     priceSourceLabel,
     priceModified,
+    budget,
   });
 
   const detailScrollRef = React.useRef<HTMLDivElement | null>(null);
@@ -384,6 +389,8 @@ export default function ApartmentDetailAndCalcSection({
               priceDefaultText={priceDefaultText}
               priceSourceLabel={priceSourceLabel}
               priceModified={priceModified}
+              defaultLoanWon={defaultLoanWon}
+              heldCashWon={budget?.heldCashWon ?? null}
               desiredLoanWon={desiredLoanWon}
               ownedHouseCount={ownedHouseCount}
               reliefType={reliefType}

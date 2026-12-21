@@ -28,6 +28,7 @@ import { Separator } from '@/shared/ui/separator';
 import { StatusBadge } from '@/shared/ui/status-badge';
 import { WonInput } from '@/shared/ui/won-input';
 import type { ExploreReliefType } from '../domain/quick-calculation.ts';
+import { describeCashGap } from '../domain/budget.ts';
 import { formatAreaWithPyeong } from '../domain/search.ts';
 
 export type { ExploreReliefType };
@@ -48,6 +49,10 @@ export interface ApartmentCalculationPanelProps {
   priceDefaultText: string;
   priceSourceLabel: string;
   priceModified: boolean;
+  /** 대출 입력란에 처음 채울 금액 */
+  defaultLoanWon: number;
+  /** 예산에 넣은 보유 현금. 예산을 넣지 않았으면 null */
+  heldCashWon: number | null;
   desiredLoanWon: number;
   ownedHouseCount: number;
   reliefType: ExploreReliefType;
@@ -111,6 +116,8 @@ export function ApartmentCalculationPanel({
   priceDefaultText,
   priceSourceLabel,
   priceModified,
+  defaultLoanWon,
+  heldCashWon,
   desiredLoanWon,
   ownedHouseCount,
   reliefType,
@@ -250,8 +257,9 @@ export function ApartmentCalculationPanel({
           <div className="space-y-1.5">
             <Label htmlFor="explore-loan-amount">희망 대출 원금 (원)</Label>
             <WonInput
+              key={`explore-loan-${defaultLoanWon}`}
               id="explore-loan-amount"
-              defaultValue={formatNumberWithCommas(400_000_000)}
+              defaultValue={formatNumberWithCommas(defaultLoanWon)}
               onInput={event => onChangeLoanAmount(event.currentTarget.value)}
               placeholder="예: 400,000,000"
             />
@@ -259,6 +267,11 @@ export function ApartmentCalculationPanel({
               {desiredLoanWon > 0
                 ? formatCurrencyToKoreanUnits(desiredLoanWon)
                 : '대출 없음'}
+              {heldCashWon !== null &&
+              purchasePriceWon > 0 &&
+              desiredLoanWon === defaultLoanWon
+                ? ' · 연소득으로 추정한 한도'
+                : ''}
             </p>
           </div>
         </div>
@@ -469,6 +482,16 @@ export function ApartmentCalculationPanel({
                 </p>
               </div>
             </div>
+
+            {heldCashWon !== null ? (
+              <p
+                data-testid="explore-budget-gap"
+                className="text-sm font-semibold break-keep"
+              >
+                내 현금 {formatCurrencyToKoreanUnits(heldCashWon)}으로{' '}
+                {describeCashGap(heldCashWon - quickMinRequiredCash)}
+              </p>
+            ) : null}
 
             {onGoToReport ? (
               <Button

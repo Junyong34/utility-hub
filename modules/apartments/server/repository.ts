@@ -21,7 +21,10 @@ import {
   toDeferredRecord,
 } from '../domain/district-directory.ts';
 import { filterActiveSales, matchesApartmentQuery } from '../domain/search.ts';
-import { readDistrictDirectory } from './district-store.ts';
+import {
+  listApartmentDistricts,
+  readDistrictDirectory,
+} from './district-store.ts';
 import {
   SAMPLE_APARTMENT_AS_OF_DATE,
   SAMPLE_APARTMENT_DETAILS,
@@ -369,11 +372,29 @@ export async function getApartmentPilotSummary(
     ...byHouseholds.filter(complex => !selectedIds.has(complex.id)),
   ].slice(0, 3);
 
+  // 지도와 주요 단지는 마곡 자료로 보여주되, 지원 범위는 수집한 전체 지역으로 알린다.
+  const districts =
+    dataset.mode === 'collected' && options.datasetPath === undefined
+      ? listApartmentDistricts(options.districtDataDir)
+      : [];
+  const sidoNames = new Set(
+    districts.map(item => item.regionLabel.split(' ')[0])
+  );
+  const coverage = districts.length
+    ? {
+        regionLabel: `${[...sidoNames].join('·')} ${districts.length}개 시·군·구`,
+        asOfDate: districts.map(item => item.asOfDate).sort()[0],
+        totalCount: districts.reduce((sum, item) => sum + item.complexCount, 0),
+      }
+    : {
+        regionLabel: dataset.regionLabel,
+        asOfDate: dataset.asOfDate,
+        totalCount: dataset.details.length,
+      };
+
   return {
     mode: dataset.mode,
-    regionLabel: dataset.regionLabel,
-    asOfDate: dataset.asOfDate,
-    totalCount: dataset.details.length,
+    ...coverage,
     mapComplexes:
       dataset.mode === 'collected'
         ? dataset.details

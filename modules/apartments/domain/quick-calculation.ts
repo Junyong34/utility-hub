@@ -58,6 +58,8 @@ export interface ApartmentReportHandoffInput {
   ownedHouseCount?: number;
   isFirstTime?: boolean;
   acquisitionTaxReliefType?: ExploreReliefType;
+  heldCashWon?: number;
+  annualIncomeWon?: number;
   desiredLoanWon?: number;
   annualRate?: number;
   termMonths?: number;
@@ -73,6 +75,8 @@ export interface ComputeApartmentQuickCalculationInput {
   selectedAreaM2: number | null;
   purchasePriceWon: number;
   conditions: ApartmentQuickCalcConditions;
+  /** 대출 약정액에서 방공제를 뺀 실수령액으로 필요 현금을 계산할지 */
+  deductDefenseFund?: boolean;
   regionOptions?: readonly SidoOption[];
 }
 
@@ -103,6 +107,8 @@ export interface BuildApartmentReportHandoffInput {
   priceSourceLabel: string;
   priceModified: boolean;
   conditions: ApartmentQuickCalcConditions;
+  /** 예산을 입력했다면 리포트에서 다시 묻지 않도록 함께 보낸다. */
+  budget?: { heldCashWon: number; annualIncomeWon: number } | null;
 }
 
 export function findSidoForDistrict(
@@ -125,6 +131,53 @@ export function resolveDirectInputRegionCode({
   return manualOverrideRegionCode ?? confirmedDistrictCode;
 }
 
+/** 단지 상세의 간편 계산과 예산 역산이 함께 쓰는 필요 현금 계산 */
+export function calculateApartmentFunds({
+  regionCode,
+  priceWon,
+  areaM2,
+  loanWon,
+  conditions,
+  deductDefenseFund,
+}: {
+  regionCode: string;
+  priceWon: number;
+  areaM2: number;
+  loanWon: number;
+  conditions: Pick<
+    ApartmentQuickCalcConditions,
+    'ownedHouseCount' | 'reliefType'
+  >;
+  deductDefenseFund: boolean;
+}): HomeBuyingResult {
+  const region = resolveHousingRegion(regionCode);
+  return calculateHomeBuyingFunds({
+    purchaseType: 'resale',
+    salePrice: priceWon,
+    loanAmount: loanWon,
+    currentCash: 0,
+    downPaymentRatio: 10,
+    hasDefenseFund: deductDefenseFund,
+    hasDownPaymentPaid: false,
+    isAdjustedArea: region?.isTaxAdjusted ?? false,
+    houseCount: conditions.ownedHouseCount,
+    isOver85m2: areaM2 > 85,
+    isFirstTime: conditions.reliefType === 'first-time',
+    acquisitionTaxReliefType: conditions.reliefType,
+    isTempTwoHouse: false,
+    standardPrice: Math.round(priceWon * 0.7),
+    ...(region ? { regionCode } : {}),
+    regionalType: region?.defenseFundZone ?? 'overconcentration',
+    brokerageFeePreset: 'auto',
+    lawyerFeePreset: 'auto',
+    cleaningFeePreset: 'none',
+    movingFeePreset: 'small',
+    interiorFeePreset: 'none',
+    manualManagementDeposit: 0,
+    contingencyRatio: 5,
+  });
+}
+
 export function computeApartmentQuickCalculation({
   directInputMode,
   selectedDetail,
@@ -134,6 +187,7 @@ export function computeApartmentQuickCalculation({
   selectedAreaM2,
   purchasePriceWon,
   conditions,
+  deductDefenseFund = false,
   regionOptions = listRegionOptions(),
 }: ComputeApartmentQuickCalculationInput): ApartmentQuickCalculationResult {
   const activeRegionCode =
@@ -179,30 +233,13 @@ export function computeApartmentQuickCalculation({
 
   const quickFundsResult =
     canCalculate && validAreaM2 !== null
-      ? calculateHomeBuyingFunds({
-          purchaseType: 'resale',
-          salePrice: purchasePriceWon,
-          loanAmount: conditions.desiredLoanWon,
-          currentCash: 0,
-          downPaymentRatio: 10,
-          hasDefenseFund: false,
-          hasDownPaymentPaid: false,
-          isAdjustedArea: activeRegion?.isTaxAdjusted ?? false,
-          houseCount: conditions.ownedHouseCount,
-          isOver85m2: validAreaM2 > 85,
-          isFirstTime: conditions.reliefType === 'first-time',
-          acquisitionTaxReliefType: conditions.reliefType,
-          isTempTwoHouse: false,
-          standardPrice: Math.round(purchasePriceWon * 0.7),
-          ...(activeRegion ? { regionCode: activeRegionCode } : {}),
-          regionalType: activeRegion?.defenseFundZone ?? 'overconcentration',
-          brokerageFeePreset: 'auto',
-          lawyerFeePreset: 'auto',
-          cleaningFeePreset: 'none',
-          movingFeePreset: 'small',
-          interiorFeePreset: 'none',
-          manualManagementDeposit: 0,
-          contingencyRatio: 5,
+      ? calculateApartmentFunds({
+          regionCode: activeRegionCode,
+          priceWon: purchasePriceWon,
+          areaM2: validAreaM2,
+          loanWon: conditions.desiredLoanWon,
+          conditions,
+          deductDefenseFund,
         })
       : null;
 
@@ -251,6 +288,7 @@ export function buildApartmentReportHandoffPayload({
   priceSourceLabel,
   priceModified,
   conditions,
+  budget = null,
 }: BuildApartmentReportHandoffInput): ApartmentReportHandoffInput | null {
   if (!canCalculate || validAreaM2 === null) {
     return null;
@@ -300,6 +338,12 @@ export function buildApartmentReportHandoffPayload({
             selectedDetail.managementFee.status === 'deferred'
               ? ('missing' as const)
               : selectedDetail.managementFee.status,
+        }
+      : {}),
+    ...(budget
+      ? {
+          heldCashWon: budget.heldCashWon,
+          annualIncomeWon: budget.annualIncomeWon,
         }
       : {}),
     ownedHouseCount: conditions.ownedHouseCount,

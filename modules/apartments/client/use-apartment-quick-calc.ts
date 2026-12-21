@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { listRegionOptions } from '@/modules/housing-region/public';
 import type { RepaymentMethod } from '@/modules/tools/loan-calculator/public';
+import { getKstIsoDate } from '@/modules/tools/mortgage-limit-calculator/public';
 import { writeHandoff } from '@/shared/client/session-handoff';
 import {
   formatNumberWithCommas,
@@ -11,7 +12,9 @@ import {
 import {
   DEFAULT_QUICK_CALC_CONDITIONS,
   buildApartmentReportHandoffPayload,
+  calculateBudgetLoanWon,
   computeApartmentQuickCalculation,
+  type ApartmentBudget,
   type ApartmentDataMode,
   type ApartmentDetail,
   type ApartmentReportHandoffInput,
@@ -81,6 +84,7 @@ export interface UseApartmentQuickCalcOptions {
   purchasePriceWon: number;
   priceSourceLabel: string;
   priceModified: boolean;
+  budget: ApartmentBudget | null;
 }
 
 export function useApartmentQuickCalc({
@@ -94,16 +98,18 @@ export function useApartmentQuickCalc({
   purchasePriceWon,
   priceSourceLabel,
   priceModified,
+  budget,
 }: UseApartmentQuickCalcOptions) {
   const [ownedHouseCount, setOwnedHouseCount] = React.useState<number>(
-    DEFAULT_QUICK_CALC_CONDITIONS.ownedHouseCount
+    budget?.ownedHouseCount ?? DEFAULT_QUICK_CALC_CONDITIONS.ownedHouseCount
   );
   const [reliefType, setReliefType] = React.useState<ExploreReliefType>(
-    DEFAULT_QUICK_CALC_CONDITIONS.reliefType
+    budget?.reliefType ?? DEFAULT_QUICK_CALC_CONDITIONS.reliefType
   );
-  const [desiredLoanWon, setDesiredLoanWon] = React.useState<number>(
-    DEFAULT_QUICK_CALC_CONDITIONS.desiredLoanWon
-  );
+  const [loanEdit, setLoanEdit] = React.useState<{
+    defaultLoanWon: number;
+    loanWon: number;
+  } | null>(null);
   const [annualRateText, setAnnualRateText] = React.useState<string>(
     DEFAULT_QUICK_CALC_CONDITIONS.annualRateText
   );
@@ -114,6 +120,46 @@ export function useApartmentQuickCalc({
     DEFAULT_QUICK_CALC_CONDITIONS.repaymentMethod
   );
   const [conditionsExpanded, setConditionsExpanded] = React.useState(false);
+
+  const regionCode =
+    !directInputMode && selectedDetail
+      ? selectedDetail.districtCode
+      : manualRegionCode;
+  const defaultLoanWon = React.useMemo(
+    () =>
+      budget && purchasePriceWon > 0
+        ? calculateBudgetLoanWon({
+            regionCode,
+            priceWon: purchasePriceWon,
+            annualIncomeWon: budget.annualIncomeWon,
+            conditions: {
+              ownedHouseCount,
+              reliefType,
+              annualRateText,
+              termYears,
+              repaymentMethod,
+            },
+            asOfDate: getKstIsoDate(),
+          })
+        : budget
+          ? 0
+          : DEFAULT_QUICK_CALC_CONDITIONS.desiredLoanWon,
+    [
+      budget,
+      purchasePriceWon,
+      regionCode,
+      ownedHouseCount,
+      reliefType,
+      annualRateText,
+      termYears,
+      repaymentMethod,
+    ]
+  );
+  // 기본 대출액이 바뀌면 이전 기본값에서 고친 금액은 더 이상 쓰지 않는다.
+  const desiredLoanWon =
+    loanEdit?.defaultLoanWon === defaultLoanWon
+      ? loanEdit.loanWon
+      : defaultLoanWon;
 
   const conditions = React.useMemo(
     () => ({
@@ -145,6 +191,7 @@ export function useApartmentQuickCalc({
         selectedAreaM2,
         purchasePriceWon,
         conditions,
+        deductDefenseFund: budget !== null,
         regionOptions: REGION_OPTIONS,
       }),
     [
@@ -156,17 +203,17 @@ export function useApartmentQuickCalc({
       selectedAreaM2,
       purchasePriceWon,
       conditions,
+      budget,
     ]
   );
 
-  const handleLoanInputChange = React.useCallback((rawValue: string) => {
-    const parsed = parseWonAmount(rawValue);
-    if (parsed !== null) {
-      setDesiredLoanWon(parsed);
-    } else if (rawValue.trim() === '') {
-      setDesiredLoanWon(0);
-    }
-  }, []);
+  const handleLoanInputChange = React.useCallback(
+    (rawValue: string) => {
+      const loanWon = rawValue.trim() === '' ? 0 : parseWonAmount(rawValue);
+      if (loanWon !== null) setLoanEdit({ defaultLoanWon, loanWon });
+    },
+    [defaultLoanWon]
+  );
 
   const handleGoToPersonalReport = React.useCallback(() => {
     const payload = buildApartmentReportHandoffPayload({
@@ -181,6 +228,7 @@ export function useApartmentQuickCalc({
       priceSourceLabel,
       priceModified,
       conditions,
+      budget,
     });
     if (!payload) {
       return;
@@ -198,6 +246,7 @@ export function useApartmentQuickCalc({
     priceSourceLabel,
     priceModified,
     conditions,
+    budget,
   ]);
 
   return {
@@ -206,6 +255,7 @@ export function useApartmentQuickCalc({
     setOwnedHouseCount,
     reliefType,
     setReliefType,
+    defaultLoanWon,
     desiredLoanWon,
     annualRateText,
     setAnnualRateText,

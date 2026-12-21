@@ -223,12 +223,12 @@ export function ApartmentMapPreviewCard({
           >
             {isSample
               ? '예시 단지 둘러보고 매수 자금 계산하기'
-              : '마곡나루역 주변 아파트 찾고 매수 자금 계산하기'}
+              : '살고 싶은 지역을 고르고 예산에 맞는 아파트 찾기'}
           </h2>
           <p className="hidden text-sm leading-relaxed text-muted-foreground lg:block">
             {isSample
               ? '실제 수집 자료가 아닌 예시 데이터입니다. 단지를 고르고 매수가와 대출 조건에 맞춘 필요 자금을 확인하세요.'
-              : '마곡동·방화동·가양동·공항동 공공단지 실거래를 확인하고, 희망 매수가에 맞춘 취득세·대출·필요 현금을 바로 계산하세요.'}
+              : '지역을 고른 뒤 가진 현금과 연소득을 넣으면 취득세·중개보수·대출 한도까지 따져 살 수 있는 집값과 단지를 보여드려요.'}
           </p>
         </div>
 
@@ -243,9 +243,9 @@ export function ApartmentMapPreviewCard({
                 aria-hidden="true"
                 className="size-4 shrink-0 text-primary"
               />
-              <span className="truncate sm:hidden">단지명·초성·동 검색</span>
+              <span className="truncate sm:hidden">지역 고르고 예산 넣기</span>
               <span className="hidden truncate sm:inline">
-                단지명·초성(ㅁㄱㅇㅂㄹ)·동 검색
+                지역을 고르고 예산을 넣어 보세요
               </span>
             </span>
             <span className="inline-flex shrink-0 items-center justify-center gap-1 rounded-lg bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground transition-opacity group-hover:opacity-95 sm:px-3">

@@ -330,7 +330,7 @@ test.describe('주거·생활비 홈', () => {
     const homeSearch = page.getByTestId('home-apartment-map-search-link');
     await expect(homeSearch).toContainText('아파트 단지 검색');
     await expect(page.getByTestId('home-apartment-map-preview')).toContainText(
-      '마곡나루역 주변'
+      '살고 싶은 지역을 고르고 예산에 맞는 아파트 찾기'
     );
     await expect(
       page.getByTestId('home-apartment-map-preview-card')

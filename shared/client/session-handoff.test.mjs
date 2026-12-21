@@ -475,18 +475,22 @@ const APARTMENT_REPORT_FULL = {
   repaymentMethod: 'equal-payment',
 };
 
-test('apartment report handoff round-trips non-personal apartment selection and strips extra personal fields', t => {
+test('apartment report handoff keeps the budget the user entered and strips unknown personal fields', t => {
   const storage = setupBrowser(t);
+  const withBudget = {
+    ...APARTMENT_REPORT_FULL,
+    heldCashWon: 230_000_000,
+    annualIncomeWon: 90_000_000,
+  };
 
   assert.equal(
     writeHandoff(APARTMENT_REPORT_KEY, {
-      ...APARTMENT_REPORT_FULL,
-      annualIncome: 90_000_000,
-      heldCashWon: 230_000_000,
+      ...withBudget,
+      spouseIncome: 40_000_000,
     }),
     true
   );
-  assert.deepEqual(consumeHandoff(APARTMENT_REPORT_KEY), APARTMENT_REPORT_FULL);
+  assert.deepEqual(consumeHandoff(APARTMENT_REPORT_KEY), withBudget);
   assert.equal(consumeHandoff(APARTMENT_REPORT_KEY), null);
 
   assert.equal(writeHandoff(APARTMENT_REPORT_KEY, APARTMENT_REPORT_FULL), true);

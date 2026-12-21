@@ -96,6 +96,8 @@ export interface ApartmentReportHandoffPayload {
   ownedHouseCount?: number;
   isFirstTime?: boolean;
   acquisitionTaxReliefType?: (typeof ACQUISITION_TAX_RELIEF_TYPES)[number];
+  heldCashWon?: number;
+  annualIncomeWon?: number;
   desiredLoanWon?: number;
   annualRate?: number;
   termMonths?: number;
@@ -434,6 +436,8 @@ function parseApartmentReportHandoff(
     ownedHouseCount,
     isFirstTime,
     acquisitionTaxReliefType,
+    heldCashWon,
+    annualIncomeWon,
     desiredLoanWon,
     annualRate,
     termMonths,
@@ -459,6 +463,8 @@ function parseApartmentReportHandoff(
     !isOptionalBoolean(isFirstTime) ||
     (acquisitionTaxReliefType !== undefined &&
       !isOneOf(acquisitionTaxReliefType, ACQUISITION_TAX_RELIEF_TYPES)) ||
+    !isOptionalAmount(heldCashWon) ||
+    !isOptionalAmount(annualIncomeWon) ||
     !isOptionalAmount(desiredLoanWon) ||
     !isOptionalAmount(annualRate) ||
     !isOptionalNonNegativeInteger(termMonths) ||
@@ -487,6 +493,8 @@ function parseApartmentReportHandoff(
     ...(ownedHouseCount !== undefined && { ownedHouseCount }),
     ...(isFirstTime !== undefined && { isFirstTime }),
     ...(acquisitionTaxReliefType !== undefined && { acquisitionTaxReliefType }),
+    ...(heldCashWon !== undefined && { heldCashWon }),
+    ...(annualIncomeWon !== undefined && { annualIncomeWon }),
     ...(desiredLoanWon !== undefined && { desiredLoanWon }),
     ...(annualRate !== undefined && { annualRate }),
     ...(termMonths !== undefined && { termMonths }),

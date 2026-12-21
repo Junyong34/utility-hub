@@ -67,6 +67,13 @@ export {
   type PriceDisplayMode,
 } from './domain/price-summary.ts';
 export {
+  calculateBudgetLoanWon,
+  parseApartmentBudget,
+  solveApartmentBudget,
+  type ApartmentBudget,
+  type ApartmentBudgetResult,
+} from './domain/budget.ts';
+export {
   DEFAULT_QUICK_CALC_CONDITIONS,
   buildApartmentReportHandoffPayload,
   computeApartmentQuickCalculation,
