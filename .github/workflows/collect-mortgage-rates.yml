@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: write
-  actions: write # 배포 워크플로 실행
 
 concurrency:
   group: collect-mortgage-rates
@@ -44,8 +43,8 @@ jobs:
           HF_OPEN_API_KEY: ${{ secrets.HF_OPEN_API_KEY }}
           ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
 
+      # main에 푸시하면 저장소와 연결된 Netlify가 배포한다.
       - name: Commit changed data
-        id: commit
         run: |
           git add data/mortgage-rates
           if git diff --cached --quiet; then
@@ -57,14 +56,6 @@ jobs:
           git commit -m 'chore(rates): update mortgage rate data'
           git pull --rebase origin "$GITHUB_REF_NAME"
           git push origin "HEAD:$GITHUB_REF_NAME"
-          echo "pushed=true" >> "$GITHUB_OUTPUT"
-
-      # GITHUB_TOKEN으로 푸시한 커밋은 push 워크플로를 실행하지 않으므로 직접 실행한다.
-      - name: Deploy
-        if: steps.commit.outputs.pushed == 'true' && github.ref_name == 'main'
-        run: gh workflow run deploy-netlify.yml --ref main
-        env:
-          GH_TOKEN: ${{ github.token }}
 
       - name: Report collection failure
         if: steps.collect.outcome == 'failure'

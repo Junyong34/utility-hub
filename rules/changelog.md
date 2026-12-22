@@ -4,6 +4,10 @@
 
 ## 2026-12-22
 
+### 금리 수집 워크플로의 배포 단계 제거
+
+- 금리 자료가 바뀐 날 `Collect Mortgage Rates`가 꺼져 있는 `Deploy to Netlify`를 실행하려다 실패하던 문제를 고쳤다. `main` 푸시만으로 운영에 반영되므로 `Deploy` 단계와 `actions: write` 권한을 지웠다.
+
 ### 살 수 있는 집값 계산기
 
 - `/tools/affordable-home-price-calculator`를 추가했다. 가진 현금, 기존 대출, 소득과 생활비로 살 수 있는 집값을 안전·빠듯·최대 세 단계로 보여준다.
