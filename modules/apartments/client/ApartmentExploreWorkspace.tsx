@@ -5,6 +5,10 @@ import * as React from 'react';
 import dynamic from 'next/dynamic';
 import { ArrowLeft, ChevronDown, Edit3, RotateCcw, Search } from 'lucide-react';
 import { getKstIsoDate } from '@/modules/tools/mortgage-limit-calculator/public';
+import {
+  consumeHandoff,
+  type ApartmentPriceHandoffPayload,
+} from '@/shared/client/session-handoff';
 import { useHydrated } from '@/shared/client/use-hydrated';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
@@ -755,6 +759,41 @@ export function ApartmentExploreWorkspace({
     else restoreFromPopState(saved);
   }
 
+  // 집값 계산기에서 넘긴 지역과 가격 상한으로 단지를 찾는다.
+  const openPriceHandoff = React.useEffectEvent(
+    async ({ regionCode, maxPriceWon }: ApartmentPriceHandoffPayload) => {
+      // 부채를 모르는 예전 예산이 새로 계산한 가격을 덮어쓰지 않게 한다.
+      storeBudget(null);
+      const filters = { ...filterStateRef.current, maxPriceWon };
+      filterStateRef.current = filters;
+      setFilterState(filters);
+      if (regionCode === districtCodeRef.current) {
+        void districtSales.load(regionCode);
+        return;
+      }
+      const controller = new AbortController();
+      restoreRequest.current = controller;
+      setRestoring(true);
+      try {
+        await chooseRegion(
+          { districtCode: regionCode, dong: 'all' },
+          controller.signal
+        );
+      } catch {
+        if (controller.signal.aborted) return;
+        // 다른 지역에 이 가격을 적용하면 틀린 결과가 되므로 상한을 되돌린다.
+        const reverted = { ...filterStateRef.current, maxPriceWon: null };
+        filterStateRef.current = reverted;
+        setFilterState(reverted);
+        setSearchError(
+          '계산한 지역을 불러오지 못해 기본 지역을 표시합니다. 지역을 다시 골라 주세요.'
+        );
+      } finally {
+        if (!controller.signal.aborted) setRestoring(false);
+      }
+    }
+  );
+
   // 이 브라우저에서 3일 안에 조회한 실거래가가 있으면 요청 없이 다시 보여준다.
   const restoreDistrictSales = districtSales.restoreFromBrowser;
   const loadSales = districtSales.load;
@@ -765,6 +804,11 @@ export function ApartmentExploreWorkspace({
         !restoreRequest.current &&
         districtCodeRef.current === initialDistrictCode
       ) {
+        const handoff = consumeHandoff('zento:apartment-price-handoff:v1');
+        if (handoff) {
+          void openPriceHandoff(handoff);
+          return;
+        }
         const storedBudget = readStoredBudget();
         const maxPriceWon = budgetPriceCap(storedBudget, initialDistrictCode);
         setBudget(storedBudget);

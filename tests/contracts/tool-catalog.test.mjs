@@ -47,6 +47,7 @@ const EXPECTED_TOOL_IDS = [
   'inheritance-tax-calculator',
   'capital-gains-tax-calculator',
   'holding-tax-calculator',
+  'affordable-home-price-calculator',
 ];
 
 const EXPECTED_MANIFEST_DIGESTS = {
@@ -93,6 +94,8 @@ const EXPECTED_MANIFEST_DIGESTS = {
     'c07ea549be99daa2ada2bea5a6088866af063fe1370b69c270e4dae634d631d0',
   'holding-tax-calculator':
     'a4167ff9d197f1a41026aaa5bcbe1431919c945939c6d5984e450ec32b77c5e4',
+  'affordable-home-price-calculator':
+    'fc0e418555c5c0b627dc5ea4468fabad0746dec3358d23715a84fb550ded61e7',
 };
 
 function sortSerializableValue(value) {
@@ -331,6 +334,13 @@ test('client navigation DTO는 전체 FAQ와 HowTo를 노출하지 않는다', (
       shortName: '보유세',
       category: 'calculator',
       href: '/tools/holding-tax-calculator',
+    },
+    {
+      id: 'affordable-home-price-calculator',
+      name: '살 수 있는 집값 계산기',
+      shortName: '살 수 있는 집값 계산기',
+      category: 'calculator',
+      href: '/tools/affordable-home-price-calculator',
     },
   ]);
 });

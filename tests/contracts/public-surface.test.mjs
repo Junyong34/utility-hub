@@ -95,6 +95,7 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/tools/inheritance-tax-calculator',
   '/tools/capital-gains-tax-calculator',
   '/tools/holding-tax-calculator',
+  '/tools/affordable-home-price-calculator',
   '/tools/rental-yield-calculator',
   '/tools/savings-calculator',
 ].sort();
@@ -143,6 +144,8 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
     'c07ea549be99daa2ada2bea5a6088866af063fe1370b69c270e4dae634d631d0',
   'holding-tax-calculator':
     'a4167ff9d197f1a41026aaa5bcbe1431919c945939c6d5984e450ec32b77c5e4',
+  'affordable-home-price-calculator':
+    'fc0e418555c5c0b627dc5ea4468fabad0746dec3358d23715a84fb550ded61e7',
 };
 
 function listFiles(directory) {
@@ -710,6 +713,24 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
         'capital-gains-tax-calculator',
         'acquisition-tax-calculator',
         'gift-tax-calculator',
+      ],
+    },
+    {
+      id: 'affordable-home-price-calculator',
+      href: '/tools/affordable-home-price-calculator',
+      name: '살 수 있는 집값 계산기',
+      publishedAt: '2026-12-22',
+      category: 'calculator',
+      ogImage: null,
+      badge: 'NEW',
+      faqCount: 6,
+      howToCount: 4,
+      applicationCategory: 'FinanceApplication',
+      estimatedTime: 'PT2M',
+      relatedTools: [
+        'mortgage-limit-calculator',
+        'home-buying-funds-calculator',
+        'purchase-policy-loan-eligibility',
       ],
     },
   ]);

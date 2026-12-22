@@ -84,6 +84,23 @@ test('임대수익률 전달에는 매매가와 취득 비용만 남고 같은 �
   assert.equal(consumeHandoff(RENTAL_YIELD_KEY), null);
 });
 
+test('아파트 가격 전달은 지역과 가격만 남기고 잘못된 값은 버린다', t => {
+  setupBrowser(t);
+  const key = 'zento:apartment-price-handoff:v1';
+  const value = { regionCode: '11500', maxPriceWon: 520_000_000 };
+
+  assert.equal(writeHandoff(key, { ...value, heldCashWon: 1 }), true);
+  assert.deepEqual(consumeHandoff(key), value);
+  assert.equal(consumeHandoff(key), null);
+  for (const broken of [
+    { ...value, regionCode: '서울' },
+    { ...value, maxPriceWon: 0 },
+  ]) {
+    writeHandoff(key, broken);
+    assert.equal(consumeHandoff(key), null);
+  }
+});
+
 test('planner v1은 일정 한 건을 저장하고 한 번만 소비할 수 있다', t => {
   setupBrowser(t);
   const value = {

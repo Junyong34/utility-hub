@@ -177,6 +177,11 @@ const FINANCE_TOOL_FAQ_GROUPS: ToolFAQGroup[] = [
     toolId: 'pyeong-calculator',
   },
   {
+    key: 'affordable-home-price-calculator',
+    title: '살 수 있는 집값 계산기 FAQ',
+    toolId: 'affordable-home-price-calculator',
+  },
+  {
     key: 'home-buying-funds-calculator',
     title: '주택 구입 비용 계산기 FAQ',
     toolId: 'home-buying-funds-calculator',

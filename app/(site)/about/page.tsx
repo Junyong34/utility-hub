@@ -140,6 +140,10 @@ const QUICK_LINKS: Array<{
   { label: '주택담보대출 금리', href: '/mortgage-rates' },
   { label: '입주·이사 준비', href: '/moving' },
   { label: '생활·육아·주거 혜택', href: '/benefits' },
+  {
+    label: '살 수 있는 집값 계산기',
+    href: '/tools/affordable-home-price-calculator',
+  },
   { label: '평수 계산기', href: '/tools/pyeong-calculator' },
   {
     label: '주택 구입 비용 계산기',

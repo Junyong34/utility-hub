@@ -1,4 +1,5 @@
 import { ACQUISITION_TAX_CALCULATOR_MANIFEST } from '../../acquisition-tax-calculator/public.ts';
+import { AFFORDABLE_HOME_PRICE_CALCULATOR_MANIFEST } from '../../affordable-home-price-calculator/public.ts';
 import { BROKERAGE_FEE_CALCULATOR_MANIFEST } from '../../brokerage-fee-calculator/public.ts';
 import { CAPITAL_GAINS_TAX_CALCULATOR_MANIFEST } from '../../capital-gains-tax-calculator/public.ts';
 import { DSR_CALCULATOR_MANIFEST } from '../../dsr-calculator/public.ts';
@@ -54,6 +55,7 @@ export const TOOL_MANIFESTS = [
   INHERITANCE_TAX_CALCULATOR_MANIFEST,
   CAPITAL_GAINS_TAX_CALCULATOR_MANIFEST,
   HOLDING_TAX_CALCULATOR_MANIFEST,
+  AFFORDABLE_HOME_PRICE_CALCULATOR_MANIFEST,
 ] as const satisfies readonly ToolManifest[];
 
 export type ToolId = (typeof TOOL_MANIFESTS)[number]['id'];
@@ -88,6 +90,8 @@ export const TOOL_CONFIGS: Record<string, ToolManifest> = {
   [CAPITAL_GAINS_TAX_CALCULATOR_MANIFEST.id]:
     CAPITAL_GAINS_TAX_CALCULATOR_MANIFEST,
   [HOLDING_TAX_CALCULATOR_MANIFEST.id]: HOLDING_TAX_CALCULATOR_MANIFEST,
+  [AFFORDABLE_HOME_PRICE_CALCULATOR_MANIFEST.id]:
+    AFFORDABLE_HOME_PRICE_CALCULATOR_MANIFEST,
 };
 
 export type ToolSectionId = 'real-estate' | 'living';
@@ -131,6 +135,7 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
     name: '매매 비용',
     description: '집 크기와 집값 외에 드는 비용을 확인해요.',
     toolIds: [
+      'affordable-home-price-calculator',
       'pyeong-calculator',
       'home-buying-funds-calculator',
       'acquisition-tax-calculator',

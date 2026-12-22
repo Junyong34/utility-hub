@@ -104,12 +104,19 @@ export interface ApartmentReportHandoffPayload {
   repaymentMethod?: (typeof REPAYMENT_METHODS)[number];
 }
 
+/** 계산기에서 고른 지역과 가격 상한으로 단지를 찾을 때 넘긴다. */
+export interface ApartmentPriceHandoffPayload {
+  regionCode: string;
+  maxPriceWon: number;
+}
+
 export interface HandoffValues {
   'zento:loan-handoff:v1': LoanHandoff;
   'zento:planner-handoff:v1': PlannerHandoffPayload;
   'zento:funds-handoff:v1': FundsHandoffPayload;
   'zento:rental-yield-handoff:v1': RentalYieldHandoffPayload;
   'zento:apartment-report-handoff:v1': ApartmentReportHandoffPayload;
+  'zento:apartment-price-handoff:v1': ApartmentPriceHandoffPayload;
 }
 
 export type HandoffKey = keyof HandoffValues;
@@ -132,6 +139,10 @@ const SCHEMAS: HandoffSchemas = {
   'zento:apartment-report-handoff:v1': {
     version: 1,
     parse: parseApartmentReportHandoff,
+  },
+  'zento:apartment-price-handoff:v1': {
+    version: 1,
+    parse: parseApartmentPriceHandoff,
   },
 };
 
@@ -414,6 +425,22 @@ function parseRentalYieldHandoff(
     ...(typeof regionCode === 'string' &&
       /^\d{5}$/.test(regionCode) && { regionCode }),
   };
+}
+
+function parseApartmentPriceHandoff(
+  value: unknown
+): ApartmentPriceHandoffPayload | null {
+  if (!isRecord(value)) return null;
+  const { regionCode, maxPriceWon } = value;
+  if (
+    typeof regionCode !== 'string' ||
+    !/^\d{5}$/.test(regionCode) ||
+    !isAmount(maxPriceWon) ||
+    maxPriceWon === 0 ||
+    !Number.isSafeInteger(maxPriceWon)
+  )
+    return null;
+  return { regionCode, maxPriceWon };
 }
 
 function parseApartmentReportHandoff(

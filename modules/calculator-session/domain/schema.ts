@@ -8,6 +8,7 @@ export const LEGACY_DRAFT_STORAGE_KEYS = [
 
 export const CALCULATOR_TOOL_IDS = [
   'home-hero',
+  'affordable-home-price-calculator',
   'home-buying-funds-calculator',
   'acquisition-tax-calculator',
   'brokerage-fee-calculator',
@@ -34,6 +35,7 @@ export type CalculatorToolId = (typeof CALCULATOR_TOOL_IDS)[number];
 
 export const CALCULATOR_TOOL_LABELS: Record<CalculatorToolId, string> = {
   'home-hero': '홈 간편 계산',
+  'affordable-home-price-calculator': '살 수 있는 집값 계산기',
   'home-buying-funds-calculator': '주택 구입 비용 계산기',
   'acquisition-tax-calculator': '취득세 계산기',
   'brokerage-fee-calculator': '중개보수 계산기',

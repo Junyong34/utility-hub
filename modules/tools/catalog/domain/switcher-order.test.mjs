@@ -51,6 +51,7 @@ test('그룹 내부 도구 순서는 입력 items 순서가 아니라 그룹 too
   assert.deepEqual(
     purchaseGroup?.items.map(item => item.id),
     [
+      'affordable-home-price-calculator',
       'pyeong-calculator',
       'home-buying-funds-calculator',
       'acquisition-tax-calculator',

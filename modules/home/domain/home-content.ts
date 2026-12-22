@@ -81,6 +81,10 @@ export const FIRST_HOME_STEPS: readonly FirstHomeStep[] = [
     description:
       '평수와 매매 부대비용, 대출 가능 범위를 먼저 가늠하고 매물을 비교하세요.',
     links: [
+      {
+        label: '살 수 있는 집값',
+        href: '/tools/affordable-home-price-calculator',
+      },
       { label: '면적 확인', href: '/tools/pyeong-calculator' },
       { label: '필요한 현금', href: '/tools/home-buying-funds-calculator' },
       { label: '매매 준비 순서', href: '/home-buying' },
@@ -155,6 +159,7 @@ export const FIRST_HOME_STEPS: readonly FirstHomeStep[] = [
 
 /** 홈 "자주 쓰는 계산기"에 노출할 도구 ID와 순서 (도구 카탈로그 ID 기준) */
 export const HOME_FEATURED_TOOL_IDS = [
+  'affordable-home-price-calculator',
   'pyeong-calculator',
   'home-buying-funds-calculator',
   'loan-calculator',
@@ -166,6 +171,7 @@ export const HOME_FEATURED_TOOL_HINTS: Record<
   (typeof HOME_FEATURED_TOOL_IDS)[number],
   string
 > = {
+  'affordable-home-price-calculator': '내 자산·대출로 계산',
   'pyeong-calculator': '㎡ ↔ 평',
   'home-buying-funds-calculator': '필요한 현금',
   'loan-calculator': '월 상환액 · 총이자',
