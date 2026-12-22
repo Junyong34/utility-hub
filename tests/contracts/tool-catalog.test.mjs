@@ -52,14 +52,14 @@ const EXPECTED_TOOL_IDS = [
 
 const EXPECTED_MANIFEST_DIGESTS = {
   'loan-calculator':
-    'd6688871cf6dab9815fe8837bce12ea003118c516cda70f4be8e7dd7d441ce40',
+    '0bc623ffdf71ba5762fdb72b384b44c717b35ea261c9e7e7759e4385a6bc8071',
   'dsr-calculator':
-    '5fb70975e333a2c94ab8fa1d752f73c9d37832c57e13f94ea76d12f6a1ac4ce0',
+    'c94b3d1277515d00fe6c8679924081737887881d541a1a73a5d49da58ab4f718',
   'savings-calculator':
-    'cba4232605ef92f548c156839d906f7a30a8a0cbb41e3b245ffa65482e7b7176',
+    '11fae35081f8be3935c5b1fa4f3e3ef359928e0ea38f9005575fc755a41d476b',
   lotto: 'd90054ddd39965f4ef306b66fc95cb640d7c786411bae198e6f5794e76ac314a',
   'last-digit-game':
-    '555eca7726882a46e9da058c0c7158481f93062967e96f99c332be2bdcb89596',
+    '5f1e1c61a9ed2579b4212c7decec99340bc227fca523296bc458e1fefddfa567',
   'home-buying-funds-calculator':
     '5b772a13f70e6b7edac942c31a98674667ba12d8ae27705c4b286d21c448b240',
   'pyeong-calculator':
@@ -458,6 +458,11 @@ test('tool JSON-LD와 breadcrumb는 공개 schema 및 fallback을 유지한다',
       item: undefined,
     },
   ]);
+
+  assert.deepEqual(
+    getToolStructuredDataArray('last-digit-game').map(item => item['@type']),
+    ['WebPage', 'BreadcrumbList', 'WebApplication', 'HowTo']
+  );
 
   assert.deepEqual(getToolBreadcrumbItems('loan-calculator'), [
     { name: '도구', url: '/tools' },

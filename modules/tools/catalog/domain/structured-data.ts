@@ -17,6 +17,7 @@ interface WebPageSchema {
   dateModified?: string;
   isPartOf: {
     '@type': 'WebSite';
+    '@id': string;
     name: string;
     url: string;
   };
@@ -138,6 +139,7 @@ function buildWebPageSchema(
     dateModified: page.dateModified,
     isPartOf: {
       '@type': 'WebSite',
+      '@id': `${site.url}/#website`,
       name: site.name,
       url: site.url,
     },
@@ -161,7 +163,7 @@ function buildBreadcrumbSchema(
 }
 
 function buildFAQSchema(tool: ToolManifest): FAQSchema | null {
-  if (!tool.faq) {
+  if (!tool.faq || tool.faq.length === 0) {
     return null;
   }
 
@@ -180,7 +182,7 @@ function buildFAQSchema(tool: ToolManifest): FAQSchema | null {
 }
 
 function buildHowToSchema(tool: ToolManifest): HowToSchema | null {
-  if (!tool.howTo) {
+  if (!tool.howTo || tool.howTo.length === 0) {
     return null;
   }
 

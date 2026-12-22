@@ -4,6 +4,18 @@
 
 ## 2026-12-22
 
+### SEO 점검 개선 구현 (P0~P2)
+
+- **P0 블로그 첫 페이지 308 무한 리디렉션 해소**: `proxy.ts`와 `lib/blog/redirect-first-page.ts`, `lib/blog/categories.ts`를 추가해 `/blog?page=1`·`/blog/<category>?page=1` 영구 리디렉션을 Edge/Proxy 단일 계층에서 처리하고, `lib/blog/list-page.server.ts`의 중복 `permanentRedirect`를 제거했다. 운영·프리뷰 검증용 `tests/live/seo/redirects-and-host.test.mjs`를 추가했다.
+- **P1 콘텐츠·계산 가정 정합화**: 국민주택채권 글(12% 과거 예시 vs 현재 14% 기본값 및 직접 변경 안내)과 아파트 매매 부대비용 글(중개보수 부가세 포함 기본/제외 선택, 매매계약서 인지세 전액 기본/절반 선택 구분)을 코드와 대조해 갱신했다. 살 수 있는 집값 계산기에 은행 공시 출처·공시월·신선도·예시/누락 상태 안내(`default-rate-info.ts`)를 연결하고, 연말 정책 경계(9종 `2026-12-31`/`2027-01-01`) 계약 테스트를 추가했다.
+- **P1 초기 HTML·JSON-LD 정비**: 대출·DSR·예적금 페이지에서 폼만 `Suspense` 안에 두고 관련 가이드·계산기 링크·FAQ를 초기 HTML로 렌더링했다. 대출 계산기 FAQ를 manifest 단일 소스로 통합하고 '향후 확장' 문구를 정정했다. 끝자리 게임의 미노출 FAQ 마크업을 제거하고 HowTo 최대 인원을 15명으로 맞췄다. `BlogPosting.author`를 실제 운영 주체(`Organization` + `/about`)로 일치시키고 `WebPage.isPartOf`에 `#website` ID를 연결했으며, `/faq` 중복 질문 정리·도구 바로가기 링크 추가 및 `extractFaqItems`의 구분선·편집자 표기 경계 회귀를 수정했다.
+- **P1 내부 링크·메타데이터·사이트맵·RSS**: 매매 허브·아파트 탐색·주택 구입 비용 계산기에 매수 자금 리포트 미리 보기와 다음 과업 링크를 보강하고, `CalculatorCategoryLinks`·`CalculatorPage`가 초기 HTML에서 관련 계산기 2~4개와 `/tools` 링크를 노출하도록 개선했다. 로또 페이지에 H1을 추가하고 홈·아파트 탐색(서울 25개 구 + 경기 지원 지역)·매수 리포트·`/blog/consumer`·`/blog/lotto` 메타데이터를 실제 내용과 맞췄다. 수정된 도구의 `updatedAt`을 반영하고, `/rss.xml`의 `lastBuildDate` 실질 변경일·`stale-while-revalidate=86400`·블로그 RSS 자동 발견 링크를 추가했으며, `/blog` 전량 `<noscript>` 링크를 제거했다.
+- **P2 대표 글 시각 도표 및 본문 이미지 우선 적용**: 아파트 매매 부대비용 구성표와 국민주택채권 매입액 대비 실부담액 비교 도표(1200×630 WebP)를 생성해 두 대표 글의 본문과 `og:image`/`BlogPosting.image`에 적용하고, `PostContent`의 상단 중복 이미지 출력을 방지했다.
+
+### 운영 SEO 점검과 구현 계획
+
+- [검색 색인·검색 결과 점검과 구현 계획](../docs/plans/2026-12-22-zento-seo-audit-and-implementation-plan.md)에 운영 사이트맵 전체 검사, 도메인 접속과 블로그 리디렉션 오류, 계산기·가이드·JSON-LD 개선 순서와 배포 검증 기준을 기록했다.
+
 ### 금리 수집 워크플로의 배포 단계 제거
 
 - 금리 자료가 바뀐 날 `Collect Mortgage Rates`가 꺼져 있는 `Deploy to Netlify`를 실행하려다 실패하던 문제를 고쳤다. `main` 푸시만으로 운영에 반영되므로 `Deploy` 단계와 `actions: write` 권한을 지웠다.

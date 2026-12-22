@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAllPosts } from '@/lib/blog/posts';
 import { buildBlogPostUrl } from '@/lib/blog/url';
 import { SITE_CONFIG } from '@/lib/seo';
+import { pickLatestDate } from '@/lib/seo/date-utils';
 
 function escapeXml(value: string): string {
   return value.replace(/[<>&'"]/g, char => {
@@ -54,6 +55,13 @@ export async function GET() {
     })
     .join('\n');
 
+  const latestPostChangeDate = pickLatestDate(
+    posts.map(post => post.updatedAt ?? post.date)
+  );
+  const lastBuildDate = latestPostChangeDate
+    ? new Date(latestPostChangeDate).toUTCString()
+    : new Date().toUTCString();
+
   const rssFeed = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
@@ -61,7 +69,7 @@ export async function GET() {
     <description>${escapeXml(SITE_CONFIG.description)}</description>
     <link>${escapeXml(SITE_CONFIG.url)}</link>
     <language>ko</language>
-    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
+    <lastBuildDate>${lastBuildDate}</lastBuildDate>
     <atom:link href="${escapeXml(`${SITE_CONFIG.url}/rss.xml`)}" rel="self" type="application/rss+xml" />
     ${rssItems}
   </channel>
@@ -70,7 +78,7 @@ export async function GET() {
   return new NextResponse(rssFeed, {
     headers: {
       'Content-Type': 'application/xml',
-      'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate',
+      'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
     },
   });
 }

@@ -113,9 +113,23 @@ function getStructuredDataTypes(toolId: string): string[] {
   return getToolStructuredDataArray(toolId).map(item => item['@type']);
 }
 
+function resolveDefaultRequiredTypes(toolId: string): string[] {
+  const tool = requireToolConfig(toolId);
+  const types = ['WebPage', 'BreadcrumbList', 'WebApplication'];
+
+  if (tool.faq && tool.faq.length > 0) {
+    types.push('FAQPage');
+  }
+  if (tool.howTo && tool.howTo.length > 0) {
+    types.push('HowTo');
+  }
+
+  return types;
+}
+
 export function validateToolStructuredData(
   toolId: string,
-  requiredTypes: string[] = ['WebApplication', 'FAQPage', 'HowTo']
+  requiredTypes: string[] = resolveDefaultRequiredTypes(toolId)
 ): ToolStructuredDataValidationResult {
   const presentTypes = getStructuredDataTypes(toolId);
   const missingTypes = requiredTypes.filter(
@@ -133,7 +147,7 @@ export function validateToolStructuredData(
 
 export function assertToolStructuredData(
   toolId: string,
-  requiredTypes: string[] = ['WebApplication', 'FAQPage', 'HowTo']
+  requiredTypes?: string[]
 ): ToolStructuredDataValidationResult {
   const result = validateToolStructuredData(toolId, requiredTypes);
 

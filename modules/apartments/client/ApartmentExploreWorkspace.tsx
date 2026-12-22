@@ -1273,22 +1273,31 @@ export function ApartmentExploreWorkspace({
                 </Badge>
               ) : null}
             </div>
-            <Button
-              type="button"
-              variant={directInputMode ? 'secondary' : 'outline'}
-              size="xs"
-              onClick={() => {
-                if (directInputMode) {
-                  handleExitDirectInputMode();
-                } else {
-                  handleEnterDirectInputMode();
-                }
-              }}
-              className="shrink-0"
-            >
-              <Edit3 aria-hidden="true" className="size-3.5" />
-              {directInputMode ? '목록으로' : '직접 입력'}
-            </Button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {/* 다중 루트 레이아웃 스크립트 격리를 위한 전체 문서 이동 */}
+              <a
+                href="/home-buying/apartments/report"
+                className="inline-flex h-7 items-center rounded-md border border-hairline-soft bg-surface px-2 text-[11px] font-semibold text-foreground transition-colors hover:border-primary/50 hover:bg-cream-soft"
+              >
+                매수 자금 리포트 미리 보기
+              </a>
+              <Button
+                type="button"
+                variant={directInputMode ? 'secondary' : 'outline'}
+                size="xs"
+                onClick={() => {
+                  if (directInputMode) {
+                    handleExitDirectInputMode();
+                  } else {
+                    handleEnterDirectInputMode();
+                  }
+                }}
+                className="shrink-0"
+              >
+                <Edit3 aria-hidden="true" className="size-3.5" />
+                {directInputMode ? '목록으로' : '직접 입력'}
+              </Button>
+            </div>
           </div>
 
           <div

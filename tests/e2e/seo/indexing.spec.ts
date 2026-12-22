@@ -463,3 +463,100 @@ test('apartments explore and purchase report emit indexable SEO, canonical, JSON
     expect(html, `${routePath} pilot copy`).not.toContain('시범');
   }
 });
+
+test('loan, DSR, and savings pages render FAQ and guide links in initial HTML before JS', async ({
+  request,
+}) => {
+  const pages = [
+    {
+      path: '/tools/loan-calculator',
+      guideHref: '/blog/investment/loan-calculator-total-interest-guide',
+      sampleQuestion: '원리금균등상환이 뭔가요?',
+    },
+    {
+      path: '/tools/dsr-calculator',
+      guideHref: '/blog/investment/loan-calculator-total-interest-guide',
+      sampleQuestion: '스트레스 DSR',
+    },
+    {
+      path: '/tools/savings-calculator',
+      guideHref: '/blog/investment/savings-calculator-guide',
+      sampleQuestion: '예금과 적금의 차이는 무엇인가요?',
+    },
+  ];
+
+  for (const item of pages) {
+    const response = await request.get(item.path);
+    expect(response.status(), item.path).toBe(200);
+    const html = await response.text();
+    expect(html, `${item.path} guide link in initial HTML`).toContain(
+      `href="${item.guideHref}"`
+    );
+    expect(html, `${item.path} FAQ heading in initial HTML`).toContain(
+      '자주 묻는 질문'
+    );
+    expect(html, `${item.path} FAQ question in initial HTML`).toContain(
+      item.sampleQuestion
+    );
+  }
+});
+
+test('last-digit-game omits unrendered FAQPage schema, lotto exposes H1, and blog posts emit Organization author + RSS discovery', async ({
+  request,
+}) => {
+  const gameHtml = await (await request.get('/tools/last-digit-game')).text();
+  const gameSchemas = [
+    ...gameHtml.matchAll(
+      /<script\b[^>]*\stype=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi
+    ),
+  ].map(([, json]) => JSON.parse(json));
+  expect(gameSchemas.map(s => s['@type'])).not.toContain('FAQPage');
+  expect(JSON.stringify(gameSchemas)).toContain('1~15명');
+
+  const lottoHtml = await (await request.get('/tools/lotto')).text();
+  expect(lottoHtml).toMatch(/<h1\b[^>]*>[\s\S]*AI 로또 번호 추천[\s\S]*<\/h1>/);
+
+  const blogListHtml = await (await request.get('/blog')).text();
+  expect(blogListHtml).toContain('type="application/rss+xml"');
+  expect(blogListHtml).not.toContain('모든 블로그 포스트');
+
+  const postHtml = await (
+    await request.get(
+      '/blog/investment/apartment-purchase-extra-costs-checklist'
+    )
+  ).text();
+  const postSchemas = [
+    ...postHtml.matchAll(
+      /<script\b[^>]*\stype=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi
+    ),
+  ].map(([, json]) => JSON.parse(json));
+  const article = postSchemas.find(s => s['@type'] === 'BlogPosting');
+  expect(article?.author).toEqual(
+    expect.objectContaining({
+      '@type': 'Organization',
+      name: 'Zento 편집실',
+      url: expect.stringMatching(/\/about$/),
+    })
+  );
+  expect(extractMetaContent(postHtml, 'property', 'og:image')).toContain(
+    '/images/blog/apartment-purchase-extra-costs-checklist/extra-costs-breakdown-chart.webp'
+  );
+
+  const faqHtml = await (await request.get('/faq')).text();
+  const faqSchemas = [
+    ...faqHtml.matchAll(
+      /<script\b[^>]*\stype=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi
+    ),
+  ].map(([, json]) => JSON.parse(json));
+  const faqPage = faqSchemas.find(s => s['@type'] === 'FAQPage');
+  const questions = (faqPage?.mainEntity ?? []).map((q: { name: string }) =>
+    q.name.replace(/\s+/g, ' ').trim()
+  );
+  expect(new Set(questions).size).toBe(questions.length);
+
+  const rssResponse = await request.get('/rss.xml');
+  expect(rssResponse.status()).toBe(200);
+  expect(rssResponse.headers()['cache-control']).toContain(
+    'stale-while-revalidate=86400'
+  );
+});

@@ -36,6 +36,7 @@ export function generateMetadata(seo: SEOMetadata): Metadata {
     description,
     keywords,
     canonical,
+    rssUrl,
     ogImage,
     ogType = 'website',
     publishedTime,
@@ -66,8 +67,14 @@ export function generateMetadata(seo: SEOMetadata): Metadata {
     creator: SITE_CONFIG.author,
     publisher: SITE_CONFIG.author,
 
-    // Alternate links (canonical 포함)
-    alternates: canonical ? { canonical } : undefined,
+    // Alternate links (canonical 및 RSS 자동 발견 포함)
+    alternates:
+      canonical || rssUrl
+        ? {
+            ...(canonical ? { canonical } : {}),
+            ...(rssUrl ? { types: { 'application/rss+xml': rssUrl } } : {}),
+          }
+        : undefined,
 
     // Open Graph
     openGraph: {
@@ -151,6 +158,7 @@ export function generateBlogPostMetadata(post: {
     title: post.title,
     description: post.excerpt,
     canonical: url,
+    rssUrl: `${SITE_CONFIG.url}/rss.xml`,
     ogImage: resolveBlogPostOgImage({
       slug: post.slug,
       categorySlug: post.categorySlug,

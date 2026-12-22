@@ -103,6 +103,16 @@ export function extractFaqItems(markdown: string): FaqItem[] {
     }
 
     if (inFaqSection && currentQuestion !== null) {
+      const trimmedLine = line.trim();
+      if (
+        /^(?:---+|___+|\*\*\*+)$/.test(trimmedLine) ||
+        /^<small(?:\s|>)/i.test(trimmedLine) ||
+        /^최신 업데이트\s*:/.test(trimmedLine)
+      ) {
+        flushCurrentItem();
+        break;
+      }
+
       currentAnswerLines.push(line);
     }
   }

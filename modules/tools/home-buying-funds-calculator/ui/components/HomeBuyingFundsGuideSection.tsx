@@ -49,6 +49,76 @@ export function HomeBuyingFundsGuideSection() {
         </Card>
       </section>
 
+      <section
+        aria-labelledby="home-buying-next-tools-title"
+        className="space-y-4"
+      >
+        <h2 id="home-buying-next-tools-title" className="text-2xl font-bold">
+          이어서 확인하는 계산기와 리포트
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <Link
+            href="/tools/acquisition-tax-calculator"
+            className="rounded-lg border border-hairline-soft bg-card p-4 transition-colors hover:bg-muted/50"
+          >
+            <p className="font-semibold text-foreground">취득세 계산기</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              주택 수·전용면적·감면 조건별 세액과 신고 기한만 따로 계산
+            </p>
+          </Link>
+          <Link
+            href="/tools/brokerage-fee-calculator"
+            className="rounded-lg border border-hairline-soft bg-card p-4 transition-colors hover:bg-muted/50"
+          >
+            <p className="font-semibold text-foreground">중개보수 계산기</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              매매·전월세 법정 상한 요율과 부가세 포함 총액 확인
+            </p>
+          </Link>
+          <Link
+            href="/tools/affordable-home-price-calculator"
+            className="rounded-lg border border-hairline-soft bg-card p-4 transition-colors hover:bg-muted/50"
+          >
+            <p className="font-semibold text-foreground">
+              살 수 있는 집값 계산기
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              보유 현금·소득·생활비 기준으로 안전한 예산 상한부터 확인
+            </p>
+          </Link>
+          <Link
+            href="/tools/mortgage-limit-calculator"
+            className="rounded-lg border border-hairline-soft bg-card p-4 transition-colors hover:bg-muted/50"
+          >
+            <p className="font-semibold text-foreground">주담대 한도 계산기</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              규제지역 LTV·DSR 기준으로 대출 가능 금액을 먼저 계산
+            </p>
+          </Link>
+          {/* 다중 루트 레이아웃 스크립트 격리를 위한 전체 문서 이동 */}
+          <a
+            href="/home-buying/apartments/report"
+            className="rounded-lg border border-hairline-soft bg-card p-4 transition-colors hover:bg-muted/50"
+          >
+            <p className="font-semibold text-foreground">
+              매수 자금 리포트 미리 보기
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              계약·잔금 일정별 부족액과 금리 상승 시 월 여유 자금 점검
+            </p>
+          </a>
+          <Link
+            href="/home-buying"
+            className="rounded-lg border border-hairline-soft bg-card p-4 transition-colors hover:bg-muted/50"
+          >
+            <p className="font-semibold text-foreground">내집마련 매매 준비</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              단지 탐색부터 계약·대출·이사 준비까지 순서대로 보기
+            </p>
+          </Link>
+        </div>
+      </section>
+
       <section aria-labelledby="home-buying-guides-title" className="space-y-4">
         <h2 id="home-buying-guides-title" className="text-2xl font-bold">
           함께 보면 좋은 가이드

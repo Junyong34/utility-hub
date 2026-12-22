@@ -56,7 +56,27 @@ test('explicit first blog pages redirect permanently and keep other query values
     for (const { url, destination } of samples) {
       const response = await request.get(url, { maxRedirects: 0 });
       expect(response.status(), url).toBe(308);
-      expect(response.headers().location, url).toBe(destination);
+
+      const rawLocation = response.headers().location;
+      expect(rawLocation, url).toBeTruthy();
+
+      const resolvedLocation = new URL(rawLocation, response.url());
+      expect(resolvedLocation.href, url).not.toBe(response.url());
+      expect(
+        `${resolvedLocation.pathname}${resolvedLocation.search}`,
+        url
+      ).toBe(destination);
+
+      const finalResponse = await request.get(destination, {
+        maxRedirects: 0,
+      });
+      expect(finalResponse.status(), destination).toBe(200);
+      const finalHtml = await finalResponse.text();
+      const canonical = finalHtml.match(
+        /<link\b[^>]*\srel=["']canonical["'][^>]*\shref=["']([^"']+)["']/i
+      )?.[1];
+      expect(canonical, destination).toBeTruthy();
+      expect(new URL(canonical!).pathname, destination).toBe(list);
     }
   }
 });

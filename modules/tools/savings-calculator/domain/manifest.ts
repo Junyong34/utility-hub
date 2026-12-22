@@ -7,6 +7,7 @@ export const SAVINGS_CALCULATOR_MANIFEST = {
   shortName: '예금·적금 계산기',
   breadcrumbLabel: '예금·적금 계산기',
   publishedAt: '2026-03-10',
+  updatedAt: '2026-12-22',
   description:
     '정기예금과 정기적금의 세전 이자, 이자소득세(일반과세 15.4%·세금우대 9.5%·비과세), 단리·복리 기준 세후 만기 실수령액을 바로 계산하세요.',
   keywords: [

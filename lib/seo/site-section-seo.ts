@@ -7,6 +7,7 @@ export interface MetadataInput {
   title: string;
   description: string;
   canonical: string;
+  rssUrl?: string;
   keywords?: string[];
   ogImage?: string;
   robots?: {
@@ -51,9 +52,9 @@ export function createHomeMetadataInput(baseUrl: string): MetadataInput {
   const siteUrl = normalizeBaseUrl(baseUrl);
 
   return {
-    title: '주택 매매·전월세 비용 계산기 – 취득세·주담대 한도·이사 준비',
+    title: 'Zento 주택 구입 비용과 이사 준비',
     description:
-      '아파트·주택 매매가만 넣으면 취득세·중개보수·국민주택채권 등 부대비용과 필요 현금, 주담대·DSR 한도, 전월세·청약·증여세, 입주·이사 체크리스트까지 순서대로 계산합니다.',
+      '아파트 단지를 찾거나 매매가로 취득세와 중개보수를 계산하세요. 현금과 소득을 입력하면 예산과 월 상환액도 살펴볼 수 있어요.',
     canonical: siteUrl,
     keywords: [
       '주택 구입 비용 계산기',
@@ -125,6 +126,7 @@ export function createBlogIndexMetadataInput(
       page,
       totalPages: options.totalPages,
     })}`,
+    rssUrl: `${siteUrl}/rss.xml`,
     keywords: [
       '부동산 실전 가이드',
       '아파트 매매 부대비용',
@@ -209,21 +211,21 @@ const BLOG_CATEGORY_SEO_PROFILES: Record<
     ],
   },
   consumer: {
-    title: '생활 소비자 정보·환불·절약·서비스 비교 가이드',
+    title: '생활용품·가전 품질비교 및 안전 실태 가이드',
     description:
-      '통신비·결제·해외직구·환불 규정 등 일상에서 자주 헷갈리는 소비자 권리와 생활비 절약 방법을 비교표와 단계별 절차로 정리했습니다.',
+      '한국소비자원 시험평가와 안전 실태 조사를 바탕으로 공기청정기·식기세척기·가습기·생활용품의 품질과 선택 기준을 비교표로 정리했습니다.',
     keywords: [
       '소비자 정보',
-      '생활비 절약',
-      '환불 규정 가이드',
-      '생활 서비스 비교',
+      '생활가전 품질비교',
+      '생활용품 안전 실태',
+      '한국소비자원 비교',
     ],
   },
   lotto: {
-    title: '로또 당첨 통계·확률 분석 및 구매 방법 가이드',
+    title: 'AI 로또 번호 추천 활용법 및 사용 가이드',
     description:
-      '동행복권 로또 번호 통계 활용법, 모바일·PC 온라인 구매 방법과 주의사항을 이해하기 쉽게 정리했습니다.',
-    keywords: ['로또 구매 방법', '로또 번호 통계', '동행복권 가이드'],
+      'AI 가중 통계·MBTI·행운 번호 등 로또 번호 추천 도구의 기능별 사용법과 이용 시 주의사항을 정리했습니다.',
+    keywords: ['AI 로또 번호 추천', '로또 번호 통계', '로또 추천 사용법'],
   },
   'ai-image-creator': {
     title: 'AI 이미지 생성·광고 비주얼 프롬프트 작성 실전 가이드',
@@ -260,6 +262,7 @@ export function createBlogCategoryMetadataInput(
       page,
       totalPages: options.totalPages,
     })}`,
+    rssUrl: `${siteUrl}/rss.xml`,
     keywords,
     ogImage: options.ogImage ?? SECTION_OG_IMAGES.blog,
   };
@@ -341,23 +344,20 @@ export function createApartmentsExploreMetadataInput(
   const siteUrl = normalizeBaseUrl(baseUrl);
 
   return {
-    title: '아파트 실거래가 조회·단지 탐색 – 매수 필요 현금·취득세·대출 계산',
+    title: '서울·경기 아파트 실거래가 조회와 매수 비용 계산',
     description:
-      '서울 25개 자치구의 아파트 단지를 지도와 목록에서 찾아 전용면적별 최근 12개월 실거래가와 관리비, 주변시설을 확인하세요. 매수가를 입력하면 취득세와 중개보수, 필요한 현금과 대출 상환액을 계산할 수 있습니다.',
+      '서울 25개 구와 경기 지원 지역에서 단지를 찾고, 면적별 최근 거래와 매수에 필요한 현금을 확인하세요.',
     canonical: `${siteUrl}/home-buying/apartments`,
     keywords: [
       '아파트 실거래가 조회',
       '아파트 단지 검색',
+      '서울 아파트 실거래가',
+      '경기 아파트 실거래가',
       '아파트 매수 자금 계산',
       '아파트 매매 부대비용 계산',
       '전용면적별 실거래가',
       '아파트 관리비 조회',
-      '서울 아파트 실거래가',
       '서울 아파트 지도',
-      '서울 강서구 아파트 실거래가',
-      '마곡 아파트 실거래가',
-      '서울 양천구 아파트 실거래가',
-      '목동 아파트 실거래가',
       '내집마련 자금 계산',
       '집 살 때 필요한 현금',
     ],
@@ -371,10 +371,9 @@ export function createPurchaseReportMetadataInput(
   const siteUrl = normalizeBaseUrl(baseUrl);
 
   return {
-    title:
-      '아파트 매수 자금 리포트 – 필요 현금·대출 한도·금리 상승 시나리오 분석',
+    title: '아파트 매수 자금 리포트 – 잔금 부족액과 월 여유 자금',
     description:
-      '선택한 아파트 매수가와 보유 현금·연소득·기존 대출·생활비로 계약부터 잔금·입주까지 자금 일정, LTV·DSR 주담대 한도, 금리 상승 보수적 시나리오별 월 여유를 브라우저 안에서 바로 분석합니다.',
+      '계약부터 입주까지 필요한 돈과 대출 상환 후 남는 생활비를 확인하세요. 가상 사례로 먼저 살펴볼 수 있습니다.',
     canonical: `${siteUrl}/home-buying/apartments/report`,
     keywords: [
       '아파트 매수 자금 리포트',

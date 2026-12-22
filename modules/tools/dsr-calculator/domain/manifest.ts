@@ -78,6 +78,7 @@ export const DSR_CALCULATOR_MANIFEST = {
   shortName: 'DSR 계산기',
   breadcrumbLabel: 'DSR 계산기',
   publishedAt: '2026-03-12',
+  updatedAt: '2026-12-22',
   description:
     '연소득, 보유 대출, 신규 대출 조건을 바탕으로 현재 DSR과 스트레스 DSR, 가능한 신규 대출 한도를 계산해주는 정책형 자기진단 계산기입니다.',
   keywords: [

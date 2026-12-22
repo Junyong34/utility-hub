@@ -60,7 +60,7 @@ export function CalculatorPage({
             </header>
             <Form>
               <nav
-                aria-label="이어서 확인하기"
+                aria-label="결과 기준 다음 단계"
                 className="flex flex-wrap gap-4 font-medium underline underline-offset-4"
               >
                 {nextStep}
@@ -76,6 +76,41 @@ export function CalculatorPage({
                 })}
               </nav>
             </Form>
+            <section
+              aria-label="이어서 확인하기"
+              className="rounded-lg border border-hairline-soft bg-card p-5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-base font-semibold text-foreground">
+                  이어서 확인하는 계산기
+                </h2>
+                <Link
+                  href="/tools"
+                  className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  전체 도구 보기 →
+                </Link>
+              </div>
+              <nav
+                aria-label="관련 계산기"
+                className="mt-3 flex flex-wrap gap-3 text-sm font-medium"
+              >
+                {tool.relatedTools?.map(id => {
+                  const item = items.find(t => t.id === id);
+                  return (
+                    item && (
+                      <Link
+                        key={id}
+                        href={item.href}
+                        className="rounded-md border border-hairline-soft bg-surface px-3 py-1.5 text-foreground transition-colors hover:bg-muted"
+                      >
+                        {item.name}
+                      </Link>
+                    )
+                  );
+                })}
+              </nav>
+            </section>
             <section className="space-y-3">
               <h2 className="text-xl font-semibold">자주 묻는 질문</h2>
               {tool.faq?.map(({ question, answer }) => (

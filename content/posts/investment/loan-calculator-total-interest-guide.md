@@ -1,6 +1,7 @@
 ---
 title: '대출 계산기는 왜 월 상환액보다 총이자를 먼저 봐야 할까?'
 date: '2026-04-03'
+updatedAt: '2026-12-22'
 author: 'Zento 편집실'
 excerpt: '대출 계산기를 볼 때 매달 얼마를 내는지보다 총이자를 먼저 봐야 하는 이유를 공식 금융계산기 구조와 실제 예시로 설명합니다.'
 tags:
@@ -98,8 +99,10 @@ categorySlug: 'investment'
 - [대출 계산기](/tools/loan-calculator)
 - [DSR 계산기](/tools/dsr-calculator)
 - [주담대 한도 계산기](/tools/mortgage-limit-calculator)
+- [살 수 있는 집값 계산기](/tools/affordable-home-price-calculator)
 - [주택구입 정책대출 조건 확인](/tools/purchase-policy-loan-eligibility)
 - [예금·적금 계산기](/tools/savings-calculator)
+- [내집마련 매매 준비 가이드](/home-buying)
 
 ## FAQ
 
@@ -127,6 +130,6 @@ categorySlug: 'investment'
 주택 구입을 앞두고 있다면 대출 총이자와 함께 취득세·중개보수 같은 부대비용도 같이 계산해야 실제 필요 현금이 보입니다. [주택 구입 비용 계산기](/tools/home-buying-funds-calculator)에서 대출 제외 자기자본까지 한 번에 확인할 수 있습니다.
 
 <small>
-최신 업데이트: 2026-04-03<br />
+최신 업데이트: 2026-12-22<br />
 작성자 전문성: Zento 편집실
 </small>

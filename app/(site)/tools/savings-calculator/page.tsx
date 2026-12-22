@@ -55,31 +55,31 @@ export default function SavingsCalculatorPage() {
             <Suspense
               fallback={<div className="text-muted-foreground">로딩 중...</div>}
             >
-              <div className="space-y-8">
-                <SavingsCalculatorPageClient />
-                <section
-                  aria-label="관련 블로그 가이드"
-                  className="rounded-lg border border-hairline-soft bg-card p-5"
-                >
-                  <h2 className="text-base font-bold text-foreground">
-                    함께 읽으면 좋은 실전 가이드
-                  </h2>
-                  <ul className="mt-3 space-y-2 text-sm">
-                    <li>
-                      <Link
-                        href="/blog/investment/savings-calculator-guide"
-                        className="text-primary underline-offset-4 hover:underline"
-                      >
-                        예금·적금 이자 차이, 왜 같은 금리라도 만기 실수령액이
-                        다를까?
-                      </Link>
-                    </li>
-                  </ul>
-                </section>
-                <CalculatorCategoryLinks currentToolId="savings-calculator" />
-                <SavingsCalculatorFAQ />
-              </div>
+              <SavingsCalculatorPageClient />
             </Suspense>
+
+            <section
+              aria-label="관련 블로그 가이드"
+              className="rounded-lg border border-hairline-soft bg-card p-5"
+            >
+              <h2 className="text-base font-bold text-foreground">
+                함께 읽으면 좋은 실전 가이드
+              </h2>
+              <ul className="mt-3 space-y-2 text-sm">
+                <li>
+                  <Link
+                    href="/blog/investment/savings-calculator-guide"
+                    className="text-primary underline-offset-4 hover:underline"
+                  >
+                    예금·적금 이자 차이, 왜 같은 금리라도 만기 실수령액이
+                    다를까?
+                  </Link>
+                </li>
+              </ul>
+            </section>
+
+            <CalculatorCategoryLinks currentToolId="savings-calculator" />
+            <SavingsCalculatorFAQ />
           </div>
         </PaperPageShell>
       </ToolCatalogProvider>

@@ -34,6 +34,8 @@ import { FormSelect } from '@/shared/ui/select';
 import { WonInput } from '@/shared/ui/won-input';
 import {
   calculateAffordableHomePrice,
+  formatAffordableDefaultRateHint,
+  type AffordableDefaultRateInfo,
   type AffordableHomePriceResult,
   type BuyerType,
 } from '../public.ts';
@@ -72,17 +74,18 @@ function readDraft(defaults: Draft): Draft {
 }
 
 interface AffordableHomePriceFormProps {
-  defaultRate: number;
+  defaultRateInfo: AffordableDefaultRateInfo;
   /** 아파트 단지 자료가 있는 시·군·구 코드 */
   searchableRegionCodes: readonly string[];
 }
 
 export function AffordableHomePriceForm({
-  defaultRate,
+  defaultRateInfo,
   searchableRegionCodes,
 }: AffordableHomePriceFormProps) {
   const router = useRouter();
   const hydrated = useHydrated();
+  const rateHint = formatAffordableDefaultRateHint(defaultRateInfo);
   const [defaults] = useState<Draft>(() => ({
     sido: '',
     region: '',
@@ -96,7 +99,7 @@ export function AffordableHomePriceForm({
     'debt-balance': '',
     'debt-payment': '',
     overdraft: '',
-    rate: String(defaultRate),
+    rate: String(defaultRateInfo.defaultRate),
     term: '30',
   }));
   const [values, setValues] = useState(defaults);
@@ -355,7 +358,7 @@ export function AffordableHomePriceForm({
                 <CalculatorField
                   name="rate"
                   label="예상 금리 (연 %)"
-                  hint="은행 공시 금리의 중간값을 넣어 두었어요. 상담받은 금리가 있으면 바꿔 주세요."
+                  hint={rateHint}
                 >
                   <Input
                     id="rate"

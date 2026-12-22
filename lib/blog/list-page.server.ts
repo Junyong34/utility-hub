@@ -1,4 +1,4 @@
-import { notFound, permanentRedirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { buildBlogPaginationHref, queryBlogPostsPage } from './pagination';
 import type { BlogPostSummary, PostsPageResponse } from './types';
 
@@ -7,6 +7,12 @@ export type BlogListSearchParams = Record<
   string | string[] | undefined
 >;
 
+/**
+ * 블로그 목록 페이지의 `page` 쿼리를 검증하고 현재 페이지 데이터를 반환합니다.
+ *
+ * `?page=1` 영구 리디렉션은 Netlify 서버리스 프록시의 쿼리 재부착 루프를 피하기 위해
+ * 루트 `proxy.ts` 한 곳에서만 처리합니다.
+ */
 export function resolveBlogListPage({
   posts,
   searchParams,
@@ -16,7 +22,7 @@ export function resolveBlogListPage({
   searchParams: BlogListSearchParams;
   categorySlug?: string;
 }): { initialPage: PostsPageResponse; canonicalPath: string } {
-  const { page: rawPage, ...otherParams } = searchParams;
+  const { page: rawPage } = searchParams;
   const pageText = rawPage ?? '1';
 
   if (typeof pageText !== 'string') {
@@ -34,23 +40,6 @@ export function resolveBlogListPage({
   }
 
   const canonicalPath = buildBlogPaginationHref({ categorySlug, page });
-
-  if (rawPage === '1') {
-    const query = new URLSearchParams();
-    for (const [key, rawValue] of Object.entries(otherParams)) {
-      const values = Array.isArray(rawValue) ? rawValue : [rawValue];
-      for (const value of values) {
-        if (value !== undefined) {
-          query.append(key, value);
-        }
-      }
-    }
-
-    const queryString = query.toString();
-    permanentRedirect(
-      queryString ? `${canonicalPath}?${queryString}` : canonicalPath
-    );
-  }
 
   return { initialPage, canonicalPath };
 }

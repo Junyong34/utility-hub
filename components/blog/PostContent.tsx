@@ -44,10 +44,13 @@ export async function PostContent({
   // 마크다운 처리
   const processedContent = await processMarkdown(content);
 
+  // 본문에 대표 이미지가 이미 삽입되어 있으면 상단 중복 배너를 생략한다.
+  const shouldRenderTopImage = Boolean(ogImage && !content.includes(ogImage));
+
   return (
     <article className="w-full max-w-full overflow-hidden">
       {/* OG 이미지 */}
-      {ogImage && (
+      {shouldRenderTopImage && ogImage && (
         <div className="relative w-full aspect-[2/1] mb-10 overflow-hidden rounded-lg">
           <Image
             src={ogImage}

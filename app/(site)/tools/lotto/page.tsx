@@ -61,6 +61,16 @@ export default function LottoPage() {
               breadcrumbItems={getToolBreadcrumbItems('lotto')}
             />
 
+            <header className="space-y-1">
+              <h1 className="text-3xl font-bold text-foreground">
+                AI 로또 번호 추천
+              </h1>
+              <p className="text-muted-foreground">
+                역대 당첨 통계 기반 AI 가중 추천과 랜덤·날짜·MBTI·행운 번호
+                방식으로 로또 번호를 무료로 생성해 보세요.
+              </p>
+            </header>
+
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
               {/* 좌측: 생성기 (클라이언트 컴포넌트) */}
               <div className="lg:col-span-2">

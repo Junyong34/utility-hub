@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { getAllPosts, getAllCategories } from '@/lib/blog/posts';
-import { buildBlogPostPath } from '@/lib/blog/url';
 import { SITE_CONFIG, generateMetadata as createMetadata } from '@/lib/seo';
 import { createPageStructuredData, createItemListSchema } from '@/lib/seo';
 import { JsonLdMultiple } from '@/components/seo';
@@ -11,7 +10,6 @@ import {
   resolveBlogListPage,
   type BlogListSearchParams,
 } from '@/lib/blog/list-page.server';
-import { pageContainerClassName } from '@/shared/ui/page-container';
 import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
 interface PageProps {
@@ -70,48 +68,6 @@ export default async function BlogPage({ searchParams }: PageProps) {
           initialPage={initialPage}
           showHero
         />
-
-        {/* 봇을 위한 모든 포스트 링크 (숨김 처리) */}
-        <noscript>
-          <div className={pageContainerClassName('wide', 'space-y-8 py-12')}>
-            <nav aria-label="블로그 카테고리 목록">
-              <h2 className="text-xl font-bold mb-4">카테고리</h2>
-              <ul className="flex flex-wrap gap-3">
-                {categories.map(category => (
-                  <li key={category.slug}>
-                    <a
-                      href={`/blog/${category.slug}`}
-                      className="text-primary hover:underline"
-                    >
-                      {category.name} ({category.count})
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-            <div>
-              <h2 className="text-2xl font-bold mb-6">모든 블로그 포스트</h2>
-              <ul className="space-y-2">
-                {posts.map(post => (
-                  <li key={post.slug}>
-                    <a
-                      href={buildBlogPostPath({
-                        categorySlug: post.categorySlug,
-                        slug: post.slug,
-                      })}
-                      className="text-primary hover:underline"
-                    >
-                      {post.title}
-                    </a>
-                    <span className="text-muted-foreground ml-2">
-                      - {new Date(post.date).toLocaleDateString('ko-KR')}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </noscript>
       </PaperPageShell>
     </>
   );

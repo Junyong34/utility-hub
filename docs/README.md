@@ -55,6 +55,7 @@
 - [아파트 탐색 경기도 확대 계획](./plans/2026-12-17-apartment-gyeonggi-expansion-plan.md)
 - [아파트 탐색·매수 자금 리포트 판정 오류 3건 수정 계획](./plans/2026-12-18-apartment-report-correctness-plan.md)
 - [아파트 매수 전 토지거래허가와 입주 일정 확인 계획](./plans/2026-12-18-land-permit-plan.md)
+- [Zento 검색 색인·검색 결과 점검과 구현 계획](./plans/2026-12-22-zento-seo-audit-and-implementation-plan.md)
 
 ## Implementation
 

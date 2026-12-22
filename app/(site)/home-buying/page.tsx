@@ -224,12 +224,27 @@ export default async function HomeBuyingPage({
                     </span>{' '}
                     · 취득세 · 중개보수 · 국민주택채권 · 등기 비용
                   </div>
-                  <Button asChild>
-                    <Link href="/tools/home-buying-funds-calculator">
-                      필요한 현금 계산하기
-                      <ArrowRight aria-hidden="true" className="size-4" />
-                    </Link>
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button asChild>
+                      <Link href="/tools/home-buying-funds-calculator">
+                        필요한 현금 계산하기
+                        <ArrowRight aria-hidden="true" className="size-4" />
+                      </Link>
+                    </Button>
+                    <Button asChild variant="outline">
+                      <Link href="/tools/affordable-home-price-calculator">
+                        예산부터 정하기
+                      </Link>
+                    </Button>
+                    {/* 다중 루트 레이아웃 스크립트 격리를 위한 전체 문서 이동 */}
+                    <a
+                      href="/home-buying/apartments/report"
+                      className="inline-flex items-center gap-1 text-sm font-semibold text-primary-deep underline underline-offset-4 hover:text-primary dark:text-primary"
+                    >
+                      매수 자금 리포트 미리 보기
+                      <ArrowRight aria-hidden="true" className="size-3.5" />
+                    </a>
+                  </div>
                 </CardContent>
               </Card>
 

@@ -13,9 +13,9 @@ import type {
   ItemListElement,
 } from '@/types/seo';
 import type { BreadcrumbLink } from '@/types/navigation';
-import { buildBlogPostUrl } from '@/lib/blog/url';
-import { SITE_CONFIG } from './metadata';
-import { resolveBlogPostOgImage } from './og-policy';
+import { buildBlogPostUrl } from '../blog/url.ts';
+import { SITE_CONFIG } from './metadata.ts';
+import { resolveBlogPostOgImage } from './og-policy.ts';
 
 /**
  * Organization 구조화 데이터 생성
@@ -69,9 +69,41 @@ export function createWebPageSchema(page: {
     inLanguage: 'ko-KR',
     isPartOf: {
       '@type': 'WebSite',
+      '@id': `${SITE_CONFIG.url}/#website`,
       name: SITE_CONFIG.name,
       url: SITE_CONFIG.url,
     },
+  };
+}
+
+const ORGANIZATIONAL_AUTHOR_NAMES = new Set([
+  'Zento 편집실',
+  'Zento',
+  '관리자',
+  '투자분석',
+]);
+
+function resolveArticleAuthor(
+  author: string,
+  authorUrl?: string
+): ArticleSchema['author'] {
+  const trimmed = author.trim();
+  const isOrganization =
+    ORGANIZATIONAL_AUTHOR_NAMES.has(trimmed) ||
+    /편집실|편집팀|운영팀|리서치|연구소/.test(trimmed);
+
+  if (isOrganization) {
+    return {
+      '@type': 'Organization',
+      name: trimmed,
+      url: authorUrl || `${SITE_CONFIG.url}/about`,
+    };
+  }
+
+  return {
+    '@type': 'Person',
+    name: trimmed,
+    ...(authorUrl ? { url: authorUrl } : {}),
   };
 }
 
@@ -122,11 +154,7 @@ export function createArticleSchema(article: {
     dateModified: dateModified
       ? new Date(dateModified).toISOString()
       : new Date(datePublished).toISOString(),
-    author: {
-      '@type': 'Person',
-      name: author,
-      url: authorUrl,
-    },
+    author: resolveArticleAuthor(author, authorUrl),
     publisher: createOrganizationSchema(),
     mainEntityOfPage: {
       '@type': 'WebPage',

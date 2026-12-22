@@ -46,6 +46,7 @@ export interface WebPageSchema extends JsonLdBase {
   inLanguage?: string;
   isPartOf?: {
     '@type': 'WebSite';
+    '@id'?: string;
     name: string;
     url: string;
   };
@@ -62,7 +63,7 @@ export interface ArticleSchema extends JsonLdBase {
   datePublished: string;
   dateModified?: string;
   author: {
-    '@type': 'Person';
+    '@type': 'Person' | 'Organization';
     name: string;
     url?: string;
   };
@@ -136,6 +137,7 @@ export interface SEOMetadata {
   description: string;
   keywords?: string[];
   canonical?: string;
+  rssUrl?: string;
   ogImage?: string;
   ogType?: 'website' | 'article';
   publishedTime?: string;

@@ -3,7 +3,10 @@ import { JsonLdMultiple } from '@/components/seo';
 import { listApartmentDistricts } from '@/modules/apartments/server';
 import { loadMortgageRateSummary } from '@/modules/mortgage-rates/server';
 import { AffordableHomePriceForm } from '@/modules/tools/affordable-home-price-calculator/client';
-import { AFFORDABLE_HOME_PRICE_CALCULATOR_MANIFEST } from '@/modules/tools/affordable-home-price-calculator/public';
+import {
+  AFFORDABLE_HOME_PRICE_CALCULATOR_MANIFEST,
+  resolveAffordableDefaultRateInfo,
+} from '@/modules/tools/affordable-home-price-calculator/public';
 import { AffordableHomePriceGuide } from '@/modules/tools/affordable-home-price-calculator/ui';
 import {
   CalculatorCategoryLinks,
@@ -29,11 +32,11 @@ assertToolStructuredData(tool.id);
 export const metadata: Metadata = generateToolMetadata(tool.id);
 
 export default async function AffordableHomePriceCalculatorPage() {
-  const { disclosures } = await loadMortgageRateSummary();
-  const range = disclosures.items.find(item => item.id === 'mortgage')?.range;
-  const defaultRate = range
-    ? Math.round(((range.minRate + range.maxRate) / 2) * 100) / 100
-    : MORTGAGE_LIMIT_POLICY.defaultLoanRateFallback;
+  const rateSummary = await loadMortgageRateSummary();
+  const defaultRateInfo = resolveAffordableDefaultRateInfo(
+    rateSummary,
+    MORTGAGE_LIMIT_POLICY.defaultLoanRateFallback
+  );
 
   return (
     <>
@@ -58,7 +61,7 @@ export default async function AffordableHomePriceCalculatorPage() {
               </p>
             </header>
             <AffordableHomePriceForm
-              defaultRate={defaultRate}
+              defaultRateInfo={defaultRateInfo}
               searchableRegionCodes={listApartmentDistricts().map(
                 district => district.districtCode
               )}

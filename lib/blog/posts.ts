@@ -4,23 +4,14 @@ import matter from 'gray-matter';
 import type { BlogCategory, BlogPost, BlogPostSummary } from '@/lib/blog/types';
 import { isDevelopmentRuntime } from '../../config/runtime/server.ts';
 
+import { BLOG_CATEGORY_NAMES } from './categories.ts';
+
 const postsDirectory = path.join(process.cwd(), 'content/posts');
 
 /**
  * 카테고리 슬러그를 한국어 이름으로 변환
  */
-const CATEGORY_NAMES: Record<string, string> = {
-  parking: '주차',
-  development: '개발',
-  consumer: '소비자 정보',
-  'ai-image-creator': 'AI',
-  investment: '투자',
-  lotto: '로또',
-  places: '아이와 갈 곳',
-  benefits: '혜택·지원금',
-  parenting: '육아',
-  uncategorized: '미분류',
-};
+const CATEGORY_NAMES: Record<string, string> = BLOG_CATEGORY_NAMES;
 
 export function getCategoryName(categorySlug: string): string {
   return CATEGORY_NAMES[categorySlug] || categorySlug;

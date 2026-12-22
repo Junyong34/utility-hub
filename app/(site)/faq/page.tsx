@@ -34,6 +34,7 @@ interface FaqItem {
 type ToolFAQSection = {
   key: string;
   title: string;
+  toolHref?: string;
   items: FaqItem[];
 };
 
@@ -295,30 +296,49 @@ export const metadata: Metadata = createMetadata(
   createFaqMetadataInput(SITE_CONFIG.url)
 );
 
+function normalizeFaqQuestion(question: string): string {
+  return question.replace(/\s+/g, ' ').trim();
+}
+
 function buildToolFAQSections(
   toolConfigs: ToolConfig[],
-  groups: ToolFAQGroup[]
+  groups: ToolFAQGroup[],
+  seenQuestions: Set<string>
 ): ToolFAQSection[] {
-  return groups
-    .map(group => {
-      const matched = toolConfigs.find(tool => tool.id === group.toolId);
-      if (!matched?.faq || matched.faq.length === 0) {
-        return null;
-      }
+  const sections: ToolFAQSection[] = [];
 
-      return {
-        key: group.key,
-        title: group.title,
-        items: matched.faq.map((item: ToolFAQItem) => ({
-          question: item.question,
-          answer: item.answer,
-        })),
-      };
-    })
-    .filter(
-      (section): section is ToolFAQSection =>
-        section !== null && section.items.length > 0
-    );
+  for (const group of groups) {
+    const matched = toolConfigs.find(tool => tool.id === group.toolId);
+    if (!matched?.faq || matched.faq.length === 0) {
+      continue;
+    }
+
+    const uniqueItems: FaqItem[] = [];
+    for (const item of matched.faq as ToolFAQItem[]) {
+      const key = normalizeFaqQuestion(item.question);
+      if (seenQuestions.has(key)) {
+        continue;
+      }
+      seenQuestions.add(key);
+      uniqueItems.push({
+        question: item.question,
+        answer: item.answer,
+      });
+    }
+
+    if (uniqueItems.length === 0) {
+      continue;
+    }
+
+    sections.push({
+      key: group.key,
+      title: group.title,
+      toolHref: `/tools/${group.toolId}`,
+      items: uniqueItems,
+    });
+  }
+
+  return sections;
 }
 
 function FaqSection({
@@ -334,10 +354,22 @@ function FaqSection({
 
   return (
     <Card className="p-6">
-      <h2 className="text-lg font-semibold">{section.title}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {section.title} 관련 질문을 정리했습니다.
-      </p>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h2 className="text-lg font-semibold">{section.title}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {section.title} 관련 질문을 정리했습니다.
+          </p>
+        </div>
+        {section.toolHref ? (
+          <Link
+            href={section.toolHref}
+            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+          >
+            도구 바로가기 →
+          </Link>
+        ) : null}
+      </div>
 
       <Accordion type="single" className="mt-4 space-y-3">
         {section.items.map((item, index) => (
@@ -365,13 +397,20 @@ function FaqSection({
 
 export default function FaqPage() {
   const toolConfigs = getAllToolConfigs();
+  const seenQuestions = new Set<string>(
+    [...FAQ_ITEMS, ...GENERAL_FAQ_ITEMS, ...TROUBLESHOOTING_ITEMS].map(item =>
+      normalizeFaqQuestion(item.question)
+    )
+  );
   const financeToolSections = buildToolFAQSections(
     toolConfigs,
-    FINANCE_TOOL_FAQ_GROUPS
+    FINANCE_TOOL_FAQ_GROUPS,
+    seenQuestions
   );
   const recreationToolSections = buildToolFAQSections(
     toolConfigs,
-    RECREATION_TOOL_FAQ_GROUPS
+    RECREATION_TOOL_FAQ_GROUPS,
+    seenQuestions
   );
 
   const { webPage, breadcrumb } = createPageStructuredData({
