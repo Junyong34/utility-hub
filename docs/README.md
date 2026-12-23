@@ -56,6 +56,7 @@
 - [아파트 탐색·매수 자금 리포트 판정 오류 3건 수정 계획](./plans/2026-12-18-apartment-report-correctness-plan.md)
 - [아파트 매수 전 토지거래허가와 입주 일정 확인 계획](./plans/2026-12-18-land-permit-plan.md)
 - [Zento 검색 색인·검색 결과 점검과 구현 계획](./plans/2026-12-22-zento-seo-audit-and-implementation-plan.md)
+- [Zento Google 파비콘과 아파트 매매 계산기 검색 개선 계획](./plans/2026-12-23-zento-google-favicon-and-purchase-calculator-plan.md)
 
 ## Implementation
 

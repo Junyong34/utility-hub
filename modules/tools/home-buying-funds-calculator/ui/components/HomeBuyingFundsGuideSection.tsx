@@ -7,6 +7,83 @@ const { faq, howTo } = HOME_BUYING_FUNDS_CALCULATOR_MANIFEST;
 export function HomeBuyingFundsGuideSection() {
   return (
     <div className="space-y-10">
+      <section
+        aria-labelledby="home-buying-case-example-title"
+        className="space-y-4"
+      >
+        <h2 id="home-buying-case-example-title" className="text-2xl font-bold">
+          계약금을 이미 냈다면 앞으로 얼마가 더 필요할까요?
+        </h2>
+        <Card className="space-y-5 p-4 md:p-6">
+          <div className="space-y-2">
+            <h3 className="text-base md:text-lg font-semibold text-foreground">
+              5억 원 아파트 계약금 5천만 원을 냈어요. 지금 통장에 1억 5천만 원이
+              남았다면 충분할까요?
+            </h3>
+            <p className="text-sm leading-6 text-muted-foreground">
+              대출 3억 원을 받는다고 가정하면 집값으로 더 낼 돈은 1억 5천만
+              원입니다. 여기에 세금과 이사비, 예비비 등을 더하면 앞으로{' '}
+              <strong className="font-semibold text-foreground">
+                1억 6,159만 950원
+              </strong>
+              이 필요합니다. 지금 가진 돈에서{' '}
+              <strong className="font-semibold text-foreground">
+                1,159만 950원이 부족합니다.
+              </strong>
+            </p>
+          </div>
+
+          <ol className="grid gap-3 md:grid-cols-3">
+            <li className="rounded-lg border border-hairline-soft bg-surface/70 p-4">
+              <p className="text-xs font-semibold text-muted-foreground">
+                1. 세금·부대비용
+              </p>
+              <p className="mt-1 text-lg font-bold text-foreground">
+                1,159만 950원
+              </p>
+              <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                취득세 500만 원, 지방교육세 50만 원, 인지세 22만 5,000원(매매
+                15만·대출 7만 5,000), 국민주택채권 할인 손실 127만 4,000원,
+                중개보수 부가세 포함 220만 원, 법무사 비용 84만 원, 이사비 100만
+                원, 예비비 5%(55만 1,950원)
+              </p>
+            </li>
+            <li className="rounded-lg border border-hairline-soft bg-surface/70 p-4">
+              <p className="text-xs font-semibold text-muted-foreground">
+                2. 앞으로 필요한 현금
+              </p>
+              <p className="mt-1 text-lg font-bold text-foreground">
+                1억 6,159만 950원
+              </p>
+              <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                대출 3억 원 가정 시 집값 잔금 1억 5,000만 원 + 부대비용 1,159만
+                950원 (총 필요 현금 2억 1,159만 950원에서 이미 낸 계약금 5,000만
+                원 차감)
+              </p>
+            </li>
+            <li className="rounded-lg border border-hairline-soft bg-surface/70 p-4">
+              <p className="text-xs font-semibold text-muted-foreground">
+                3. 부족하거나 남는 돈
+              </p>
+              <p className="mt-1 text-lg font-bold text-foreground">
+                1,159만 950원 부족
+              </p>
+              <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                현재 보유 현금 1억 5,000만 원 대비 차액 −1,159만 950원
+              </p>
+            </li>
+          </ol>
+
+          <p className="rounded-lg border border-hairline-soft bg-surface/70 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+            가정 조건: 서울, 무주택(취득 후 1주택), 전용 85㎡ 이하, 생애최초
+            감면·방공제 미적용, 시가표준액 3억 5,000만 원(70%), 채권 할인율 14%,
+            중개보수 부가세 포함, 매매계약서 인지세 전액, 이사비 100만 원,
+            청소·인테리어 0원, 예비비 5%. 위 숫자는 참고용 계산 사례이며 실제
+            대출 승인 여부나 계약 시 발생하는 비용을 보장하지 않습니다.
+          </p>
+        </Card>
+      </section>
+
       <section aria-labelledby="home-buying-howto-title" className="space-y-4">
         <h2 id="home-buying-howto-title" className="text-2xl font-bold">
           사용 방법

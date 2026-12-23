@@ -44,4 +44,40 @@ test.describe('주택 구입 비용 계산기 SSR SEO', () => {
     );
     expect(html).toContain('/blog/investment/national-housing-bond-cost-guide');
   });
+
+  test('renders_paid_deposit_cash_shortage_example_in_initial_html', async ({
+    request,
+  }) => {
+    const html = await (await request.get(PAGE_PATH)).text();
+    expect(html).toContain('5억 원 아파트 계약금 5천만 원');
+    expect(html).toContain('1,159만 950원');
+    expect(html).toContain('1억 6,159만 950원');
+    expect(html).toContain('1,159만 950원이 부족');
+    expect(html).toContain('참고용 계산 사례');
+    expect(html).toContain('시가표준액 3억 5,000만 원');
+  });
+
+  test('uses_clear_anchor_text_from_home_buying_page_to_calculator', async ({
+    request,
+  }) => {
+    const html = await (await request.get('/home-buying')).text();
+    expect(html).toContain('/tools/home-buying-funds-calculator');
+    expect(html).toContain('매매 부대비용과 필요 현금 계산하기');
+  });
+
+  test('matches_calculator_lawyer_fee_and_total_in_extra_costs_blog_post', async ({
+    request,
+  }) => {
+    const html = await (
+      await request.get(
+        '/blog/investment/apartment-purchase-extra-costs-checklist'
+      )
+    ).text();
+    expect(html).toContain('840,000원');
+    expect(html).toContain('8,690,000원');
+    expect(html).toContain('8,415,000원');
+    expect(html).toContain('국민주택채권·이사비 제외');
+    expect(html).not.toContain('8,850,000원');
+    expect(html).not.toContain('885만 원');
+  });
 });

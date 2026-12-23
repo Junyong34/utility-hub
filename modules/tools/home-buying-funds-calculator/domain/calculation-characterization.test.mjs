@@ -333,3 +333,90 @@ test('청소·인테리어 프리셋 계산값을 유지하고 인테리어는 �
     }
   );
 });
+
+test('5억 원 서울 아파트 계약금 5천만 원 기납부 사례는 필요 현금과 부족액을 계산한다', () => {
+  const result = calculateHomeBuyingFunds(
+    createInput({
+      salePrice: 500_000_000,
+      loanAmount: 300_000_000,
+      currentCash: 150_000_000,
+      downPaymentRatio: 10,
+      hasDownPaymentPaid: true,
+      isAdjustedArea: true,
+      houseCount: 0,
+      isOver85m2: false,
+      isFirstTime: false,
+      standardPrice: 350_000_000,
+      regionalType: 'seoul',
+      hasDefenseFund: false,
+      cleaningFeePreset: 'none',
+      movingFeePreset: 'small',
+      interiorFeePreset: 'none',
+      contingencyRatio: 5,
+      includeBrokerageVat: true,
+      contractStampTaxShare: 'full',
+      nationalHousingBondDiscountRatePercent: 14,
+    })
+  );
+
+  const amountOf = id => result.breakdown.find(item => item.id === id)?.amount;
+
+  assert.equal(result.minRequiredCash, 211_590_950);
+  assert.equal(result.cashGap, -11_590_950);
+  assert.equal(amountOf('lawyer-fee'), 840_000);
+  assert.equal(amountOf('contingency'), 551_950);
+});
+
+test('5억 원 비조정 무주택 블로그 예시(채권·이사비 제외 다섯 유상 항목)의 소계가 계산기와 일치한다', () => {
+  const fivePaidItemIds = [
+    'acquisition-tax',
+    'local-education-tax',
+    'brokerage-fee',
+    'contract-stamp-tax',
+    'lawyer-fee',
+  ];
+  const sumFivePaidItems = result =>
+    fivePaidItemIds.reduce(
+      (sum, id) =>
+        sum + (result.breakdown.find(item => item.id === id)?.amount ?? 0),
+      0
+    );
+
+  const defaultResult = calculateHomeBuyingFunds(
+    createInput({
+      salePrice: 500_000_000,
+      loanAmount: 0,
+      isAdjustedArea: false,
+      houseCount: 0,
+      isOver85m2: false,
+      isFirstTime: false,
+      standardPrice: 350_000_000,
+      regionalType: 'other',
+      movingFeePreset: 'manual',
+      manualMovingFee: 0,
+      contingencyRatio: 0,
+      includeBrokerageVat: true,
+      contractStampTaxShare: 'full',
+    })
+  );
+  const reducedResult = calculateHomeBuyingFunds(
+    createInput({
+      salePrice: 500_000_000,
+      loanAmount: 0,
+      isAdjustedArea: false,
+      houseCount: 0,
+      isOver85m2: false,
+      isFirstTime: false,
+      standardPrice: 350_000_000,
+      regionalType: 'other',
+      movingFeePreset: 'manual',
+      manualMovingFee: 0,
+      contingencyRatio: 0,
+      includeBrokerageVat: false,
+      contractStampTaxShare: 'half',
+    })
+  );
+
+  assert.equal(sumFivePaidItems(defaultResult), 8_690_000);
+  assert.equal(sumFivePaidItems(reducedResult), 8_415_000);
+});

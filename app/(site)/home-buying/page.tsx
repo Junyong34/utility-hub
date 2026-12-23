@@ -227,7 +227,7 @@ export default async function HomeBuyingPage({
                   <div className="flex flex-wrap items-center gap-3">
                     <Button asChild>
                       <Link href="/tools/home-buying-funds-calculator">
-                        필요한 현금 계산하기
+                        매매 부대비용과 필요 현금 계산하기
                         <ArrowRight aria-hidden="true" className="size-4" />
                       </Link>
                     </Button>

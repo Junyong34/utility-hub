@@ -57,28 +57,28 @@ function ExtraCostsBreakdownChart() {
     {
       label: '취득세 (1%)',
       amount: '500만 원',
-      share: '56.5%',
+      share: '57.5%',
       widthPct: 100,
       color: TOKENS.primary,
     },
     {
       label: '중개보수 (상한 0.4% + 부가세 10%)',
       amount: '220만 원',
-      share: '24.9%',
+      share: '25.3%',
       widthPct: 44,
       color: TOKENS.sunshine700,
     },
     {
-      label: '법무사 비용 (계산기 참고값)',
-      amount: '100만 원',
-      share: '11.3%',
-      widthPct: 20,
+      label: '법무사 비용 (보수기준 상한 추정)',
+      amount: '84만 원',
+      share: '9.7%',
+      widthPct: 17,
       color: TOKENS.sunshine500,
     },
     {
       label: '지방교육세 (취득세의 10%)',
       amount: '50만 원',
-      share: '5.6%',
+      share: '5.8%',
       widthPct: 10,
       color: TOKENS.primaryDeep,
     },
@@ -139,18 +139,18 @@ function ExtraCostsBreakdownChart() {
                 fontWeight: 700,
               },
             },
-            '5억 아파트 매수 부대비용 구성표'
+            '5억 아파트 매수 부대비용 구성표 (채권·이사비 제외)'
           ),
           h(
             'span',
-            { style: { fontSize: 17, color: TOKENS.slate } },
+            { style: { fontSize: 16, color: TOKENS.slate } },
             '무주택 · 비조정 · 전용 84제곱미터 이하 · 대출 없음'
           )
         ),
         h(
           'div',
           { style: { fontSize: 36, fontWeight: 700, lineHeight: 1.25 } },
-          '총 885만 원 (매매가의 약 1.77%)'
+          '총 869만 원 (매매가의 약 1.74%)'
         )
       ),
       h(
@@ -180,7 +180,7 @@ function ExtraCostsBreakdownChart() {
               color: TOKENS.primaryDeep,
             },
           },
-          '857.5만 원 (1.72%)'
+          '841.5만 원 (1.68%)'
         )
       )
     ),
