@@ -1,0 +1,417 @@
+import {
+  getEffectiveStacking,
+  getOrientedExtents,
+  getUnitVolume,
+  getWeightGrams,
+  packUnits,
+  summarizeWeight,
+  type PackedLayout,
+} from './packing.ts';
+import type {
+  BundleWeightFloor,
+  CombinationResult,
+  EstimateMovingTruck,
+  EstimateRequest,
+  PlanInput,
+  PlanResult,
+  PlanWarning,
+  Recommendation,
+  Rejection,
+  TransportUnit,
+  VehicleCombination,
+  VehicleSpec,
+  WeightSummary,
+} from './types.ts';
+import { isValidLayout } from './validate-layout.ts';
+
+type EvaluationInput = Pick<
+  EstimateRequest,
+  'vehicles' | 'combinations' | 'checkBudget'
+>;
+
+interface Evaluation {
+  combinations: CombinationResult[];
+  recommendation: Recommendation;
+}
+
+function sum(values: number[]): number {
+  return values.reduce((total, value) => total + value, 0);
+}
+
+/** 묶음 총중량 중 이미 센 부품 중량을 뺀 나머지. */
+function getBundleRemainder(
+  units: TransportUnit[],
+  floors: BundleWeightFloor[],
+  countEstimates: boolean
+): number {
+  const unitsById = new Map(units.map(unit => [unit.id, unit]));
+  return sum(
+    floors.map(({ unitIds, grams }) => {
+      const counted = sum(
+        unitIds.map(id => {
+          const weight = unitsById.get(id)?.weight;
+          if (!weight || (weight.kind === 'estimated' && !countEstimates)) {
+            return 0;
+          }
+          return getWeightGrams(weight) ?? 0;
+        })
+      );
+      return Math.max(0, grams - counted);
+    })
+  );
+}
+
+/** 전체 목록의 중량. 차량별 합계와 달리 묶음 총중량을 한 번 반영한다. */
+function summarizePlanWeight(
+  units: TransportUnit[],
+  floors: BundleWeightFloor[]
+): WeightSummary {
+  const summary = summarizeWeight(units);
+  return {
+    ...summary,
+    knownGrams: summary.knownGrams + getBundleRemainder(units, floors, false),
+  };
+}
+
+/** 가장 가까운 차량과 방향을 골라 넘친 변을 모두 알린다. 들어가면 빈 배열. */
+function findSizeRejections(
+  unit: TransportUnit,
+  vehicles: VehicleSpec[]
+): Rejection[] {
+  let closest: Rejection[] | null = null;
+  let closestExcess = Infinity;
+
+  for (const { innerMm, doorMm } of vehicles) {
+    for (const { extent } of getOrientedExtents(unit)) {
+      const limits = [
+        ['door', 'width', extent.y, doorMm.width],
+        ['door', 'height', extent.z, doorMm.height],
+        ['inner', 'length', extent.x, innerMm.length],
+        ['inner', 'width', extent.y, innerMm.width],
+        ['inner', 'height', extent.z, innerMm.height],
+      ] as const;
+      const exceeded = limits.filter(([, , actual, limit]) => actual > limit);
+      if (exceeded.length === 0) return [];
+
+      const excess = sum(exceeded.map(([, , actual, limit]) => actual - limit));
+      if (excess < closestExcess) {
+        closestExcess = excess;
+        closest = exceeded.map(([kind, side, actualMm, limitMm]) => ({
+          kind,
+          unitId: unit.id,
+          side,
+          actualMm,
+          limitMm,
+        }));
+      }
+    }
+  }
+  return closest ?? [];
+}
+
+function findRejections(
+  { units, bundleWeightFloors }: PlanInput,
+  vehicles: VehicleSpec[]
+): Rejection[] {
+  const rejections = units.flatMap(unit => findSizeRejections(unit, vehicles));
+
+  const volume = sum(units.map(getUnitVolume));
+  const volumeLimit = sum(
+    vehicles.map(
+      ({ innerMm }) => innerMm.length * innerMm.width * innerMm.height
+    )
+  );
+  if (volume > volumeLimit) {
+    rejections.push({
+      kind: 'volume',
+      actualMm3: volume,
+      limitMm3: volumeLimit,
+    });
+  }
+
+  const { knownGrams, estimatedGrams } = summarizeWeight(units);
+  const actualGrams =
+    knownGrams +
+    estimatedGrams +
+    getBundleRemainder(units, bundleWeightFloors, true);
+  const confirmedGrams = summarizePlanWeight(
+    units,
+    bundleWeightFloors
+  ).knownGrams;
+  const limitGrams = sum(vehicles.map(vehicle => vehicle.payloadGrams));
+  if (actualGrams > limitGrams) {
+    rejections.push({
+      kind: 'weight',
+      actualGrams,
+      limitGrams,
+      causedByEstimate: confirmedGrams <= limitGrams,
+    });
+  }
+  return rejections;
+}
+
+function createRejectedResult(
+  combinationId: string,
+  units: TransportUnit[],
+  rejections: Rejection[]
+): CombinationResult {
+  return {
+    combinationId,
+    status: 'rejected',
+    loads: [],
+    unplaced: units.map(unit => ({ unitId: unit.id, reason: 'rejected' })),
+    rejections,
+    checksUsed: 0,
+  };
+}
+
+/** 검증하지 못한 배치는 좌표를 버리고 오류로 남긴다. */
+export function createPackedResult(
+  combinationId: string,
+  units: TransportUnit[],
+  vehicles: VehicleSpec[],
+  { loads, unplaced, checksUsed, budgetExhausted }: PackedLayout
+): CombinationResult {
+  if (!isValidLayout(units, vehicles, { loads, unplaced })) {
+    return {
+      combinationId,
+      status: 'error',
+      loads: [],
+      unplaced: units.map(unit => ({ unitId: unit.id, reason: 'not-placed' })),
+      rejections: [],
+      checksUsed,
+    };
+  }
+
+  let status: CombinationResult['status'] = 'fit';
+  if (budgetExhausted) status = 'search-limit';
+  else if (unplaced.length > 0) status = 'not-fit';
+  return { combinationId, status, loads, unplaced, rejections: [], checksUsed };
+}
+
+function evaluateCombination(
+  plan: PlanInput,
+  combination: VehicleCombination,
+  vehiclesById: Map<string, VehicleSpec>,
+  checkBudget: number
+): CombinationResult {
+  const vehicles = combination.vehicleIds.flatMap(
+    id => vehiclesById.get(id) ?? []
+  );
+  const missingIds = [...new Set(combination.vehicleIds)].filter(
+    id => !vehiclesById.has(id)
+  );
+  const rejections: Rejection[] =
+    missingIds.length > 0
+      ? missingIds.map(vehicleId => ({ kind: 'missing-vehicle', vehicleId }))
+      : findRejections(plan, vehicles);
+  if (rejections.length > 0) {
+    return createRejectedResult(combination.id, plan.units, rejections);
+  }
+
+  return createPackedResult(
+    combination.id,
+    plan.units,
+    vehicles,
+    packUnits(plan.units, vehicles, checkBudget)
+  );
+}
+
+/** 등급 합, 차량 수, ID 순. 근거가 없는 차량이 있는 조합은 뺀다. */
+function sortCombinations(
+  combinations: VehicleCombination[],
+  vehiclesById: Map<string, VehicleSpec>
+): VehicleCombination[] {
+  const rankOf = ({ vehicleIds }: VehicleCombination) =>
+    sum(vehicleIds.map(id => vehiclesById.get(id)?.classRank ?? 0));
+  return combinations
+    .filter(({ vehicleIds }) => vehicleIds.every(id => vehiclesById.has(id)))
+    .sort(
+      (left, right) =>
+        rankOf(left) - rankOf(right) ||
+        left.vehicleIds.length - right.vehicleIds.length ||
+        (left.id < right.id ? -1 : 1)
+    );
+}
+
+function getWarnings({ units, boxesUnknown }: PlanInput): PlanWarning[] {
+  const some = (check: (unit: TransportUnit) => boolean) => units.some(check);
+  const checks: [PlanWarning, boolean][] = [
+    ['boxes-unknown', boxesUnknown],
+    ['weight-unknown', some(({ weight }) => weight.kind === 'unknown')],
+    ['weight-estimated', some(({ weight }) => weight.kind === 'estimated')],
+    [
+      'stacking-estimated',
+      some(unit => getEffectiveStacking(unit).kind === 'estimated-layers'),
+    ],
+    [
+      'stacking-unknown',
+      some(unit => getEffectiveStacking(unit).kind === 'unknown'),
+    ],
+    ['padding-estimated', some(({ padding }) => padding === 'estimated')],
+    ['padding-missing', some(({ padding }) => padding === 'missing')],
+    ['specialist-required', some(unit => unit.requiresSpecialist)],
+  ];
+  return checks.flatMap(([warning, applies]) => (applies ? [warning] : []));
+}
+
+function getConfidence(
+  warnings: PlanWarning[]
+): 'confirmed' | 'estimated' | 'space-only' {
+  const includesAny = (targets: PlanWarning[]) =>
+    targets.some(target => warnings.includes(target));
+  if (
+    includesAny([
+      'boxes-unknown',
+      'weight-unknown',
+      'padding-missing',
+      'specialist-required',
+    ])
+  ) {
+    return 'space-only';
+  }
+  return includesAny([
+    'weight-estimated',
+    'stacking-estimated',
+    'padding-estimated',
+  ])
+    ? 'estimated'
+    : 'confirmed';
+}
+
+function findClosestCombinationId(
+  units: TransportUnit[],
+  results: CombinationResult[]
+): string | null {
+  const volumes = new Map(units.map(unit => [unit.id, getUnitVolume(unit)]));
+  const closest = results
+    .filter(result => result.loads.length > 0)
+    .map(({ combinationId, unplaced }) => ({
+      combinationId,
+      count: unplaced.length,
+      volume: sum(unplaced.map(({ unitId }) => volumes.get(unitId) ?? 0)),
+    }))
+    .sort(
+      (left, right) => left.count - right.count || left.volume - right.volume
+    )[0];
+  return closest?.combinationId ?? null;
+}
+
+function recommend(
+  plan: PlanInput,
+  results: CombinationResult[],
+  sortedCombinations: VehicleCombination[]
+): Recommendation {
+  if (plan.units.length === 0) {
+    return { kind: 'none', reason: 'empty', closestCombinationId: null };
+  }
+  if (sortedCombinations.length === 0) {
+    return { kind: 'none', reason: 'no-vehicle', closestCombinationId: null };
+  }
+
+  const resultsById = new Map(
+    results.map(result => [result.combinationId, result])
+  );
+  const sorted = sortedCombinations.flatMap(combination => {
+    const result = resultsById.get(combination.id);
+    return result ? [{ combination, result }] : [];
+  });
+  const isIncomplete = ({ result }: (typeof sorted)[number]) =>
+    result.status === 'search-limit' || result.status === 'error';
+  const fits = sorted.filter(({ result }) => result.status === 'fit');
+
+  if (fits.length === 0) {
+    return {
+      kind: 'none',
+      reason: sorted.some(isIncomplete) ? 'incomplete' : 'no-fit',
+      closestCombinationId: findClosestCombinationId(
+        plan.units,
+        sorted.map(({ result }) => result)
+      ),
+    };
+  }
+
+  const [best] = fits;
+  return {
+    kind: 'recommended',
+    combinationId: best.combination.id,
+    confidence: getConfidence(getWarnings(plan)),
+    smallerCombinationsChecked: !sorted
+      .slice(0, sorted.indexOf(best))
+      .some(isIncomplete),
+    singleVehicleAlternativeId:
+      best.combination.vehicleIds.length === 1
+        ? null
+        : (fits.find(({ combination }) => combination.vehicleIds.length === 1)
+            ?.combination.id ?? null),
+  };
+}
+
+function evaluate(
+  plan: PlanInput,
+  { vehicles, combinations, checkBudget }: EvaluationInput
+): Evaluation {
+  const vehiclesById = new Map(vehicles.map(vehicle => [vehicle.id, vehicle]));
+  const results = combinations.map(combination =>
+    evaluateCombination(plan, combination, vehiclesById, checkBudget)
+  );
+  return {
+    combinations: results,
+    recommendation: recommend(
+      plan,
+      results,
+      sortCombinations(combinations, vehiclesById)
+    ),
+  };
+}
+
+function usesEstimate(unit: TransportUnit): boolean {
+  return (
+    unit.weight.kind === 'estimated' ||
+    unit.padding === 'estimated' ||
+    getEffectiveStacking(unit).kind === 'estimated-layers'
+  );
+}
+
+/** 추정 중량은 보수값으로 바꾸고 추정 적층은 금지한다. 포장은 그대로 둔다. */
+function toConservativeUnit(unit: TransportUnit): TransportUnit {
+  return {
+    ...unit,
+    weight:
+      unit.weight.kind === 'estimated'
+        ? { ...unit.weight, grams: unit.weight.conservativeGrams }
+        : unit.weight,
+    stacking:
+      unit.stacking.kind === 'estimated-layers'
+        ? { kind: 'forbidden' }
+        : unit.stacking,
+  };
+}
+
+function estimatePlan(plan: PlanInput, input: EvaluationInput): PlanResult {
+  const evaluation = evaluate(plan, input);
+  const estimatedUnits = plan.units.filter(usesEstimate);
+  const needsConservativeCheck =
+    estimatedUnits.length > 0 &&
+    evaluation.recommendation.kind === 'recommended';
+
+  return {
+    id: plan.id,
+    totalVolumeMm3: sum(plan.units.map(getUnitVolume)),
+    weight: summarizePlanWeight(plan.units, plan.bundleWeightFloors),
+    recommendation: evaluation.recommendation,
+    combinations: evaluation.combinations,
+    conservative: needsConservativeCheck
+      ? evaluate({ ...plan, units: plan.units.map(toConservativeUnit) }, input)
+      : null,
+    estimatedRowIds: [...new Set(estimatedUnits.map(unit => unit.rowId))],
+    warnings: getWarnings(plan),
+  };
+}
+
+export const estimateMovingTruck: EstimateMovingTruck = request => ({
+  requestId: request.requestId,
+  dataVersion: request.dataVersion,
+  algorithmVersion: request.algorithmVersion,
+  plans: request.plans.map(plan => estimatePlan(plan, request)),
+});
