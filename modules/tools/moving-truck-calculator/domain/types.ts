@@ -120,7 +120,7 @@ export interface InventoryRow {
   id: string;
   kind: 'item' | 'box';
   spaceId: SpaceId;
-  /** 직접 입력이면 null. */
+  /** 목록에 없는 짐이면 null. 규격이 없는 품목을 직접 입력해도 남긴다. */
   itemId: string | null;
   /** 직접 입력이면 null. 추정값을 찾는 기준이다. */
   variantId: string | null;

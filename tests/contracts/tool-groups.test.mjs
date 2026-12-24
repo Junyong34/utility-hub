@@ -91,3 +91,11 @@ test('세금 그룹에서 증여세·상속세·양도세·보유세를 순서�
     ]
   );
 });
+
+test('잔금·이사 그룹에서 이삿짐 톤수 계산기를 찾을 수 있다', () => {
+  const group = listToolsByGroup().find(group => group.id === 'closing-moving');
+  assert.deepEqual(
+    group?.tools.map(item => item.id),
+    ['moving-truck-calculator']
+  );
+});

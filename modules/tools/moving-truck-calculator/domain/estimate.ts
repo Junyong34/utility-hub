@@ -12,6 +12,7 @@ import type {
   CombinationResult,
   EstimateMovingTruck,
   EstimateRequest,
+  EstimateResult,
   PlanInput,
   PlanResult,
   PlanWarning,
@@ -347,14 +348,19 @@ function recommend(
   };
 }
 
-function evaluate(
+/** 조합 하나를 평가할 때마다 멈춘다. */
+function* evaluate(
   plan: PlanInput,
   { vehicles, combinations, checkBudget }: EvaluationInput
-): Evaluation {
+): Generator<void, Evaluation> {
   const vehiclesById = new Map(vehicles.map(vehicle => [vehicle.id, vehicle]));
-  const results = combinations.map(combination =>
-    evaluateCombination(plan, combination, vehiclesById, checkBudget)
-  );
+  const results: CombinationResult[] = [];
+  for (const combination of combinations) {
+    results.push(
+      evaluateCombination(plan, combination, vehiclesById, checkBudget)
+    );
+    yield;
+  }
   return {
     combinations: results,
     recommendation: recommend(
@@ -388,8 +394,11 @@ function toConservativeUnit(unit: TransportUnit): TransportUnit {
   };
 }
 
-function estimatePlan(plan: PlanInput, input: EvaluationInput): PlanResult {
-  const evaluation = evaluate(plan, input);
+function* estimatePlan(
+  plan: PlanInput,
+  input: EvaluationInput
+): Generator<void, PlanResult> {
+  const evaluation = yield* evaluate(plan, input);
   const estimatedUnits = plan.units.filter(usesEstimate);
   const needsConservativeCheck =
     estimatedUnits.length > 0 &&
@@ -402,16 +411,35 @@ function estimatePlan(plan: PlanInput, input: EvaluationInput): PlanResult {
     recommendation: evaluation.recommendation,
     combinations: evaluation.combinations,
     conservative: needsConservativeCheck
-      ? evaluate({ ...plan, units: plan.units.map(toConservativeUnit) }, input)
+      ? yield* evaluate(
+          { ...plan, units: plan.units.map(toConservativeUnit) },
+          input
+        )
       : null,
     estimatedRowIds: [...new Set(estimatedUnits.map(unit => unit.rowId))],
     warnings: getWarnings(plan),
   };
 }
 
-export const estimateMovingTruck: EstimateMovingTruck = request => ({
-  requestId: request.requestId,
-  dataVersion: request.dataVersion,
-  algorithmVersion: request.algorithmVersion,
-  plans: request.plans.map(plan => estimatePlan(plan, request)),
-});
+/** Worker 없이 계산할 때 조합 사이마다 화면에 차례를 넘길 수 있게 나눈다. */
+export function* estimateInSteps(
+  request: EstimateRequest
+): Generator<void, EstimateResult> {
+  const plans: PlanResult[] = [];
+  for (const plan of request.plans) {
+    plans.push(yield* estimatePlan(plan, request));
+  }
+  return {
+    requestId: request.requestId,
+    dataVersion: request.dataVersion,
+    algorithmVersion: request.algorithmVersion,
+    plans,
+  };
+}
+
+export const estimateMovingTruck: EstimateMovingTruck = request => {
+  const steps = estimateInSteps(request);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+};

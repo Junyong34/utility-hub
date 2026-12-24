@@ -18,7 +18,7 @@ Zento는 집을 사고 옮기는 사람이 필요한 현금·대출·이사 비�
 
 - **홈·매매·금리·이사**: `/`, `/home-buying`, `/mortgage-rates`, `/moving`
 - **아파트 탐색·리포트(1차 구현 중)**: `/home-buying/apartments`, `/home-buying/apartments/report`, API `/api/apartments/{search,detail,section,district-sales}`
-- **도구**: `/tools`와 `/tools/<tool-id>`. 부동산·세금·대출·청약 계산기와 생활 도구(로또, 끝자리 게임)
+- **도구**: `/tools`와 `/tools/<tool-id>`. 부동산·세금·대출·청약 계산기와 이삿짐 톤수 계산기, 생활 도구(로또, 끝자리 게임)
 - **블로그**: `/blog`, `/blog/[category]`, `/blog/[category]/[slug]`, `/api/posts`, `/rss.xml`
 - **보조 페이지**: `/benefits`(푸터에서만 연결), `/about`, `/faq`
 - **내부용 OG 제작**: `/tools/og-image-studio`, `/api/og/custom`

@@ -48,7 +48,8 @@ export function AllRejectedIssues({
     vehicles,
     combinations
   );
-  if (reasons.length === 0) return null;
+  // 차량 자료가 없으면 짐을 고쳐도 달라지지 않는다. 추천 카드에서 알린다.
+  if (vehicles.length === 0 || reasons.length === 0) return null;
   return (
     <section
       aria-labelledby="moving-truck-rejected"

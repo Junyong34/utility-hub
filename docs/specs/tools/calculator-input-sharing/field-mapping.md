@@ -57,6 +57,7 @@
 | `capital-gains-tax-calculator` · `CapitalGainsTaxForm.tsx`                      | 같은 매매의 계약일 `contract`만 보유세와 제안                                                                                           | 과거 `purchase`, 매도 `price`, 취득일과 양도일, 취득·양도 당시 지역을 새 집 조건에 연결하지 않는다.                     |
 | `holding-tax-calculator` · `HoldingTaxForm.tsx`                                 | 동일 거래의 `contract`, `registration` 등 날짜를 역할과 시점 확인 후 제안                                                               | 주택별 공시가격, 직전 연도 가격, 지분과 과세기준일의 보유 기간을 분리한다. 잔금일과 취득일을 같은 날로 단정하지 않는다. |
 | `savings-calculator` · `useDepositCalculator.ts`, `useInstallmentCalculator.ts` | 예금·적금의 `period`와 `periodMode`, `rate`, `interestType`, `taxType`, `customTaxRate`는 동일 조건 비교 시 최초 복사 후 각각 보호한다. | 예치 원금 `amount`와 월 납입액 `monthly`를 분리한다. 대출 금리, 전월세 전환율과 연결하지 않는다.                        |
+| `moving-truck-calculator` · `client/form/use-inventory-draft.ts`                | 자동 연결 없음. 계산기별 입력 보호와 초기화 적용                                                                                        | 짐 목록·치수·중량은 다른 계산기나 플래너로 전달하지 않는다                                                              |
 
 ## 변환과 검증
 

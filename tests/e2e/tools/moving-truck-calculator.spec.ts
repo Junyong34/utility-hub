@@ -1,0 +1,98 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const PATH = '/tools/moving-truck-calculator';
+
+async function openCalculator(page: Page) {
+  await page.goto(PATH);
+  await expect(page.locator('[data-ready="true"]')).toBeVisible();
+}
+
+for (const width of [360, 1280]) {
+  test(`짐을 담고 일부를 빼 비교한 뒤 새로고침해도 이어서 볼 수 있다 (${width}px)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await openCalculator(page);
+    const showResult = async () => {
+      const button = page.getByRole('button', { name: /결과 보기$/ });
+      if (await button.isVisible()) await button.click();
+    };
+
+    await page.getByRole('button', { name: '소파 담기' }).click();
+    await page.getByRole('button', { name: '거실장 담기' }).click();
+    await showResult();
+
+    const result = page.getByRole('region', { name: '적재 결과' });
+    // 소파 1.798㎥ + 거실장 0.287㎥
+    await expect(result.getByText('2.09㎥').first()).toBeVisible();
+    await result
+      .getByRole('button', { name: '거실 거실장 제외 수량 늘리기' })
+      .click();
+    await expect(result.getByRole('table')).toContainText('1.8㎥');
+
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth
+      )
+    ).toBe(true);
+    expect(new URL(page.url()).search).toBe('');
+
+    await page.reload();
+    await expect(page.locator('[data-ready="true"]')).toBeVisible();
+    await showResult();
+    await expect(result.getByRole('table')).toContainText('1.8㎥');
+
+    await result.getByRole('button', { name: '원래대로' }).click();
+    await expect(result.getByRole('button', { name: '제외 적용' })).toHaveCount(
+      0
+    );
+    await expect(result.getByText('2.09㎥').first()).toBeVisible();
+  });
+}
+
+test('Worker를 쓸 수 없어도 같은 부피를 계산한다', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.Worker = class {
+      constructor() {
+        throw new Error('Worker unavailable');
+      }
+    } as unknown as typeof Worker;
+  });
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await openCalculator(page);
+
+  await page.getByRole('button', { name: '소파 담기' }).click();
+
+  await expect(
+    page.getByRole('region', { name: '적재 결과' }).getByText('1.8㎥').first()
+  ).toBeVisible();
+});
+
+test('이 계산기만 또는 전체를 초기화하면 새로고침해도 짐이 되살아나지 않는다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await openCalculator(page);
+  const addSofa = page.getByRole('button', { name: '소파 담기' });
+  const empty = page.getByText('아직 담은 가구가 없어요.');
+  const resetMenu = page.getByRole('button', { name: '초기화 메뉴' });
+
+  await addSofa.click();
+  await resetMenu.click();
+  await page.getByRole('menuitem', { name: /만 초기화$/ }).click();
+  await expect(empty).toBeVisible();
+  await page.reload();
+  await expect(empty).toBeVisible();
+
+  await addSofa.click();
+  await expect(empty).toHaveCount(0);
+  await resetMenu.click();
+  await page.getByRole('menuitem', { name: '모든 계산기 초기화' }).click();
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: '모두 지우기' })
+    .click();
+  await expect(empty).toBeVisible();
+  await page.reload();
+  await expect(empty).toBeVisible();
+});

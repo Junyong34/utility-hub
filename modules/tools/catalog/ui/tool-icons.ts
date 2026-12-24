@@ -7,6 +7,7 @@ import {
   PiggyBank,
   Ruler,
   Timer,
+  Truck,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -19,6 +20,7 @@ const toolIconMap = {
   PiggyBank,
   Ruler,
   Timer,
+  Truck,
 } satisfies Record<string, LucideIcon>;
 
 const iconCache = new Map<string, LucideIcon>();

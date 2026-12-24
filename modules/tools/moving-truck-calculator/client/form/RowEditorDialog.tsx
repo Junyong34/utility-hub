@@ -176,7 +176,7 @@ export function RowEditorDialog({
                   options={[
                     ...variants.map(variant => ({
                       value: variant.id,
-                      label: `${variant.label} (예시)`,
+                      label: variant.label,
                     })),
                     {
                       value: CUSTOM_VARIANT,

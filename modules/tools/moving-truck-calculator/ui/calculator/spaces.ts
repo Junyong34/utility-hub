@@ -1,4 +1,5 @@
 import type { InventoryRow, SpaceId } from '../../domain/types.ts';
+import { formatSize } from './format.ts';
 
 export const SPACES: readonly { id: SpaceId; label: string }[] = [
   { id: 'living', label: '거실' },
@@ -15,9 +16,10 @@ export function getSpaceLabel(spaceId: SpaceId): string {
   return SPACES.find(({ id }) => id === spaceId)?.label ?? '기타';
 }
 
-/** 같은 이름의 짐이 여러 방에 있어도 버튼을 구분할 수 있게 공간을 붙인다. */
+/** 이름이 같은 짐도 버튼을 구분할 수 있게 가구에는 공간, 박스에는 크기를 붙인다. */
 export function getRowLabel(row: InventoryRow): string {
-  return row.kind === 'box'
-    ? row.name
-    : `${getSpaceLabel(row.spaceId)} ${row.name}`;
+  if (row.kind === 'item') return `${getSpaceLabel(row.spaceId)} ${row.name}`;
+  return row.size.widthMm > 0
+    ? `${row.name} ${formatSize(row.size)}`
+    : row.name;
 }

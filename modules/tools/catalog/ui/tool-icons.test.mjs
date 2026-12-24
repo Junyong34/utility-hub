@@ -12,6 +12,7 @@ const REGISTERED_TOOL_ICONS = [
   'PiggyBank',
   'Ruler',
   'Timer',
+  'Truck',
 ];
 
 test('available_icons_contains_only_icons_registered_for_tool_manifests', () => {

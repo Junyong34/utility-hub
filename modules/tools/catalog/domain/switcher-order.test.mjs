@@ -28,7 +28,14 @@ test('현재 도구가 속한 그룹을 currentGroup으로 우선 분리하고 �
 
   assert.deepEqual(
     result.otherGroups.map(group => group.groupId),
-    ['purchase-costs', 'renting', 'subscription', 'taxes', 'living']
+    [
+      'purchase-costs',
+      'closing-moving',
+      'renting',
+      'subscription',
+      'taxes',
+      'living',
+    ]
   );
   assert.equal(
     result.otherGroups.some(group => group.groupId === 'loans-rates'),
@@ -71,7 +78,7 @@ test('그룹 내부 도구 순서는 입력 items 순서가 아니라 그룹 too
   );
 });
 
-test('생활 도구에 속한 도구를 선택하면 생활 도구 그룹이 currentGroup이 되고 부동산 그룹 5개가 순서대로 뒤따른다', () => {
+test('생활 도구에 속한 도구를 선택하면 생활 도구 그룹이 currentGroup이 되고 부동산 그룹 6개가 순서대로 뒤따른다', () => {
   const items = listToolNavigationItems();
   const result = groupToolNavigationItems(items, 'lotto');
 
@@ -82,7 +89,14 @@ test('생활 도구에 속한 도구를 선택하면 생활 도구 그룹이 cur
   );
   assert.deepEqual(
     result.otherGroups.map(group => group.groupId),
-    ['purchase-costs', 'loans-rates', 'renting', 'subscription', 'taxes']
+    [
+      'purchase-costs',
+      'loans-rates',
+      'closing-moving',
+      'renting',
+      'subscription',
+      'taxes',
+    ]
   );
 });
 

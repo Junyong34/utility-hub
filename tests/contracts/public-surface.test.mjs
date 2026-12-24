@@ -97,6 +97,7 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/tools/capital-gains-tax-calculator',
   '/tools/holding-tax-calculator',
   '/tools/affordable-home-price-calculator',
+  '/tools/moving-truck-calculator',
   '/tools/rental-yield-calculator',
   '/tools/savings-calculator',
 ].sort();
@@ -147,6 +148,8 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
     'a4167ff9d197f1a41026aaa5bcbe1431919c945939c6d5984e450ec32b77c5e4',
   'affordable-home-price-calculator':
     'fc0e418555c5c0b627dc5ea4468fabad0746dec3358d23715a84fb550ded61e7',
+  'moving-truck-calculator':
+    'b6627b26c883eb5a4e92d97806ddffcc56d2b0f2992ac4765b924e729e8168b0',
 };
 
 function listFiles(directory) {
@@ -732,6 +735,24 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
         'mortgage-limit-calculator',
         'home-buying-funds-calculator',
         'purchase-policy-loan-eligibility',
+      ],
+    },
+    {
+      id: 'moving-truck-calculator',
+      href: '/tools/moving-truck-calculator',
+      name: '3D 이삿짐 톤수 계산기',
+      publishedAt: '2026-12-24',
+      category: 'calculator',
+      ogImage: null,
+      badge: 'NEW',
+      faqCount: 6,
+      howToCount: 4,
+      applicationCategory: 'UtilityApplication',
+      estimatedTime: 'PT3M',
+      relatedTools: [
+        'home-buying-funds-calculator',
+        'pyeong-calculator',
+        'brokerage-fee-calculator',
       ],
     },
   ]);

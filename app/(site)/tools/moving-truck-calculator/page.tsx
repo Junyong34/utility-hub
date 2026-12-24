@@ -1,0 +1,65 @@
+import type { Metadata } from 'next';
+import { JsonLdMultiple } from '@/components/seo';
+import {
+  ToolCatalogProvider,
+  ToolPageHeader,
+} from '@/modules/tools/catalog/client';
+import {
+  getToolBreadcrumbItems,
+  listToolNavigationItems,
+} from '@/modules/tools/catalog/public';
+import {
+  assertToolStructuredData,
+  generateToolMetadata,
+  getToolStructuredDataArray,
+} from '@/modules/tools/catalog/server';
+import { MovingTruckCalculator } from '@/modules/tools/moving-truck-calculator/client';
+import { MovingTruckGuide } from '@/modules/tools/moving-truck-calculator/ui';
+import { pageContainerClassName } from '@/shared/ui/page-container';
+import { PaperPageShell } from '@/shared/ui/paper-page-shell';
+
+assertToolStructuredData('moving-truck-calculator');
+const TOOL_NAVIGATION_ITEMS = listToolNavigationItems();
+
+export const metadata: Metadata = generateToolMetadata(
+  'moving-truck-calculator'
+);
+
+export default function MovingTruckCalculatorPage() {
+  const structuredData = getToolStructuredDataArray('moving-truck-calculator');
+
+  return (
+    <>
+      <JsonLdMultiple data={structuredData} />
+      <ToolCatalogProvider items={TOOL_NAVIGATION_ITEMS}>
+        <PaperPageShell variant="calm" className="pt-6 md:pt-24 xl:pt-28">
+          <div
+            className={pageContainerClassName('wide', 'space-y-8 pt-2 pb-16')}
+          >
+            <ToolPageHeader
+              currentToolId="moving-truck-calculator"
+              breadcrumbItems={getToolBreadcrumbItems(
+                'moving-truck-calculator'
+              )}
+            />
+
+            <section>
+              <h1 className="text-3xl font-bold text-foreground">
+                3D 이삿짐 톤수 계산기
+              </h1>
+              <p className="mt-1 break-keep text-muted-foreground">
+                옮길 가구와 가전, 박스를 고르면 짐의 부피를 계산하고 트럭에
+                배치해 봐요. 짐을 줄였을 때 결과가 어떻게 달라지는지도 비교할 수
+                있어요.
+              </p>
+            </section>
+
+            <MovingTruckCalculator />
+
+            <MovingTruckGuide />
+          </div>
+        </PaperPageShell>
+      </ToolCatalogProvider>
+    </>
+  );
+}

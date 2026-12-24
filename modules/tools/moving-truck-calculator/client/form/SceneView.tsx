@@ -51,16 +51,12 @@ export function SceneView({
   }, []);
 
   const placeholder = (
-    <p className="grid min-h-72 place-items-center text-sm text-muted-foreground">
+    <p className="grid min-h-72 place-items-center rounded-lg border border-hairline bg-surface text-sm text-muted-foreground">
       3D를 준비하고 있어요
     </p>
   );
   return (
-    <div
-      ref={frameRef}
-      data-testid="truck-scene"
-      className="min-h-72 min-w-0 overflow-hidden rounded-lg border border-hairline bg-surface"
-    >
+    <div ref={frameRef} data-testid="truck-scene" className="min-h-72 min-w-0">
       {seen ? (
         <SceneErrorBoundary onError={props.onUnavailable}>
           <Suspense fallback={placeholder}>
