@@ -31,6 +31,7 @@
 
 ### 도구
 
+- [3D 이삿짐 톤수 계산기 상세 스펙](./specs/tools/moving-truck-calculator.md)
 - [계산기 간 입력값 공유와 전체 초기화](./specs/tools/calculator-input-sharing/README.md)
   - [계산기별 입력 필드 연결표](./specs/tools/calculator-input-sharing/field-mapping.md)
   - [구현 순서와 검증 기준](./specs/tools/calculator-input-sharing/implementation-and-verification.md)
@@ -57,6 +58,8 @@
 - [아파트 매수 전 토지거래허가와 입주 일정 확인 계획](./plans/2026-12-18-land-permit-plan.md)
 - [Zento 검색 색인·검색 결과 점검과 구현 계획](./plans/2026-12-22-zento-seo-audit-and-implementation-plan.md)
 - [Zento Google 파비콘과 아파트 매매 계산기 검색 개선 계획](./plans/2026-12-23-zento-google-favicon-and-purchase-calculator-plan.md)
+- [3D 이삿짐 톤수 계산기 개발 계획](./plans/2026-12-24-moving-truck-calculator-plan.md)
+  - [여러 AI가 나눠 진행하는 병렬 작업 안내](./plans/2026-12-24-moving-truck-calculator/README.md)
 
 ## Implementation
 
