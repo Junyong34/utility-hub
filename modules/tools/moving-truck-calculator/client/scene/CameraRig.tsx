@@ -12,8 +12,10 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { PerspectiveCamera, Spherical, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
+import { CARGO_VIEW_DIRECTION, type CargoMotion } from './cargo-layout.ts';
 import {
   computeCameraFrame,
+  type CameraFrame,
   type SceneBox,
   type Vector,
 } from './scene-model.ts';
@@ -38,19 +40,36 @@ const MAX_POLAR = Math.PI * 0.495;
 interface CameraMove {
   from: Spherical;
   to: Spherical;
+  fromTarget: Vector3;
+  toTarget: Vector3;
   startedAt: number;
+  durationMs: number;
 }
 
-function prefersReducedMotion() {
+/** 짐을 꺼내기 전의 구도. 거리는 화면에 맞춘 거리에 대한 비율로 남긴다. */
+interface SavedView {
+  view: SceneView | 'free';
+  direction: Vector;
+  zoomRatio: number;
+}
+
+export function prefersReducedMotion() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 export function CameraRig({
   bounds,
+  cargoBounds,
+  motion,
+  topInset = 0,
   bottomInset = 0,
   ref,
 }: {
   bounds: SceneBox;
+  /** 짐을 꺼내 보는 동안 맞출 범위. */
+  cargoBounds: SceneBox | null;
+  motion: CargoMotion;
+  topInset?: number;
   bottomInset?: number;
   ref: Ref<CameraRigHandle>;
 }) {
@@ -64,7 +83,24 @@ export function CameraRig({
   const moveRef = useRef<CameraMove | null>(null);
   const viewRef = useRef<SceneView | 'free'>('home');
   const shownBoundsRef = useRef<SceneBox | null>(null);
-  const fitDistanceRef = useRef<number | null>(null);
+  const shownCargoRef = useRef<SceneBox | null>(null);
+  const savedViewRef = useRef<SavedView | null>(null);
+  const frameRef = useRef<CameraFrame | null>(null);
+
+  /** 움직이는 중에는 출발점과 도착점을 모두 담고, 멈추면 도착한 구도의 한계를 쓴다. */
+  const applyLimits = useCallback((from: Spherical | null) => {
+    const controls = controlsRef.current;
+    const frame = frameRef.current;
+    if (!controls || !frame) return;
+    const radius = from?.radius ?? frame.distance;
+    controls.minDistance = Math.min(frame.minDistance, radius);
+    controls.maxDistance = Math.max(frame.maxDistance, radius);
+    if (controls.object instanceof PerspectiveCamera) {
+      controls.object.near = Math.min(frame.near, radius / 50);
+      controls.object.far = Math.max(frame.far, radius * 8);
+      controls.object.updateProjectionMatrix();
+    }
+  }, []);
 
   useLayoutEffect(() => {
     const controls = new OrbitControls(camera, canvas);
@@ -78,6 +114,8 @@ export function CameraRig({
     const handleStart = () => {
       moveRef.current = null;
       viewRef.current = 'free';
+      // 되돌아가던 중에 직접 돌리면 그 자리에서 멈춘다.
+      if (shownCargoRef.current === null) savedViewRef.current = null;
     };
     const handleChange = () => invalidate();
     controls.addEventListener('start', handleStart);
@@ -92,62 +130,79 @@ export function CameraRig({
     };
   }, [camera, canvas, invalidate]);
 
-  const place = useCallback((position: Spherical) => {
+  const place = useCallback((position: Spherical, target: Vector3) => {
     const controls = controlsRef.current;
     if (!controls) return;
-    controls.object.position.setFromSpherical(position).add(controls.target);
+    controls.target.copy(target);
+    controls.object.position.setFromSpherical(position).add(target);
     controls.update();
   }, []);
 
   const moveTo = useCallback(
-    (to: Spherical, animate: boolean) => {
+    (to: Spherical, toTarget: Vector3, durationMs: number) => {
       const controls = controlsRef.current;
       if (!controls) return;
-      if (!animate || prefersReducedMotion()) {
+      if (durationMs <= 0 || prefersReducedMotion()) {
         moveRef.current = null;
-        place(to);
+        applyLimits(null);
+        place(to, toTarget);
       } else {
+        const fromTarget = controls.target.clone();
         const from = new Spherical().setFromVector3(
-          controls.object.position.clone().sub(controls.target)
+          controls.object.position.clone().sub(fromTarget)
         );
         // 반대쪽으로 한 바퀴 돌지 않게 가까운 방향을 고른다.
         const turn = to.theta - from.theta;
         to.theta = from.theta + Math.atan2(Math.sin(turn), Math.cos(turn));
-        moveRef.current = { from, to, startedAt: performance.now() };
+        applyLimits(from);
+        moveRef.current = {
+          from,
+          to,
+          fromTarget,
+          toTarget,
+          startedAt: performance.now(),
+          durationMs,
+        };
       }
       invalidate();
     },
-    [invalidate, place]
+    [applyLimits, invalidate, place]
   );
 
+  /** 지금 향하고 있는 구도. 움직이는 중이면 도착할 구도다. */
+  const readView = useCallback((): SavedView | null => {
+    const controls = controlsRef.current;
+    if (!controls) return null;
+    const offset = moveRef.current
+      ? new Vector3().setFromSpherical(moveRef.current.to)
+      : controls.object.position.clone().sub(controls.target);
+    const radius = offset.length();
+    const fitted = frameRef.current?.distance ?? 0;
+    if (radius === 0) return null;
+    return {
+      view: viewRef.current,
+      direction: offset.toArray() as Vector,
+      zoomRatio: fitted > 0 ? radius / fitted : 1,
+    };
+  }, []);
+
   const applyFrame = useCallback(
-    (view: SceneView | 'free', animate: boolean, preserveFreeZoom: boolean) => {
+    ({ view, direction, zoomRatio }: SavedView, durationMs: number) => {
       const controls = controlsRef.current;
       const { size } = get();
       if (!controls || !(controls.object instanceof PerspectiveCamera)) return;
       if (size.width <= 0 || size.height <= 0) return;
 
       const lens = controls.object;
-      const currentOffset = moveRef.current
-        ? new Vector3().setFromSpherical(moveRef.current.to)
-        : lens.position.clone().sub(controls.target);
-      const currentRadius = currentOffset.length();
-      const direction: Vector =
-        view === 'free' && currentOffset.lengthSq() > 0
-          ? (currentOffset.toArray() as Vector)
-          : VIEW_DIRECTIONS[view === 'free' ? 'home' : view];
-
       const frame = computeCameraFrame({
-        bounds,
+        bounds: cargoBounds ?? bounds,
         direction,
         fovDegrees: lens.fov,
         viewport: size,
-        insets: { bottom: bottomInset },
+        insets: { top: topInset, bottom: bottomInset },
       });
       if (!frame) return;
 
-      lens.near = frame.near;
-      lens.far = frame.far;
       if (frame.viewOffset) {
         lens.setViewOffset(
           frame.viewOffset.fullWidth,
@@ -163,44 +218,83 @@ export function CameraRig({
         lens.updateProjectionMatrix();
       }
 
-      controls.target.set(...frame.target);
-      controls.minDistance = frame.minDistance;
-      controls.maxDistance = frame.maxDistance;
-
-      const previousFit = fitDistanceRef.current;
-      const targetRadius =
-        preserveFreeZoom &&
-        view === 'free' &&
-        previousFit !== null &&
-        previousFit > 0 &&
-        currentRadius > 0
-          ? Math.min(
-              Math.max(
-                frame.distance * (currentRadius / previousFit),
-                frame.minDistance
-              ),
-              frame.maxDistance
-            )
-          : frame.distance;
-
-      fitDistanceRef.current = frame.distance;
+      frameRef.current = frame;
       viewRef.current = view;
+      const radius = Math.min(
+        Math.max(frame.distance * zoomRatio, frame.minDistance),
+        frame.maxDistance
+      );
       moveTo(
         new Spherical().setFromVector3(
-          new Vector3(...direction).setLength(targetRadius)
+          new Vector3(...direction).setLength(radius)
         ),
-        animate
+        new Vector3(...frame.target),
+        durationMs
       );
     },
-    [bottomInset, bounds, get, moveTo]
+    [bottomInset, bounds, cargoBounds, get, moveTo, topInset]
+  );
+
+  /** 정해진 시점. 꺼내 본 상태의 ‘원위치’는 꺼낸 짐 전체를 내려다본다. */
+  const fixedView = useCallback(
+    (view: SceneView): SavedView => ({
+      view,
+      direction:
+        view === 'home' && cargoBounds
+          ? CARGO_VIEW_DIRECTION
+          : VIEW_DIRECTIONS[view],
+      zoomRatio: 1,
+    }),
+    [cargoBounds]
   );
 
   useLayoutEffect(() => {
     const isNewScene = shownBoundsRef.current !== bounds;
+    const wasOpen = shownCargoRef.current !== null;
     shownBoundsRef.current = bounds;
+    shownCargoRef.current = cargoBounds;
+    const current = readView();
+
+    if (cargoBounds && !wasOpen) {
+      // 되돌아가던 중에 다시 꺼내면 처음 기억한 구도를 그대로 쓴다.
+      savedViewRef.current ??= current;
+      applyFrame(fixedView('home'), motion.remainingMs);
+      return;
+    }
+    if (!cargoBounds && wasOpen && savedViewRef.current) {
+      const saved = savedViewRef.current;
+      const back = motion.moving ? motion.remainingMs : 0;
+      if (back === 0) savedViewRef.current = null;
+      applyFrame(
+        saved.view === 'free'
+          ? { ...saved, zoomRatio: isNewScene ? 1 : saved.zoomRatio }
+          : fixedView(saved.view),
+        back
+      );
+      return;
+    }
+
+    // 옮기는 동안 조작부 높이가 바뀌면 남은 시간 안에 새 구도로 이어 간다.
+    const remaining = motion.moving ? motion.remainingMs : 0;
+    if (!cargoBounds && remaining === 0) savedViewRef.current = null;
     // 짐을 더하거나 패널 폭을 바꿔도 사용자가 돌려 둔 방향과 확대 비율은 유지한다.
-    applyFrame(viewRef.current, false, !isNewScene);
-  }, [applyFrame, bounds, bottomInset, camera, height, width]);
+    applyFrame(
+      viewRef.current === 'free' && current
+        ? { ...current, zoomRatio: isNewScene ? 1 : current.zoomRatio }
+        : fixedView(viewRef.current === 'free' ? 'home' : viewRef.current),
+      remaining
+    );
+  }, [
+    applyFrame,
+    bounds,
+    camera,
+    cargoBounds,
+    fixedView,
+    height,
+    motion,
+    readView,
+    width,
+  ]);
 
   useEffect(() => () => void (moveRef.current = null), []);
 
@@ -214,13 +308,14 @@ export function CameraRig({
         new Spherical().setFromVector3(
           controls.object.position.clone().sub(controls.target)
         );
+      const target = moveRef.current?.toTarget ?? controls.target;
       change(next);
       viewRef.current = 'free';
-      moveTo(next, true);
+      moveTo(next, target.clone(), MOVE_MS);
     };
 
     return {
-      show: view => applyFrame(view, true, false),
+      show: view => applyFrame(fixedView(view), MOVE_MS),
       rotate: degrees =>
         nudge(position => {
           position.theta += (degrees * Math.PI) / 180;
@@ -228,31 +323,35 @@ export function CameraRig({
       zoom: factor =>
         nudge(position => {
           const { minDistance = 0, maxDistance = Infinity } =
-            controlsRef.current ?? {};
+            frameRef.current ?? {};
           position.radius = Math.min(
             Math.max(position.radius / factor, minDistance),
             maxDistance
           );
         }),
     };
-  }, [applyFrame, moveTo]);
+  }, [applyFrame, fixedView, moveTo]);
 
   useFrame(() => {
     const move = moveRef.current;
     if (!move) return;
-    const progress = Math.min(
-      (performance.now() - move.startedAt) / MOVE_MS,
-      1
-    );
+    const progress = prefersReducedMotion()
+      ? 1
+      : Math.min((performance.now() - move.startedAt) / move.durationMs, 1);
     const eased = 1 - (1 - progress) ** 3;
     const mix = (from: number, to: number) => from + (to - from) * eased;
-    if (progress === 1) moveRef.current = null;
+    if (progress === 1) {
+      moveRef.current = null;
+      if (!cargoBounds) savedViewRef.current = null;
+      applyLimits(null);
+    }
     place(
       new Spherical(
         mix(move.from.radius, move.to.radius),
         mix(move.from.phi, move.to.phi),
         mix(move.from.theta, move.to.theta)
-      )
+      ),
+      move.fromTarget.clone().lerp(move.toTarget, eased)
     );
     invalidate();
   });

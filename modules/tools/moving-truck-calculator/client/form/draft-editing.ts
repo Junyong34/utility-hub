@@ -14,6 +14,19 @@ export const MIN_ROW_QUANTITY = 1;
 export const MAX_ROW_QUANTITY = 200;
 export const DEFAULT_ORIENTATIONS: Orientation[] = ['wdh', 'dwh'];
 
+export type ReduceFilter = 'all' | 'disposal' | 'separate';
+
+/** `separateTransport`가 켜지거나 폐기 예정이 꺼지면 `disposalPlanned` 키를 제거한다. */
+function normalizeRowFlags(row: InventoryRow): InventoryRow {
+  if (!row.disposalPlanned || row.separateTransport) {
+    if (!('disposalPlanned' in row)) return row;
+    const rest = { ...row };
+    delete rest.disposalPlanned;
+    return rest;
+  }
+  return { ...row, disposalPlanned: true };
+}
+
 /** 삭제를 취소할 때 필요한 값만 남긴다. */
 export interface RemovedRows {
   entries: { row: InventoryRow; index: number; excluded: number }[];
@@ -209,16 +222,86 @@ export function replaceRow(
   draft: InventoryDraft,
   row: InventoryRow
 ): InventoryDraft {
-  const limit = row.separateTransport ? 0 : row.quantity;
+  const normalized = normalizeRowFlags(row);
+  const limit = normalized.separateTransport ? 0 : normalized.quantity;
   return {
     ...draft,
-    rows: draft.rows.map(current => (current.id === row.id ? row : current)),
+    rows: draft.rows.map(current =>
+      current.id === normalized.id ? normalized : current
+    ),
     excludedByRowId: withExcluded(
       draft.excludedByRowId,
-      row.id,
-      Math.min(draft.excludedByRowId[row.id] ?? 0, limit)
+      normalized.id,
+      Math.min(draft.excludedByRowId[normalized.id] ?? 0, limit)
     ),
   };
+}
+
+export function setDisposalPlanned(
+  draft: InventoryDraft,
+  rowId: string,
+  disposalPlanned: boolean
+): InventoryDraft {
+  const row = draft.rows.find(current => current.id === rowId);
+  if (!row) return draft;
+  return replaceRow(draft, {
+    ...row,
+    separateTransport: disposalPlanned ? false : row.separateTransport,
+    disposalPlanned,
+  });
+}
+
+export function setSeparateTransport(
+  draft: InventoryDraft,
+  rowId: string,
+  separateTransport: boolean
+): InventoryDraft {
+  const row = draft.rows.find(current => current.id === rowId);
+  if (!row) return draft;
+  return replaceRow(draft, {
+    ...row,
+    separateTransport,
+    ...(separateTransport ? { disposalPlanned: false } : {}),
+  });
+}
+
+export function excludeDisposalPlanned(draft: InventoryDraft): InventoryDraft {
+  let excludedByRowId = draft.excludedByRowId;
+  for (const row of draft.rows) {
+    if (row.disposalPlanned && !row.separateTransport) {
+      excludedByRowId = withExcluded(excludedByRowId, row.id, row.quantity);
+    }
+  }
+  return excludedByRowId === draft.excludedByRowId
+    ? draft
+    : { ...draft, excludedByRowId };
+}
+
+export function filterReduceRows(
+  rows: readonly InventoryRow[],
+  filter: ReduceFilter
+): InventoryRow[] {
+  if (filter === 'disposal') {
+    return rows.filter(
+      row => Boolean(row.disposalPlanned) && !row.separateTransport
+    );
+  }
+  if (filter === 'separate') {
+    return rows.filter(row => row.separateTransport);
+  }
+  return [...rows];
+}
+
+export function countReduceFilterRows(
+  rows: readonly InventoryRow[]
+): Record<ReduceFilter, number> {
+  let disposal = 0;
+  let separate = 0;
+  for (const row of rows) {
+    if (row.separateTransport) separate += 1;
+    else if (row.disposalPlanned) disposal += 1;
+  }
+  return { all: rows.length, disposal, separate };
 }
 
 export function setQuantity(

@@ -159,6 +159,11 @@ const corruptDrafts = {
   '하중이 빠진 상부 적재': withRow({ topLoad: { kind: 'max' } }),
   '모르는 자세': withRow({ orientations: ['wdh', 'xyz'] }),
   '문자열 별도 운송 여부': withRow({ separateTransport: 'false' }),
+  '문자열 폐기 예정 여부': withRow({ disposalPlanned: 'true' }),
+  '별도 운송과 폐기 예정 동시 설정': withRow({
+    separateTransport: true,
+    disposalPlanned: true,
+  }),
   '중복된 부품 ID': withRow({ parts: [PART, PART] }),
 };
 
@@ -186,6 +191,17 @@ test('규격을 채우지 않은 별도 운송 행이 있어도 입력을 읽는
   };
 
   assert.deepEqual(parse(draft), { ok: true, draft });
+});
+
+test('폐기 예정 플래그는 true일 때만 보존하고 복원한다', () => {
+  const draft = withRow({ disposalPlanned: true });
+  assert.deepEqual(parseInventoryDraft(serializeInventoryDraft(draft)), {
+    ok: true,
+    draft,
+  });
+
+  const falseDraft = withRow({ disposalPlanned: false });
+  assert.deepEqual(parse(falseDraft), { ok: true, draft: T01_DRAFT });
 });
 
 test('전체 수량이 500개를 넘은 입력도 고칠 수 있게 읽는다', () => {

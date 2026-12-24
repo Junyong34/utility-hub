@@ -64,6 +64,7 @@
   - [세 사용자 검증에 따른 사용성 개선 계획](./plans/2026-12-24-moving-truck-usability-plan.md)
   - [적재 화면 레이아웃과 3D 렌더링 개선 계획](./plans/2026-12-24-moving-truck-workspace-and-rendering-plan.md)
   - [가구 모양 개선 계획](./plans/2026-12-24-moving-truck-furniture-shape-plan.md)
+  - [트럭에 실은 짐 꺼내 보기와 다시 싣기 계획](./plans/2026-12-24-moving-truck-exploded-view-plan.md)
   - [여러 AI가 나눠 진행하는 병렬 작업 안내](./plans/2026-12-24-moving-truck-calculator/README.md)
 
 ## Implementation

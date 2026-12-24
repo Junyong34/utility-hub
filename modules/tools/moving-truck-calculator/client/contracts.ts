@@ -27,13 +27,18 @@ export interface TruckSceneProps {
   combinationId: string | null;
   activeSlot: number | 'all';
   selectedUnitId: string | null;
+  /** 새 결과를 기다리며 직전 배치를 보여 주는 중이다. 짐 꺼내 보기를 잠근다. */
+  stale: boolean;
   onSelectUnit: (unitId: string | null) => void;
+  /** 이 차에 실은 짐을 목록으로 연다. */
+  onShowList: (slot: number) => void;
   /** WebGL 미지원, 컨텍스트 손실, 장면 오류 때 한 번 호출한다. */
   onUnavailable: () => void;
 }
 
 /** 04의 최상위 컴포넌트. 07이 실제 구현을 연결한다. */
 export interface MovingTruckFormProps {
+  expanded: boolean;
   data: MovingDataSet;
   algorithmVersion: string;
   checkBudget: number;

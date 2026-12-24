@@ -10,11 +10,23 @@ import {
   AlertDialogTitle,
 } from '@/shared/ui/alert-dialog';
 import { Button } from '@/shared/ui/button';
+import { cn } from '@/shared/ui/class-names';
 import type { InventoryDraft, PlanId } from '../../domain/types.ts';
 import type { PlanComparison } from '../../ui/calculator/result-view.ts';
 import { getRowLabel } from '../../ui/calculator/spaces.ts';
-import { hasExclusions } from './draft-editing.ts';
+import {
+  countReduceFilterRows,
+  filterReduceRows,
+  hasExclusions,
+  type ReduceFilter,
+} from './draft-editing.ts';
 import { QuantityInput } from './QuantityInput.tsx';
+
+const FILTER_LABELS: readonly { value: ReduceFilter; label: string }[] = [
+  { value: 'all', label: '전체' },
+  { value: 'disposal', label: '폐기 예정' },
+  { value: 'separate', label: '별도 운송' },
+];
 
 export function ReduceSection({
   draft,
@@ -25,6 +37,8 @@ export function ReduceSection({
   comparison,
   onSelectPlan,
   onExclude,
+  onExcludeDisposal,
+  onIncludeSeparate,
   onRestore,
   onApply,
 }: {
@@ -37,15 +51,29 @@ export function ReduceSection({
   comparison: ReactNode;
   onSelectPlan: (planId: PlanId) => void;
   onExclude: (rowId: string, quantity: number) => void;
+  onExcludeDisposal: () => void;
+  onIncludeSeparate: (rowId: string) => void;
   onRestore: () => void;
   onApply: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const [filter, setFilter] = useState<ReduceFilter>('all');
   const headingRef = useRef<HTMLHeadingElement>(null);
   const applyRef = useRef<HTMLButtonElement>(null);
   const appliedRef = useRef(false);
-  const rows = draft.rows.filter(row => !row.separateTransport);
-  const excludedRows = rows.filter(row => draft.excludedByRowId[row.id] > 0);
+  const counts = countReduceFilterRows(draft.rows);
+  const visibleRows = filterReduceRows(draft.rows, filter);
+  const disposalRows = draft.rows.filter(
+    row => Boolean(row.disposalPlanned) && !row.separateTransport
+  );
+  const allDisposalExcluded =
+    disposalRows.length > 0 &&
+    disposalRows.every(
+      row => (draft.excludedByRowId[row.id] ?? 0) >= row.quantity
+    );
+  const excludedRows = draft.rows.filter(
+    row => !row.separateTransport && draft.excludedByRowId[row.id] > 0
+  );
   const active = hasExclusions(draft);
 
   return (
@@ -63,9 +91,47 @@ export function ReduceSection({
           짐 줄여 보기
         </h3>
         <p className="text-sm leading-relaxed text-muted-foreground break-keep">
-          처분할 수량을 고르면 차량이 달라지는지 비교해요. 원래 목록은 그대로
-          남아요.
+          처분할 수량을 고르거나 폐기 예정·별도 운송 표시로 걸러 비교해요. 원래
+          목록은 그대로 남아요.
         </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <div
+          role="group"
+          aria-label="짐 줄여 보기 필터"
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          {FILTER_LABELS.map(option => {
+            const selected = filter === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setFilter(option.value)}
+                className={cn(
+                  'min-h-11 cursor-pointer rounded-full border px-3 text-caption font-medium tabular-nums transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                  selected
+                    ? 'border-primary bg-cream font-semibold text-primary-deep dark:bg-primary/15 dark:text-primary'
+                    : 'border-hairline bg-canvas text-muted-foreground hover:text-foreground'
+                )}
+              >
+                {option.label} ({counts[option.value]})
+              </button>
+            );
+          })}
+        </div>
+        {counts.disposal > 0 && filter !== 'separate' ? (
+          <Button
+            type="button"
+            variant="cream"
+            disabled={allDisposalExcluded}
+            className="h-11"
+            onClick={onExcludeDisposal}
+          >
+            폐기 예정 모두 빼 보기
+          </Button>
+        ) : null}
       </div>
       <p role="status" className="text-sm empty:hidden break-keep">
         {notice}
@@ -104,28 +170,65 @@ export function ReduceSection({
           </Button>
         </div>
       ) : null}
-      <ul className="flex flex-col divide-y divide-hairline-soft">
-        {rows.map(row => (
-          <li
-            key={row.id}
-            className="flex flex-wrap items-center justify-between gap-x-3 py-1.5"
-          >
-            <span className="min-w-0 flex-1 basis-32 text-sm wrap-anywhere">
-              <span className="font-medium">{getRowLabel(row)}</span>{' '}
-              <span className="whitespace-nowrap text-muted-foreground">
-                전체 {row.quantity}개
+      {visibleRows.length === 0 ? (
+        <p className="rounded-lg bg-surface p-3 text-sm text-muted-foreground break-keep">
+          {filter === 'disposal'
+            ? '폐기 예정으로 표시한 짐이 아직 없어요. 담은 짐 카드에서 ‘폐기 예정’을 눌러 표시할 수 있어요.'
+            : filter === 'separate'
+              ? '별도 운송으로 표시한 짐이 아직 없어요. 담은 짐 카드에서 ‘별도 운송’을 눌러 표시할 수 있어요.'
+              : '아직 담은 짐이 없어요.'}
+        </p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-hairline-soft">
+          {visibleRows.map(row => (
+            <li
+              key={row.id}
+              className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-1.5"
+            >
+              <span className="min-w-0 flex-1 basis-32 text-sm wrap-anywhere">
+                <span className="font-medium">{getRowLabel(row)}</span>{' '}
+                <span className="whitespace-nowrap text-muted-foreground">
+                  전체 {row.quantity}개
+                </span>
+                {row.disposalPlanned && !row.separateTransport ? (
+                  <span className="ms-1.5 inline-flex items-center rounded-full border border-primary/40 bg-cream px-2 py-0.5 text-micro font-semibold text-primary-deep dark:bg-primary/15 dark:text-primary">
+                    폐기 예정
+                  </span>
+                ) : null}
+                {row.separateTransport ? (
+                  <span className="ms-1.5 inline-flex items-center rounded-full border border-hairline-strong bg-surface px-2 py-0.5 text-micro font-medium text-muted-foreground">
+                    별도 운송
+                  </span>
+                ) : null}
               </span>
-            </span>
-            <QuantityInput
-              label={`${getRowLabel(row)} 제외 수량`}
-              value={draft.excludedByRowId[row.id] ?? 0}
-              min={0}
-              max={row.quantity}
-              onCommit={quantity => onExclude(row.id, quantity)}
-            />
-          </li>
-        ))}
-      </ul>
+              {row.separateTransport ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-caption text-muted-foreground">
+                    트럭 계산에서 빠짐
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11"
+                    aria-label={`${getRowLabel(row)} 트럭에 포함`}
+                    onClick={() => onIncludeSeparate(row.id)}
+                  >
+                    트럭에 포함
+                  </Button>
+                </div>
+              ) : (
+                <QuantityInput
+                  label={`${getRowLabel(row)} 제외 수량`}
+                  value={draft.excludedByRowId[row.id] ?? 0}
+                  min={0}
+                  max={row.quantity}
+                  onCommit={quantity => onExclude(row.id, quantity)}
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
       {comparison}
       {active ? (
         <div className="flex flex-wrap gap-2">

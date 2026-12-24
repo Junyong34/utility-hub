@@ -71,6 +71,8 @@ interface ResultPanelProps {
   onMeasureUnmeasured: (id: string) => void;
   onEnterBoxes: () => void;
   onExclude: (rowId: string, quantity: number) => void;
+  onExcludeDisposal: () => void;
+  onIncludeSeparate: (rowId: string) => void;
   onRestoreExclusions: () => void;
   onApplyExclusions: () => void;
 }
@@ -256,6 +258,8 @@ export function ResultPanel(props: ResultPanelProps) {
           }
           onSelectPlan={props.stage.selectPlan}
           onExclude={props.onExclude}
+          onExcludeDisposal={props.onExcludeDisposal}
+          onIncludeSeparate={props.onIncludeSeparate}
           onRestore={props.onRestoreExclusions}
           onApply={props.onApplyExclusions}
         />

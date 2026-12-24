@@ -14,8 +14,11 @@ import {
   chooseBoxState,
   clearExclusions,
   countPieces,
+  countReduceFilterRows,
   countUnmeasured,
   createEmptyDraft,
+  excludeDisposalPlanned,
+  filterReduceRows,
   hasPossibleWasherDuplicate,
   listExclusionChanges,
   promoteUnmeasuredToRow,
@@ -25,8 +28,10 @@ import {
   replaceRow,
   restoreRows,
   restoreUnmeasured,
+  setDisposalPlanned,
   setExcluded,
   setQuantity,
+  setSeparateTransport,
   setUnmeasuredQuantity,
 } from './draft-editing.ts';
 
@@ -263,4 +268,44 @@ test('세탁건조타워와 세탁기를 함께 담으면 중복 확인이 필�
     ].map(names => hasPossibleWasherDuplicate(names.map(named))),
     [true, false, false]
   );
+});
+
+test('폐기 예정과 별도 운송은 상호 배타적이고 폐기 예정 일괄 제외와 필터가 동작한다', () => {
+  const withDisposal = setDisposalPlanned(T01_DRAFT, 'row-1', true);
+  assert.equal(withDisposal.rows[0].disposalPlanned, true);
+  assert.equal(withDisposal.rows[0].separateTransport, false);
+
+  const switchedToSeparate = setSeparateTransport(withDisposal, 'row-1', true);
+  assert.equal(switchedToSeparate.rows[0].separateTransport, true);
+  assert.equal('disposalPlanned' in switchedToSeparate.rows[0], false);
+  assert.deepEqual(switchedToSeparate.excludedByRowId, {});
+
+  const disposalAndSeparate = setDisposalPlanned(
+    switchedToSeparate,
+    'row-2',
+    true
+  );
+  assert.deepEqual(countReduceFilterRows(disposalAndSeparate.rows), {
+    all: 2,
+    disposal: 1,
+    separate: 1,
+  });
+  assert.deepEqual(
+    filterReduceRows(disposalAndSeparate.rows, 'all').map(r => r.id),
+    ['row-1', 'row-2']
+  );
+  assert.deepEqual(
+    filterReduceRows(disposalAndSeparate.rows, 'disposal').map(r => r.id),
+    ['row-2']
+  );
+  assert.deepEqual(
+    filterReduceRows(disposalAndSeparate.rows, 'separate').map(r => r.id),
+    ['row-1']
+  );
+
+  const excluded = excludeDisposalPlanned(disposalAndSeparate);
+  assert.deepEqual(excluded.excludedByRowId, { 'row-2': 1 });
+
+  const cleared = setDisposalPlanned(excluded, 'row-2', false);
+  assert.equal('disposalPlanned' in cleared.rows[1], false);
 });

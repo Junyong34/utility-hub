@@ -469,7 +469,12 @@ export function StagePanel({
             combinationId={hasLoads && shown ? shown.combinationId : null}
             activeSlot={activeSlot}
             selectedUnitId={selectedUnitId}
+            stale={stage.stale}
             onSelectUnit={selectUnit}
+            onShowList={slot => {
+              stage.selectSlot(slot);
+              setViewMode('list');
+            }}
             onUnavailable={() => setSceneFailed(true)}
           />
         </div>

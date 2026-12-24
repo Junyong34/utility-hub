@@ -18,6 +18,11 @@ import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/class-names';
 import { SegmentedControl } from '@/shared/ui/segmented-control';
 import { StatusBadge } from '@/shared/ui/status-badge';
+import {
+  getDefaultSizePreset,
+  getSizePresets,
+  type ItemSizePreset,
+} from '../domain/size-presets.ts';
 import type {
   InventoryDraft,
   InventoryRow,
@@ -43,6 +48,7 @@ import {
   countUnmeasured,
   createCustomRow,
   createVariantRow,
+  excludeDisposalPlanned,
   listExclusionChanges,
   promoteUnmeasuredToRow,
   removeRow,
@@ -50,8 +56,10 @@ import {
   replaceRow,
   restoreRows,
   restoreUnmeasured,
+  setDisposalPlanned,
   setExcluded,
   setQuantity,
+  setSeparateTransport,
   setUnmeasuredQuantity,
   type RemovedRows,
   type RemovedUnmeasured,
@@ -122,7 +130,7 @@ function useIsXl(): boolean {
 }
 
 export function MovingTruckForm(props: MovingTruckFormProps) {
-  const { data, normalizeInventory, runner, Scene } = props;
+  const { data, normalizeInventory, runner, Scene, expanded } = props;
   const inventoryPanelId = useId();
   const [view, setView] = useState<View>('input');
   const [inventoryCollapsed, setInventoryCollapsed] = useState(false);
@@ -285,7 +293,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
       window.removeEventListener('resize', schedule);
       mq.removeEventListener('change', schedule);
     };
-  }, [hasSaveFailed, hasRestoreNotice]);
+  }, [hasSaveFailed, hasRestoreNotice, expanded]);
 
   // ---- 목록 변경 ----
 
@@ -340,14 +348,39 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
     commitRows(added.draft, `${withParticle(item.name, '을', '를')} 담았어요.`);
   };
 
-  const addOwnSize = (item: ItemDefinition) =>
-    openEditor({
-      mode: 'add',
-      row: createCustomRow(createRowId(draft.rows, draft.unmeasured), 'item', {
+  const addOwnSize = (item: ItemDefinition) => {
+    const defaultPreset =
+      item.variants.length === 0 &&
+      item.id !== 'monitor' &&
+      item.id !== 'stroller'
+        ? getDefaultSizePreset(item.id)
+        : null;
+    const base = createCustomRow(
+      createRowId(draft.rows, draft.unmeasured),
+      'item',
+      {
         itemId: item.id,
         name: item.name,
         spaceId: item.spaceId,
-      }),
+      }
+    );
+    openEditor({
+      mode: 'add',
+      row: defaultPreset ? { ...base, size: defaultPreset.size } : base,
+    });
+  };
+
+  const addFromPreset = (item: ItemDefinition, preset: ItemSizePreset) =>
+    openEditor({
+      mode: 'add',
+      row: {
+        ...createCustomRow(createRowId(draft.rows, draft.unmeasured), 'item', {
+          itemId: item.id,
+          name: item.name,
+          spaceId: item.spaceId,
+        }),
+        size: preset.size,
+      },
     });
 
   const addCustom = () =>
@@ -544,6 +577,34 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
   const changeExclusions = (next: InventoryDraft, notice: string | null) =>
     setReduceNotice(commit(next) ?? notice);
 
+  const toggleDisposal = (rowId: string) => {
+    const row = draft.rows.find(current => current.id === rowId);
+    if (!row) return;
+    const nextValue = !row.disposalPlanned;
+    commitRows(
+      setDisposalPlanned(draft, rowId, nextValue),
+      nextValue
+        ? `${withParticle(row.name, '을', '를')} 폐기 예정으로 표시했어요.`
+        : `${row.name}의 폐기 예정 표시를 껐어요.`
+    );
+  };
+
+  const toggleSeparate = (rowId: string) => {
+    const row = draft.rows.find(current => current.id === rowId);
+    if (!row) return;
+    if (row.separateTransport && row.size.widthMm <= 0 && !row.parts) {
+      openEditor({ mode: 'edit', row: { ...row, separateTransport: false } });
+      return;
+    }
+    const nextValue = !row.separateTransport;
+    commitRows(
+      setSeparateTransport(draft, rowId, nextValue),
+      nextValue
+        ? `${withParticle(row.name, '을', '를')} 별도 운송으로 뺐어요.`
+        : `${withParticle(row.name, '을', '를')} 트럭 계산에 다시 넣었어요.`
+    );
+  };
+
   // ---- 화면 전환과 초점 ----
 
   const openEditor = (target: RowEditorTarget) => {
@@ -670,8 +731,9 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
         className={cn(
           'grid min-w-0 gap-4 xl:grid-rows-[minmax(var(--workspace-height,calc(100dvh-15.5rem)),auto)]',
           inventoryCollapsed
-            ? 'lg:grid-cols-1 xl:grid-cols-[minmax(0,1fr)_21rem]'
-            : 'lg:grid-cols-[21rem_minmax(0,1fr)] xl:grid-cols-[21rem_minmax(0,1fr)_21rem]'
+            ? 'lg:grid-cols-1'
+            : 'lg:grid-cols-[21rem_minmax(0,1fr)]',
+          'xl:grid-cols-[minmax(21rem,1fr)_minmax(0,53rem)_minmax(21rem,1fr)] min-[120rem]:grid-cols-[31rem_minmax(0,1fr)_31rem]'
         )}
       >
         <fieldset
@@ -720,6 +782,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
             undoRef={undoRef}
             onAddVariant={addVariant}
             onAddOwnSize={addOwnSize}
+            onAddPreset={addFromPreset}
             onAddCustom={addCustom}
             onAddFromQuery={addFromQuery}
             onAddBox={addBox}
@@ -732,6 +795,8 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
             onQuantity={(rowId, quantity) =>
               commitRows(setQuantity(draft, rowId, quantity), null)
             }
+            onToggleDisposal={toggleDisposal}
+            onToggleSeparate={toggleSeparate}
             onMeasureUnmeasured={measureUnmeasured}
             onRemoveUnmeasured={removeOneUnmeasured}
             onUnmeasuredQuantity={(id, quantity) =>
@@ -775,6 +840,13 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
           onExclude={(rowId, quantity) =>
             changeExclusions(setExcluded(draft, rowId, quantity), null)
           }
+          onExcludeDisposal={() =>
+            changeExclusions(
+              excludeDisposalPlanned(draft),
+              '폐기 예정 짐을 줄인 목록에서 모두 뺐어요.'
+            )
+          }
+          onIncludeSeparate={toggleSeparate}
           onRestoreExclusions={() =>
             changeExclusions(
               clearExclusions(draft),
@@ -795,7 +867,10 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
         <div
           ref={stickyBarRef}
           className={cn(
-            'sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 group-has-[input:focus]/form:pointer-coarse:hidden md:bottom-4 lg:hidden',
+            'sticky z-30 group-has-[input:focus]/form:pointer-coarse:hidden md:bottom-4 lg:hidden',
+            expanded
+              ? 'bottom-[calc(1rem+env(safe-area-inset-bottom))]'
+              : 'bottom-[calc(5.5rem+env(safe-area-inset-bottom))]',
             holdStickyHidden && 'hidden'
           )}
         >
@@ -816,6 +891,9 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
           key={editor.row.id}
           target={editor}
           variants={editorVariants}
+          sizePresets={
+            editor.row.kind === 'item' ? getSizePresets(editor.row.itemId) : []
+          }
           hasEstimate={variantId =>
             data.estimates.some(
               rule => rule.variantId === variantId && rule.weight !== null
@@ -984,6 +1062,7 @@ function Workspace({
         data-testid="stage"
         className={cn(
           'min-w-0 rounded-xl border border-hairline bg-cream-soft xl:flex xl:flex-col',
+          inventoryCollapsed && 'xl:col-span-2',
           hidden && 'max-lg:hidden'
         )}
       >

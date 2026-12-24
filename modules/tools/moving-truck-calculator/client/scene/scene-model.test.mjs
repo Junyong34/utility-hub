@@ -242,7 +242,7 @@ test('6대 전체 보기는 4대씩 행을 나눠 트럭이 서로 겹치지 않
   }
   // 2행(4, 5번)의 운전석은 1행(0..3번)의 뒤쪽에 놓인다.
   assert.ok(
-    edges(sixAll.trucks[4].truck.bumper)[0][0] >
+    edges(sixAll.trucks[4].truck.cab)[0][0] >
       edges(sixAll.trucks[0].truck.cargo)[0][1]
   );
 });

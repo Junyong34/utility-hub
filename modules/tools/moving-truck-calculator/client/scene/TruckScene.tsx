@@ -25,6 +25,12 @@ import { cn } from '@/shared/ui/class-names';
 
 import type { TruckSceneProps } from '../contracts.ts';
 import type { CameraRigHandle } from './CameraRig.tsx';
+import { CargoBar } from './CargoBar.tsx';
+import {
+  layoutCargo,
+  type CargoLayout,
+  type CargoView,
+} from './cargo-layout.ts';
 import {
   buildFloorModel,
   buildSceneModel,
@@ -76,7 +82,8 @@ function above({ center, size }: SceneUnit['box']): SceneLabel['position'] {
 function buildLabels(
   model: LoadScene | FloorScene,
   selected: SceneUnit | null,
-  theme: SceneTheme
+  theme: SceneTheme,
+  openCargo: CargoLayout | null
 ): OverlayLabel[] {
   const named = new Set<string>();
   const labels: OverlayLabel[] = [];
@@ -87,6 +94,8 @@ function buildLabels(
       text: selected.label,
       tone: 'selected',
       position: above(selected.box),
+      unitId: selected.unitId,
+      showsWhileMoving: true,
     });
   }
   if (model.kind === 'load') {
@@ -100,7 +109,25 @@ function buildLabels(
         text: `${numberById.get(unit.unitId)}. ${unit.label}`,
         tone: 'unplaced',
         position: above(unit.box),
+        unitId: unit.unitId,
       });
+    }
+    if (openCargo) {
+      const entry = model.trucks.find(({ slot }) => slot === openCargo.slot);
+      return [
+        ...labels,
+        ...buildCargoLabels(model, openCargo, selected),
+        ...(entry
+          ? [
+              {
+                id: 'cab',
+                text: '운전석',
+                tone: 'guide' as const,
+                position: above(entry.truck.cab),
+              },
+            ]
+          : []),
+      ];
     }
     if (model.mode === 'all') {
       for (const entry of model.trucks) {
@@ -151,6 +178,51 @@ function buildLabels(
   return labels;
 }
 
+/** 꺼내 놓은 짐은 종류마다 한 번만 이름과 실은 수를 적는다. 이미 고른 짐은 뺀다. */
+function buildCargoLabels(
+  model: LoadScene,
+  { groups }: CargoLayout,
+  selected: SceneUnit | null
+): OverlayLabel[] {
+  const unitById = new Map(model.placed.map(unit => [unit.unitId, unit]));
+  return nameableGroups(groups, selected)
+    .slice(0, MAX_NAME_LABELS)
+    .flatMap(({ key, label, unitIds }) => {
+      const others = unitIds.filter(id => id !== selected?.unitId);
+      const unit = unitById.get(others[Math.floor((others.length - 1) / 2)]);
+      if (!unit) return [];
+      return {
+        id: `cargo:${key}`,
+        text: unitIds.length > 1 ? `${label} ×${unitIds.length}` : label,
+        tone: 'name' as const,
+        position: above(unit.box),
+        unitId: unit.unitId,
+        countsWhenHidden: true,
+      };
+    });
+}
+
+function nameableGroups(
+  groups: CargoLayout['groups'],
+  selected: SceneUnit | null
+) {
+  return groups.filter(
+    ({ unitIds }) => unitIds.length > 1 || unitIds[0] !== selected?.unitId
+  );
+}
+
+/** Escape를 먼저 써야 하는 창이나 입력칸이 있는지 본다. */
+function isEscapeTaken(event: KeyboardEvent) {
+  return (
+    event.defaultPrevented ||
+    (event.target instanceof Element &&
+      event.target.closest('input, textarea, select') !== null) ||
+    document.querySelector(
+      '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]'
+    ) !== null
+  );
+}
+
 const LABEL_TONES: Record<OverlayLabel['tone'], string> = {
   selected: 'bg-primary text-primary-foreground font-semibold',
   unplaced: 'bg-ink text-canvas min-w-6 text-center font-semibold',
@@ -161,7 +233,17 @@ const LABEL_TONES: Record<OverlayLabel['tone'], string> = {
 interface ToolbarLayout {
   singleRow: boolean;
   floating: boolean;
+  topInset: number;
   bottomInset: number;
+  /** 조작부를 뺀 장면의 가로세로 비율. */
+  aspect: number;
+}
+
+/** 짐을 꺼낸 차. 배치가 바뀌면 model이 달라져 저절로 무효가 된다. */
+interface OpenedTruck {
+  model: LoadScene;
+  slot: number;
+  open: boolean;
 }
 
 export function TruckScene({
@@ -171,7 +253,9 @@ export function TruckScene({
   combinationId,
   activeSlot,
   selectedUnitId,
+  stale,
   onSelectUnit,
+  onShowList,
   onUnavailable,
 }: TruckSceneProps) {
   const [failed, setFailed] = useState(false);
@@ -179,8 +263,14 @@ export function TruckScene({
   const [toolbarLayout, setToolbarLayout] = useState<ToolbarLayout>({
     singleRow: false,
     floating: false,
+    topInset: 0,
     bottomInset: 0,
+    aspect: 1.3,
   });
+  const [openedTruck, setOpenedTruck] = useState<OpenedTruck | null>(null);
+  const [hiddenLabels, setHiddenLabels] = useState(0);
+  const [announcement, setAnnouncement] = useState('');
+  const cargoBarRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const toolbarWrapperRef = useRef<HTMLDivElement>(null);
   const camera = useRef<CameraRigHandle>(null);
@@ -223,11 +313,115 @@ export function TruckScene({
       ) ?? null,
     [model, selectedUnitId]
   );
-  const labels = useMemo(
-    () => buildLabels(model, selected, theme),
-    [model, selected, theme]
-  );
   const isLoad = model.kind === 'load';
+
+  const openedEntry =
+    openedTruck && isLoad && openedTruck.model === model && !stale
+      ? model.trucks.find(({ slot }) => slot === openedTruck.slot)
+      : undefined;
+  if (openedTruck && !openedEntry) setOpenedTruck(null);
+  // 결과 패널에서 다른 차의 짐을 고르면 그 짐이 보이도록 다시 싣는다.
+  const selectedElsewhere =
+    openedEntry !== undefined &&
+    isLoad &&
+    selected !== null &&
+    !openedEntry.placed.includes(selected) &&
+    !model.outside.includes(selected);
+  if (openedTruck?.open && selectedElsewhere) {
+    setOpenedTruck({ ...openedTruck, open: false });
+  }
+  const layout = useMemo(
+    () =>
+      openedEntry && model.kind === 'load'
+        ? layoutCargo({
+            entry: openedEntry,
+            outside: model.outside,
+            aspect: toolbarLayout.aspect,
+            gatherOutside: model.mode === 'all',
+          })
+        : null,
+    [model, openedEntry, toolbarLayout.aspect]
+  );
+  const isOpen = layout !== null && openedTruck?.open === true;
+  const cargo = useMemo<CargoView | null>(
+    () => (layout ? { layout, open: isOpen } : null),
+    [isOpen, layout]
+  );
+  const shownSelection = layout && selectedElsewhere ? null : selected;
+  const labels = useMemo(
+    () => buildLabels(model, shownSelection, theme, isOpen ? layout : null),
+    [isOpen, layout, model, shownSelection, theme]
+  );
+  const omittedCount =
+    isOpen && layout
+      ? hiddenLabels +
+        Math.max(
+          0,
+          nameableGroups(layout.groups, shownSelection).length - MAX_NAME_LABELS
+        )
+      : 0;
+
+  const truckOptions = useMemo(
+    () =>
+      model.kind === 'load'
+        ? model.trucks
+            .filter(({ placed }) => placed.length > 0)
+            .map(({ slot, vehicle, placed }) => ({
+              slot,
+              vehicleLabel: vehicle.label,
+              count: placed.length,
+            }))
+        : [],
+    [model]
+  );
+  const toggleSlots = useMemo(
+    () => (stale ? [] : truckOptions.map(({ slot }) => slot)),
+    [stale, truckOptions]
+  );
+  const hasCargoBar = truckOptions.length > 0;
+  const describeTruck = (slot: number) => {
+    const option = truckOptions.find(candidate => candidate.slot === slot);
+    if (!option || model.kind !== 'load') return '';
+    return model.slotCount > 1
+      ? `${slot + 1}번 차 · 실은 짐 ${option.count}개`
+      : `${option.vehicleLabel}에 실은 짐 ${option.count}개`;
+  };
+
+  const handleToggle = (slot: number) => {
+    if (model.kind !== 'load' || stale) return;
+    if (openedEntry && openedTruck?.slot === slot) {
+      setOpenedTruck({ ...openedTruck, open: !openedTruck.open });
+      return;
+    }
+    const entry = model.trucks.find(candidate => candidate.slot === slot);
+    if (!entry) return;
+    const isRelated =
+      !selected ||
+      entry.placed.includes(selected) ||
+      model.outside.includes(selected);
+    if (!isRelated) handleSelect(null);
+    setOpenedTruck({ model, slot, open: true });
+  };
+  const handleSettled = (view: CargoView) => {
+    // 그 사이 방향이나 배치가 바뀐 전환의 완료는 버린다.
+    if (view !== cargo) return;
+    const name = describeTruck(view.layout.slot);
+    setAnnouncement(
+      view.open ? `${name}를 꺼냈어요` : `${name}를 다시 실었어요`
+    );
+    if (!view.open) setOpenedTruck(null);
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || isEscapeTaken(event)) return;
+      event.preventDefault();
+      setOpenedTruck(current => current && { ...current, open: false });
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen]);
 
   useEffect(() => {
     if (failed) return;
@@ -259,11 +453,20 @@ export function TruckScene({
         const bottomInset = floating
           ? Math.ceil(toolbarWrapperRef.current?.offsetHeight ?? 0)
           : 0;
+        const topInset = floating
+          ? Math.ceil(cargoBarRef.current?.offsetHeight ?? 0)
+          : 0;
+        const aspect =
+          Math.round(
+            (width / Math.max(height - topInset - bottomInset, 1)) * 10
+          ) / 10;
         return prev.singleRow === singleRow &&
           prev.floating === floating &&
-          prev.bottomInset === bottomInset
+          prev.topInset === topInset &&
+          prev.bottomInset === bottomInset &&
+          prev.aspect === aspect
           ? prev
-          : { singleRow, floating, bottomInset };
+          : { singleRow, floating, topInset, bottomInset, aspect };
       });
     };
 
@@ -277,6 +480,7 @@ export function TruckScene({
     if (toolbarWrapperRef.current) {
       observer.observe(toolbarWrapperRef.current);
     }
+    if (cargoBarRef.current) observer.observe(cargoBarRef.current);
     mq.addEventListener('change', schedule);
     measure();
 
@@ -285,7 +489,7 @@ export function TruckScene({
       observer.disconnect();
       mq.removeEventListener('change', schedule);
     };
-  }, [failed, isLoad]);
+  }, [failed, isLoad, hasCargoBar]);
 
   if (failed) {
     return (
@@ -297,9 +501,11 @@ export function TruckScene({
 
   const description =
     model.kind === 'load'
-      ? model.mode === 'all'
-        ? `차량 ${model.trucks.length}대 전체 적재 장면. 실은 짐 ${model.placed.length}개, 차량 밖에 남은 짐 ${model.unplaced.length}개`
-        : `${model.slotCount > 1 && typeof model.slot === 'number' ? `${model.slot + 1}번째 차량 · ` : ''}${model.vehicle.label} 적재 장면. 실은 짐 ${model.placed.length}개, 차량 밖에 남은 짐 ${model.unplaced.length}개`
+      ? isOpen && layout
+        ? `${describeTruck(layout.slot)}를 꺼내 보는 중. 차량 밖에 남은 짐 ${model.unplaced.length}개`
+        : model.mode === 'all'
+          ? `차량 ${model.trucks.length}대 전체 적재 장면. 실은 짐 ${model.placed.length}개, 차량 밖에 남은 짐 ${model.unplaced.length}개`
+          : `${model.slotCount > 1 && typeof model.slot === 'number' ? `${model.slot + 1}번째 차량 · ` : ''}${model.vehicle.label} 적재 장면. 실은 짐 ${model.placed.length}개, 차량 밖에 남은 짐 ${model.unplaced.length}개`
       : `차량 없이 바닥에 펼친 짐 ${model.placed.length}개`;
 
   const divider = toolbarLayout.singleRow ? (
@@ -311,6 +517,31 @@ export function TruckScene({
 
   return (
     <div className="relative flex flex-col xl:min-h-0 xl:flex-1">
+      {hasCargoBar ? (
+        <div
+          ref={cargoBarRef}
+          className={cn(
+            'flex items-start justify-between gap-2 px-3',
+            toolbarLayout.floating
+              ? 'pointer-events-none absolute inset-x-0 top-0 z-10 pt-2 pb-1'
+              : 'items-center pb-2'
+          )}
+        >
+          <CargoBar
+            options={truckOptions}
+            opened={layout ? { slot: layout.slot, open: isOpen } : null}
+            title={layout ? describeTruck(layout.slot) : ''}
+            unplacedCount={model.kind === 'load' ? model.unplaced.length : 0}
+            omittedCount={omittedCount}
+            disabled={stale}
+            onToggle={handleToggle}
+            onShowList={onShowList}
+          />
+        </div>
+      ) : null}
+      <p aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
       <div
         ref={viewportRef}
         data-testid="truck-scene-viewport"
@@ -320,13 +551,19 @@ export function TruckScene({
           <SceneErrorBoundary onError={handleFailure}>
             <TruckCanvas
               model={model}
-              selected={selected}
+              selected={shownSelection}
               theme={theme}
               showWalls={showWalls}
               labels={labels}
               labelElements={labelElements}
               cameraRef={camera}
+              topInset={toolbarLayout.topInset}
               bottomInset={toolbarLayout.bottomInset}
+              cargo={cargo}
+              toggleSlots={toggleSlots}
+              onToggleCargo={handleToggle}
+              onCargoSettled={handleSettled}
+              onHiddenLabels={setHiddenLabels}
               onSelect={handleSelect}
               onFailure={handleFailure}
             />

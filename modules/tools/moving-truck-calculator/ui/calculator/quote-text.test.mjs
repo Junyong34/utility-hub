@@ -168,3 +168,56 @@ test('줄인 목록 복사본은 제외 내역을 구분해 표시하고 원본�
   assert.match(text, /잔짐 박스: 없음/);
   assert.deepEqual(draft, before);
 });
+
+test('폐기 예정 표시가 원래 목록과 줄인 목록 견적 텍스트에 각각 나타난다', () => {
+  const sofa = MOVING_DATA.items.find(item => item.id === 'sofa');
+  const draft = {
+    version: 2,
+    dataVersion: MOVING_DATA.version,
+    rows: [
+      {
+        id: 'r1',
+        kind: 'item',
+        spaceId: 'living',
+        itemId: sofa.id,
+        variantId: sofa.variants[0].id,
+        name: sofa.name,
+        size: sofa.variants[0].size,
+        sizeBasis: 'body',
+        paddingMm: null,
+        quantity: 2,
+        weightGrams: null,
+        topLoad: { kind: 'unspecified' },
+        orientations: sofa.variants[0].orientations,
+        separateTransport: false,
+        disposalPlanned: true,
+        parts: null,
+      },
+    ],
+    unmeasured: [],
+    boxState: 'none',
+    excludedByRowId: { r1: 1 },
+    pinnedCombinationId: null,
+  };
+
+  const original = runPlan(draft, 'original');
+  const originalText = buildQuoteInquiryText({
+    draft,
+    data: MOVING_DATA,
+    planId: 'original',
+    plan: original.plan,
+    units: original.units,
+  });
+  assert.match(originalText, /거실 소파 2개.*폐기 예정/);
+
+  const reduced = runPlan(draft, 'reduced');
+  const reducedText = buildQuoteInquiryText({
+    draft,
+    data: MOVING_DATA,
+    planId: 'reduced',
+    plan: reduced.plan,
+    units: reduced.units,
+  });
+  assert.match(reducedText, /거실 소파 1개.*폐기 예정/);
+  assert.match(reducedText, /거실 소파 1개 제외 \(폐기 예정\)/);
+});

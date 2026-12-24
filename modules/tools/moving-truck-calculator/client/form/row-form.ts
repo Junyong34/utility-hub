@@ -1,4 +1,5 @@
 import { getDefaultParts } from '../../domain/inventory.ts';
+import type { ItemSizePreset } from '../../domain/size-presets.ts';
 import type {
   InventoryRow,
   ItemPart,
@@ -58,6 +59,7 @@ export interface RowForm {
   spaceId: SpaceId;
   quantity: string;
   separateTransport: boolean;
+  disposalPlanned: boolean;
   piece: PieceForm;
   parts: PartForm[] | null;
 }
@@ -134,6 +136,7 @@ export function createRowForm(
     spaceId: row.spaceId,
     quantity: String(row.quantity),
     separateTransport: row.separateTransport,
+    disposalPlanned: Boolean(row.disposalPlanned) && !row.separateTransport,
     piece: createPieceForm(row, unit),
     parts: row.parts?.map(part => createPartForm(part, unit)) ?? null,
   };
@@ -201,6 +204,47 @@ export function selectVariant(form: RowForm, variant: ItemVariant): RowForm {
       getDefaultParts(variant)?.map(part => createPartForm(part, form.unit)) ??
       null,
   };
+}
+
+/** 흔한 참고 크기를 적용한다. 제조사 확인 규격 연결은 끊고 기존 자세·무게·수량은 유지한다. */
+export function applySizePreset(
+  form: RowForm,
+  preset: ItemSizePreset
+): RowForm {
+  const length = (mm: number) => formatLengthInput(mm, form.unit);
+  return {
+    ...form,
+    variantId: null,
+    piece: {
+      ...form.piece,
+      width: length(preset.size.widthMm),
+      depth: length(preset.size.depthMm),
+      height: length(preset.size.heightMm),
+      sizeBasis: 'body',
+      padWidth: '',
+      padDepth: '',
+      padHeight: '',
+    },
+  };
+}
+
+/** 현재 입력한 세 변이 참고 크기 프리셋과 정확히 일치하면 해당 프리셋 ID를 돌려준다. */
+export function getMatchingPresetId(
+  form: RowForm,
+  presets: readonly ItemSizePreset[]
+): string | null {
+  const matches = (text: string, mm: number) => {
+    const parsed = parseLength(text, form.unit);
+    return parsed.ok && parsed.value === mm;
+  };
+  return (
+    presets.find(
+      preset =>
+        matches(form.piece.width, preset.size.widthMm) &&
+        matches(form.piece.depth, preset.size.depthMm) &&
+        matches(form.piece.height, preset.size.heightMm)
+    )?.id ?? null
+  );
 }
 
 export function changeFormUnit(form: RowForm, unit: LengthUnit): RowForm {
@@ -480,6 +524,7 @@ export function hasDiscardedFieldsOnDefer(form: RowForm): boolean {
     piece.topLoad.trim() !== '' ||
     piece.sizeBasis === 'packed' ||
     form.separateTransport ||
+    form.disposalPlanned ||
     form.parts !== null
   );
 }
@@ -538,6 +583,9 @@ export function parseRowForm(
       ...piece,
       quantity,
       separateTransport: form.separateTransport,
+      ...(form.disposalPlanned && !form.separateTransport
+        ? { disposalPlanned: true }
+        : {}),
       parts,
     },
   };

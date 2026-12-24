@@ -115,6 +115,12 @@ function readExcluded(
 
 function readRow(value: unknown): InventoryRow {
   const row = readObject(value);
+  const separateTransport = readBoolean(row.separateTransport);
+  const disposalPlanned =
+    row.disposalPlanned === undefined
+      ? false
+      : readBoolean(row.disposalPlanned);
+  if (separateTransport && disposalPlanned) throw new InvalidDraftError();
   return {
     id: readString(row.id),
     kind: readOneOf(row.kind, ROW_KINDS),
@@ -123,7 +129,8 @@ function readRow(value: unknown): InventoryRow {
     variantId: readNullable(row.variantId, readString),
     name: readString(row.name),
     ...readMeasurable(row),
-    separateTransport: readBoolean(row.separateTransport),
+    separateTransport,
+    ...(disposalPlanned ? { disposalPlanned: true } : {}),
     parts: readNullable(row.parts, parts => readArray(parts, readPart)),
   };
 }

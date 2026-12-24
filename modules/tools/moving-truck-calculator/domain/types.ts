@@ -148,6 +148,8 @@ export interface InventoryRow {
   /** 담은 규격에서 옮겨 온 추정 자세. 크기를 고쳐 규격과 끊겨도 남긴다. */
   estimatedOrientations?: Orientation[];
   separateTransport: boolean;
+  /** true일 때만 기록한다. `separateTransport`와 동시에 true가 될 수 없다. */
+  disposalPlanned?: boolean;
   /** null이면 분해하지 않는다. */
   parts: ItemPart[] | null;
 }

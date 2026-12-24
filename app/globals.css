@@ -368,6 +368,17 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
 }
 
+/* 계산기 전체 보기에서도 편집 창과 선택 메뉴는 body 포털에서 열린다. */
+body:has([data-truck-expanded]) {
+  & > :is(header, nav, footer) {
+    display: none;
+  }
+
+  & > main {
+    padding-block-end: 0;
+  }
+}
+
 main:has([data-calculator-header]) {
   overflow-wrap: anywhere;
 

@@ -13,6 +13,7 @@ import {
   type ShapePart,
   type ShapeTone,
 } from './item-shape.ts';
+import { buildTruckShape, type TruckShape } from './truck-shape.ts';
 
 export type Vector = [number, number, number];
 
@@ -98,12 +99,14 @@ export interface TruckBody {
   door: SceneBox;
   /** 바깥으로 90° 연 문짝. */
   doorLeaves: SceneBox[];
+  /** 차대를 누르는 영역. 그리는 형상은 `shape`에 있다. */
   chassis: SceneBox;
+  /** 범퍼부터 지붕 위 스포일러까지 캡을 감싼 경계. */
   cab: SceneBox;
-  windshield: SceneBox;
-  sideWindow: SceneBox;
-  bumper: SceneBox;
   wheels: { center: Vector; radius: number; width: number }[];
+  /** 적재함 좌표(mm)로 적은 겉모습. `origin`만큼 옮겨 그린다. */
+  shape: Pick<TruckShape, 'wheels' | 'body' | 'shell'>;
+  origin: Vector;
   groundY: number;
 }
 
@@ -111,6 +114,8 @@ export interface InstanceGroup {
   /** null이면 크기 1인 상자를 늘려 그린다. */
   size: Vector | null;
   instances: {
+    /** 부품을 크기로 묶은 뒤에도 어느 짐의 것인지 찾는다. */
+    unitId: string;
     box: SceneBox;
     tone: ShapeTone;
     colorIndex: number;
@@ -163,9 +168,6 @@ function translateTruckBody(truck: TruckBody, offset: Vector): TruckBody {
     doorLeaves: truck.doorLeaves.map(leaf => translateBox(leaf, offset)),
     chassis: translateBox(truck.chassis, offset),
     cab: translateBox(truck.cab, offset),
-    windshield: translateBox(truck.windshield, offset),
-    sideWindow: translateBox(truck.sideWindow, offset),
-    bumper: translateBox(truck.bumper, offset),
     wheels: truck.wheels.map(wheel => ({
       ...wheel,
       center: [
@@ -174,6 +176,8 @@ function translateTruckBody(truck: TruckBody, offset: Vector): TruckBody {
         wheel.center[2] + offset[2],
       ],
     })),
+    shape: truck.shape,
+    origin: truck.origin.map((value, axis) => value + offset[axis]) as Vector,
     groundY: truck.groundY + offset[1],
   };
 }
@@ -245,17 +249,7 @@ function buildParts(
 
 function buildTruckBody(vehicle: VehicleSpec): TruckBody {
   const { length, width, height } = vehicle.innerMm;
-  const bed = Math.min(Math.max(width * 0.48, 420), 950);
-  const cabLength = Math.min(Math.max(width * 0.85, 700), 1900);
-  const cabGap = width * 0.06;
-  const cabFront = -(cabGap + cabLength);
-  const cabBottom = -bed * 0.72;
-  const cabHeight = -cabBottom + Math.min(height * 0.72, width * 0.85);
-  const cab = { x: cabFront, y: width * 0.03, z: cabBottom };
-  const cabWidth = width * 0.94;
-  const radius = bed * 0.42;
-  const wheelWidth = width * 0.16;
-  const wheelXs = [cabFront + cabLength * 0.45, length * 0.76];
+  const { bedMm, cab, wheels, body, shell } = buildTruckShape(vehicle);
 
   return {
     cargo: toSceneBox({ x: 0, y: 0, z: 0 }, { x: length, y: width, z: height }),
@@ -274,47 +268,29 @@ function buildTruckBody(vehicle: VehicleSpec): TruckBody {
       )
     ),
     chassis: toSceneBox(
-      { x: cabFront + cabLength * 0.5, y: width * 0.22, z: -bed * 0.45 },
+      { x: cab.x[1], y: width * 0.1, z: -bedMm * 0.6 },
+      { x: length - cab.x[1], y: width * 0.8, z: bedMm * 0.6 - 42 }
+    ),
+    cab: toSceneBox(
+      { x: cab.x[0], y: cab.y[0], z: cab.z[0] },
       {
-        x: length - cabFront - cabLength * 0.5,
-        y: width * 0.56,
-        z: bed * 0.45 - 42,
+        x: cab.x[1] - cab.x[0],
+        y: cab.y[1] - cab.y[0],
+        z: cab.z[1] - cab.z[0],
       }
     ),
-    cab: toSceneBox(cab, { x: cabLength, y: cabWidth, z: cabHeight }),
-    windshield: toSceneBox(
-      {
-        x: cabFront - 12,
-        y: cab.y + cabWidth * 0.08,
-        z: cabBottom + cabHeight * 0.52,
-      },
-      { x: 24, y: cabWidth * 0.84, z: cabHeight * 0.38 }
-    ),
-    sideWindow: toSceneBox(
-      {
-        x: cabFront + cabLength * 0.14,
-        y: cab.y - 10,
-        z: cabBottom + cabHeight * 0.54,
-      },
-      { x: cabLength * 0.5, y: cabWidth + 20, z: cabHeight * 0.34 }
-    ),
-    bumper: toSceneBox(
-      { x: cabFront - 40, y: cab.y, z: cabBottom },
-      { x: 80, y: cabWidth, z: cabHeight * 0.14 }
-    ),
-    wheels: wheelXs.flatMap(x =>
-      [wheelWidth * 0.5, width - wheelWidth * 0.5].map(y => ({
-        center: toSceneBox({ x, y, z: -bed + radius }, { x: 0, y: 0, z: 0 })
-          .center,
-        radius: radius / 1000,
-        width: wheelWidth / 1000,
-      }))
-    ),
-    groundY: -bed / 1000,
+    wheels: wheels.map(({ x, y, z, radius, width: tireWidth }) => ({
+      center: toSceneBox({ x, y, z }, { x: 0, y: 0, z: 0 }).center,
+      radius: radius / 1000,
+      width: tireWidth / 1000,
+    })),
+    shape: { wheels, body, shell },
+    origin: [0, 0, 0],
+    groundY: -bedMm / 1000,
   };
 }
 
-function unionBoxes(boxes: SceneBox[]): SceneBox {
+export function unionBoxes(boxes: SceneBox[]): SceneBox {
   const range = [0, 1, 2].map(axis => [
     Math.min(...boxes.map(box => box.center[axis] - box.size[axis] / 2)),
     Math.max(...boxes.map(box => box.center[axis] + box.size[axis] / 2)),
@@ -523,7 +499,7 @@ export function buildSceneModel({
       ...rawEntries.map(entry => entry.truck.groundY)
     );
     const truckMinX = (body: TruckBody) =>
-      body.bumper.center[0] - body.bumper.size[0] / 2;
+      body.cab.center[0] - body.cab.size[0] / 2;
     const truckMaxX = (body: TruckBody) =>
       Math.max(
         body.cargo.center[0] + body.cargo.size[0] / 2,
@@ -683,15 +659,15 @@ export function buildSceneModel({
 }
 
 export function groupInstances(
-  units: Pick<SceneUnit, 'parts' | 'colorIndex' | 'shade'>[]
+  units: Pick<SceneUnit, 'unitId' | 'parts' | 'colorIndex' | 'shade'>[]
 ): InstanceGroup[] {
   const groups = new Map<string, InstanceGroup>();
   const thin: InstanceGroup = { size: null, instances: [] };
-  for (const { parts, colorIndex, shade } of units) {
+  for (const { unitId, parts, colorIndex, shade } of units) {
     for (const { box, tone } of parts) {
       const sizeMm = box.size.map(value => Math.round(value * 1000));
       if (Math.min(...sizeMm) < MIN_ROUNDED_MM) {
-        thin.instances.push({ box, tone, colorIndex, shade });
+        thin.instances.push({ unitId, box, tone, colorIndex, shade });
         continue;
       }
       const key = sizeMm.join('×');
@@ -700,7 +676,7 @@ export function groupInstances(
         group = { size: box.size, instances: [] };
         groups.set(key, group);
       }
-      group.instances.push({ box, tone, colorIndex, shade });
+      group.instances.push({ unitId, box, tone, colorIndex, shade });
     }
   }
 

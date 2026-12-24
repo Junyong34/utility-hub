@@ -2,13 +2,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { MOVING_DATA } from '../../domain/data.ts';
+import { getSizePresets } from '../../domain/size-presets.ts';
 import { FIXTURE_DATA, T01_DRAFT } from '../../domain/test-fixtures.ts';
 import { createVariantRow } from './draft-editing.ts';
 import {
   addPart,
+  applySizePreset,
   changeFormUnit,
   createRowForm,
   getAllowedFaces,
+  getMatchingPresetId,
   hasDiscardedFieldsOnDefer,
   parseRowForm,
   patchPart,
@@ -263,4 +266,66 @@ test('부품을 직접 추가하면 부품 칸의 오류를 부품 번호와 함
     [part.id, part.label, part.size.widthMm, part.quantity],
     ['part-a', '프레임', 500, 2]
   );
+});
+
+test('참고 크기 프리셋을 cm·mm 단위에 맞춰 적용하고 수정 시 선택이 해제된다', () => {
+  const presets = getSizePresets('coffee-table');
+  const large = presets.find(preset => preset.id === 'coffee-table-180');
+  assert.ok(large);
+
+  const cmApplied = applySizePreset(
+    patchPiece(createRowForm(ROW, 'cm'), {
+      weight: '18',
+      padWidth: '2',
+      padDepth: '2',
+      padHeight: '2',
+    }),
+    large
+  );
+  assert.equal(cmApplied.variantId, null);
+  assert.deepEqual(
+    [
+      cmApplied.piece.width,
+      cmApplied.piece.depth,
+      cmApplied.piece.height,
+      cmApplied.piece.sizeBasis,
+      cmApplied.piece.padWidth,
+      cmApplied.piece.weight,
+    ],
+    ['180', '75', '40', 'body', '', '18']
+  );
+  assert.equal(getMatchingPresetId(cmApplied, presets), 'coffee-table-180');
+
+  const tweaked = patchPiece(cmApplied, { depth: '80' });
+  assert.equal(getMatchingPresetId(tweaked, presets), null);
+  const parsed = parseRowForm(tweaked, []);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.row.variantId, null);
+  assert.deepEqual(parsed.row.size, {
+    widthMm: 1800,
+    depthMm: 800,
+    heightMm: 400,
+  });
+
+  const mmApplied = applySizePreset(createRowForm(ROW, 'mm'), large);
+  assert.deepEqual(
+    [mmApplied.piece.width, mmApplied.piece.depth, mmApplied.piece.height],
+    ['1800', '750', '400']
+  );
+  assert.equal(getMatchingPresetId(mmApplied, presets), 'coffee-table-180');
+});
+
+test('폐기 예정 플래그는 저장·복원되고 별도 운송과 동시에 저장되지 않으며 지연 보관 시 경고를 만든다', () => {
+  const form = { ...createRowForm(ROW), disposalPlanned: true };
+  assert.equal(hasDiscardedFieldsOnDefer(form), true);
+
+  const parsed = parse(form);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.row.disposalPlanned, true);
+  assert.equal(parsed.row.separateTransport, false);
+
+  const both = parse({ ...form, separateTransport: true });
+  assert.equal(both.ok, true);
+  assert.equal(both.row.separateTransport, true);
+  assert.equal('disposalPlanned' in both.row, false);
 });

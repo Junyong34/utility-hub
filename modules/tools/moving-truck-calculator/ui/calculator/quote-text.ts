@@ -49,7 +49,8 @@ function formatRowLine(
   const partsText = row.parts
     ? ` · 분해 ${row.parts.map(p => `${p.label} ${p.quantity}개(${formatSize(p.size)})`).join(', ')}`
     : '';
-  return `- ${getRowLabel(row)} ${quantity}개 · ${sizeText} · ${weightText}${exampleNote}${partsText}`;
+  const disposalText = row.disposalPlanned ? ' · 폐기 예정' : '';
+  return `- ${getRowLabel(row)} ${quantity}개 · ${sizeText} · ${weightText}${exampleNote}${partsText}${disposalText}`;
 }
 
 export function buildQuoteInquiryText({
@@ -148,7 +149,8 @@ export function buildQuoteInquiryText({
   if (excludedRows.length > 0) {
     lines.push('', '■ 제외한 짐 (줄인 목록 기준)');
     for (const { row, excluded } of excludedRows) {
-      lines.push(`- ${getRowLabel(row)} ${excluded}개 제외`);
+      const disposalTag = row.disposalPlanned ? ' (폐기 예정)' : '';
+      lines.push(`- ${getRowLabel(row)} ${excluded}개 제외${disposalTag}`);
     }
   }
 

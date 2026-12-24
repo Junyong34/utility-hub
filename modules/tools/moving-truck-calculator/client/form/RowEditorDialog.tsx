@@ -12,6 +12,7 @@ import {
   AlertDialogTitle,
 } from '@/shared/ui/alert-dialog';
 import { Button } from '@/shared/ui/button';
+import { cn } from '@/shared/ui/class-names';
 import {
   Dialog,
   DialogContent,
@@ -21,8 +22,10 @@ import {
 import { Label } from '@/shared/ui/label';
 import { SegmentedControl } from '@/shared/ui/segmented-control';
 import { FormSelect } from '@/shared/ui/select';
+import type { ItemSizePreset } from '../../domain/size-presets.ts';
 import type {
   InventoryRow,
+  ItemSize,
   ItemVariant,
   SpaceId,
   UnmeasuredItem,
@@ -40,9 +43,11 @@ import {
 } from './editor-fields.tsx';
 import {
   addPart,
+  applySizePreset,
   changeFormUnit,
   createPartForm,
   createRowForm,
+  getMatchingPresetId,
   getMatchingVariantId,
   hasDiscardedFieldsOnDefer,
   parseDeferForm,
@@ -70,9 +75,18 @@ export interface RowEditorTarget {
   clearSearchOnSave?: boolean;
 }
 
+function formatCompactSize(size: ItemSize): string {
+  const fmt = (mm: number) => {
+    const cm = mm / 10;
+    return Number.isInteger(cm) ? String(cm) : cm.toFixed(1);
+  };
+  return `${fmt(size.widthMm)}×${fmt(size.depthMm)}×${fmt(size.heightMm)}cm`;
+}
+
 interface RowEditorDialogProps {
   target: RowEditorTarget;
   variants: ItemVariant[];
+  sizePresets?: readonly ItemSizePreset[];
   hasEstimate: (variantId: string) => boolean;
   /** 저장하지 못하면 이유를 돌려준다. */
   onSave: (row: InventoryRow) => string | null;
@@ -95,6 +109,7 @@ function getDeferHint(itemId: string | null): string {
 export function RowEditorDialog({
   target,
   variants,
+  sizePresets = [],
   hasEstimate,
   onSave,
   onDefer,
@@ -123,6 +138,7 @@ export function RowEditorDialog({
       form.itemId === null);
   const baseVariant = variants.find(variant => variant.id === baseVariantId);
   const usesVariant = getMatchingVariantId(form, variants) !== null;
+  const activePresetId = !isBox ? getMatchingPresetId(form, sizePresets) : null;
   const noun = isBox ? '박스' : target.row.name || '짐';
   const title =
     target.mode === 'edit'
@@ -146,6 +162,16 @@ export function RowEditorDialog({
     setBaseVariantId(variant.id);
     setErrors({});
     update(selectVariant(form, variant));
+  };
+  const choosePreset = (preset: ItemSizePreset) => {
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next.width;
+      delete next.depth;
+      delete next.height;
+      return next;
+    });
+    update(applySizePreset(form, preset));
   };
 
   const submit = (event: FormEvent) => {
@@ -215,9 +241,9 @@ export function RowEditorDialog({
           event.preventDefault();
           onRestoreFocus();
         }}
-        className="flex max-h-[90dvh] w-[min(92vw,36rem)] flex-col gap-0 p-0 max-lg:top-auto max-lg:bottom-0 max-lg:left-0 max-lg:w-full max-lg:translate-x-0 max-lg:translate-y-0 max-lg:rounded-b-none sm:p-0 [&>[aria-label=닫기]]:grid [&>[aria-label=닫기]]:size-11 [&>[aria-label=닫기]]:place-items-center"
+        className="flex max-h-[90dvh] w-[min(92vw,36rem)] flex-col gap-0 p-0 max-lg:inset-x-0 max-lg:top-auto max-lg:bottom-0 max-lg:w-full max-lg:translate-x-0 max-lg:translate-y-0 max-lg:rounded-b-none sm:p-0 [&>[aria-label=닫기]]:grid [&>[aria-label=닫기]]:size-11 [&>[aria-label=닫기]]:place-items-center"
       >
-        <div className="flex flex-col gap-1.5 border-b border-hairline-soft px-5 py-4 pr-14">
+        <div className="flex flex-col gap-1.5 border-b border-hairline-soft px-5 py-4 pe-14">
           <DialogTitle className="text-lg leading-snug wrap-anywhere">
             {title}
           </DialogTitle>
@@ -316,6 +342,46 @@ export function RowEditorDialog({
             )}
 
             <Fieldset legend="한 개 크기">
+              {!isBox && sizePresets.length > 0 ? (
+                <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-0.5">
+                    <p className="text-xs font-semibold">흔한 크기 선택</p>
+                    <p className="text-xs text-muted-foreground break-keep">
+                      참고 크기를 고른 뒤 우리 집 치수에 맞게 수정할 수 있어요.
+                    </p>
+                  </div>
+                  <div
+                    role="group"
+                    aria-label="흔한 크기 선택"
+                    className="grid grid-cols-2 gap-1.5 sm:grid-cols-4"
+                  >
+                    {sizePresets.map(preset => {
+                      const active = activePresetId === preset.id;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => choosePreset(preset)}
+                          className={cn(
+                            'flex min-h-11 min-w-0 cursor-pointer flex-col items-start justify-center gap-0.5 rounded-lg border px-2.5 py-1.5 text-start transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                            active
+                              ? 'border-primary bg-cream text-primary-deep dark:bg-primary/15 dark:text-primary'
+                              : 'border-hairline bg-canvas text-foreground hover:bg-cream-soft/70'
+                          )}
+                        >
+                          <span className="w-full text-xs leading-tight font-semibold break-keep wrap-anywhere">
+                            {preset.label}
+                          </span>
+                          <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                            {formatCompactSize(preset.size)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
               <div className="flex items-center justify-between gap-4">
                 <SizeDiagram className="w-36 shrink-0" />
                 <SegmentedControl
@@ -355,12 +421,30 @@ export function RowEditorDialog({
             </div>
 
             <CheckField
+              id={`${id}disposal`}
+              label="폐기 예정"
+              hint="버리거나 두고 갈 예정인 짐이면 켜 주세요. 짐 줄여 보기에서 폐기 예정만 모아 빼 볼 수 있어요."
+              checked={form.disposalPlanned}
+              onChange={disposalPlanned =>
+                update({
+                  ...form,
+                  disposalPlanned,
+                  ...(disposalPlanned ? { separateTransport: false } : {}),
+                })
+              }
+            />
+
+            <CheckField
               id={`${id}separate`}
               label="별도 운송"
               hint="붙박이장이나 설치 업체가 따로 옮기는 가전이면 켜 주세요. 차량 계산에서 빼요."
               checked={form.separateTransport}
               onChange={separateTransport =>
-                update({ ...form, separateTransport })
+                update({
+                  ...form,
+                  separateTransport,
+                  ...(separateTransport ? { disposalPlanned: false } : {}),
+                })
               }
             />
 

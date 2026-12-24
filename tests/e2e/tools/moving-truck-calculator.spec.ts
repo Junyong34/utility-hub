@@ -85,6 +85,77 @@ test('PC에서 짐을 담으면 세 영역이 한 화면에 있고 가운데에 
   ).toBeInViewport();
 });
 
+test('큰 화면에서는 적재함 폭을 유지하며 짐과 결과 패널이 함께 넓어진다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 1080 });
+  await openCalculator(page);
+  const inventory = page.getByRole('group', { name: '우리 집 짐' });
+  const stage = page.getByRole('region', { name: '적재함 보기' });
+  const result = page.getByRole('region', { name: '적재 결과' });
+  const widths = () =>
+    Promise.all(
+      [inventory, stage, result].map(panel =>
+        panel.evaluate(element => element.getBoundingClientRect().width)
+      )
+    );
+  const [left, center, right] = await widths();
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const expanded = await widths();
+  expect(expanded[0]).toBeGreaterThan(left);
+  expect(expanded[1]).toBe(center);
+  expect(expanded[2]).toBeGreaterThan(right);
+
+  await page.setViewportSize({ width: 2560, height: 1080 });
+  expect(await widths()).toEqual(expanded);
+});
+
+test('제목과 설명은 계산기 양쪽에 맞고 전체 보기를 종료해도 담은 짐이 유지된다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 2048, height: 1000 });
+  await openCalculator(page);
+  const title = page.getByRole('heading', { level: 1 });
+  const description = page.getByText(/^옮길 가구와 가전/);
+  const inventory = page.getByRole('group', { name: '우리 집 짐' });
+  const result = page.getByRole('region', { name: '적재 결과' });
+  const stage = page.getByRole('region', { name: '적재함 보기' });
+  const expand = page.getByRole('button', { name: '전체 보기', exact: true });
+  const close = page.getByRole('button', { name: '전체 보기 종료' });
+  const left = (await inventory.boundingBox())!.x;
+  const normal = (await stage.boundingBox())!;
+  expect((await title.boundingBox())!.x).toBe(left);
+  expect((await description.boundingBox())!.x).toBe(left);
+  const right = (await result.boundingBox())!;
+  const button = (await expand.boundingBox())!;
+  expect(button.x + button.width).toBe(right.x + right.width);
+
+  await inventory.getByRole('button', { name: '거실장 담기' }).click();
+  await expand.click();
+  await expect(description).toBeHidden();
+  await expect(page.getByRole('banner')).toBeHidden();
+  await expect(page.getByRole('heading', { name: '사용 방법' })).toBeHidden();
+  await expect
+    .poll(async () => (await stage.boundingBox())!.height)
+    .toBeGreaterThan(normal.height);
+  expect((await inventory.boundingBox())!.x).toBeLessThan(left);
+  await inventory.getByRole('button', { name: /거실장 수정$/ }).click();
+  const dialog = page.getByRole('dialog', { name: '거실장 수정' });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(close).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(expand).toBeFocused();
+  await expect(description).toBeVisible();
+  await expect(
+    inventory.getByRole('button', { name: /거실장 수정$/ })
+  ).toBeVisible();
+  await expect
+    .poll(async () => (await stage.boundingBox())!.height)
+    .toBe(normal.height);
+});
+
 test('3D를 쓸 수 없어도 짐을 담고 부피를 확인할 수 있다', async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
@@ -912,4 +983,145 @@ test('다중 차량 3·9·10대에서 입력을 펼친 채로 모든 차량과 �
     stage.getByRole('img', { name: /^10번째 차량 · / })
   ).toBeVisible();
   await expectInsideStageAndUnclipped(stage, resetCamera);
+});
+
+for (const width of [320, 1280]) {
+  test(`소파 테이블·소파 흔한 크기 프리셋 선택 후 수정과 연결된 카테고리·박스 UI가 동작한다 (${width}px)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await openCalculator(page);
+
+    // 소파 테이블: 100~260cm 기본 프리셋이 미리 채워져 열리고, 180cm 선택 후 깊이 수정해 담기
+    await page.getByRole('button', { name: '소파 테이블 담기' }).click();
+    const tableDialog = page.getByRole('dialog', { name: '소파 테이블 담기' });
+    await expect(tableDialog.getByLabel(/^가로 \(/)).toHaveValue('120');
+    const presetGroup = tableDialog.getByRole('group', {
+      name: '흔한 크기 선택',
+    });
+    await presetGroup.getByRole('button', { name: /180cm 대형/ }).click();
+    await expect(tableDialog.getByLabel(/^가로 \(/)).toHaveValue('180');
+    await expect(tableDialog.getByLabel(/^깊이 \(/)).toHaveValue('75');
+    await expect(tableDialog.getByLabel(/^높이 \(/)).toHaveValue('40');
+    await tableDialog.getByLabel(/^깊이 \(/).fill('80');
+    await tableDialog.getByRole('button', { name: '목록에 담기' }).click();
+
+    // 소파: 50~400cm 흔한 크기와 제조사 예시가 함께 보이고, 300cm 4인용 선택 시 수정 창이 채워진다
+    await page
+      .getByRole('button', { name: '소파 규격 고르기', exact: true })
+      .click();
+    const sofaPresets = page.getByRole('group', { name: '소파 흔한 크기' });
+    await expect(
+      sofaPresets.getByRole('button', { name: /50cm 스툴/ })
+    ).toBeVisible();
+    await expect(
+      sofaPresets.getByRole('button', { name: /400cm 초대형/ })
+    ).toBeVisible();
+    await sofaPresets.getByRole('button', { name: /300cm 4인용/ }).click();
+    const sofaDialog = page.getByRole('dialog', { name: '소파 담기' });
+    await expect(sofaDialog.getByLabel(/^가로 \(/)).toHaveValue('300');
+    await expect(sofaDialog.getByLabel(/^깊이 \(/)).toHaveValue('98');
+    await expect(sofaDialog.getByLabel(/^높이 \(/)).toHaveValue('84');
+    await sofaDialog.getByRole('button', { name: '목록에 담기' }).click();
+
+    // 거실 공간 탭에 담은 수량(2개)이 표시되고, 단프라 박스 접기/펼치기가 동작한다
+    await expect(
+      page.getByRole('button', { name: '거실 (2개 담음)' })
+    ).toBeVisible();
+
+    await page.getByRole('radio', { name: '박스 입력' }).click();
+    const danplaToggle = page.getByRole('button', {
+      name: '단프라 박스 5종 더 보기',
+    });
+    await expect(danplaToggle).toHaveAttribute('aria-expanded', 'false');
+    await danplaToggle.click();
+    await expect(
+      page.getByRole('button', { name: '단프라 박스 5종 접기' })
+    ).toHaveAttribute('aria-expanded', 'true');
+    await expect(
+      page.getByRole('button', { name: /^단프라 중형 박스.*담기$/ })
+    ).toBeVisible();
+
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth
+      )
+    ).toBe(true);
+
+    const showResult = page.getByRole('button', { name: /결과 보기$/ });
+    if (await showResult.isVisible()) await showResult.click();
+    // 소파 테이블 1.8×0.8×0.4=0.576㎥ + 소파 3.0×0.98×0.84=2.4696㎥ => 3.05㎥
+    await expect(
+      page
+        .getByRole('region', { name: '적재 결과' })
+        .getByText('3.05㎥')
+        .first()
+    ).toBeVisible();
+  });
+}
+
+test('폐기 예정·별도 운송 원클릭 토글과 짐 줄여 보기 필터·일괄 빼 보기·트럭 포함이 동작한다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openCalculator(page);
+
+  await addSofa(page);
+  await page.getByRole('button', { name: '거실장 담기' }).click();
+
+  // 담은 짐 카드에서 원클릭으로 소파는 폐기 예정, 거실장은 별도 운송으로 표시한다.
+  await page.getByRole('button', { name: '거실 소파 폐기 예정' }).click();
+  await expect(
+    page.getByRole('button', { name: '거실 소파 폐기 예정' })
+  ).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: '거실 거실장 별도 운송' }).click();
+  await expect(
+    page.getByRole('button', { name: '거실 거실장 별도 운송' })
+  ).toHaveAttribute('aria-pressed', 'true');
+
+  const reduce = page.getByRole('region', { name: '짐 줄여 보기' });
+  const filterGroup = reduce.getByRole('group', {
+    name: '짐 줄여 보기 필터',
+  });
+  // 기본은 전체 표시 (일반 + 폐기 예정 + 별도 운송)
+  await expect(
+    filterGroup.getByRole('button', { name: '전체 (2)' })
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(reduce).toContainText('거실 소파');
+  await expect(reduce).toContainText('거실 거실장');
+
+  // 폐기 예정 필터로 소파만 보고 일괄 빼 보기로 비교한다.
+  await filterGroup.getByRole('button', { name: '폐기 예정 (1)' }).click();
+  await expect(reduce).toContainText('거실 소파');
+  await expect(reduce).not.toContainText('거실 거실장');
+  await reduce.getByRole('button', { name: '폐기 예정 모두 빼 보기' }).click();
+  await expect(reduce.getByTestId('reduce-inline-summary')).toBeVisible();
+  await reduce.getByRole('button', { name: '줄인 목록 보기' }).click();
+  await expect(page.getByRole('region', { name: '적재함 보기' })).toContainText(
+    '지금 보여드릴 짐이 없어요'
+  );
+
+  // 별도 운송 필터로 거실장만 보고 트럭에 다시 포함한다.
+  await filterGroup.getByRole('button', { name: '별도 운송 (1)' }).click();
+  await expect(reduce).toContainText('거실 거실장');
+  await expect(reduce).not.toContainText('거실 소파');
+  await reduce.getByRole('button', { name: '거실 거실장 트럭에 포함' }).click();
+  await expect(
+    filterGroup.getByRole('button', { name: '별도 운송 (0)' })
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: '거실 거실장 별도 운송' })
+  ).toHaveAttribute('aria-pressed', 'false');
+
+  // 새로고침 후에도 폐기 예정 표시가 유지된다.
+  await page.reload();
+  await expect(page.locator('[data-ready="true"]')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: '거실 소파 폐기 예정' })
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page
+      .getByRole('region', { name: '짐 줄여 보기' })
+      .getByRole('button', { name: '폐기 예정 (1)' })
+  ).toBeVisible();
 });

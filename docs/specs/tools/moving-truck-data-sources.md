@@ -181,6 +181,24 @@
 - **쌓지 않음**: 통 위에 다른 짐을 올려도 되는지 확인하지 못해 바닥에만 놓는다. 실제보다 큰 차량이 나올 수 있다.
 - **몸통을 판으로 분해하는 경우**: 부피가 크게 줄지만 판 크기를 확인하지 못해 계산하지 않는다.
 
+## 트럭 겉모습
+
+2026-12-24에 확인했다. 3D 표시용이며 추천과 배치 계산에는 쓰지 않는다. 치수는 `client/scene/truck-shape.ts`에 있다.
+
+| 등급  | 참고 차량              | 참고한 전장 / 축간거리 | 겉모습 특징                                              | 자료                                                            |
+| ----- | ---------------------- | ---------------------- | -------------------------------------------------------- | --------------------------------------------------------------- |
+| 1톤   | 현대 포터Ⅱ 내장탑차    | 5,170 / 2,640mm        | 앞유리가 누운 짧은 코, 앞바퀴보다 작은 뒷바퀴            | [포터Ⅱ 특장차 카탈로그][porter-look]                            |
+| 2.5톤 | 현대 마이티 내장탑차   | 6,570 / 3,600mm        | 곧은 앞면, 검은 그릴 판, 팔 달린 거울, 큰 스포일러       | [마이티 카탈로그][mighty-look], [2.5톤 탑차 사진][mighty-photo] |
+| 5톤   | 현대 메가트럭 와이드캡 | 8,625 / 5,005mm        | 높고 평평한 캡, 검은 차양, 두 칸 그릴, 발판, 측면 보호대 | [메가트럭 사진][mega-photo], [파비스 제원][pavise-look]         |
+
+- 메가트럭 탑차의 제원을 찾지 못해 5톤 전장과 축간거리는 파비스 5.5톤 카고 크레인용 차량의 값을 참고했다. 5톤 바퀴 크기와 적재함 바닥 높이는 사진을 보고 정한 값이다.
+- 제조사 로고와 차명은 넣지 않는다.
+
+[porter-look]: https://www.hyundai.com/contents/repn-car/catalog/porter2-special-catalog.pdf
+[mighty-look]: https://www.hyundai.com/ccontents/carmng/CP00000003/mighty-2026-05-catalog.pdf
+[mighty-photo]: https://commons.wikimedia.org/wiki/File%3A0_Hyundai_Mighty_1.jpg
+[mega-photo]: https://commons.wikimedia.org/wiki/File%3AHyundai_Mega_Truck_Wide_Cab_Front_Side.jpg
+[pavise-look]: https://www.carnoon.co.kr/newcar/vehicle/11003-117102
 [hanssem-hinged]: https://store.ohou.se/goods/1280792
 [hanssem-sliding]: https://store.ohou.se/goods/195186
 [maxmove-wardrobe]: https://maxmove.com/en/transport/kleiderschrank

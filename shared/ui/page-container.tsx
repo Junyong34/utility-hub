@@ -4,7 +4,7 @@ import { cn } from '@/shared/ui/class-names';
 export type PageContainerSize = 'workspace' | 'wide' | 'narrow';
 
 export const PAGE_CONTAINER_SIZE_CLASS: Record<PageContainerSize, string> = {
-  workspace: 'max-w-[100rem]',
+  workspace: 'max-w-[120rem]',
   wide: 'max-w-[70rem]',
   narrow: 'max-w-3xl',
 };
