@@ -53,6 +53,12 @@ export interface ItemPart {
   orientations: Orientation[];
 }
 
+/** 규격 자료에 적은 부품. 사용자의 목록에는 추정 표시를 복사하지 않는다. */
+export interface VariantPart extends ItemPart {
+  /** `orientations` 중 추정으로 허용한 자세. */
+  estimatedOrientations?: Orientation[];
+}
+
 export interface ItemVariant {
   id: string;
   label: string;
@@ -65,7 +71,9 @@ export interface ItemVariant {
   /** `orientations` 중 추정으로 허용한 자세. 보수적인 조건에서는 뺀다. */
   estimatedOrientations?: Orientation[];
   /** 검증된 분해 묶음. 없으면 null. */
-  parts: ItemPart[] | null;
+  parts: VariantPart[] | null;
+  /** 통째로 옮기지 않아 처음부터 `parts`로 나눠 담는다. */
+  movesInParts?: boolean;
   sources: SourceRef[];
   /** 표시명에 없지만 검색할 때 쓰는 말. 화면에는 보이지 않는다. */
   keywords?: string[];

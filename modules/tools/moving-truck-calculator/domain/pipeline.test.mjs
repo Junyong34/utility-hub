@@ -7,7 +7,7 @@ import {
   parseInventoryDraft,
   serializeInventoryDraft,
 } from './inventory-draft.ts';
-import { normalizeInventory } from './inventory.ts';
+import { getDefaultParts, normalizeInventory } from './inventory.ts';
 import {
   FIXTURE_DATA,
   T01_DRAFT,
@@ -119,6 +119,37 @@ test('매트리스와 책장은 자세를 바꿔 1톤에 싣고 추정한 자세
 
   assert.equal(plan.recommendation.combinationId, '1t');
   assert.ok(plan.warnings.includes('orientation-estimated'));
+});
+
+const WARDROBE = MOVING_DATA.items.find(({ id }) => id === 'wardrobe');
+
+function estimateWardrobe(variant) {
+  return estimateWithRealData([
+    toRow(variant, 'item', WARDROBE.id, WARDROBE.spaceId, {
+      parts: getDefaultParts(variant),
+    }),
+  ]);
+}
+
+test('장롱과 붙박이장은 어떤 규격을 골라도 실을 차량을 추천한다', () => {
+  const missing = WARDROBE.variants.filter(
+    variant => estimateWardrobe(variant).recommendation.kind !== 'recommended'
+  );
+
+  assert.deepEqual(
+    missing.map(({ id }) => id),
+    []
+  );
+});
+
+test('10자 장롱은 자세를 추정해 싣고, 세워서는 실을 차량이 없다고 알린다', () => {
+  const plan = estimateWardrobe(
+    WARDROBE.variants.find(({ id }) => id === 'wardrobe-10-ja')
+  );
+
+  assert.equal(plan.weight.unknownCount, 3);
+  assert.ok(plan.warnings.includes('orientation-estimated'));
+  assert.equal(plan.conservative.recommendation.kind, 'none');
 });
 
 test('자세를 바꾸지 않기로 한 매트리스는 추정한 자세를 쓰지 않는다', () => {

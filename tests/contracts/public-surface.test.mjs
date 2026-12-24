@@ -149,7 +149,7 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
   'affordable-home-price-calculator':
     'fc0e418555c5c0b627dc5ea4468fabad0746dec3358d23715a84fb550ded61e7',
   'moving-truck-calculator':
-    '8cb9bd0a8359a29f842314108b5c20653878d0b92a241aefa16aebb03b7dd5fe',
+    '7e2274b418778619b11b537533d94ec64cb3177de7c3f66496f56d3fc66e4e9c',
 };
 
 function listFiles(directory) {

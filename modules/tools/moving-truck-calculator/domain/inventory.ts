@@ -59,6 +59,19 @@ export const ORIENTATION_ORDER: readonly Orientation[] = [
   'hdw',
 ];
 
+/** 규격을 담을 때 처음부터 나눠 둘 부품. 통째로 옮기는 규격이면 null. */
+export function getDefaultParts({
+  movesInParts,
+  parts,
+}: ItemVariant): ItemPart[] | null {
+  if (!movesInParts || !parts) return null;
+  return parts.map(part => {
+    const copy = { ...part };
+    delete copy.estimatedOrientations;
+    return copy;
+  });
+}
+
 export const normalizeInventory: NormalizeInventory = (draft, data, planId) => {
   const issues = collectInventoryIssues(draft, planId);
   const limitIssue = findTotalLimitIssue(draft, planId);
@@ -316,7 +329,7 @@ function createWholeTemplate(
     weight: resolveWeight(row, reference),
     stacking: resolveStacking(row, reference),
     orientations: sortOrientations(row.orientations),
-    ...resolveEstimatedOrientations(row, reference),
+    ...resolveEstimatedOrientations(row, reference.variant),
     requiresSpecialist: reference.requiresSpecialist,
   };
 }
@@ -325,8 +338,9 @@ function createWholeTemplate(
 function createPartTemplates(
   row: InventoryRow,
   part: ItemPart,
-  { requiresSpecialist }: RowReference
+  { variant, requiresSpecialist }: RowReference
 ): UnitTemplate[] {
+  const variantPart = variant?.parts?.find(({ id }) => id === part.id);
   const template: UnitTemplate = {
     rowId: row.id,
     partId: part.id,
@@ -336,6 +350,7 @@ function createPartTemplates(
     weight: toKnownWeight(part.weightGrams) ?? { kind: 'unknown' },
     stacking: toStacking(part.topLoad) ?? { kind: 'unknown' },
     orientations: sortOrientations(part.orientations),
+    ...resolveEstimatedOrientations(part, variantPart),
     requiresSpecialist,
   };
   return Array.from({ length: part.quantity }, () => template);
@@ -393,11 +408,11 @@ function resolveStacking(
 
 /** 사용자가 끈 자세는 추정으로도 남기지 않는다. */
 function resolveEstimatedOrientations(
-  row: InventoryRow,
-  { variant }: RowReference
+  piece: { orientations: Orientation[] },
+  source: { estimatedOrientations?: Orientation[] } | undefined | null
 ): Pick<TransportUnit, 'estimatedOrientations'> {
-  const estimated = sortOrientations(row.orientations).filter(orientation =>
-    variant?.estimatedOrientations?.includes(orientation)
+  const estimated = sortOrientations(piece.orientations).filter(orientation =>
+    source?.estimatedOrientations?.includes(orientation)
   );
   return estimated.length > 0 ? { estimatedOrientations: estimated } : {};
 }

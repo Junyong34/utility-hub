@@ -189,6 +189,20 @@ test('사용자가 자주 쓰는 말로 운영 자료의 규격을 찾는다', (
     '4인 소파',
     '6인 식탁',
     '10자 장롱',
+    '한샘 붙박이장',
+    '슬라이딩 붙박이장 12자',
+    '리바트 붙박이장',
   ].filter(query => searchCatalog(MOVING_DATA, query).variants.length === 0);
   assert.deepEqual(missing, []);
+});
+
+test('통으로 나눠 옮기는 세트는 통 폭의 합이 세트 폭과 같다', () => {
+  const sets = ALL.filter(({ movesInParts }) => movesInParts);
+  assert.ok(sets.length > 0);
+  for (const { id, size, parts } of sets)
+    assert.equal(
+      parts.reduce((sum, part) => sum + part.size.widthMm * part.quantity, 0),
+      size.widthMm,
+      id
+    );
 });

@@ -55,6 +55,70 @@ function modelExample(example: {
   };
 }
 
+/**
+ * 한 통씩 나눠 옮기는 장롱 세트. 문짝과 마감재는 통에 붙인 채로 계산한다.
+ * 세트 폭은 통 폭의 합이라 벽에 맞춘 마감재 폭은 들어 있지 않다.
+ */
+function moduleSet(
+  example: Parameters<typeof modelExample>[0],
+  count: number
+): ItemVariant {
+  const whole = modelExample({
+    ...example,
+    size: { ...example.size, widthMm: example.size.widthMm * count },
+  });
+  return {
+    ...whole,
+    movesInParts: true,
+    parts: [
+      {
+        id: 'module',
+        label: `한 통 ${example.size.widthMm / 10}cm`,
+        size: example.size,
+        sizeBasis: 'body',
+        paddingMm: null,
+        quantity: count,
+        weightGrams: null,
+        topLoad: { kind: 'unspecified' },
+        orientations: [...UPRIGHT],
+      },
+    ],
+  };
+}
+
+const HANSSEM_HINGED = {
+  model: '한샘 바이엘 채널 붙박이장',
+  url: 'https://store.ohou.se/goods/1280792',
+  depthMm: 630,
+};
+const HANSSEM_SLIDING = {
+  model: '한샘 바이엘 슬라이딩 붙박이장',
+  url: 'https://store.ohou.se/goods/195186',
+  depthMm: 696,
+};
+
+function hanssemWardrobe(
+  id: string,
+  { model, url, depthMm }: typeof HANSSEM_HINGED,
+  name: string,
+  moduleMm: number,
+  count: number
+): ItemVariant {
+  const setup = `${moduleMm / 10}cm ${count}통`;
+  return moduleSet(
+    {
+      id,
+      label: `${name}, ${setup}`,
+      model,
+      size: { widthMm: moduleMm, depthMm, heightMm: 2202 },
+      url,
+      note: '높이는 위쪽 마감재를 뺀 크기예요. 통 폭은 한샘몰 상품 답변에서 확인했어요. 우리 집 통 수가 다르면 수정에서 바꿔 주세요.',
+      keywords: ['옷장', '장농'],
+    },
+    count
+  );
+}
+
 function item(
   id: string,
   name: string,
@@ -268,7 +332,7 @@ export const ITEMS: ItemDefinition[] = [
       keywords: ['LK'],
     }),
   ]),
-  item('wardrobe', '장롱', 'main-bedroom', [
+  item('wardrobe', '장롱·붙박이장', 'main-bedroom', [
     modelExample({
       id: 'wardrobe-3-door',
       label: '3도어',
@@ -283,14 +347,70 @@ export const ITEMS: ItemDefinition[] = [
       size: { widthMm: 980, depthMm: 610, heightMm: 2200 },
       url: LIVART_WARDROBE,
     }),
-    modelExample({
-      id: 'wardrobe-10-ja',
-      label: '10자, 한 덩어리로 계산',
-      model: '리바트 뉴트 3000 옷장세트',
-      size: { widthMm: 2940, depthMm: 610, heightMm: 2200 },
-      url: LIVART_WARDROBE,
-      note: '세트 전체의 폭이에요. 나눠서 옮기면 ‘긴옷장 한 칸’을 칸 수만큼 담아 주세요.',
-    }),
+    moduleSet(
+      {
+        id: 'wardrobe-2-units',
+        label: '폭 196cm, 98cm 2통',
+        model: '리바트 뉴트 2000 옷장세트',
+        size: { widthMm: 980, depthMm: 610, heightMm: 2200 },
+        url: LIVART_WARDROBE,
+        keywords: ['옷장', '장농'],
+      },
+      2
+    ),
+    moduleSet(
+      {
+        id: 'wardrobe-10-ja',
+        label: '10자, 98cm 3통',
+        model: '리바트 뉴트 3000 옷장세트',
+        size: { widthMm: 980, depthMm: 610, heightMm: 2200 },
+        url: LIVART_WARDROBE,
+        keywords: ['옷장', '장농'],
+      },
+      3
+    ),
+    hanssemWardrobe(
+      'wardrobe-hinged-9-ja',
+      HANSSEM_HINGED,
+      '여닫이 9자',
+      900,
+      3
+    ),
+    hanssemWardrobe(
+      'wardrobe-hinged-10-ja',
+      HANSSEM_HINGED,
+      '여닫이 10자',
+      1000,
+      3
+    ),
+    hanssemWardrobe(
+      'wardrobe-hinged-12-ja',
+      HANSSEM_HINGED,
+      '여닫이 12자',
+      900,
+      4
+    ),
+    hanssemWardrobe(
+      'wardrobe-sliding-9-ja',
+      HANSSEM_SLIDING,
+      '슬라이딩 9자',
+      900,
+      3
+    ),
+    hanssemWardrobe(
+      'wardrobe-sliding-10-ja',
+      HANSSEM_SLIDING,
+      '슬라이딩 10자',
+      1000,
+      3
+    ),
+    hanssemWardrobe(
+      'wardrobe-sliding-12-ja',
+      HANSSEM_SLIDING,
+      '슬라이딩 12자',
+      900,
+      4
+    ),
   ]),
   item('drawer-chest', '서랍장', 'main-bedroom', [
     modelExample({

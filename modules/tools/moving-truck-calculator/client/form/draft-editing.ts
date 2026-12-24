@@ -1,3 +1,4 @@
+import { getDefaultParts } from '../../domain/inventory.ts';
 import type {
   InventoryDraft,
   InventoryRow,
@@ -60,7 +61,7 @@ export function createVariantRow(
     topLoad: { kind: 'unspecified' },
     orientations: variant.orientations,
     separateTransport: false,
-    parts: null,
+    parts: getDefaultParts(variant),
   };
 }
 

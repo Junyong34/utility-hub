@@ -666,7 +666,7 @@ export function buildMoverQuestions(
       : []),
     ...(oversized ? [`${oversized}: 분해해서 옮기나요?`] : []),
     ...(has('orientation-estimated')
-      ? ['매트리스나 책장은 어떤 자세로 싣나요?']
+      ? ['매트리스, 장롱, 책장은 어떤 자세로 싣나요?']
       : []),
     ...(disassembled
       ? [`${disassembled}: 분해와 조립 비용이 견적에 들어 있나요?`]

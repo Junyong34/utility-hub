@@ -517,7 +517,9 @@ function describeRow(
     row.variantId === null
       ? ''
       : (variantLabels.get(row.variantId) ?? '예시 규격'),
-    row.parts ? `부품 ${row.parts.length}종으로 분해` : '',
+    row.parts
+      ? `${row.parts.reduce((sum, { quantity }) => sum + quantity, 0)}개로 나눔`
+      : '',
   ]
     .filter(Boolean)
     .join(' · ');

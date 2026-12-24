@@ -70,7 +70,31 @@ const POSE_ESTIMATES: Record<string, PoseEstimate> = {
       note: '책을 비우고 옆면이나 뒷면을 바닥에 대고 옮긴다.',
     },
   },
+  wardrobe: {
+    orientations: ['whd', 'hwd'],
+    source: {
+      kind: 'operational',
+      title: 'Maxmove 옷장 운송 안내',
+      url: 'https://maxmove.com/en/transport/kleiderschrank',
+      checkedOn: CHECKED_ON,
+      note: '높은 옷장은 뒷면을 바닥에 대고 눕히거나 분해해 싣는다. 세워 싣는 업체도 있다.',
+    },
+  },
 };
+
+function addPoses<T extends { orientations: Orientation[] }>(
+  piece: T,
+  orientations: Orientation[]
+): T & { estimatedOrientations: Orientation[] } {
+  const added = orientations.filter(
+    orientation => !piece.orientations.includes(orientation)
+  );
+  return {
+    ...piece,
+    orientations: [...piece.orientations, ...added],
+    estimatedOrientations: added,
+  };
+}
 
 export function withEstimatedPoses(items: ItemDefinition[]): ItemDefinition[] {
   return items.map(item => {
@@ -78,17 +102,11 @@ export function withEstimatedPoses(items: ItemDefinition[]): ItemDefinition[] {
     const { orientations, source } = POSE_ESTIMATES[item.id];
     return {
       ...item,
-      variants: item.variants.map(variant => {
-        const added = orientations.filter(
-          orientation => !variant.orientations.includes(orientation)
-        );
-        return {
-          ...variant,
-          orientations: [...variant.orientations, ...added],
-          estimatedOrientations: added,
-          sources: [...variant.sources, source],
-        };
-      }),
+      variants: item.variants.map(variant => ({
+        ...addPoses(variant, orientations),
+        parts: variant.parts?.map(part => addPoses(part, orientations)) ?? null,
+        sources: [...variant.sources, source],
+      })),
     };
   });
 }

@@ -182,3 +182,26 @@ for (const width of [320, 1280]) {
     ).toBeVisible();
   });
 }
+
+test('붙박이장을 고르면 통으로 나눠 싣고, 세워서는 실을 차량이 없다고 알린다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openCalculator(page);
+
+  await page.getByLabel('전체 검색').fill('한샘 붙박이장 여닫이 10자');
+  await page
+    .getByRole('region', { name: '짐 고르기' })
+    .getByRole('button', { name: /여닫이 10자.*담기$/ })
+    .click();
+
+  await expect(
+    page
+      .getByRole('region', { name: '적재함 보기' })
+      .getByRole('img', { name: /적재 장면. 실은 짐 3개/ })
+  ).toBeVisible();
+  await expect(page.getByTestId('recommendation')).toContainText('톤');
+  await expect(page.getByRole('region', { name: '적재 결과' })).toContainText(
+    '자세를 추정한 짐은 기본 자세로만 싣고'
+  );
+});

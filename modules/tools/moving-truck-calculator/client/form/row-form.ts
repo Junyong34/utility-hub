@@ -1,3 +1,4 @@
+import { getDefaultParts } from '../../domain/inventory.ts';
 import type {
   InventoryRow,
   ItemPart,
@@ -191,7 +192,9 @@ export function selectVariant(form: RowForm, variant: ItemVariant): RowForm {
       },
       form.unit
     ),
-    parts: null,
+    parts:
+      getDefaultParts(variant)?.map(part => createPartForm(part, form.unit)) ??
+      null,
   };
 }
 
