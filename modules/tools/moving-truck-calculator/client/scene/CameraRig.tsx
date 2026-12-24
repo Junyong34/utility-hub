@@ -29,6 +29,8 @@ const VIEW_DIRECTIONS: Record<SceneView, Vector> = {
   side: [0, 0.1, 1],
 };
 const MOVE_MS = 320;
+/** 아래에 띄운 메뉴에 가리지 않게 장면을 맞출 세로 비율. */
+const USABLE_HEIGHT = 0.75;
 const MAX_POLAR = Math.PI * 0.495;
 
 interface CameraMove {
@@ -122,27 +124,41 @@ export function CameraRig({
   );
 
   const show = useCallback(
-    (view: SceneView, animate: boolean) => {
+    (view: SceneView | 'free', animate: boolean) => {
       const controls = controlsRef.current;
       const { size } = get();
       if (!controls || !(controls.object instanceof PerspectiveCamera)) return;
       const lens = controls.object;
+      const direction: Vector =
+        view === 'free'
+          ? lens.position.clone().sub(controls.target).toArray()
+          : VIEW_DIRECTIONS[view];
+      const usableFov =
+        (Math.atan(Math.tan((lens.fov * Math.PI) / 360) * USABLE_HEIGHT) *
+          360) /
+        Math.PI;
       const distance = fitDistance(
         bounds,
-        VIEW_DIRECTIONS[view],
-        lens.fov,
-        size.width / size.height
+        direction,
+        usableFov,
+        size.width / (size.height * USABLE_HEIGHT)
       );
       lens.near = distance / 50;
       lens.far = distance * 8;
       lens.updateProjectionMatrix();
       controls.target.set(...bounds.center);
+      // 바라보는 점을 낮춰 장면을 아래쪽 메뉴 위로 올린다.
+      controls.target.y -=
+        distance *
+        Math.tan((lens.fov * Math.PI) / 360) *
+        (1 - USABLE_HEIGHT) *
+        0.7;
       controls.minDistance = distance * 0.25;
       controls.maxDistance = distance * 2;
       viewRef.current = view;
       moveTo(
         new Spherical().setFromVector3(
-          new Vector3(...VIEW_DIRECTIONS[view]).setLength(distance)
+          new Vector3(...direction).setLength(distance)
         ),
         animate
       );
@@ -153,7 +169,8 @@ export function CameraRig({
   useLayoutEffect(() => {
     const isNewScene = shownBoundsRef.current !== bounds;
     shownBoundsRef.current = bounds;
-    if (isNewScene) show('home', false);
+    // 짐을 더해도 사용자가 돌려 둔 방향은 유지하고 거리만 다시 맞춘다.
+    if (isNewScene) show(viewRef.current, false);
     else if (viewRef.current !== 'free') show(viewRef.current, false);
   }, [bounds, camera, height, show, width]);
 

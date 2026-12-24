@@ -34,7 +34,7 @@ export default function MovingTruckCalculatorPage() {
       <ToolCatalogProvider items={TOOL_NAVIGATION_ITEMS}>
         <PaperPageShell variant="calm" className="pt-6 md:pt-24 xl:pt-28">
           <div
-            className={pageContainerClassName('wide', 'space-y-8 pt-2 pb-16')}
+            className={pageContainerClassName('wide', 'space-y-6 pt-2 pb-6')}
           >
             <ToolPageHeader
               currentToolId="moving-truck-calculator"
@@ -53,9 +53,11 @@ export default function MovingTruckCalculatorPage() {
                 있어요.
               </p>
             </section>
-
+          </div>
+          <div className={pageContainerClassName('workspace', 'pb-12')}>
             <MovingTruckCalculator />
-
+          </div>
+          <div className={pageContainerClassName('wide', 'pb-16')}>
             <MovingTruckGuide />
           </div>
         </PaperPageShell>

@@ -22,11 +22,13 @@ export interface EstimateRunner {
 export interface TruckSceneProps {
   units: TransportUnit[];
   vehicles: VehicleSpec[];
-  plan: PlanResult;
-  combinationId: string;
+  /** 보여 줄 배치가 없으면 null. 차량 없이 짐만 바닥에 늘어놓는다. */
+  plan: PlanResult | null;
+  combinationId: string | null;
   activeSlot: number;
   selectedUnitId: string | null;
   onSelectUnit: (unitId: string | null) => void;
+  onEditUnit: (unitId: string) => void;
   /** WebGL 미지원, 컨텍스트 손실, 장면 오류 때 한 번 호출한다. */
   onUnavailable: () => void;
 }

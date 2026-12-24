@@ -75,6 +75,14 @@ export type SceneModel =
       unplaced: UnplacedEntry[];
     };
 
+/** 차량 없이 짐만 바닥에 늘어놓은 장면. 적재 결과가 아니다. */
+export interface FloorScene {
+  kind: 'floor';
+  placed: SceneUnit[];
+  floor: SceneBox;
+  bounds: SceneBox;
+}
+
 export interface TruckBody {
   cargo: SceneBox;
   floor: SceneBox;
@@ -108,6 +116,8 @@ const MAX_INSTANCE_GROUPS = 48;
 const OUTSIDE_GAP_MM = 200;
 const OUTSIDE_SPACING_MM = 200;
 const OUTSIDE_LIMIT = 12;
+const FLOOR_SPACING_MM = 250;
+const MIN_FLOOR_LENGTH_MM = 4000;
 
 /**
  * 적재함 좌표 (x 길이, y 폭, z 높이)mm를 장면의 (x, z, −y)m로 바꾼다.
@@ -296,6 +306,98 @@ function emptyReason(
   return null;
 }
 
+/** 같은 행은 같은 색, 같은 행의 이웃은 다른 명도로 만드는 함수를 돌려준다. */
+function createSceneUnitBuilder(
+  units: TransportUnit[],
+  pickShape: NonNullable<SceneModelInput['pickShape']>
+) {
+  const unitById = new Map(units.map(unit => [unit.id, unit]));
+  const colorByRow = new Map<string, number>();
+  const orderById = new Map<string, number>();
+  const countByRow = new Map<string, number>();
+  for (const unit of units) {
+    if (!colorByRow.has(unit.rowId))
+      colorByRow.set(unit.rowId, colorByRow.size);
+    const order = countByRow.get(unit.rowId) ?? 0;
+    orderById.set(unit.id, order);
+    countByRow.set(unit.rowId, order + 1);
+  }
+
+  return (
+    unitId: string,
+    min: VehicleVector,
+    extent: VehicleVector,
+    orientation: Orientation
+  ): SceneUnit => {
+    const unit = unitById.get(unitId);
+    const shape = unit ? pickShape(unit) : 'crate';
+    return {
+      unitId,
+      label: unit?.label ?? UNKNOWN_LABEL,
+      shape,
+      box: toSceneBox(min, extent),
+      parts: buildParts(shape, min, extent, orientation),
+      lying: orientation[2] !== 'h',
+      colorIndex: colorByRow.get(unit?.rowId ?? '') ?? 0,
+      shade: (orderById.get(unitId) ?? 0) % SHADE_STEPS,
+    };
+  };
+}
+
+/**
+ * 짐을 담은 순서대로 바닥에 세워 늘어놓는다. 쌓거나 돌리지 않아
+ * 차량에 실은 모습으로 보이지 않게 한다.
+ */
+export function buildFloorModel(
+  units: TransportUnit[],
+  pickShape: NonNullable<SceneModelInput['pickShape']> = pickItemShape
+): FloorScene {
+  const toSceneUnit = createSceneUnitBuilder(units, pickShape);
+  const area = units.reduce(
+    (sum, { packedSize: { widthMm, depthMm } }) =>
+      sum + (widthMm + FLOOR_SPACING_MM) * (depthMm + FLOOR_SPACING_MM),
+    0
+  );
+  // 짐을 하나 더할 때마다 자리가 전부 바뀌지 않게 1m 단위로만 넓힌다.
+  const rowLength = Math.max(
+    MIN_FLOOR_LENGTH_MM,
+    Math.ceil(Math.sqrt(area * 1.6) / 1000) * 1000
+  );
+  let x = FLOOR_SPACING_MM;
+  let y = FLOOR_SPACING_MM;
+  let rowDepth = 0;
+  let length = 0;
+
+  const placed = units.map(unit => {
+    const { widthMm, depthMm, heightMm } = unit.packedSize;
+    if (x > FLOOR_SPACING_MM && x + widthMm > rowLength) {
+      x = FLOOR_SPACING_MM;
+      y += rowDepth + FLOOR_SPACING_MM;
+      rowDepth = 0;
+    }
+    const min = { x, y, z: 0 };
+    x += widthMm + FLOOR_SPACING_MM;
+    rowDepth = Math.max(rowDepth, depthMm);
+    length = Math.max(length, x);
+    return toSceneUnit(
+      unit.id,
+      min,
+      { x: widthMm, y: depthMm, z: heightMm },
+      'wdh'
+    );
+  });
+  const floor = toSceneBox(
+    { x: 0, y: 0, z: -40 },
+    { x: length, y: y + rowDepth + FLOOR_SPACING_MM, z: 38 }
+  );
+  return {
+    kind: 'floor',
+    placed,
+    floor,
+    bounds: unionBoxes([floor, ...placed.map(unit => unit.box)]),
+  };
+}
+
 export function buildSceneModel({
   units,
   vehicles,
@@ -323,37 +425,7 @@ export function buildSceneModel({
     return { kind: 'empty', reason: 'no-result', unplaced };
   }
 
-  const colorByRow = new Map<string, number>();
-  const orderById = new Map<string, number>();
-  const countByRow = new Map<string, number>();
-  for (const unit of units) {
-    if (!colorByRow.has(unit.rowId))
-      colorByRow.set(unit.rowId, colorByRow.size);
-    const order = countByRow.get(unit.rowId) ?? 0;
-    orderById.set(unit.id, order);
-    countByRow.set(unit.rowId, order + 1);
-  }
-
-  const toSceneUnit = (
-    unitId: string,
-    min: VehicleVector,
-    extent: VehicleVector,
-    orientation: Orientation
-  ): SceneUnit => {
-    const unit = unitById.get(unitId);
-    const shape = unit ? pickShape(unit) : 'crate';
-    return {
-      unitId,
-      label: unit?.label ?? UNKNOWN_LABEL,
-      shape,
-      box: toSceneBox(min, extent),
-      parts: buildParts(shape, min, extent, orientation),
-      lying: orientation[2] !== 'h',
-      colorIndex: colorByRow.get(unit?.rowId ?? '') ?? 0,
-      shade: (orderById.get(unitId) ?? 0) % SHADE_STEPS,
-    };
-  };
-
+  const toSceneUnit = createSceneUnitBuilder(units, pickShape);
   const truck = buildTruckBody(vehicle);
   const notPlacedUnits = unplaced
     .filter(entry => entry.reason === 'not-placed')

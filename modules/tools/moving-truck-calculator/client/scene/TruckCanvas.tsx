@@ -25,6 +25,7 @@ import { CameraRig, type CameraRigHandle } from './CameraRig.tsx';
 import type { ShapeTone } from './item-shape.ts';
 import {
   groupInstances,
+  type FloorScene,
   type InstanceGroup,
   type SceneBox,
   type SceneModel,
@@ -403,7 +404,7 @@ function RenderLoop({
 }
 
 export interface TruckCanvasProps {
-  model: LoadScene;
+  model: LoadScene | FloorScene;
   selected: SceneUnit | null;
   theme: SceneTheme;
   showWalls: boolean;
@@ -429,8 +430,11 @@ export function TruckCanvas({
   onFailure,
 }: TruckCanvasProps) {
   const units = useMemo(
-    () => [...model.placed, ...model.outside],
-    [model.outside, model.placed]
+    () =>
+      model.kind === 'load'
+        ? [...model.placed, ...model.outside]
+        : model.placed,
+    [model]
   );
   const groups = useMemo(() => groupInstances(units), [units]);
   const boxUnits = useMemo(
@@ -454,7 +458,14 @@ export function TruckCanvas({
       <ambientLight intensity={theme.dark ? 1.5 : 1.9} />
       <directionalLight position={[3, 6, 5]} intensity={1.7} />
       <directionalLight position={[6, 2, -2]} intensity={0.5} />
-      <Truck truck={model.truck} theme={theme} showWalls={showWalls} />
+      {model.kind === 'load' ? (
+        <Truck truck={model.truck} theme={theme} showWalls={showWalls} />
+      ) : (
+        <>
+          <SolidBox box={model.floor} color={theme.floor} />
+          <FloorLines floor={model.floor} color={theme.ink} />
+        </>
+      )}
       {groups.map(group => (
         <InstancedBoxes
           key={`${group.size?.join() ?? 'mixed'}:${group.instances.length}`}

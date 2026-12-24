@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, type ComponentProps, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { CalculatorResetMenu } from '@/modules/calculator-session/client';
 import { CALCULATOR_TOOL_LABELS } from '@/modules/calculator-session/public';
@@ -44,11 +44,13 @@ import {
   RowEditorDialog,
   type RowEditorTarget,
 } from './form/RowEditorDialog.tsx';
+import { StagePanel } from './form/StagePanel.tsx';
 import { useEstimate } from './form/use-estimate.ts';
 import {
   useInventoryDraft,
   type RestoreNotice,
 } from './form/use-inventory-draft.ts';
+import { useStage } from './form/use-stage.ts';
 
 type View = 'input' | 'result';
 
@@ -56,6 +58,9 @@ const VIEW_OPTIONS = [
   { value: 'input', label: '짐 선택' },
   { value: 'result', label: '적재 결과' },
 ] as const;
+/** PC에서는 캔버스를 그대로 둔 채 좌우 메뉴만 스크롤한다. */
+const PANEL_CLASS =
+  'lg:rounded-xl lg:border lg:border-hairline lg:bg-card lg:p-4 xl:overflow-y-auto xl:overscroll-contain';
 const INITIAL_BROWSE: BrowseState = { spaceId: 'living', query: '' };
 const LIMIT_MESSAGE =
   '분해한 부품까지 더해 500개까지 계산할 수 있어요. 수량을 줄여 주세요.';
@@ -337,7 +342,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
         />
       ) : null}
 
-      <div className="grid min-w-0 items-start gap-8 lg:grid-cols-2 lg:gap-10">
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[21rem_minmax(0,1fr)] xl:h-[calc(100dvh-18rem)] xl:min-h-[36rem] xl:grid-cols-[21rem_minmax(0,1fr)_21rem] xl:grid-rows-[minmax(0,1fr)]">
         <fieldset
           aria-label="우리 집 짐"
           disabled={!ready}
@@ -345,7 +350,8 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
             inputPlaceRef.current.focus = event.target;
           }}
           className={cn(
-            'flex min-w-0 flex-col gap-6',
+            'flex min-w-0 flex-col gap-6 lg:row-span-2 xl:row-span-1',
+            PANEL_CLASS,
             view === 'result' && 'max-lg:hidden'
           )}
         >
@@ -386,49 +392,45 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
           />
         </fieldset>
 
-        <section
-          ref={resultRef}
-          aria-label="적재 결과"
-          className={cn('min-w-0', view === 'input' && 'max-lg:hidden')}
-        >
-          <ResultPanel
-            key={epoch}
-            data={data}
-            draft={draft}
-            estimate={estimate}
-            Scene={Scene}
-            headingRef={resultHeadingRef}
-            reduceNotice={reduceNotice}
-            onPin={pinnedCombinationId =>
-              commit({ ...draft, pinnedCombinationId })
-            }
-            onEditRow={editRow}
-            onEnterBoxes={() => {
-              setEnteringBoxes(true);
-              goToInput('[data-focus="boxes"]');
-            }}
-            onAddLiving={() => {
-              setBrowse(INITIAL_BROWSE);
-              goToInput('[data-space="living"]');
-            }}
-            onAddCustom={addCustom}
-            onExclude={(rowId, quantity) =>
-              changeExclusions(setExcluded(draft, rowId, quantity), null)
-            }
-            onRestoreExclusions={() =>
-              changeExclusions(
-                clearExclusions(draft),
-                '원래 목록으로 돌아왔어요.'
-              )
-            }
-            onApplyExclusions={() =>
-              changeExclusions(
-                applyExclusions(draft),
-                '제외한 짐을 목록에서 뺐어요.'
-              )
-            }
-          />
-        </section>
+        <Workspace
+          key={epoch}
+          hidden={view === 'input'}
+          sectionRef={resultRef}
+          Scene={Scene}
+          data={data}
+          draft={draft}
+          estimate={estimate}
+          headingRef={resultHeadingRef}
+          reduceNotice={reduceNotice}
+          onPin={pinnedCombinationId =>
+            commit({ ...draft, pinnedCombinationId })
+          }
+          onEditRow={editRow}
+          onEnterBoxes={() => {
+            setEnteringBoxes(true);
+            goToInput('[data-focus="boxes"]');
+          }}
+          onAddLiving={() => {
+            setBrowse(INITIAL_BROWSE);
+            goToInput('[data-space="living"]');
+          }}
+          onAddCustom={addCustom}
+          onExclude={(rowId, quantity) =>
+            changeExclusions(setExcluded(draft, rowId, quantity), null)
+          }
+          onRestoreExclusions={() =>
+            changeExclusions(
+              clearExclusions(draft),
+              '원래 목록으로 돌아왔어요.'
+            )
+          }
+          onApplyExclusions={() =>
+            changeExclusions(
+              applyExclusions(draft),
+              '제외한 짐을 목록에서 뺐어요.'
+            )
+          }
+        />
       </div>
 
       {/* 흐름 안에 두어 마지막 항목을 덮지 않고, 글자를 입력할 때는 숨긴다. */}
@@ -467,6 +469,39 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
         />
       ) : null}
     </div>
+  );
+}
+
+type WorkspaceProps = Omit<ComponentProps<typeof ResultPanel>, 'stage'> &
+  Omit<ComponentProps<typeof StagePanel>, 'stage'> & {
+    /** 휴대폰에서 짐을 고르는 동안 숨긴다. */
+    hidden: boolean;
+    sectionRef: RefObject<HTMLElement | null>;
+  };
+
+/** 캔버스와 결과 메뉴. 고른 짐과 보는 차량을 함께 쓴다. */
+function Workspace({ hidden, sectionRef, ...props }: WorkspaceProps) {
+  const stage = useStage(props.estimate, props.draft);
+  return (
+    <>
+      <section
+        aria-label="적재함 보기"
+        data-testid="stage"
+        className={cn(
+          'h-[34rem] max-h-[80dvh] min-w-0 overflow-hidden rounded-xl border border-hairline bg-cream-soft lg:max-h-none xl:h-full',
+          hidden && 'max-lg:hidden'
+        )}
+      >
+        <StagePanel {...props} stage={stage} />
+      </section>
+      <section
+        ref={sectionRef}
+        aria-label="적재 결과"
+        className={cn('min-w-0', PANEL_CLASS, hidden && 'max-lg:hidden')}
+      >
+        <ResultPanel {...props} stage={stage} />
+      </section>
+    </>
   );
 }
 

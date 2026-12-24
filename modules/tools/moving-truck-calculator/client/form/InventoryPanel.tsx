@@ -139,7 +139,7 @@ export function InventoryPanel({
           })}
         </div>
         {items.length > 0 ? (
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
             {items.map(item => (
               <li key={item.id}>
                 <ItemCard

@@ -10,6 +10,7 @@ import {
 } from '../../domain/test-fixtures.ts';
 import { ITEM_SHAPES, pickItemShape } from './item-shape.ts';
 import {
+  buildFloorModel,
   buildSceneModel,
   fitDistance,
   groupInstances,
@@ -315,4 +316,36 @@ test('카메라 거리는 화면 비율과 방향이 달라도 모든 모서리�
       assert.ok(widest <= 1 && widest > 0.8, `채운 비율 ${widest}`);
     }
   }
+});
+
+test('차량 없이 펼친 짐은 바닥 안에서 서로 겹치지 않고 모두 보인다', () => {
+  const units = Array.from({ length: 60 }, (_, index) => ({
+    ...T01_ORIGINAL_UNITS[0],
+    id: `row-${index % 7}:${index}:0`,
+    rowId: `row-${index % 7}`,
+    packedSize: {
+      widthMm: 300 + ((index * 370) % 2100),
+      depthMm: 250 + ((index * 230) % 900),
+      heightMm: 200 + ((index * 410) % 1900),
+    },
+  }));
+  const { placed, floor } = buildFloorModel(units);
+
+  assert.deepEqual(
+    placed.map(({ unitId }) => unitId),
+    units.map(({ id }) => id)
+  );
+  const [[left, right], , [back, front]] = edges(floor);
+  const boxes = placed.map(({ box }) => edges(box));
+  boxes.forEach(([x, y, z], index) => {
+    assert.ok(Math.abs(y[0]) < 1e-9);
+    assert.ok(x[0] >= left && x[1] <= right && z[0] >= back && z[1] <= front);
+    for (const [otherX, , otherZ] of boxes.slice(index + 1))
+      assert.ok(
+        x[1] <= otherX[0] ||
+          otherX[1] <= x[0] ||
+          z[1] <= otherZ[0] ||
+          otherZ[1] <= z[0]
+      );
+  });
 });

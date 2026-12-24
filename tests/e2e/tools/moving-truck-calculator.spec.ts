@@ -50,6 +50,44 @@ for (const width of [360, 1280]) {
   });
 }
 
+test('PC에서 짐을 담으면 세 영역이 한 화면에 있고 가운데에 담은 짐이 보인다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openCalculator(page);
+  const stage = page.getByRole('region', { name: '적재함 보기' });
+
+  await stage.getByRole('button', { name: '거실 짐 추가' }).click();
+  await page.getByRole('button', { name: '소파 담기' }).click();
+  await page.getByRole('button', { name: 'TV 담기' }).click();
+
+  await expect(
+    stage.getByRole('img', { name: '차량 없이 바닥에 펼친 짐 2개' })
+  ).toBeVisible();
+  await expect(stage).toContainText('차량에 실은 결과가 아니에요');
+  await expect(
+    stage.getByRole('button', { name: '왼쪽으로 회전' })
+  ).toBeInViewport();
+  await expect(
+    page.getByRole('region', { name: '적재 결과' })
+  ).toBeInViewport();
+});
+
+test('3D를 쓸 수 없어도 짐을 담고 부피를 확인할 수 있다', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openCalculator(page);
+
+  await page.getByRole('button', { name: '소파 담기' }).click();
+
+  await expect(page.getByText('3D를 열지 못했어요.')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: '적재 결과' }).getByText('1.8㎥').first()
+  ).toBeVisible();
+});
+
 test('Worker를 쓸 수 없어도 같은 부피를 계산한다', async ({ page }) => {
   await page.addInitScript(() => {
     window.Worker = class {
