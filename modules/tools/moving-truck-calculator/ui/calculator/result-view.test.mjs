@@ -175,6 +175,7 @@ test('추정한 값의 종류만 보수적인 조건으로 설명한다', () => 
 
   assert.doesNotMatch(text(['weight-estimated']), /쌓/);
   assert.doesNotMatch(text(['stacking-estimated']), /무겁/);
+  assert.match(text(['orientation-estimated']), /기본 자세로만/);
   assert.equal(
     describeConservative(estimated(['padding-estimated'], 'a'), COMBINATIONS),
     null
@@ -263,10 +264,10 @@ test('같은 짐을 같은 방향으로 놓으면 한 줄로 묶고 단위 ID를
       groups.map(group => [group.label, group.pose, group.unitIds])
     ),
     [
-      [['가상 상자', '세워서', ['crate:1:0', 'crate:2:0']]],
+      [['가상 상자', '기본 자세로', ['crate:1:0', 'crate:2:0']]],
       [
-        ['가상 수납장', '뒤로 눕혀서', ['cabinet:0:0']],
-        ['가상 상자', '세워서', ['crate:0:0']],
+        ['가상 수납장', '뒷면을 바닥에 대고', ['cabinet:0:0']],
+        ['가상 상자', '기본 자세로', ['crate:0:0']],
       ],
     ]
   );

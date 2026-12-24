@@ -45,14 +45,14 @@ test('T13 박스를 고르기만 한 목록은 추정값으로 채운 요청과 
   );
 });
 
-test('운영 자료의 모든 대표 규격과 박스는 오류 없이 부피를 계산한다', () => {
-  const toRow = (variant, kind, itemId, spaceId) => ({
+function toRow(variant, kind, itemId, spaceId, overrides = {}) {
+  return {
     id: variant.id,
     kind,
     spaceId,
     itemId,
     variantId: variant.id,
-    name: variant.label,
+    name: variant.id,
     size: variant.size,
     sizeBasis: variant.sizeBasis,
     paddingMm: variant.paddingMm,
@@ -62,7 +62,36 @@ test('운영 자료의 모든 대표 규격과 박스는 오류 없이 부피를
     orientations: variant.orientations,
     separateTransport: false,
     parts: null,
-  });
+    ...overrides,
+  };
+}
+
+function estimateWithRealData(rows) {
+  return estimateDraft(
+    {
+      ...T01_DRAFT,
+      dataVersion: MOVING_DATA.version,
+      rows,
+      boxState: 'entered',
+      excludedByRowId: {},
+    },
+    MOVING_DATA,
+    {
+      ...T01_REQUEST,
+      checkBudget: 500_000,
+      vehicles: MOVING_DATA.vehicles,
+      combinations: MOVING_DATA.combinations,
+    },
+    ['original']
+  ).plans[0];
+}
+
+function firstVariantRow(itemId, overrides) {
+  const item = MOVING_DATA.items.find(({ id }) => id === itemId);
+  return toRow(item.variants[0], 'item', item.id, item.spaceId, overrides);
+}
+
+test('운영 자료의 모든 대표 규격과 박스는 오류 없이 부피를 계산한다', () => {
   const rows = [
     ...MOVING_DATA.items.flatMap(item =>
       item.variants.map(variant =>
@@ -71,29 +100,44 @@ test('운영 자료의 모든 대표 규격과 박스는 오류 없이 부피를
     ),
     ...MOVING_DATA.boxPresets.map(box => toRow(box, 'box', null, 'etc')),
   ];
-  const draft = {
-    ...T01_DRAFT,
-    dataVersion: MOVING_DATA.version,
-    rows,
-    boxState: 'entered',
-    excludedByRowId: {},
-  };
 
-  const result = estimateDraft(
-    draft,
-    MOVING_DATA,
-    {
-      ...T01_REQUEST,
-      vehicles: MOVING_DATA.vehicles,
-      combinations: MOVING_DATA.combinations,
-    },
-    ['original']
-  );
+  const plan = estimateWithRealData(rows);
 
-  assert.ok(result.plans[0].totalVolumeMm3 > 0);
-  assert.equal(result.plans[0].combinations.length, 8);
+  assert.ok(plan.totalVolumeMm3 > 0);
+  assert.equal(plan.combinations.length, 8);
   assert.equal(
-    result.plans[0].combinations.some(({ status }) => status === 'error'),
+    plan.combinations.some(({ status }) => status === 'error'),
     false
   );
+});
+
+test('매트리스와 책장은 자세를 바꿔 1톤에 싣고 추정한 자세라고 알린다', () => {
+  const plan = estimateWithRealData([
+    firstVariantRow('mattress'),
+    firstVariantRow('bookcase'),
+  ]);
+
+  assert.equal(plan.recommendation.combinationId, '1t');
+  assert.ok(plan.warnings.includes('orientation-estimated'));
+});
+
+test('자세를 바꾸지 않기로 한 매트리스는 추정한 자세를 쓰지 않는다', () => {
+  const plan = estimateWithRealData([
+    firstVariantRow('mattress', { orientations: ['wdh', 'dwh'] }),
+  ]);
+
+  assert.notEqual(plan.recommendation.combinationId, '1t');
+  assert.equal(plan.warnings.includes('orientation-estimated'), false);
+});
+
+test('대표 박스는 추정한 단수로 쌓아 바닥 면적보다 많이 싣는다', () => {
+  const box = MOVING_DATA.boxPresets.find(({ id }) => id === 'box-large');
+  const plan = estimateWithRealData([
+    toRow(box, 'box', null, 'etc', { quantity: 60 }),
+  ]);
+
+  // 1톤 바닥에는 한 층으로 25개 안팎만 놓인다.
+  assert.equal(plan.recommendation.combinationId, '1t');
+  assert.ok(plan.warnings.includes('stacking-estimated'));
+  assert.notEqual(plan.conservative.recommendation.combinationId, '1t');
 });

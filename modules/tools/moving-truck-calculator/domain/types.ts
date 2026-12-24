@@ -62,14 +62,20 @@ export interface ItemVariant {
   weightGrams: number | null;
   topLoad: TopLoad;
   orientations: Orientation[];
+  /** `orientations` 중 추정으로 허용한 자세. 보수적인 조건에서는 뺀다. */
+  estimatedOrientations?: Orientation[];
   /** 검증된 분해 묶음. 없으면 null. */
   parts: ItemPart[] | null;
   sources: SourceRef[];
+  /** 표시명에 없지만 검색할 때 쓰는 말. 화면에는 보이지 않는다. */
+  keywords?: string[];
 }
 
 export interface ItemDefinition {
   id: string;
   name: string;
+  /** 이름 대신 부르는 말. 검색에만 쓴다. */
+  keywords?: string[];
   spaceId: SpaceId;
   requiresSpecialist: boolean;
   /** 비어 있으면 직접 입력으로 연다. */
@@ -184,6 +190,8 @@ export interface TransportUnit {
   weight: UnitWeight;
   stacking: UnitStacking;
   orientations: Orientation[];
+  /** `orientations` 중 추정으로 허용한 자세. 없으면 생략한다. */
+  estimatedOrientations?: Orientation[];
   requiresSpecialist: boolean;
 }
 
@@ -323,6 +331,7 @@ export type PlanWarning =
   | 'stacking-unknown'
   | 'padding-estimated'
   | 'padding-missing'
+  | 'orientation-estimated'
   | 'specialist-required';
 
 export interface PlanResult {

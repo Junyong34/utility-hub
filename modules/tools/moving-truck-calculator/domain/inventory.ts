@@ -316,6 +316,7 @@ function createWholeTemplate(
     weight: resolveWeight(row, reference),
     stacking: resolveStacking(row, reference),
     orientations: sortOrientations(row.orientations),
+    ...resolveEstimatedOrientations(row, reference),
     requiresSpecialist: reference.requiresSpecialist,
   };
 }
@@ -388,6 +389,17 @@ function resolveStacking(
     maxLayers,
     maxUnitWeightGrams,
   };
+}
+
+/** 사용자가 끈 자세는 추정으로도 남기지 않는다. */
+function resolveEstimatedOrientations(
+  row: InventoryRow,
+  { variant }: RowReference
+): Pick<TransportUnit, 'estimatedOrientations'> {
+  const estimated = sortOrientations(row.orientations).filter(orientation =>
+    variant?.estimatedOrientations?.includes(orientation)
+  );
+  return estimated.length > 0 ? { estimatedOrientations: estimated } : {};
 }
 
 function findBundleFloorGrams(

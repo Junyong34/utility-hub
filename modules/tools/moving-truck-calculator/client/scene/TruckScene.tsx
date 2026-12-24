@@ -154,7 +154,7 @@ function describeLocation(
       ? '배치 전 검사에서 제외'
       : '차량 밖에 남음';
   }
-  const pose = location.lying ? '눕혀서 실음' : '세워서 실음';
+  const pose = location.lying ? '자세를 바꿔 실음' : '기본 자세로 실음';
   if (model.kind === 'load' && model.slot === location.slot) return pose;
   return `${location.slot + 1}번째 차량에 ${pose}`;
 }

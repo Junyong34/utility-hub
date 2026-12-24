@@ -11,6 +11,14 @@ const CHECKED_ON = '2026-12-24';
 /** 눕혀도 된다는 근거를 찾은 규격이 없어 모두 세운 자세만 허용한다. */
 const UPRIGHT: Orientation[] = ['wdh', 'dwh'];
 
+const LG = 'https://www.lge.co.kr/product';
+const SAMSUNG = 'https://www.samsung.com/sec/support/model';
+const IKEA = 'https://www.ikea.com/kr/ko/p';
+const ACE_MATTRESS =
+  'https://www.acebed.com/product/bed/mattress/view.do?detailsKey=24';
+const LIVART_WARDROBE =
+  'https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=160&ctrefitem=1&mcrefitem=5';
+
 /**
  * 제조사 제품 페이지에서 확인한 모델 하나의 본체 외경이다.
  * 포장 여유와 포장 포함 중량은 확인하지 못해 비운다.
@@ -22,6 +30,7 @@ function modelExample(example: {
   size: ItemSize;
   url: string;
   note?: string;
+  keywords?: string[];
 }): ItemVariant {
   return {
     id: example.id,
@@ -42,6 +51,7 @@ function modelExample(example: {
         ...(example.note ? { note: example.note } : {}),
       },
     ],
+    ...(example.keywords ? { keywords: example.keywords } : {}),
   };
 }
 
@@ -49,9 +59,17 @@ function item(
   id: string,
   name: string,
   spaceId: SpaceId,
-  variants: ItemVariant[] = []
+  variants: ItemVariant[] = [],
+  keywords?: string[]
 ): ItemDefinition {
-  return { id, name, spaceId, requiresSpecialist: false, variants };
+  return {
+    id,
+    name,
+    spaceId,
+    requiresSpecialist: false,
+    variants,
+    ...(keywords ? { keywords } : {}),
+  };
 }
 
 function specialistItem(
@@ -73,6 +91,15 @@ export const ITEMS: ItemDefinition[] = [
       size: { widthMm: 2280, depthMm: 950, heightMm: 830 },
       url: 'https://www.ikea.com/kr/ko/p/kivik-3-seat-sofa-gunnared-blue-s69484873/',
     }),
+    modelExample({
+      id: 'sofa-4-seat-chaise',
+      label: '4인용, 긴 의자 포함',
+      model: 'IKEA KIVIK 4인용소파+긴 의자',
+      size: { widthMm: 3180, depthMm: 1630, heightMm: 830 },
+      url: `${IKEA}/kivik-4-seat-sofa-with-chaise-longue-gunnared-blue-s49484826/`,
+      note: 'ㄱ자 소파의 가장 넓은 폭과 깊이예요. 분리한 크기가 아니에요.',
+      keywords: ['카우치'],
+    }),
   ]),
   item('tv', 'TV', 'living', [
     modelExample({
@@ -81,7 +108,47 @@ export const ITEMS: ItemDefinition[] = [
       model: 'LG OLED65B6HNA',
       size: { widthMm: 1449, depthMm: 46, heightMm: 832 },
       url: 'https://www.lge.co.kr/product/tvs/oled65b6hna-stand',
-      note: '깊이 45.9mm를 46mm로 올렸다. 포장 외경은 확인하지 못했다.',
+      note: '깊이 45.9mm를 46mm로 올렸어요. 포장한 크기는 확인하지 못했어요.',
+    }),
+    modelExample({
+      id: 'tv-55-samsung',
+      label: '55형, 스탠드 제외',
+      model: '삼성 KQ55SH90AFXKR',
+      size: { widthMm: 1226, depthMm: 40, heightMm: 709 },
+      url: `${SAMSUNG}/KQ55SH90AFXKR/`,
+      note: '소수점은 올렸어요. 포장한 크기가 아니에요.',
+    }),
+    modelExample({
+      id: 'tv-65-samsung',
+      label: '65형, 스탠드 제외',
+      model: '삼성 KQ65QF6AAFXKR',
+      size: { widthMm: 1445, depthMm: 77, heightMm: 832 },
+      url: `${SAMSUNG}/KQ65QF6AAFXKR/`,
+      note: '소수점은 올렸어요. 포장한 크기가 아니에요.',
+    }),
+    modelExample({
+      id: 'tv-75-lg',
+      label: '75형, 스탠드 제외',
+      model: 'LG 75QNED8MBEA',
+      size: { widthMm: 1669, depthMm: 73, heightMm: 963 },
+      url: `${LG}/tvs/75qned8mbea-stand`,
+      note: '소수점은 올렸어요. 포장한 크기가 아니에요.',
+    }),
+    modelExample({
+      id: 'tv-75-samsung',
+      label: '75형, 스탠드 제외',
+      model: '삼성 KQ75QF6AAFXKR',
+      size: { widthMm: 1669, depthMm: 77, heightMm: 958 },
+      url: `${SAMSUNG}/KQ75QF6AAFXKR/`,
+      note: '소수점은 올렸어요. 포장한 크기가 아니에요.',
+    }),
+    modelExample({
+      id: 'tv-85-samsung',
+      label: '85형, 스탠드 제외',
+      model: '삼성 KQ85QNH70AFXKR',
+      size: { widthMm: 1901, depthMm: 27, heightMm: 1087 },
+      url: `${SAMSUNG}/KQ85QNH70AFXKR/`,
+      note: '소수점은 올렸어요. 포장한 크기가 아니에요.',
     }),
   ]),
   item('tv-stand', '거실장', 'living', [
@@ -94,9 +161,34 @@ export const ITEMS: ItemDefinition[] = [
     }),
   ]),
   item('coffee-table', '소파 테이블', 'living'),
-  item('massage-chair', '안마의자', 'living'),
-  item('air-purifier', '공기청정기', 'living'),
-  item('standing-air-conditioner', '스탠드 에어컨', 'living'),
+  item('massage-chair', '안마의자', 'living', [
+    modelExample({
+      id: 'massage-chair-lg',
+      label: '등받이를 세운 상태',
+      model: 'LG MH67BR',
+      size: { widthMm: 743, depthMm: 1548, heightMm: 1134 },
+      url: `${LG}/massage-chairs/mh67br`,
+      note: '등받이를 눕히면 74.3 × 175 × 82cm예요.',
+    }),
+  ]),
+  item('air-purifier', '공기청정기', 'living', [
+    modelExample({
+      id: 'air-purifier-lg',
+      label: '19.8㎡',
+      model: 'LG AS065PWHA',
+      size: { widthMm: 410, depthMm: 410, heightMm: 561 },
+      url: `${LG}/air-purifier/as065pwha`,
+    }),
+  ]),
+  item('standing-air-conditioner', '스탠드 에어컨', 'living', [
+    modelExample({
+      id: 'standing-air-conditioner-lg',
+      label: '실내기',
+      model: 'LG FQ17GU1ED2',
+      size: { widthMm: 350, depthMm: 295, heightMm: 1840 },
+      url: `${LG}/air-conditioners/fq17gu1ed2`,
+    }),
+  ]),
   // 안방
   item('bed-frame', '침대 프레임', 'main-bedroom', [
     modelExample({
@@ -105,7 +197,17 @@ export const ITEMS: ItemDefinition[] = [
       model: 'IKEA MALM 높은침대프레임 150x200',
       size: { widthMm: 1660, depthMm: 2090, heightMm: 1000 },
       url: 'https://www.ikea.com/kr/ko/p/malm-bed-frame-high-white-s89005264/',
-      note: '조립한 상태의 외경이다. 분해 부품 규격은 확인하지 못했다.',
+      note: '조립한 상태의 크기예요. 분해한 부품 크기는 확인하지 못했어요.',
+      keywords: ['Q'],
+    }),
+    modelExample({
+      id: 'bed-frame-queen-low',
+      label: '퀸, 낮은 머리판, 조립 상태',
+      model: 'IKEA SLATTUM 150x200',
+      size: { widthMm: 1540, depthMm: 2060, heightMm: 850 },
+      url: `${IKEA}/slattum-upholstered-bed-frame-vissle-dark-grey-80571246/`,
+      note: '조립한 상태의 크기예요. 분해한 부품 크기는 확인하지 못했어요.',
+      keywords: ['Q'],
     }),
   ]),
   item('mattress', '매트리스', 'main-bedroom', [
@@ -115,6 +217,55 @@ export const ITEMS: ItemDefinition[] = [
       model: 'IKEA VESTERÖY',
       size: { widthMm: 1500, depthMm: 2000, heightMm: 200 },
       url: 'https://www.ikea.com/kr/ko/p/vesteroey-pocket-sprung-mattress-firm-light-blue-20450643/',
+      keywords: ['Q'],
+    }),
+    modelExample({
+      id: 'mattress-super-single',
+      label: '슈퍼싱글 110×200cm',
+      model: '에이스침대 ROYAL ACE 70s SS',
+      size: { widthMm: 1100, depthMm: 2000, heightMm: 370 },
+      url: ACE_MATTRESS,
+      keywords: ['SS'],
+    }),
+    modelExample({
+      id: 'mattress-double',
+      label: '더블 140×200cm',
+      model: '에이스침대 ROYAL ACE 70s DD',
+      size: { widthMm: 1400, depthMm: 2000, heightMm: 370 },
+      url: ACE_MATTRESS,
+      keywords: ['DD'],
+    }),
+    modelExample({
+      id: 'mattress-queen-thick',
+      label: '퀸 150×200cm, 두께 37cm',
+      model: '에이스침대 ROYAL ACE 70s LQ',
+      size: { widthMm: 1500, depthMm: 2000, heightMm: 370 },
+      url: ACE_MATTRESS,
+      keywords: ['Q'],
+    }),
+    modelExample({
+      id: 'mattress-king',
+      label: '킹 167×207.5cm',
+      model: '에이스침대 ROYAL ACE 70s K',
+      size: { widthMm: 1670, depthMm: 2075, heightMm: 370 },
+      url: ACE_MATTRESS,
+      keywords: ['K'],
+    }),
+    modelExample({
+      id: 'mattress-large-king',
+      label: '라지킹 180×207.5cm',
+      model: '에이스침대 ROYAL ACE 70s LK1',
+      size: { widthMm: 1800, depthMm: 2075, heightMm: 370 },
+      url: ACE_MATTRESS,
+      keywords: ['LK'],
+    }),
+    modelExample({
+      id: 'mattress-large-king-200',
+      label: '라지킹 200×207.5cm',
+      model: '에이스침대 ROYAL ACE 70s LK2',
+      size: { widthMm: 2000, depthMm: 2075, heightMm: 370 },
+      url: ACE_MATTRESS,
+      keywords: ['LK'],
     }),
   ]),
   item('wardrobe', '장롱', 'main-bedroom', [
@@ -125,6 +276,21 @@ export const ITEMS: ItemDefinition[] = [
       size: { widthMm: 1170, depthMm: 500, heightMm: 1900 },
       url: 'https://www.ikea.com/kr/ko/p/brimnes-wardrobe-with-3-doors-white-10407928/',
     }),
+    modelExample({
+      id: 'wardrobe-unit-98',
+      label: '긴옷장 한 칸, 폭 98cm',
+      model: '리바트 뉴트 980 긴옷장',
+      size: { widthMm: 980, depthMm: 610, heightMm: 2200 },
+      url: LIVART_WARDROBE,
+    }),
+    modelExample({
+      id: 'wardrobe-10-ja',
+      label: '10자, 한 덩어리로 계산',
+      model: '리바트 뉴트 3000 옷장세트',
+      size: { widthMm: 2940, depthMm: 610, heightMm: 2200 },
+      url: LIVART_WARDROBE,
+      note: '세트 전체의 폭이에요. 나눠서 옮기면 ‘긴옷장 한 칸’을 칸 수만큼 담아 주세요.',
+    }),
   ]),
   item('drawer-chest', '서랍장', 'main-bedroom', [
     modelExample({
@@ -133,7 +299,7 @@ export const ITEMS: ItemDefinition[] = [
       model: 'IKEA STORKLINTA 6칸 서랍장',
       size: { widthMm: 1400, depthMm: 500, heightMm: 750 },
       url: 'https://www.ikea.com/gb/en/p/storklinta-chest-of-6-drawers-white-70627550/',
-      note: '영국 제품 페이지에서 확인했다. 한국 목록에도 같은 크기의 제품이 있다.',
+      note: '영국 제품 페이지에서 확인했어요. 한국 목록에도 같은 크기의 제품이 있어요.',
     }),
   ]),
   item('dressing-table', '화장대', 'main-bedroom'),
@@ -178,7 +344,76 @@ export const ITEMS: ItemDefinition[] = [
       model: 'LG M874GBB0M1S',
       size: { widthMm: 914, depthMm: 918, heightMm: 1860 },
       url: 'https://www.lge.co.kr/product/refrigerators/m874gbb0m1s?modelId=MD10238826&pdpType=PURCHASE',
-      note: '단종 모델이다.',
+      note: '단종된 모델이에요.',
+    }),
+    modelExample({
+      id: 'refrigerator-lg-871',
+      label: '4도어 871L',
+      model: 'LG M876GBB231',
+      size: { widthMm: 914, depthMm: 918, heightMm: 1860 },
+      url: `${LG}/refrigerators/m876gbb231`,
+    }),
+    modelExample({
+      id: 'refrigerator-lg-628',
+      label: '4도어 628L, 깊이가 얕은 Fit & Max',
+      model: 'LG D646GBB021',
+      size: { widthMm: 914, depthMm: 709, heightMm: 1860 },
+      url: `${LG}/refrigerators/d646gbb021`,
+      note: '깊이에 후면 핸들이 들어 있어요. 빼면 69.8cm예요.',
+    }),
+    modelExample({
+      id: 'refrigerator-samsung-640',
+      label: '4도어 640L, 키친핏 Max',
+      model: '삼성 RM70F63R2Z',
+      size: { widthMm: 912, depthMm: 697, heightMm: 1853 },
+      url: `${SAMSUNG}/RM70F63R2Z/`,
+      note: '깊이에 후면 핸들이 들어 있어요. 빼면 68.3cm예요.',
+      keywords: ['비스포크'],
+    }),
+    modelExample({
+      id: 'refrigerator-samsung-615',
+      label: '4도어 615L, 키친핏',
+      model: '삼성 RF60DB9KF201',
+      size: { widthMm: 912, depthMm: 683, heightMm: 1853 },
+      url: `${SAMSUNG}/RF60DB9KF201/`,
+      keywords: ['비스포크'],
+    }),
+    modelExample({
+      id: 'refrigerator-lg-832',
+      label: '양문형 832L',
+      model: 'LG S834MEE111',
+      size: { widthMm: 913, depthMm: 913, heightMm: 1790 },
+      url: `${LG}/refrigerators/s834mee111`,
+    }),
+    modelExample({
+      id: 'refrigerator-samsung-852',
+      label: '양문형 852L',
+      model: '삼성 RS70F84N2Y',
+      size: { widthMm: 912, depthMm: 892, heightMm: 1780 },
+      url: `${SAMSUNG}/RS70F84N2Y/`,
+      keywords: ['비스포크'],
+    }),
+    modelExample({
+      id: 'refrigerator-lg-333',
+      label: '2도어 333L',
+      model: 'LG Q336MEE133',
+      size: { widthMm: 597, depthMm: 674, heightMm: 1860 },
+      url: `${LG}/refrigerators/q336mee133`,
+    }),
+    modelExample({
+      id: 'refrigerator-samsung-409',
+      label: '1도어 409L, 키친핏',
+      model: '삼성 RR40C7905AP',
+      size: { widthMm: 595, depthMm: 688, heightMm: 1853 },
+      url: `${SAMSUNG}/RR40C7905AP/`,
+      keywords: ['비스포크'],
+    }),
+    modelExample({
+      id: 'refrigerator-smeg-270',
+      label: '1도어 270L',
+      model: '스메그 FAB28RDPP5',
+      size: { widthMm: 601, depthMm: 728, heightMm: 1530 },
+      url: 'https://j-collection.co.kr/product/product_view.php?pseq=4495',
     }),
   ]),
   item('kimchi-refrigerator', '김치냉장고', 'kitchen', [
@@ -189,14 +424,37 @@ export const ITEMS: ItemDefinition[] = [
       size: { widthMm: 750, depthMm: 801, heightMm: 1797 },
       url: 'https://www.lge.co.kr/product/kimchi-refrigerators/k417w143?modelId=MD10014834&pdpType=PURCHASE',
     }),
+    modelExample({
+      id: 'kimchi-refrigerator-samsung-490',
+      label: '4도어 490L',
+      model: '삼성 RK70F49M1A',
+      size: { widthMm: 799, depthMm: 794, heightMm: 1853 },
+      url: `${SAMSUNG}/RK70F49M1A/`,
+      keywords: ['비스포크', '김치플러스'],
+    }),
+    modelExample({
+      id: 'kimchi-refrigerator-samsung-418',
+      label: '4도어 418L, 키친핏 Max',
+      model: '삼성 RK80F42C2A',
+      size: { widthMm: 799, depthMm: 697, heightMm: 1853 },
+      url: `${SAMSUNG}/RK80F42C2A/`,
+      keywords: ['비스포크', '김치플러스'],
+    }),
   ]),
   item('dining-table', '식탁', 'kitchen', [
     modelExample({
       id: 'dining-table-140',
-      label: '폭 140cm',
+      label: '4인용 폭 140cm',
       model: 'IKEA LISABO 테이블',
       size: { widthMm: 1400, depthMm: 780, heightMm: 740 },
       url: 'https://www.ikea.com/kr/ko/p/lisabo-table-ash-veneer-80365717/',
+    }),
+    modelExample({
+      id: 'dining-table-220',
+      label: '6인용 폭 220cm',
+      model: 'IKEA MÖRBYLÅNGA 테이블',
+      size: { widthMm: 2200, depthMm: 1000, heightMm: 740 },
+      url: `${IKEA}/moerbylanga-table-oak-veneer-brown-stained-80365802/`,
     }),
   ]),
   item('dining-chair', '식탁의자', 'kitchen', [
@@ -208,18 +466,65 @@ export const ITEMS: ItemDefinition[] = [
       url: 'https://www.ikea.com/kr/ko/p/lisabo-chair-ash-80457236/',
     }),
   ]),
-  item('microwave', '전자레인지', 'kitchen'),
-  item('dishwasher', '식기세척기', 'kitchen'),
-  item('oven', '오븐', 'kitchen'),
+  item('microwave', '전자레인지', 'kitchen', [
+    modelExample({
+      id: 'microwave-samsung-23',
+      label: '23L',
+      model: '삼성 MS23C3535AW',
+      size: { widthMm: 489, depthMm: 374, heightMm: 275 },
+      url: `${SAMSUNG}/MS23C3535AW/`,
+    }),
+  ]),
+  item('dishwasher', '식기세척기', 'kitchen', [
+    modelExample({
+      id: 'dishwasher-lg-14',
+      label: '프리스탠딩 14인용',
+      model: 'LG DFE6BGE',
+      size: { widthMm: 598, depthMm: 600, heightMm: 845 },
+      url: `${LG}/dishwashers/dfe6bge`,
+    }),
+  ]),
+  item('oven', '오븐', 'kitchen', [
+    modelExample({
+      id: 'oven-lg-39',
+      label: '광파오븐 39L',
+      model: 'LG ML39BW',
+      size: { widthMm: 540, depthMm: 523, heightMm: 325 },
+      url: `${LG}/microwaves-and-ovens/ml39bw`,
+    }),
+    modelExample({
+      id: 'oven-lg-32',
+      label: '광파오븐 32L',
+      model: 'LG MLJ32ERS',
+      size: { widthMm: 527, depthMm: 480, heightMm: 394 },
+      url: `${LG}/microwaves-and-ovens/mlj32ers`,
+    }),
+  ]),
   item('kitchen-cabinet', '주방 수납장', 'kitchen'),
   // 세탁실
   item('washing-machine', '세탁기', 'laundry', [
     modelExample({
       id: 'washing-machine-drum',
-      label: '드럼',
+      label: '드럼 25kg',
       model: 'LG FX25WNC',
       size: { widthMm: 700, depthMm: 830, heightMm: 990 },
       url: 'https://www.lge.co.kr/product/washing-machines/fx25wnc',
+    }),
+    modelExample({
+      id: 'washing-machine-samsung-25',
+      label: '드럼 25kg',
+      model: '삼성 WF25CB8895BW',
+      size: { widthMm: 686, depthMm: 875, heightMm: 984 },
+      url: `${SAMSUNG}/WF25CB8895BW/`,
+      keywords: ['비스포크'],
+    }),
+    modelExample({
+      id: 'washing-machine-samsung-combo',
+      label: '세탁건조기 한 대, 세탁 25kg·건조 20kg',
+      model: '삼성 WD90H25AHS',
+      size: { widthMm: 686, depthMm: 875, heightMm: 1110 },
+      url: `${SAMSUNG}/WD90H25AHS/`,
+      keywords: ['비스포크', '콤보'],
     }),
   ]),
   item('dryer', '건조기', 'laundry', [
@@ -230,16 +535,98 @@ export const ITEMS: ItemDefinition[] = [
       size: { widthMm: 700, depthMm: 824, heightMm: 990 },
       url: 'https://www.lge.co.kr/product/dryers/rd20vnr',
     }),
+    modelExample({
+      id: 'dryer-samsung-22',
+      label: '22kg',
+      model: '삼성 DV90F22CDS',
+      size: { widthMm: 686, depthMm: 872, heightMm: 984 },
+      url: `${SAMSUNG}/DV90F22CDS/`,
+      keywords: ['비스포크'],
+    }),
   ]),
-  item('washer-dryer-tower', '일체형 세탁건조타워', 'laundry'),
+  item(
+    'washer-dryer-tower',
+    '일체형 세탁건조타워',
+    'laundry',
+    [
+      modelExample({
+        id: 'washer-dryer-tower-lg',
+        label: '워시타워 세탁 23kg·건조 21kg',
+        model: 'LG W2321EEAM',
+        size: { widthMm: 700, depthMm: 830, heightMm: 1890 },
+        url: `${LG}/all-in-one-laundry/w2321eeam-akor1`,
+      }),
+      modelExample({
+        id: 'washer-dryer-tower-samsung',
+        label: '원바디 세탁 25kg·건조 22kg',
+        model: '삼성 WH90F2522AAHS',
+        size: { widthMm: 686, depthMm: 875, heightMm: 1890 },
+        url: `${SAMSUNG}/WH90F2522AAHS/`,
+        keywords: ['비스포크'],
+      }),
+    ],
+    ['워시타워', '원바디']
+  ),
   item('drying-rack', '건조대', 'laundry'),
-  item('clothing-care-machine', '의류관리기', 'laundry'),
+  item(
+    'clothing-care-machine',
+    '의류관리기',
+    'laundry',
+    [
+      modelExample({
+        id: 'clothing-care-lg-3',
+        label: '스타일러 3벌',
+        model: 'LG SC3GBE50',
+        size: { widthMm: 445, depthMm: 600, heightMm: 1850 },
+        url: `${LG}/lg-styler/sc3gbe50`,
+      }),
+      modelExample({
+        id: 'clothing-care-lg-5',
+        label: '스타일러 5벌',
+        model: 'LG SC5GMR80S',
+        size: { widthMm: 600, depthMm: 620, heightMm: 1965 },
+        url: `${LG}/lg-styler/sc5gmr80s`,
+      }),
+      modelExample({
+        id: 'clothing-care-samsung-3',
+        label: '에어드레서 일반 용량',
+        model: '삼성 DF18CB8700CR',
+        size: { widthMm: 445, depthMm: 595, heightMm: 1960 },
+        url: `${SAMSUNG}/DF18CB8700CR/`,
+        keywords: ['비스포크'],
+      }),
+      modelExample({
+        id: 'clothing-care-samsung-5',
+        label: '에어드레서 대용량',
+        model: '삼성 DF90H24R4D',
+        size: { widthMm: 595, depthMm: 595, heightMm: 1960 },
+        url: `${SAMSUNG}/DF90H24R4D/`,
+        keywords: ['비스포크'],
+      }),
+    ],
+    ['스타일러', '에어드레서']
+  ),
   // 베란다
   item('shelf', '선반', 'balcony'),
   item('bicycle', '자전거', 'balcony'),
   item('camping-box', '캠핑 박스', 'balcony'),
   item('flower-pot', '화분', 'balcony'),
-  item('outdoor-unit', '실외기', 'balcony'),
+  item(
+    'outdoor-unit',
+    '실외기',
+    'balcony',
+    [
+      modelExample({
+        id: 'outdoor-unit-lg',
+        label: '배관 커버 제외',
+        model: 'LG FQ17GU1ED2 실외기',
+        size: { widthMm: 870, depthMm: 330, heightMm: 650 },
+        url: `${LG}/air-conditioners/fq17gu1ed2`,
+        note: '배관 커버와 다리를 달면 97.5 × 39 × 65cm예요.',
+      }),
+    ],
+    ['에어컨']
+  ),
   // 기타
   specialistItem('piano', '피아노', 'etc'),
   item('treadmill', '러닝머신', 'etc'),
@@ -266,7 +653,29 @@ function boxExample(id: string, name: string, size: ItemSize): ItemVariant {
         title: 'Packlinx 이사박스 사이즈 안내',
         url: 'https://www.packlinx.com/guides/%EC%9D%B4%EC%82%AC%EB%B0%95%EC%8A%A4-%EC%82%AC%EC%9D%B4%EC%A6%88-%EA%B7%9C%EA%B2%A9',
         checkedOn: CHECKED_ON,
-        note: '외경 기준. 제조사마다 ±20mm 차이가 있다고 안내한다.',
+        note: '바깥 크기 기준이에요. 제조사마다 ±2cm 차이가 있다고 안내해요.',
+      },
+    ],
+  };
+}
+
+/** 판매처가 외측규격으로 적은 플라스틱 이사박스다. */
+function danplaExample(
+  id: string,
+  name: string,
+  model: string,
+  size: ItemSize
+): ItemVariant {
+  return {
+    ...boxExample(id, name, size),
+    keywords: ['이사박스', '플라스틱', model],
+    sources: [
+      {
+        kind: 'operational',
+        title: `플라스틱마켓 단프라박스 ${model}`,
+        url: 'https://p-market.co.kr/category/%EB%8B%A8%ED%94%84%EB%9D%BC%EA%B3%A8%ED%8C%90%EC%A7%80%EB%B0%95%EC%8A%A4/29/',
+        checkedOn: CHECKED_ON,
+        note: '바깥 크기 기준이에요.',
       },
     ],
   };
@@ -293,4 +702,36 @@ export const BOX_PRESETS: ItemVariant[] = [
     depthMm: 430,
     heightMm: 400,
   }),
+  danplaExample('danpla-small', '단프라 소형 박스', 'AB형 1호', {
+    widthMm: 480,
+    depthMm: 345,
+    heightMm: 345,
+  }),
+  danplaExample('danpla-medium', '단프라 중형 박스', 'AB형 2호', {
+    widthMm: 600,
+    depthMm: 410,
+    heightMm: 470,
+  }),
+  danplaExample('danpla-large', '단프라 대형 박스', 'AB형 3호', {
+    widthMm: 700,
+    depthMm: 450,
+    heightMm: 500,
+  }),
+  {
+    ...boxExample('danpla-daiso', '다이소 단프라 박스', {
+      widthMm: 550,
+      depthMm: 400,
+      heightMm: 360,
+    }),
+    keywords: ['이사박스', '플라스틱'],
+    sources: [
+      {
+        kind: 'operational',
+        title: '다이소몰 모던 단프라 박스 55×40×36cm',
+        url: 'https://www.daisomall.co.kr/pd/pdr/SCR_PDR_0001?pdNo=10273381',
+        checkedOn: CHECKED_ON,
+        note: '바깥 크기인지 안쪽 크기인지 적혀 있지 않아요.',
+      },
+    ],
+  },
 ];

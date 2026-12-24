@@ -251,6 +251,7 @@ function getWarnings({ units, boxesUnknown }: PlanInput): PlanWarning[] {
     ],
     ['padding-estimated', some(({ padding }) => padding === 'estimated')],
     ['padding-missing', some(({ padding }) => padding === 'missing')],
+    ['orientation-estimated', some(hasEstimatedOrientation)],
     ['specialist-required', some(unit => unit.requiresSpecialist)],
   ];
   return checks.flatMap(([warning, applies]) => (applies ? [warning] : []));
@@ -275,6 +276,7 @@ function getConfidence(
     'weight-estimated',
     'stacking-estimated',
     'padding-estimated',
+    'orientation-estimated',
   ])
     ? 'estimated'
     : 'confirmed';
@@ -371,16 +373,27 @@ function* evaluate(
   };
 }
 
+function hasEstimatedOrientation(unit: TransportUnit): boolean {
+  return (unit.estimatedOrientations?.length ?? 0) > 0;
+}
+
 function usesEstimate(unit: TransportUnit): boolean {
   return (
     unit.weight.kind === 'estimated' ||
     unit.padding === 'estimated' ||
+    hasEstimatedOrientation(unit) ||
     getEffectiveStacking(unit).kind === 'estimated-layers'
   );
 }
 
-/** 추정 중량은 보수값으로 바꾸고 추정 적층은 금지한다. 포장은 그대로 둔다. */
+/**
+ * 추정 중량은 보수값으로 바꾸고 추정 적층과 추정 자세는 금지한다. 포장은 그대로 둔다.
+ * 사용자가 추정한 자세만 남겼으면 직접 고른 것으로 보고 그대로 둔다.
+ */
 function toConservativeUnit(unit: TransportUnit): TransportUnit {
+  const confirmed = unit.orientations.filter(
+    orientation => !unit.estimatedOrientations?.includes(orientation)
+  );
   return {
     ...unit,
     weight:
@@ -391,6 +404,7 @@ function toConservativeUnit(unit: TransportUnit): TransportUnit {
       unit.stacking.kind === 'estimated-layers'
         ? { kind: 'forbidden' }
         : unit.stacking,
+    orientations: confirmed.length > 0 ? confirmed : unit.orientations,
   };
 }
 

@@ -433,3 +433,31 @@ test('T12 검증하지 못한 배치는 좌표를 버리고 짐 목록을 남긴
     requestUnits.map(({ id }) => id)
   );
 });
+
+test('추정한 자세로만 들어가는 짐은 추정 추천으로 알리고 보수적인 조건에서는 빼 본다', () => {
+  // A의 문 높이는 1,000mm다. 기본 자세의 높이는 1,200mm라서 눕혀야 지난다.
+  const lying = unit('case:0:0', {
+    packedSize: { widthMm: 800, depthMm: 500, heightMm: 1200 },
+    orientations: ['wdh', 'dwh', 'hwd'],
+    estimatedOrientations: ['hwd'],
+  });
+
+  const plan = estimatePlan([lying]);
+
+  assert.equal(plan.recommendation.confidence, 'estimated');
+  assert.ok(plan.warnings.includes('orientation-estimated'));
+  assert.deepEqual(plan.estimatedRowIds, ['case']);
+  assert.equal(plan.conservative.recommendation.kind, 'none');
+});
+
+test('추정한 자세만 남긴 짐은 보수적인 조건에서도 그 자세로 싣는다', () => {
+  const plan = estimatePlan([
+    unit('case:0:0', {
+      packedSize: { widthMm: 800, depthMm: 500, heightMm: 1200 },
+      orientations: ['hwd'],
+      estimatedOrientations: ['hwd'],
+    }),
+  ]);
+
+  assert.deepEqual(plan.conservative.recommendation, plan.recommendation);
+});

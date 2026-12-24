@@ -2,20 +2,21 @@
 
 [상세 스펙](./moving-truck-calculator.md) · [01 기준 데이터](../../plans/2026-12-24-moving-truck-calculator/01-reference-data.md)
 
-- 확인일: 2026-12-24. 데이터 버전: `2026-12-24.2`
+- 확인일: 2026-12-24. 데이터 버전: `2026-12-24.4`
 - 직접 연 페이지에서 확인한 값만 데이터에 넣었다. 검색 결과 요약에만 나온 값은 쓰지 않았다.
 - 치수는 mm, 중량은 kg다. 코드에서는 중량을 g 정수로 쓴다.
 
 ## 상태 요약
 
-| 구분           | 확인            | 비워 둔 값                               |
-| -------------- | --------------- | ---------------------------------------- |
-| 차량           | 평균값 3등급    | 실제 이사 차량의 내경, 국내 후문 치수    |
-| 조합           | 8 / 8 등록      | 없음                                     |
-| 품목           | 50 / 50 등록    | 35종의 대표 규격(직접 입력)              |
-| 우선 15종 외경 | 15 / 15         | 포장 여유, 포장 포함 중량, 분해 부품     |
-| 대표 박스 외경 | 4종(출처 한 곳) | 이사업체가 실제로 쓰는 규격              |
-| 추정값         | 0건             | 중량 기본값·보수값, 적층 단수, 포장 여유 |
+| 구분           | 확인                               | 비워 둔 값                            |
+| -------------- | ---------------------------------- | ------------------------------------- |
+| 차량           | 평균값 3등급                       | 실제 이사 차량의 내경, 국내 후문 치수 |
+| 조합           | 8 / 8 등록                         | 없음                                  |
+| 품목           | 50 / 50 등록                       | 26종의 대표 규격(직접 입력)           |
+| 우선 15종 외경 | 15 / 15                            | 포장 여유, 포장 포함 중량, 분해 부품  |
+| 추가 규격      | 48개                               | 아래 ‘확인하지 못해 넣지 않은 후보’   |
+| 대표 박스 외경 | 4종(출처 한 곳)                    | 이사업체가 실제로 쓰는 규격           |
+| 추정값         | 박스 무게·단수, 매트리스·책장 자세 | 품목 중량, 포장 여유                  |
 
 **차량 추천은 임시 평균값으로 계산한다.** 특정 차량의 제원이 아니므로 화면에 평균값이라고 표시하고, 이사업체에서 실제 차량을 확인하면 바꾼다.
 
@@ -95,10 +96,87 @@
 - **침대 프레임**: 조립한 상태의 외경이다. 배송 상자 크기는 이사할 때 분해한 묶음과 같다고 볼 수 없어 분해 부품으로 넣지 않았다.
 - **냉장고·김치냉장고**: 표기 치수가 손잡이와 경첩을 포함하는지는 페이지에서 확인하지 못했다.
 - **서랍장**: 치수는 영국 제품 페이지에서 확인했다. [한국 서랍장 목록][drawers-kr]에도 같은 이름과 크기(140x50x75 cm)가 있으나 한국 상세 페이지는 열리지 않았다.
-- **자세**: 눕혀도 된다는 근거를 찾은 제품이 없어 세운 자세(`wdh`, `dwh`)만 허용했다. 매트리스는 바닥에 눕힌 상태가 이 자세다. 옆으로 세워 싣는지는 업체에 확인한다.
+- **자세**: 눕혀도 된다는 근거를 찾은 제품이 없어 세운 자세(`wdh`, `dwh`)만 허용했다. 매트리스와 책장은 아래 [추정값](#추정값)으로 다른 자세도 허용한다. 매트리스는 바닥에 눕힌 상태가 이 자세다. 옆으로 세워 싣는지는 업체에 확인한다.
 - **위에 올릴 수 있는 무게**: 확인하지 못해 모두 ‘모름’이다.
 
-나머지 35종은 규격을 조사하지 않았다. 피아노와 금고는 전문 운송 확인 대상으로 표시했다.
+나머지 35종 가운데 9종은 아래 ‘검색용 추가 규격’에서 채웠다. 26종은 규격이 없어 직접 입력으로 연다. 피아노와 금고는 전문 운송 확인 대상으로 표시했다.
+
+## 검색용 추가 규격
+
+브랜드·용량·크기로 찾을 수 있게 추가한 48개다. 2026-12-24에 출처 페이지를 열어 세 치수가 모두 적혀 있는지 다시 대조했다. 우선 15종과 같은 기준(모델 하나의 본체 외경, 세운 자세만 허용, 포장 여유와 중량은 비움)을 쓴다. 치수 순서는 가로×깊이×높이(mm)다.
+
+| 품목                | 규격                                  | 모델                         | 외경            | 출처                                                                                                                   |
+| ------------------- | ------------------------------------- | ---------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 소파                | 4인용, 긴 의자 포함                   | IKEA KIVIK 4인용소파+긴 의자 | 3,180×1,630×830 | [페이지](https://www.ikea.com/kr/ko/p/kivik-4-seat-sofa-with-chaise-longue-gunnared-blue-s49484826/)                   |
+| TV                  | 55형, 스탠드 제외                     | 삼성 KQ55SH90AFXKR           | 1,226×40×709    | [페이지](https://www.samsung.com/sec/support/model/KQ55SH90AFXKR/)                                                     |
+| TV                  | 65형, 스탠드 제외                     | 삼성 KQ65QF6AAFXKR           | 1,445×77×832    | [페이지](https://www.samsung.com/sec/support/model/KQ65QF6AAFXKR/)                                                     |
+| TV                  | 75형, 스탠드 제외                     | LG 75QNED8MBEA               | 1,669×73×963    | [페이지](https://www.lge.co.kr/product/tvs/75qned8mbea-stand)                                                          |
+| TV                  | 75형, 스탠드 제외                     | 삼성 KQ75QF6AAFXKR           | 1,669×77×958    | [페이지](https://www.samsung.com/sec/support/model/KQ75QF6AAFXKR/)                                                     |
+| TV                  | 85형, 스탠드 제외                     | 삼성 KQ85QNH70AFXKR          | 1,901×27×1,087  | [페이지](https://www.samsung.com/sec/support/model/KQ85QNH70AFXKR/)                                                    |
+| 안마의자            | 등받이를 세운 상태                    | LG MH67BR                    | 743×1,548×1,134 | [페이지](https://www.lge.co.kr/product/massage-chairs/mh67br)                                                          |
+| 공기청정기          | 19.8㎡                                | LG AS065PWHA                 | 410×410×561     | [페이지](https://www.lge.co.kr/product/air-purifier/as065pwha)                                                         |
+| 스탠드 에어컨       | 실내기                                | LG FQ17GU1ED2                | 350×295×1,840   | [페이지](https://www.lge.co.kr/product/air-conditioners/fq17gu1ed2)                                                    |
+| 침대 프레임         | 퀸, 낮은 머리판, 조립 상태            | IKEA SLATTUM 150x200         | 1,540×2,060×850 | [페이지](https://www.ikea.com/kr/ko/p/slattum-upholstered-bed-frame-vissle-dark-grey-80571246/)                        |
+| 매트리스            | 슈퍼싱글 110×200cm                    | 에이스침대 ROYAL ACE 70s SS  | 1,100×2,000×370 | [페이지](https://www.acebed.com/product/bed/mattress/view.do?detailsKey=24)                                            |
+| 매트리스            | 더블 140×200cm                        | 에이스침대 ROYAL ACE 70s DD  | 1,400×2,000×370 | [페이지](https://www.acebed.com/product/bed/mattress/view.do?detailsKey=24)                                            |
+| 매트리스            | 퀸 150×200cm, 두께 37cm               | 에이스침대 ROYAL ACE 70s LQ  | 1,500×2,000×370 | [페이지](https://www.acebed.com/product/bed/mattress/view.do?detailsKey=24)                                            |
+| 매트리스            | 킹 167×207.5cm                        | 에이스침대 ROYAL ACE 70s K   | 1,670×2,075×370 | [페이지](https://www.acebed.com/product/bed/mattress/view.do?detailsKey=24)                                            |
+| 매트리스            | 라지킹 180×207.5cm                    | 에이스침대 ROYAL ACE 70s LK1 | 1,800×2,075×370 | [페이지](https://www.acebed.com/product/bed/mattress/view.do?detailsKey=24)                                            |
+| 매트리스            | 라지킹 200×207.5cm                    | 에이스침대 ROYAL ACE 70s LK2 | 2,000×2,075×370 | [페이지](https://www.acebed.com/product/bed/mattress/view.do?detailsKey=24)                                            |
+| 장롱                | 긴옷장 한 칸, 폭 98cm                 | 리바트 뉴트 980 긴옷장       | 980×610×2,200   | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=160&ctrefitem=1&mcrefitem=5)               |
+| 장롱                | 10자, 한 덩어리로 계산                | 리바트 뉴트 3000 옷장세트    | 2,940×610×2,200 | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=160&ctrefitem=1&mcrefitem=5)               |
+| 냉장고              | 4도어 871L                            | LG M876GBB231                | 914×918×1,860   | [페이지](https://www.lge.co.kr/product/refrigerators/m876gbb231)                                                       |
+| 냉장고              | 4도어 628L, 깊이가 얕은 Fit & Max     | LG D646GBB021                | 914×709×1,860   | [페이지](https://www.lge.co.kr/product/refrigerators/d646gbb021)                                                       |
+| 냉장고              | 4도어 640L, 키친핏 Max                | 삼성 RM70F63R2Z              | 912×697×1,853   | [페이지](https://www.samsung.com/sec/support/model/RM70F63R2Z/)                                                        |
+| 냉장고              | 4도어 615L, 키친핏                    | 삼성 RF60DB9KF201            | 912×683×1,853   | [페이지](https://www.samsung.com/sec/support/model/RF60DB9KF201/)                                                      |
+| 냉장고              | 양문형 832L                           | LG S834MEE111                | 913×913×1,790   | [페이지](https://www.lge.co.kr/product/refrigerators/s834mee111)                                                       |
+| 냉장고              | 양문형 852L                           | 삼성 RS70F84N2Y              | 912×892×1,780   | [페이지](https://www.samsung.com/sec/support/model/RS70F84N2Y/)                                                        |
+| 냉장고              | 2도어 333L                            | LG Q336MEE133                | 597×674×1,860   | [페이지](https://www.lge.co.kr/product/refrigerators/q336mee133)                                                       |
+| 냉장고              | 1도어 409L, 키친핏                    | 삼성 RR40C7905AP             | 595×688×1,853   | [페이지](https://www.samsung.com/sec/support/model/RR40C7905AP/)                                                       |
+| 냉장고              | 1도어 270L                            | 스메그 FAB28RDPP5            | 601×728×1,530   | [페이지](https://j-collection.co.kr/product/product_view.php?pseq=4495)                                                |
+| 김치냉장고          | 4도어 490L                            | 삼성 RK70F49M1A              | 799×794×1,853   | [페이지](https://www.samsung.com/sec/support/model/RK70F49M1A/)                                                        |
+| 김치냉장고          | 4도어 418L, 키친핏 Max                | 삼성 RK80F42C2A              | 799×697×1,853   | [페이지](https://www.samsung.com/sec/support/model/RK80F42C2A/)                                                        |
+| 식탁                | 6인용 폭 220cm                        | IKEA MÖRBYLÅNGA 테이블       | 2,200×1,000×740 | [페이지](https://www.ikea.com/kr/ko/p/moerbylanga-table-oak-veneer-brown-stained-80365802/)                            |
+| 전자레인지          | 23L                                   | 삼성 MS23C3535AW             | 489×374×275     | [페이지](https://www.samsung.com/sec/support/model/MS23C3535AW/)                                                       |
+| 식기세척기          | 프리스탠딩 14인용                     | LG DFE6BGE                   | 598×600×845     | [페이지](https://www.lge.co.kr/product/dishwashers/dfe6bge)                                                            |
+| 오븐                | 광파오븐 39L                          | LG ML39BW                    | 540×523×325     | [페이지](https://www.lge.co.kr/product/microwaves-and-ovens/ml39bw)                                                    |
+| 오븐                | 광파오븐 32L                          | LG MLJ32ERS                  | 527×480×394     | [페이지](https://www.lge.co.kr/product/microwaves-and-ovens/mlj32ers)                                                  |
+| 세탁기              | 드럼 25kg                             | 삼성 WF25CB8895BW            | 686×875×984     | [페이지](https://www.samsung.com/sec/support/model/WF25CB8895BW/)                                                      |
+| 세탁기              | 세탁건조기 한 대, 세탁 25kg·건조 20kg | 삼성 WD90H25AHS              | 686×875×1,110   | [페이지](https://www.samsung.com/sec/support/model/WD90H25AHS/)                                                        |
+| 건조기              | 22kg                                  | 삼성 DV90F22CDS              | 686×872×984     | [페이지](https://www.samsung.com/sec/support/model/DV90F22CDS/)                                                        |
+| 일체형 세탁건조타워 | 워시타워 세탁 23kg·건조 21kg          | LG W2321EEAM                 | 700×830×1,890   | [페이지](https://www.lge.co.kr/product/all-in-one-laundry/w2321eeam-akor1)                                             |
+| 일체형 세탁건조타워 | 원바디 세탁 25kg·건조 22kg            | 삼성 WH90F2522AAHS           | 686×875×1,890   | [페이지](https://www.samsung.com/sec/support/model/WH90F2522AAHS/)                                                     |
+| 의류관리기          | 스타일러 3벌                          | LG SC3GBE50                  | 445×600×1,850   | [페이지](https://www.lge.co.kr/product/lg-styler/sc3gbe50)                                                             |
+| 의류관리기          | 스타일러 5벌                          | LG SC5GMR80S                 | 600×620×1,965   | [페이지](https://www.lge.co.kr/product/lg-styler/sc5gmr80s)                                                            |
+| 의류관리기          | 에어드레서 일반 용량                  | 삼성 DF18CB8700CR            | 445×595×1,960   | [페이지](https://www.samsung.com/sec/support/model/DF18CB8700CR/)                                                      |
+| 의류관리기          | 에어드레서 대용량                     | 삼성 DF90H24R4D              | 595×595×1,960   | [페이지](https://www.samsung.com/sec/support/model/DF90H24R4D/)                                                        |
+| 실외기              | 배관 커버 제외                        | LG FQ17GU1ED2 실외기         | 870×330×650     | [페이지](https://www.lge.co.kr/product/air-conditioners/fq17gu1ed2)                                                    |
+| 박스                | 단프라 소형 박스                      | -                            | 480×345×345     | [페이지](https://p-market.co.kr/category/%EB%8B%A8%ED%94%84%EB%9D%BC%EA%B3%A8%ED%8C%90%EC%A7%80%EB%B0%95%EC%8A%A4/29/) |
+| 박스                | 단프라 중형 박스                      | -                            | 600×410×470     | [페이지](https://p-market.co.kr/category/%EB%8B%A8%ED%94%84%EB%9D%BC%EA%B3%A8%ED%8C%90%EC%A7%80%EB%B0%95%EC%8A%A4/29/) |
+| 박스                | 단프라 대형 박스                      | -                            | 700×450×500     | [페이지](https://p-market.co.kr/category/%EB%8B%A8%ED%94%84%EB%9D%BC%EA%B3%A8%ED%8C%90%EC%A7%80%EB%B0%95%EC%8A%A4/29/) |
+| 박스                | 다이소 단프라 박스                    | -                            | 550×400×360     | [페이지](https://www.daisomall.co.kr/pd/pdr/SCR_PDR_0001?pdNo=10273381)                                                |
+
+- **깊이**: 후면 핸들을 포함한 값과 뺀 값이 따로 있으면 큰 값을 썼다. LG 628L는 709mm(제외 698mm), 삼성 640L는 697mm(제외 683mm)다. 삼성 615L 페이지는 핸들 포함 여부를 적지 않았다.
+- **TV**: 스탠드를 뺀 크기이고 소수점은 올림했다. 삼성 페이지의 포장 치수는 새 제품 상자여서 쓰지 않았다.
+- **4인용 소파**: ㄱ자 소파의 최대 폭과 최대 깊이다. 실제보다 부피가 크게 계산된다.
+- **10자 장롱**: 리바트 ‘3000 옷장세트’의 실제 폭은 2,940mm다. 한 덩어리로 계산하므로 칸으로 나눠 옮기면 ‘긴옷장 한 칸’을 칸 수만큼 담는다. 높이 2,200mm는 지금 가정한 5톤 문 높이 2,170mm보다 높아 세워서는 실을 수 없는 것으로 나온다. 눕혀 옮기는지는 업체에 확인한다.
+- **키 큰 의류관리기**: 1,960mm 안팎이라 2.5톤의 가정한 문 높이 1,900mm를 넘는다.
+- **에이스 매트리스**: 자료의 이름은 LK1(1,800mm), LK2(2,000mm)다. 둘 다 ‘라지킹’으로 찾는다. 매트리스 크기를 침대 프레임 외경으로 쓰지 않는다.
+- **단프라 박스**: 플라스틱마켓은 ‘외측규격’으로 적었다. 다이소몰은 안쪽인지 바깥쪽인지 적지 않았고, 확인일에 품절이었다.
+
+### 확인하지 못해 넣지 않은 후보
+
+| 후보                                     | 이유                                                                                      |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------- |
+| 쿠쿠·린나이·발뮤다·다이슨 소형 가전      | 제조사 페이지에서 치수를 확인하지 못함. 카드 없이 박스로 안내                             |
+| 밀레·보쉬 세탁기와 식기세척기            | 한국 공식 페이지가 열리지 않거나 치수가 없음                                              |
+| 삼성 프리스탠딩 식기세척기               | 제품 페이지에서 본체 외경을 찾지 못함                                                     |
+| 빌트인 식기세척기·인덕션·가스레인지·오븐 | 설치 가전이라 별도 운송 확인으로 안내. LG DUE6BGE(598×567×815)는 확인했으나 등록하지 않음 |
+| 통돌이 세탁기                            | 치수를 확인한 제품 없음                                                                   |
+| 킹·슈퍼싱글 침대 프레임                  | 외경을 확인한 제품 없음                                                                   |
+| 12자 장롱                                | 확인한 자료에는 폭 3,350mm까지만 있음                                                     |
+| ㄱ자가 아닌 4인용 소파                   | 제조사 페이지에서 세 치수를 확인하지 못함                                                 |
+| 이사업체 바구니                          | 이사업체가 쓰는 제품의 외경을 확인하지 못함                                               |
 
 ## 대표 박스
 
@@ -115,13 +193,23 @@
 
 ## 추정값
 
-| 값                   | 찾은 자료                                               | 넣지 않은 이유                            |
-| -------------------- | ------------------------------------------------------- | ----------------------------------------- |
-| 박스 중량            | Packlinx ‘권장 무게 15~20kg’, 박스포유 호수별 권장 무게 | 권장 무게이며 실제 평균이나 보수값이 아님 |
-| 박스 적층 단수       | Packlinx의 ‘무거운 박스는 아래로’ 같은 일반 설명        | 단수와 그 단수를 적용할 중량 상한이 없음  |
-| 품목 중량, 포장 여유 | 제품 중량과 새 제품 배송 상자                           | 이사 포장을 반영한 값이 아님              |
+이사업체의 답을 받기 전까지 쓰는 값이다. 화면에 추정값이라고 표시하고, 추정 없이 보수적으로 한 번 더 계산한 결과도 보여준다. 값은 `domain/estimates.ts`에 있다.
 
-적층 추정값이 없으므로 박스는 바닥에 한 층으로만 배치된다. 그래서 박스가 많으면 실제보다 큰 차량이 나온다.
+| 값             | 넣은 값                                                                          | 근거와 가정                                                                                                                                 | 신뢰도 |
+| -------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 박스 무게      | 기본 15kg, 보수값 20kg                                                           | [용달이사 참 잘하는집][yongcham]은 15kg을 넘지 말라고, [Packlinx][packlinx]는 15~20kg을 권한다. 평균이 아니라 권장 상한이다                 | 중간   |
+| 박스 적층 단수 | 쌓은 높이 1.5m까지. 소형 6단, 중형 5단, 대형 4단, 특대형 3단. 나머지도 같은 계산 | Packlinx는 같은 높이 박스를 천장까지 쌓을 수 있다고 하지만 단수는 적지 않았다. 1.5m는 가정이다. 같은 규격끼리, 개당 20kg 이하일 때만 쌓는다 | 낮음   |
+| 매트리스 자세  | 옆면을 바닥에 대고 세우기 허용                                                   | [PODS][pods]와 [U-Pack][upack]이 옆으로 세워 벽에 붙이라고 안내한다. **메모리폼과 하이브리드는 눕혀 실으라고 한다**                         | 중간   |
+| 책장 자세      | 옆면이나 뒷면을 바닥에 대고 눕히기 허용                                          | [Miracle Movers][miracle]가 옆이나 뒤로 눕혀 옮기라고 안내한다                                                                              | 중간   |
+
+자세를 안내한 곳은 모두 미국 업체다. 사용자가 짐 수정 화면에서 자세를 끄면 추정한 자세도 쓰지 않는다.
+
+아직 넣지 않은 값은 다음과 같다.
+
+| 값                   | 찾은 자료                     | 넣지 않은 이유                                                 |
+| -------------------- | ----------------------------- | -------------------------------------------------------------- |
+| 품목 중량, 포장 여유 | 제품 중량과 새 제품 배송 상자 | 이사 포장을 반영한 값이 아님                                   |
+| 침대 프레임 분해     | 배송 상자 크기                | 이사할 때 분해한 묶음의 크기가 아님. 조립한 크기로 계산해 커짐 |
 
 ## 업체에 확인할 질문
 
@@ -168,5 +256,9 @@
 [chair]: https://www.ikea.com/kr/ko/p/lisabo-chair-ash-80457236/
 [washer]: https://www.lge.co.kr/product/washing-machines/fx25wnc
 [dryer]: https://www.lge.co.kr/product/dryers/rd20vnr
+[yongcham]: https://xn--oo5bs5h.com/tips/?idx=54
+[pods]: https://www.pods.com/blog/moving-a-mattress
+[upack]: https://www.upack.com/articles/how-to-move-beds-and-mattresses
+[miracle]: https://www.miraclemoversfla.com/moving-bookshelves-and-bookcases-without-damage/
 [packlinx]: https://www.packlinx.com/guides/%EC%9D%B4%EC%82%AC%EB%B0%95%EC%8A%A4-%EC%82%AC%EC%9D%B4%EC%A6%88-%EA%B7%9C%EA%B2%A9
 [box4u]: https://blog.box4u.co.kr/%EC%9D%B4%EC%82%AC%EB%B0%95%EC%8A%A4-%ED%81%AC%EA%B8%B0%EC%B6%94%EC%B2%9C

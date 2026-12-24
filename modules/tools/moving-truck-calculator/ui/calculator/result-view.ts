@@ -69,12 +69,12 @@ export interface PlanComparison {
 }
 
 const POSES: Record<Orientation, string> = {
-  wdh: '세워서',
-  dwh: '세워서, 90° 돌려',
-  whd: '뒤로 눕혀서',
-  hwd: '뒤로 눕혀서',
-  dhw: '옆으로 눕혀서',
-  hdw: '옆으로 눕혀서',
+  wdh: '기본 자세로',
+  dwh: '기본 자세로 90° 돌려',
+  whd: '뒷면을 바닥에 대고',
+  hwd: '뒷면을 바닥에 대고',
+  dhw: '옆면을 바닥에 대고',
+  hdw: '옆면을 바닥에 대고',
 };
 
 const WARNING_LABELS: Record<PlanWarning, string> = {
@@ -85,6 +85,7 @@ const WARNING_LABELS: Record<PlanWarning, string> = {
   'stacking-unknown': '쌓기 미확인',
   'padding-estimated': '포장 여유 추정',
   'padding-missing': '포장 여유 미반영',
+  'orientation-estimated': '싣는 자세 추정',
   'specialist-required': '전문 운송 확인',
 };
 
@@ -228,6 +229,9 @@ export function describeConservative(
     warnings.includes('weight-estimated') ? '추정한 무게를 더 무겁게 잡고' : '',
     warnings.includes('stacking-estimated')
       ? '단수를 추정한 박스는 쌓지 않고'
+      : '',
+    warnings.includes('orientation-estimated')
+      ? '자세를 추정한 짐은 기본 자세로만 싣고'
       : '',
   ].filter(Boolean);
   if (conditions.length === 0) return null;
@@ -545,6 +549,13 @@ export function listConditions(
       '포장 여유는 추정했어요. 실제로 포장한 크기를 재면 결과가 달라질 수 있어요.',
       rowIdsWhere(unit => unit.padding === 'estimated')
     );
+  if (has('orientation-estimated'))
+    add(
+      'orientation-estimated',
+      false,
+      '옆으로 세우거나 눕혀 싣는 자세는 추정했어요. 메모리폼 매트리스처럼 자세를 바꾸면 안 되는 짐은 끄고 다시 계산해 보세요.',
+      rowIdsWhere(unit => (unit.estimatedOrientations?.length ?? 0) > 0)
+    );
 
   return conditions.sort(
     (left, right) => Number(right.important) - Number(left.important)
@@ -654,6 +665,9 @@ export function buildMoverQuestions(
       ? ['박스가 몇 개까지 늘어도 같은 차량과 견적으로 옮길 수 있나요?']
       : []),
     ...(oversized ? [`${oversized}: 분해해서 옮기나요?`] : []),
+    ...(has('orientation-estimated')
+      ? ['매트리스나 책장은 어떤 자세로 싣나요?']
+      : []),
     ...(disassembled
       ? [`${disassembled}: 분해와 조립 비용이 견적에 들어 있나요?`]
       : []),

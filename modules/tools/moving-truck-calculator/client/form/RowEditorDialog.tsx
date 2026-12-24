@@ -14,6 +14,7 @@ import { FormSelect } from '@/shared/ui/select';
 import type { InventoryRow, ItemVariant, SpaceId } from '../../domain/types.ts';
 import { SizeDiagram } from '../../ui/calculator/SizeDiagram.tsx';
 import { SPACES } from '../../ui/calculator/spaces.ts';
+import { SourceLink } from './CatalogResults.tsx';
 import {
   CheckField,
   Fieldset,
@@ -197,10 +198,7 @@ export function RowEditorDialog({
                   </Button>
                 ) : null}
                 {usesVariant && baseVariant?.sources[0] ? (
-                  <p className="text-xs leading-relaxed text-muted-foreground break-keep">
-                    예시 근거: {baseVariant.sources[0].title} ·{' '}
-                    {baseVariant.sources[0].checkedOn} 확인
-                  </p>
+                  <SourceLink source={baseVariant.sources[0]} />
                 ) : null}
               </div>
             ) : null}

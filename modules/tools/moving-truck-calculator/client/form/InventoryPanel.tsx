@@ -1,10 +1,16 @@
-import { useId, type RefObject } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { useId, useRef, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
+import { ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/class-names';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { SegmentedControl } from '@/shared/ui/segmented-control';
+import {
+  findPackingHint,
+  searchCatalog,
+  type PackingHint,
+} from '../../domain/catalog-search.ts';
 import type {
   InventoryDraft,
   InventoryIssue,
@@ -20,6 +26,7 @@ import {
   getRowLabel,
   getSpaceLabel,
 } from '../../ui/calculator/spaces.ts';
+import { ItemVariantPicker, VariantResults } from './CatalogResults.tsx';
 import {
   MAX_ROW_QUANTITY,
   MIN_ROW_QUANTITY,
@@ -38,6 +45,8 @@ export interface ListNotice {
 export interface BrowseState {
   spaceId: SpaceId;
   query: string;
+  /** 규격을 고르고 있는 품목. */
+  itemId: string | null;
 }
 
 interface InventoryPanelProps {
@@ -50,7 +59,8 @@ interface InventoryPanelProps {
   onBoxChoice: (choice: BoxChoice) => void;
   notice: ListNotice | null;
   undoRef: RefObject<HTMLButtonElement | null>;
-  onAddItem: (item: ItemDefinition) => void;
+  onAddVariant: (item: ItemDefinition, variant: ItemVariant) => void;
+  onAddOwnSize: (item: ItemDefinition) => void;
   onAddCustom: () => void;
   onAddBox: (preset: ItemVariant | null) => void;
   onEditRow: (rowId: string) => void;
@@ -64,6 +74,13 @@ const BOX_OPTIONS = [
   { value: 'unknown', label: '아직 모름' },
 ] as const;
 
+const PACKING_HINTS: Record<PackingHint, string> = {
+  installed:
+    '설치된 가전은 집에 두고 가는지, 설치 업체가 따로 옮기는지 먼저 확인해 주세요. 따로 옮기면 직접 입력에서 ‘별도 운송’을 켜면 차량 계산에서 빠져요.',
+  boxed:
+    '작은 짐은 박스에 담아 박스 수로 계산해요. 아래 ‘잔짐 박스’에서 넣어 주세요.',
+};
+
 export function InventoryPanel({
   data,
   draft,
@@ -74,18 +91,22 @@ export function InventoryPanel({
   onBoxChoice,
   notice,
   undoRef,
-  onAddItem,
+  onAddVariant,
+  onAddOwnSize,
   onAddCustom,
   onAddBox,
   ...rowActions
 }: InventoryPanelProps) {
   const id = useId();
-  const query = browse.query.trim().replaceAll(' ', '').toLowerCase();
-  const items = data.items.filter(item =>
+  const cardsRef = useRef<HTMLDivElement>(null);
+  const query = browse.query.trim();
+  const found = searchCatalog(data, query);
+  const items =
     query === ''
-      ? item.spaceId === browse.spaceId
-      : item.name.replaceAll(' ', '').toLowerCase().includes(query)
-  );
+      ? data.items.filter(item => item.spaceId === browse.spaceId)
+      : found.items;
+  const pickedItem = data.items.find(({ id }) => id === browse.itemId);
+  const packingHint = findPackingHint(query);
   const itemRows = draft.rows.filter(row => row.kind === 'item');
   const boxRows = draft.rows.filter(row => row.kind === 'box');
   const itemCounts = new Map<string, number>();
@@ -95,6 +116,30 @@ export function InventoryPanel({
         row.itemId,
         (itemCounts.get(row.itemId) ?? 0) + row.quantity
       );
+  const variantCounts = new Map<string, number>();
+  for (const row of draft.rows)
+    if (row.variantId)
+      variantCounts.set(
+        row.variantId,
+        (variantCounts.get(row.variantId) ?? 0) + row.quantity
+      );
+  const variantLabels = new Map(
+    [...data.items.flatMap(item => item.variants), ...data.boxPresets].map(
+      variant => [variant.id, variant.label]
+    )
+  );
+
+  const addItem = (item: ItemDefinition) => {
+    if (item.variants.length > 1) onBrowse({ ...browse, itemId: item.id });
+    else if (item.variants.length === 1) onAddVariant(item, item.variants[0]);
+    else onAddOwnSize(item);
+  };
+  const closePicker = () => {
+    flushSync(() => onBrowse({ ...browse, itemId: null }));
+    cardsRef.current
+      ?.querySelector<HTMLElement>(`[data-item="${browse.itemId}"]`)
+      ?.focus();
+  };
 
   return (
     <div className="flex min-w-0 flex-col gap-8">
@@ -105,10 +150,14 @@ export function InventoryPanel({
             id={`${id}search`}
             type="search"
             autoComplete="off"
-            placeholder="예: 소파, 냉장고"
+            placeholder="예: 삼성 냉장고, 75인치 TV"
             value={browse.query}
             onChange={event =>
-              onBrowse({ ...browse, query: event.target.value })
+              onBrowse({
+                ...browse,
+                query: event.target.value,
+                itemId: null,
+              })
             }
           />
         </div>
@@ -125,7 +174,9 @@ export function InventoryPanel({
                 type="button"
                 data-space={space.id}
                 aria-pressed={active}
-                onClick={() => onBrowse({ spaceId: space.id, query: '' })}
+                onClick={() =>
+                  onBrowse({ spaceId: space.id, query: '', itemId: null })
+                }
                 className={cn(
                   'min-h-11 cursor-pointer rounded-full border px-1 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50',
                   active
@@ -138,25 +189,59 @@ export function InventoryPanel({
             );
           })}
         </div>
-        {items.length > 0 ? (
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
-            {items.map(item => (
-              <li key={item.id}>
-                <ItemCard
-                  item={item}
-                  count={itemCounts.get(item.id) ?? 0}
-                  showSpace={query !== ''}
-                  onAdd={() => onAddItem(item)}
-                />
-              </li>
-            ))}
-          </ul>
+        {pickedItem ? (
+          <ItemVariantPicker
+            key={pickedItem.id}
+            item={pickedItem}
+            counts={variantCounts}
+            onAdd={variant => onAddVariant(pickedItem, variant)}
+            onAddOwnSize={() => onAddOwnSize(pickedItem)}
+            onBack={closePicker}
+          />
         ) : (
-          <p className="rounded-lg bg-surface p-4 text-sm">
-            {query === ''
-              ? '이 공간에 준비한 품목이 없어요. 직접 입력해 주세요.'
-              : '찾는 짐이 없어요. 직접 입력으로 이름과 크기를 넣어 주세요.'}
-          </p>
+          <div ref={cardsRef} className="flex min-w-0 flex-col gap-4">
+            <p aria-live="polite" className="sr-only">
+              {query === ''
+                ? ''
+                : `품목 ${items.length}개, 규격 ${found.variants.length}개를 찾았어요.`}
+            </p>
+            {packingHint ? (
+              <p className="rounded-lg bg-surface p-4 text-sm leading-relaxed break-keep">
+                {PACKING_HINTS[packingHint]}
+              </p>
+            ) : null}
+            {items.length > 0 ? (
+              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
+                {items.map(item => (
+                  <li key={item.id}>
+                    <ItemCard
+                      item={item}
+                      count={itemCounts.get(item.id) ?? 0}
+                      showSpace={query !== ''}
+                      onAdd={() => addItem(item)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {found.variants.length > 0 ? (
+              <VariantResults
+                key={query}
+                matches={found.variants}
+                counts={variantCounts}
+                onAdd={({ item, variant }) =>
+                  item ? onAddVariant(item, variant) : onAddBox(variant)
+                }
+              />
+            ) : null}
+            {items.length + found.variants.length === 0 && !packingHint ? (
+              <p className="rounded-lg bg-surface p-4 text-sm leading-relaxed break-keep">
+                {query === ''
+                  ? '이 공간에 준비한 품목이 없어요. 직접 입력해 주세요.'
+                  : '찾는 짐이 없어요. 품목 이름만 검색하거나, 직접 입력으로 이름과 크기를 넣어 주세요.'}
+              </p>
+            ) : null}
+          </div>
         )}
         <Button
           type="button"
@@ -209,7 +294,12 @@ export function InventoryPanel({
           </p>
         ) : null}
         {itemRows.length > 0 ? (
-          <RowList rows={itemRows} issues={issues} {...rowActions} />
+          <RowList
+            rows={itemRows}
+            variantLabels={variantLabels}
+            issues={issues}
+            {...rowActions}
+          />
         ) : (
           <p className="rounded-lg bg-surface p-4 text-sm">
             아직 담은 가구가 없어요. 큰 가구부터 골라 보세요.
@@ -238,7 +328,12 @@ export function InventoryPanel({
         {boxChoice === 'entered' ? (
           <>
             {boxRows.length > 0 ? (
-              <RowList rows={boxRows} issues={issues} {...rowActions} />
+              <RowList
+                rows={boxRows}
+                variantLabels={variantLabels}
+                issues={issues}
+                {...rowActions}
+              />
             ) : (
               <p className="text-sm leading-relaxed text-muted-foreground break-keep">
                 박스를 한 종류 이상 담아야 계산에 들어가요. 책처럼 무거운 박스는
@@ -294,10 +389,13 @@ function ItemCard({
 }) {
   const id = useId();
   const [variant] = item.variants;
+  const hasChoice = item.variants.length > 1;
+  const Icon = hasChoice ? ChevronRight : Plus;
   return (
     <button
       type="button"
-      aria-label={`${item.name} 담기`}
+      data-item={item.id}
+      aria-label={`${item.name} ${hasChoice ? '규격 고르기' : '담기'}`}
       aria-describedby={id}
       onClick={onAdd}
       className="flex h-full min-h-20 w-full cursor-pointer flex-col justify-between gap-1 rounded-lg border border-hairline bg-canvas p-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-cream-soft disabled:cursor-not-allowed disabled:opacity-50"
@@ -306,7 +404,7 @@ function ItemCard({
         <span className="min-w-0 font-medium break-keep wrap-anywhere">
           {item.name}
         </span>
-        <Plus
+        <Icon
           aria-hidden="true"
           className="mt-0.5 size-4 shrink-0 text-primary-deep dark:text-primary"
         />
@@ -317,7 +415,11 @@ function ItemCard({
       >
         <span>
           {showSpace ? `${getSpaceLabel(item.spaceId)} · ` : ''}
-          {variant ? `예시 ${formatSize(variant.size)}` : '크기 직접 입력'}
+          {hasChoice
+            ? `규격 ${item.variants.length}개`
+            : variant
+              ? `예시 ${formatSize(variant.size)}`
+              : '크기 직접 입력'}
         </span>
         {item.requiresSpecialist ? <span>전문 운송 확인</span> : null}
         {count > 0 ? (
@@ -330,12 +432,14 @@ function ItemCard({
 
 function RowList({
   rows,
+  variantLabels,
   issues,
   onEditRow,
   onRemoveRow,
   onQuantity,
 }: {
   rows: InventoryRow[];
+  variantLabels: ReadonlyMap<string, string>;
   issues: InventoryIssue[];
 } & Pick<InventoryPanelProps, 'onEditRow' | 'onRemoveRow' | 'onQuantity'>) {
   return (
@@ -356,7 +460,7 @@ function RowList({
             <div className="min-w-0 flex-1 basis-40 py-1">
               <p className="font-medium wrap-anywhere">{row.name}</p>
               <p className="text-sm text-muted-foreground tabular-nums">
-                {describeRow(row)}
+                {describeRow(row, variantLabels)}
               </p>
               {row.separateTransport ? (
                 <p className="text-sm font-medium">별도 운송 · 계산에서 빠짐</p>
@@ -402,12 +506,17 @@ function RowList({
   );
 }
 
-function describeRow(row: InventoryRow): string {
+function describeRow(
+  row: InventoryRow,
+  variantLabels: ReadonlyMap<string, string>
+): string {
   return [
     row.kind === 'item' ? getSpaceLabel(row.spaceId) : '',
     row.size.widthMm > 0 ? formatSize(row.size) : '크기 미입력',
     row.weightGrams === null ? '' : formatKg(row.weightGrams),
-    row.variantId === null ? '' : '예시 규격',
+    row.variantId === null
+      ? ''
+      : (variantLabels.get(row.variantId) ?? '예시 규격'),
     row.parts ? `부품 ${row.parts.length}종으로 분해` : '',
   ]
     .filter(Boolean)

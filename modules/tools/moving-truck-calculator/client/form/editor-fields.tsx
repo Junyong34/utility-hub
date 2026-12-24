@@ -226,9 +226,9 @@ const TOP_LOAD_OPTIONS = [
 ];
 
 const FACE_LABELS: Record<Face, string> = {
-  upright: '세워서',
-  back: '뒤로 눕혀서',
-  side: '옆으로 눕혀서',
+  upright: '기본 자세',
+  back: '뒷면을 바닥에 대기',
+  side: '옆면을 바닥에 대기',
 };
 
 export function HandlingFields({

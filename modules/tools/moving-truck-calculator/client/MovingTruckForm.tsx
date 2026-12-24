@@ -61,7 +61,11 @@ const VIEW_OPTIONS = [
 /** PC에서는 캔버스를 그대로 둔 채 좌우 메뉴만 스크롤한다. */
 const PANEL_CLASS =
   'lg:rounded-xl lg:border lg:border-hairline lg:bg-card lg:p-4 xl:overflow-y-auto xl:overscroll-contain';
-const INITIAL_BROWSE: BrowseState = { spaceId: 'living', query: '' };
+const INITIAL_BROWSE: BrowseState = {
+  spaceId: 'living',
+  query: '',
+  itemId: null,
+};
 const LIMIT_MESSAGE =
   '분해한 부품까지 더해 500개까지 계산할 수 있어요. 수량을 줄여 주세요.';
 
@@ -159,22 +163,20 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
     return null;
   };
 
-  const addItem = (item: ItemDefinition) => {
-    const id = createRowId(draft.rows);
-    const owner = { itemId: item.id, name: item.name, spaceId: item.spaceId };
-    if (item.variants.length !== 1) {
-      const [variant] = item.variants;
-      openEditor({
-        mode: 'add',
-        row: variant
-          ? createVariantRow(id, 'item', variant, owner)
-          : createCustomRow(id, 'item', owner),
-      });
-      return;
-    }
-    const added = addVariantRow(draft, item, item.variants[0], id);
+  const addVariant = (item: ItemDefinition, variant: ItemVariant) => {
+    const added = addVariantRow(draft, item, variant, createRowId(draft.rows));
     commitRows(added.draft, `${withParticle(item.name, '을', '를')} 담았어요.`);
   };
+
+  const addOwnSize = (item: ItemDefinition) =>
+    openEditor({
+      mode: 'add',
+      row: createCustomRow(createRowId(draft.rows), 'item', {
+        itemId: item.id,
+        name: item.name,
+        spaceId: item.spaceId,
+      }),
+    });
 
   const addCustom = () =>
     openEditor({
@@ -381,7 +383,8 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
               }
             }
             undoRef={undoRef}
-            onAddItem={addItem}
+            onAddVariant={addVariant}
+            onAddOwnSize={addOwnSize}
             onAddCustom={addCustom}
             onAddBox={addBox}
             onEditRow={editRow}
