@@ -41,6 +41,7 @@ export default function MovingTruckCalculatorPage() {
               breadcrumbItems={getToolBreadcrumbItems(
                 'moving-truck-calculator'
               )}
+              shareCopyLinkLabel="계산기 링크 복사"
             />
 
             <section>

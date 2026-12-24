@@ -9,9 +9,13 @@ import type {
   SerializeInventoryDraft,
   SpaceId,
   TopLoad,
+  UnmeasuredItem,
 } from './types.ts';
 
-const DRAFT_VERSION = 1;
+const DRAFT_VERSION = 2;
+const LEGACY_DRAFT_VERSION = 1;
+const MAX_NAME_LENGTH = 40;
+const MAX_QUANTITY = 200;
 
 const SPACE_IDS: readonly SpaceId[] = [
   'living',
@@ -37,11 +41,12 @@ export const serializeInventoryDraft: SerializeInventoryDraft = draft =>
 export const parseInventoryDraft: ParseInventoryDraft = raw => {
   try {
     const stored = readObject(parseJson(raw));
-    if (readNumber(stored.version) !== DRAFT_VERSION) {
+    const version = readNumber(stored.version);
+    if (version !== DRAFT_VERSION && version !== LEGACY_DRAFT_VERSION) {
       return { ok: false, reason: 'unsupported-version' };
     }
 
-    const draft = readDraft(stored);
+    const draft = readDraft(stored, version);
     // 전체 500개 초과는 사용자가 고칠 수 있도록 여기서 거부하지 않는다.
     return collectInventoryIssues(draft, 'reduced').length === 0
       ? { ok: true, draft }
@@ -54,15 +59,45 @@ export const parseInventoryDraft: ParseInventoryDraft = raw => {
   }
 };
 
-function readDraft(stored: JsonObject): InventoryDraft {
+function readDraft(stored: JsonObject, version: 1 | 2): InventoryDraft {
   const rows = readArray(stored.rows, readRow);
+  const seenIds = new Set(rows.map(row => row.id));
+  const unmeasured =
+    version === LEGACY_DRAFT_VERSION
+      ? []
+      : readArray(stored.unmeasured, item => readUnmeasuredItem(item, seenIds));
   return {
     version: DRAFT_VERSION,
     dataVersion: readString(stored.dataVersion),
     rows,
+    unmeasured,
     boxState: readOneOf(stored.boxState, BOX_STATES),
     excludedByRowId: readExcluded(stored.excludedByRowId, rows),
     pinnedCombinationId: readNullable(stored.pinnedCombinationId, readString),
+  };
+}
+
+function readUnmeasuredItem(
+  value: unknown,
+  seenIds: Set<string>
+): UnmeasuredItem {
+  const item = readObject(value);
+  const id = readString(item.id);
+  if (id.trim() === '' || seenIds.has(id)) throw new InvalidDraftError();
+  seenIds.add(id);
+  const name = readString(item.name).trim();
+  const { length } = [...name];
+  if (length === 0 || length > MAX_NAME_LENGTH) throw new InvalidDraftError();
+  const quantity = readNumber(item.quantity);
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
+    throw new InvalidDraftError();
+  }
+  return {
+    id,
+    spaceId: readOneOf(item.spaceId, SPACE_IDS),
+    itemId: readNullable(item.itemId, readString),
+    name,
+    quantity,
   };
 }
 

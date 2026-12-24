@@ -55,9 +55,12 @@ export function useStage(
   if (current && current !== previous) setPrevious(current);
 
   const inputs = input.kind === 'ready' ? input.plans : [];
-  const planId = inputs.some(({ id }) => id === requestedPlanId)
-    ? requestedPlanId
-    : 'original';
+  const hasReduced = inputs.some(({ id }) => id === 'reduced');
+  if (requestedPlanId === 'reduced' && !hasReduced) {
+    selectPlan('original');
+  }
+  const planId =
+    requestedPlanId === 'reduced' && hasReduced ? 'reduced' : 'original';
   const find = <T extends { id: PlanId }>(plans: T[]) =>
     plans.find(({ id }) => id === planId) ?? plans[0];
 

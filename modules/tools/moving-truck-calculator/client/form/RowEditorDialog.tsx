@@ -1,6 +1,16 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { flushSync } from 'react-dom';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/shared/ui/alert-dialog';
 import { Button } from '@/shared/ui/button';
 import {
   Dialog,
@@ -11,7 +21,12 @@ import {
 import { Label } from '@/shared/ui/label';
 import { SegmentedControl } from '@/shared/ui/segmented-control';
 import { FormSelect } from '@/shared/ui/select';
-import type { InventoryRow, ItemVariant, SpaceId } from '../../domain/types.ts';
+import type {
+  InventoryRow,
+  ItemVariant,
+  SpaceId,
+  UnmeasuredItem,
+} from '../../domain/types.ts';
 import { SizeDiagram } from '../../ui/calculator/SizeDiagram.tsx';
 import { SPACES } from '../../ui/calculator/spaces.ts';
 import { SourceLink } from './CatalogResults.tsx';
@@ -29,6 +44,8 @@ import {
   createPartForm,
   createRowForm,
   getMatchingVariantId,
+  hasDiscardedFieldsOnDefer,
+  parseDeferForm,
   parseRowForm,
   patchPart,
   patchPiece,
@@ -48,7 +65,9 @@ const UNIT_OPTIONS = [
 
 export interface RowEditorTarget {
   row: InventoryRow;
-  mode: 'add' | 'edit';
+  mode: 'add' | 'edit' | 'measure';
+  unmeasuredId?: string;
+  clearSearchOnSave?: boolean;
 }
 
 interface RowEditorDialogProps {
@@ -57,9 +76,20 @@ interface RowEditorDialogProps {
   hasEstimate: (variantId: string) => boolean;
   /** 저장하지 못하면 이유를 돌려준다. */
   onSave: (row: InventoryRow) => string | null;
+  onDefer?: (item: UnmeasuredItem) => void;
   onClose: () => void;
   /** 닫힌 뒤 원래 버튼으로 초점을 돌린다. */
   onRestoreFocus: () => void;
+}
+
+function getDeferHint(itemId: string | null): string {
+  if (itemId === 'monitor') {
+    return '받침(스탠드) 포함 여부까지 확인해 재 주세요. 지금 줄자가 없으면 나중에 측정으로 보관할 수 있어요.';
+  }
+  if (itemId === 'stroller') {
+    return '접은 상태의 크기를 기준으로 재 주세요. 지금 줄자가 없으면 나중에 측정으로 보관할 수 있어요.';
+  }
+  return '지금 줄자가 없으면 이름·공간·수량만 나중에 측정으로 보관할 수 있어요.';
 }
 
 export function RowEditorDialog({
@@ -67,6 +97,7 @@ export function RowEditorDialog({
   variants,
   hasEstimate,
   onSave,
+  onDefer,
   onClose,
   onRestoreFocus,
 }: RowEditorDialogProps) {
@@ -80,12 +111,25 @@ export function RowEditorDialog({
   const [errors, setErrors] = useState<FormErrors>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(target.row.parts !== null);
+  const [confirmDeferOpen, setConfirmDeferOpen] = useState(false);
 
   const isBox = form.kind === 'box';
+  const canDefer =
+    Boolean(onDefer) &&
+    target.mode === 'add' &&
+    !isBox &&
+    (form.itemId === 'monitor' ||
+      form.itemId === 'stroller' ||
+      form.itemId === null);
   const baseVariant = variants.find(variant => variant.id === baseVariantId);
   const usesVariant = getMatchingVariantId(form, variants) !== null;
   const noun = isBox ? '박스' : target.row.name || '짐';
-  const title = target.mode === 'edit' ? `${noun} 수정` : `${noun} 담기`;
+  const title =
+    target.mode === 'edit'
+      ? `${noun} 수정`
+      : target.mode === 'measure'
+        ? `${noun} 크기 입력`
+        : `${noun} 담기`;
   const boxNames = BOX_NAMES.includes(form.name)
     ? BOX_NAMES
     : [form.name, ...BOX_NAMES].filter(Boolean);
@@ -123,6 +167,34 @@ export function RowEditorDialog({
       ?.focus();
   };
 
+  const commitDefer = (name: string, quantity: number) => {
+    onDefer?.({
+      id: form.id,
+      spaceId: form.spaceId,
+      itemId: form.itemId,
+      name,
+      quantity,
+    });
+  };
+
+  const handleDeferClick = () => {
+    const parsed = parseDeferForm(form);
+    if (!parsed.ok) {
+      const [firstKey] = Object.keys(parsed.errors);
+      flushSync(() => setErrors(parsed.errors));
+      formRef.current
+        ?.querySelector<HTMLElement>(`[id="${id}${firstKey}"]`)
+        ?.focus();
+      return;
+    }
+    setErrors({});
+    if (hasDiscardedFieldsOnDefer(form)) {
+      setConfirmDeferOpen(true);
+      return;
+    }
+    commitDefer(parsed.name, parsed.quantity);
+  };
+
   const weightHint = form.parts
     ? '분해 전 전체 무게예요. 부품 무게를 모르면 전체 무게로만 확인해요.'
     : usesVariant && baseVariant?.weightGrams != null
@@ -152,7 +224,9 @@ export function RowEditorDialog({
           <DialogDescription>
             {isBox
               ? '박스에 넣을 물건은 가구 목록에 따로 담지 마세요.'
-              : '줄자로 잰 크기가 있으면 예시 대신 입력해 주세요.'}
+              : canDefer
+                ? getDeferHint(form.itemId)
+                : '줄자로 잰 크기가 있으면 예시 대신 입력해 주세요.'}
           </DialogDescription>
         </div>
 
@@ -333,7 +407,7 @@ export function RowEditorDialog({
                 {saveError}
               </p>
             ) : null}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
                 variant="outline"
@@ -343,6 +417,17 @@ export function RowEditorDialog({
               >
                 취소
               </Button>
+              {canDefer ? (
+                <Button
+                  type="button"
+                  variant="cream"
+                  size="lg"
+                  className="flex-1"
+                  onClick={handleDeferClick}
+                >
+                  나중에 측정
+                </Button>
+              ) : null}
               <Button
                 type="submit"
                 size="lg"
@@ -354,6 +439,29 @@ export function RowEditorDialog({
           </div>
         </form>
       </DialogContent>
+      <AlertDialog open={confirmDeferOpen} onOpenChange={setConfirmDeferOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>이름·공간·수량만 보관할까요?</AlertDialogTitle>
+            <AlertDialogDescription>
+              나중에 측정으로 보관하면 입력한 크기, 무게, 상세 조건은 저장되지
+              않고 이름·공간·수량만 남아요.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="h-11">돌아가기</AlertDialogCancel>
+            <AlertDialogAction
+              className="h-11"
+              onClick={() => {
+                const parsed = parseDeferForm(form);
+                if (parsed.ok) commitDefer(parsed.name, parsed.quantity);
+              }}
+            >
+              나중에 측정으로 보관
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }

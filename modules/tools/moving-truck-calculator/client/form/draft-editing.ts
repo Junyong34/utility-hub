@@ -7,6 +7,7 @@ import type {
   MovingDataSet,
   Orientation,
   SpaceId,
+  UnmeasuredItem,
 } from '../../domain/types.ts';
 
 export const MIN_ROW_QUANTITY = 1;
@@ -30,15 +31,96 @@ export interface ExclusionChange {
   to: number;
 }
 
+export interface RemovedUnmeasured {
+  item: UnmeasuredItem;
+  index: number;
+}
+
 export function createEmptyDraft(dataVersion: string): InventoryDraft {
   return {
-    version: 1,
+    version: 2,
     dataVersion,
     rows: [],
+    unmeasured: [],
     boxState: 'unknown',
     excludedByRowId: {},
     pinnedCombinationId: null,
   };
+}
+
+export function addUnmeasured(
+  draft: InventoryDraft,
+  item: UnmeasuredItem
+): InventoryDraft {
+  return {
+    ...draft,
+    unmeasured: [...draft.unmeasured, item],
+  };
+}
+
+export function setUnmeasuredQuantity(
+  draft: InventoryDraft,
+  id: string,
+  quantity: number
+): InventoryDraft {
+  const clamped = Math.max(
+    MIN_ROW_QUANTITY,
+    Math.min(MAX_ROW_QUANTITY, quantity)
+  );
+  return {
+    ...draft,
+    unmeasured: draft.unmeasured.map(item =>
+      item.id === id ? { ...item, quantity: clamped } : item
+    ),
+  };
+}
+
+export function removeUnmeasured(
+  draft: InventoryDraft,
+  id: string
+): { draft: InventoryDraft; removed: RemovedUnmeasured | null } {
+  const index = draft.unmeasured.findIndex(item => item.id === id);
+  if (index < 0) return { draft, removed: null };
+  const item = draft.unmeasured[index];
+  return {
+    draft: {
+      ...draft,
+      unmeasured: draft.unmeasured.filter(entry => entry.id !== id),
+    },
+    removed: { item, index },
+  };
+}
+
+export function restoreUnmeasured(
+  draft: InventoryDraft,
+  removed: RemovedUnmeasured
+): InventoryDraft {
+  if (draft.unmeasured.some(item => item.id === removed.item.id)) return draft;
+  const unmeasured = [...draft.unmeasured];
+  unmeasured.splice(
+    Math.min(removed.index, unmeasured.length),
+    0,
+    removed.item
+  );
+  return { ...draft, unmeasured };
+}
+
+export function promoteUnmeasuredToRow(
+  draft: InventoryDraft,
+  unmeasuredId: string,
+  row: InventoryRow
+): InventoryDraft {
+  return addRow(
+    {
+      ...draft,
+      unmeasured: draft.unmeasured.filter(item => item.id !== unmeasuredId),
+    },
+    row
+  );
+}
+
+export function countUnmeasured(draft: InventoryDraft): number {
+  return draft.unmeasured.reduce((sum, item) => sum + item.quantity, 0);
 }
 
 /** 확인된 중량·적층·포장값은 행에 복사하지 않고 variantId로 찾게 둔다. */
@@ -303,9 +385,20 @@ export function reconcileWithData(
   const lostPin =
     draft.pinnedCombinationId !== null &&
     !data.combinations.some(({ id }) => id === draft.pinnedCombinationId);
+  let unmeasuredChanged = false;
+  const unmeasured = draft.unmeasured.map(entry => {
+    if (
+      entry.itemId === null ||
+      data.items.some(current => current.id === entry.itemId)
+    )
+      return entry;
+    unmeasuredChanged = true;
+    return { ...entry, itemId: null };
+  });
   if (
     changedRowIds.length === 0 &&
     !lostPin &&
+    !unmeasuredChanged &&
     draft.dataVersion === data.version
   )
     return { draft, changedRowIds };
@@ -314,6 +407,7 @@ export function reconcileWithData(
       ...draft,
       dataVersion: data.version,
       rows,
+      unmeasured,
       pinnedCombinationId: lostPin ? null : draft.pinnedCombinationId,
     },
     changedRowIds,

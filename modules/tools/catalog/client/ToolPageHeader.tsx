@@ -11,6 +11,7 @@ export interface ToolPageHeaderProps {
   currentToolId: string;
   breadcrumbItems: BreadcrumbLink[];
   className?: string;
+  shareCopyLinkLabel?: string;
 }
 
 /**
@@ -21,6 +22,7 @@ export function ToolPageHeader({
   currentToolId,
   breadcrumbItems,
   className,
+  shareCopyLinkLabel,
 }: ToolPageHeaderProps) {
   const calculator = hasCalculatorToolbar('/tools/' + currentToolId);
   return (
@@ -44,7 +46,9 @@ export function ToolPageHeader({
           size={calculator ? 'default' : 'sm'}
           className="w-full min-w-0 border-hairline-strong/80 bg-card text-sm shadow-subtle transition-colors hover:border-primary/45 sm:w-60"
         />
-        {calculator && <FloatingShareButton toolbar />}
+        {calculator && (
+          <FloatingShareButton toolbar copyLinkLabel={shareCopyLinkLabel} />
+        )}
       </div>
     </header>
   );

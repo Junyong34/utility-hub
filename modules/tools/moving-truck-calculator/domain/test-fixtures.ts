@@ -140,7 +140,7 @@ export const FIXTURE_DATA: MovingDataSet = {
 // ---- T01: 정육면체 세 개, 첫 행에서 한 개 제외 ----
 
 export const T01_DRAFT: InventoryDraft = {
-  version: 1,
+  version: 2,
   dataVersion: DATA_VERSION,
   rows: [
     {
@@ -179,6 +179,7 @@ export const T01_DRAFT: InventoryDraft = {
     },
   ],
   boxState: 'none',
+  unmeasured: [],
   excludedByRowId: { 'row-1': 1 },
   pinnedCombinationId: null,
 };
@@ -379,7 +380,7 @@ export const T01_RESULT: EstimateResult = {
 // ---- T13: 추정값을 쓰는 대표 박스 세 개 ----
 
 export const T13_DRAFT: InventoryDraft = {
-  version: 1,
+  version: 2,
   dataVersion: DATA_VERSION,
   rows: [
     {
@@ -401,6 +402,7 @@ export const T13_DRAFT: InventoryDraft = {
     },
   ],
   boxState: 'entered',
+  unmeasured: [],
   excludedByRowId: {},
   pinnedCombinationId: null,
 };

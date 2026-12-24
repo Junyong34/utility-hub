@@ -2,8 +2,13 @@ import { useState } from 'react';
 import { Button } from '@/shared/ui/button';
 import { SegmentedControl } from '@/shared/ui/segmented-control';
 import { FormSelect } from '@/shared/ui/select';
+import { StatusBadge } from '@/shared/ui/status-badge';
 import type { InventoryDraft, MovingDataSet } from '../../domain/types.ts';
 import { LoadList, getLoadLabel } from '../../ui/calculator/LoadDetails.tsx';
+import {
+  describePinnedStageBanner,
+  describeRecommendation,
+} from '../../ui/calculator/result-view.ts';
 import type { MovingTruckFormProps } from '../contracts.ts';
 import { SceneView } from './SceneView.tsx';
 import type { Stage } from './use-stage.ts';
@@ -23,6 +28,7 @@ interface StagePanelProps {
   Scene: MovingTruckFormProps['Scene'];
   onPin: (combinationId: string | null) => void;
   onEditRow: (rowId: string) => void;
+  onViewReason: () => void;
   onAddLiving: () => void;
   onAddCustom: () => void;
 }
@@ -35,6 +41,7 @@ export function StagePanel({
   Scene,
   onPin,
   onEditRow,
+  onViewReason,
   onAddLiving,
   onAddCustom,
 }: StagePanelProps) {
@@ -43,19 +50,38 @@ export function StagePanel({
   const { units, shown, load, selectedUnitId, selectUnit } = stage;
   const loads = shown?.result.loads ?? [];
   const showsList = load !== null && (viewMode === 'list' || sceneFailed);
+  const planLabel = stage.planId === 'reduced' ? '줄인 목록' : '원래 목록';
+  const pinnedBanner =
+    shown !== null
+      ? describePinnedStageBanner(
+          shown.plan,
+          shown,
+          units,
+          data.vehicles,
+          data.combinations
+        )
+      : null;
+  const fallbackRec =
+    shown && load === null
+      ? describeRecommendation(shown.plan, data.combinations)
+      : null;
 
   if (units.length === 0)
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
         <p className="max-w-80 text-lg font-semibold break-keep">
-          {draft.rows.length === 0
+          {draft.rows.length === 0 && draft.unmeasured.length === 0
             ? '짐을 고르면 여기에 3D로 보여드려요'
-            : '지금 보여드릴 짐이 없어요'}
+            : draft.rows.length === 0
+              ? '미측정 짐만 있어요'
+              : '지금 보여드릴 짐이 없어요'}
         </p>
         <p className="max-w-80 text-sm leading-relaxed text-muted-foreground break-keep">
-          {draft.rows.length === 0
+          {draft.rows.length === 0 && draft.unmeasured.length === 0
             ? '소파나 침대처럼 큰 가구부터 담아 보세요.'
-            : '짐 목록의 값과 별도 운송 표시를 확인해 주세요.'}
+            : draft.rows.length === 0
+              ? '나중에 측정할 짐의 크기를 입력하면 3D와 차량 추천에 반영해요.'
+              : '짐 목록의 값과 별도 운송 표시를 확인해 주세요.'}
         </p>
         {draft.rows.length === 0 ? (
           <div className="flex flex-wrap justify-center gap-2">
@@ -86,7 +112,7 @@ export function StagePanel({
         {data.vehicles.length > 0 ? (
           <div className="w-40">
             <FormSelect
-              aria-label="비교할 차량"
+              ariaLabel="비교할 차량"
               value={draft.pinnedCombinationId ?? AUTO}
               required
               options={[
@@ -123,22 +149,56 @@ export function StagePanel({
             onChange={value => stage.selectSlot(Number(value))}
           />
         ) : null}
+        <span
+          data-testid="stage-plan-badge"
+          className="inline-flex min-h-8 items-center rounded-full border border-hairline bg-canvas px-3 text-xs font-semibold tabular-nums"
+        >
+          {planLabel} {units.length}개
+        </span>
         {/* 배치가 없는 장면을 적재 결과로 읽지 않게 항상 적는다. */}
         {load === null ? (
           <p className="min-w-0 flex-1 basis-48 text-sm leading-relaxed break-keep">
-            <strong className="font-semibold">담은 짐 {units.length}개</strong>
             <span className="text-muted-foreground">
-              {' '}
-              · 바닥에 펼친 모습이에요. 차량에 실은 결과가 아니에요.
+              바닥에 펼친 모습이에요. 차량에 실은 결과가 아니에요.
+              {fallbackRec && !pinnedBanner ? ` (${fallbackRec.badge})` : ''}
             </span>
           </p>
         ) : null}
         {stage.stale ? (
-          <p className="text-sm text-muted-foreground">
-            바뀐 짐으로 다시 배치하고 있어요
+          <p className="text-sm text-muted-foreground break-keep">
+            바뀐 짐으로 다시 배치하고 있어요. 아래는 직전 배치예요.
           </p>
         ) : null}
       </div>
+
+      {pinnedBanner ? (
+        <div
+          data-testid="pinned-stage-banner"
+          className="mx-3 mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline-strong bg-canvas px-3 py-2 text-sm"
+        >
+          <div className="flex min-w-0 flex-1 basis-52 flex-col gap-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-medium text-muted-foreground">
+                {pinnedBanner.recommendedText}
+              </span>
+              <StatusBadge tone={pinnedBanner.statusTone}>
+                {pinnedBanner.statusLabel}
+              </StatusBadge>
+            </div>
+            <p className="font-medium break-keep">{pinnedBanner.summary}</p>
+          </div>
+          {pinnedBanner.showReasonLink ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 shrink-0"
+              onClick={onViewReason}
+            >
+              이유 보기
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
 
       {sceneFailed ? (
         <div

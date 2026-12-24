@@ -20,6 +20,8 @@ import {
   buildMoverQuestions,
   comparePlans,
   describeConservative,
+  describeMobileSummary,
+  describePinnedStageBanner,
   describeRecommendation,
   describeRejection,
   describeStatus,
@@ -30,6 +32,8 @@ import {
   summarizeRejections,
 } from './result-view.ts';
 import {
+  formatDimension,
+  formatExcess,
   formatPercent,
   formatVolume,
   formatVolumeDifference,
@@ -211,8 +215,20 @@ test('문 높이를 1mm 넘은 짐은 해당 변과 한계를 알린다', () => 
     ),
     {
       title: '가상 정육면체가 이 차량의 문을 통과하지 못해요',
-      detail: '문 높이 999mm · 짐 1,000mm · 1mm 초과',
+      detail: '문 높이 99.9cm (999mm) · 짐 100cm · 1mm 초과',
     }
+  );
+  assert.deepEqual(
+    [
+      formatDimension(1860),
+      formatDimension(1540),
+      formatDimension(999),
+      formatDimension(5),
+      formatExcess(320),
+      formatExcess(220),
+      formatExcess(1),
+    ],
+    ['186cm', '154cm', '99.9cm (999mm)', '5mm', '32cm', '22cm', '1mm']
   );
 });
 
@@ -444,15 +460,200 @@ test('원래 목록과 줄인 목록의 차량, 부피, 중량, 남은 짐을 �
   assert.equal(comparison.summary, 'B 1대 → A 1대 · 부피 1㎥ 줄어요');
 });
 
-test('차량이 같으면 부피가 줄어도 같은 차량이라고 쓴다', () => {
+test('모바일 요약은 원룸 사례에서 후보 차량과 보수 조건, 미확인 개수를 함께 보여준다', () => {
+  const item = id => MOVING_DATA.items.find(entry => entry.id === id);
+  const makeRow = (id, itemId, variantId, custom = {}) => {
+    const def = item(itemId);
+    const v = def.variants.find(entry => entry.id === variantId);
+    return {
+      id,
+      kind: 'item',
+      spaceId: def.spaceId,
+      itemId: def.id,
+      variantId: v?.id ?? null,
+      name: def.name,
+      size: v?.size ?? custom.size,
+      sizeBasis: v?.sizeBasis ?? custom.sizeBasis ?? 'body',
+      paddingMm: null,
+      quantity: custom.quantity ?? 1,
+      weightGrams: null,
+      topLoad: { kind: 'unspecified' },
+      orientations: v?.orientations ?? ['wdh', 'dwh'],
+      ...(v?.estimatedOrientations
+        ? { estimatedOrientations: v.estimatedOrientations }
+        : {}),
+      separateTransport: false,
+      parts: null,
+    };
+  };
+  const mediumBox = MOVING_DATA.boxPresets.find(b => b.id === 'box-medium');
+  const { plan } = estimateRows([
+    makeRow('mw', 'microwave', 'microwave-samsung-23'),
+    makeRow('dk', 'desk', 'desk-105'),
+    makeRow('mn', 'monitor', null, {
+      size: { widthMm: 610, depthMm: 200, heightMm: 460 },
+      sizeBasis: 'body',
+    }),
+    makeRow('mt', 'mattress', 'mattress-super-single'),
+    {
+      id: 'bx',
+      kind: 'box',
+      spaceId: 'etc',
+      itemId: null,
+      variantId: mediumBox.id,
+      name: '기타 박스',
+      size: mediumBox.size,
+      sizeBasis: mediumBox.sizeBasis,
+      paddingMm: null,
+      quantity: 8,
+      weightGrams: null,
+      topLoad: { kind: 'unspecified' },
+      orientations: mediumBox.orientations,
+      separateTransport: false,
+      parts: null,
+    },
+  ]);
+
+  const summary = describeMobileSummary(plan, MOVING_DATA.combinations, 2);
+  assert.equal(summary.headline, '1톤 후보 · 무게 미확인 4개');
+  assert.equal(summary.conservativeLine, '보수적으로 계산하면 1톤 2대');
+  assert.equal(summary.unmeasuredLine, '미측정 2개는 계산에서 빠졌어요');
+});
+
+test('직접 선택한 차량 배너는 가족 사례에서 냉장고 문 초과와 자동 추천 2.5톤을 구분한다', () => {
+  const item = id => MOVING_DATA.items.find(entry => entry.id === id);
+  const makeRow = (id, itemId, variantId, custom = {}) => {
+    const def = item(itemId);
+    const v = def.variants.find(entry => entry.id === variantId);
+    return {
+      id,
+      kind: 'item',
+      spaceId: def.spaceId,
+      itemId: def.id,
+      variantId: v?.id ?? null,
+      name: def.name,
+      size: v?.size ?? custom.size,
+      sizeBasis: v?.sizeBasis ?? custom.sizeBasis ?? 'body',
+      paddingMm: null,
+      quantity: 1,
+      weightGrams: null,
+      topLoad: { kind: 'unspecified' },
+      orientations: v?.orientations ?? ['wdh', 'dwh'],
+      ...(v?.estimatedOrientations
+        ? { estimatedOrientations: v.estimatedOrientations }
+        : {}),
+      separateTransport: false,
+      parts: null,
+    };
+  };
+  const { plan, units } = estimateRows([
+    makeRow('sofa', 'sofa', 'sofa-3-seat'),
+    makeRow('tvs', 'tv-stand', 'tv-stand-180'),
+    makeRow('mt', 'mattress', 'mattress-double'),
+    makeRow('dr', 'drawer-chest', 'drawer-chest-6'),
+    makeRow('rf', 'refrigerator', 'refrigerator-lg-871'),
+    makeRow('wm', 'washing-machine', 'washing-machine-drum'),
+    makeRow('st', 'stroller', null, {
+      size: { widthMm: 600, depthMm: 350, heightMm: 850 },
+      sizeBasis: 'body',
+    }),
+  ]);
+  const oneTon = plan.combinations.find(c => c.combinationId === '1t');
+  const banner = describePinnedStageBanner(
+    plan,
+    { combinationId: '1t', source: 'pinned', result: oneTon },
+    units,
+    MOVING_DATA.vehicles,
+    MOVING_DATA.combinations
+  );
+
+  assert.equal(banner.recommendedText, '자동 추천 2.5톤');
+  assert.equal(banner.summary, '선택한 1톤은 냉장고가 후문보다 32cm 높아요');
+  assert.equal(banner.showReasonLink, true);
+  assert.deepEqual(
+    describeRejection(oneTon.rejections[0], units, MOVING_DATA.vehicles),
+    {
+      title: '냉장고가 이 차량의 문을 통과하지 못해요',
+      detail: '문 높이 154cm · 짐 186cm · 32cm 초과',
+    }
+  );
+  assert.deepEqual(
+    describeRejection(oneTon.rejections[1], units, MOVING_DATA.vehicles),
+    {
+      title: '냉장고가 적재함 안쪽보다 커요',
+      detail: '안쪽 높이 164cm · 짐 186cm · 22cm 초과',
+    }
+  );
+
+  // 추천 차량을 보고 있을 때는 배너를 띄우지 않는다.
+  assert.equal(
+    describePinnedStageBanner(
+      plan,
+      { combinationId: '2-5t', source: 'recommended', result: oneTon },
+      units,
+      MOVING_DATA.vehicles,
+      MOVING_DATA.combinations
+    ),
+    null
+  );
+
+  // 부적합 근거가 비어 있으면 원인을 지어내지 않는다.
+  const emptyReject = describePinnedStageBanner(
+    plan,
+    {
+      combinationId: '1t',
+      source: 'pinned',
+      result: { ...oneTon, status: 'rejected', rejections: [] },
+    },
+    units,
+    MOVING_DATA.vehicles,
+    MOVING_DATA.combinations
+  );
+  assert.match(emptyReject.summary, /상세 사유를 확인하지 못했어요/);
+});
+
+test('차량이 같으면 자연스러운 조사로 두 경우 모두 같다고 쓴다', () => {
   const same = {
     ...REDUCED,
     recommendation: ORIGINAL.recommendation,
   };
+  const twoHalf = {
+    ...ORIGINAL,
+    recommendation: {
+      ...ORIGINAL.recommendation,
+      combinationId: '2-5t',
+    },
+  };
+  const twoHalfReduced = {
+    ...REDUCED,
+    recommendation: twoHalf.recommendation,
+  };
+  const incomplete = {
+    ...REDUCED,
+    recommendation: {
+      kind: 'none',
+      reason: 'incomplete',
+      closestCombinationId: null,
+    },
+  };
 
-  assert.match(
+  assert.equal(
     comparePlans(ORIGINAL, same, COMBINATIONS, null).summary,
-    /차량은 B 1대로 같아요/
+    '두 경우 모두 B 1대예요 · 부피 1㎥ 줄어요'
+  );
+  assert.equal(
+    comparePlans(twoHalf, twoHalfReduced, MOVING_DATA.combinations, null)
+      .summary,
+    '두 경우 모두 2.5톤이에요 · 부피 1㎥ 줄어요'
+  );
+  assert.equal(
+    comparePlans(twoHalf, twoHalfReduced, MOVING_DATA.combinations, null)
+      .volumeRange,
+    '3㎥ → 2㎥'
+  );
+  assert.equal(
+    comparePlans(ORIGINAL, incomplete, COMBINATIONS, null).summary,
+    'B 1대 → 확인 미완료 · 부피 1㎥ 줄어요'
   );
 });
 
@@ -537,7 +738,7 @@ test('모든 차량이 탈락하면 공통 이유를 한도가 가장 넉넉한 
     reasons: [
       {
         title: '가상 정육면체가 이 차량의 문을 통과하지 못해요',
-        detail: '문 높이 999mm · 짐 1,000mm · 1mm 초과',
+        detail: '문 높이 99.9cm (999mm) · 짐 100cm · 1mm 초과',
       },
     ],
   });

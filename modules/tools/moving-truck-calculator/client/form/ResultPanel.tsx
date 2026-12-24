@@ -1,5 +1,6 @@
-import type { ReactNode, RefObject } from 'react';
+import { useState, type ReactNode, type RefObject } from 'react';
 import Link from 'next/link';
+import { Copy } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { SegmentedControl } from '@/shared/ui/segmented-control';
 import { StatusBadge } from '@/shared/ui/status-badge';
@@ -11,6 +12,7 @@ import type {
   PlanId,
   PlanResult,
   TransportUnit,
+  UnmeasuredItem,
 } from '../../domain/types.ts';
 import {
   AllRejectedIssues,
@@ -24,6 +26,7 @@ import {
   LoadUsage,
   VehicleSpecList,
 } from '../../ui/calculator/LoadDetails.tsx';
+import { buildQuoteInquiryText } from '../../ui/calculator/quote-text.ts';
 import { RecommendationCard } from '../../ui/calculator/RecommendationCard.tsx';
 import {
   buildMoverQuestions,
@@ -33,8 +36,9 @@ import {
   getCombinationLabel,
   listConditions,
 } from '../../ui/calculator/result-view.ts';
-import { getRowLabel } from '../../ui/calculator/spaces.ts';
-import { hasExclusions } from './draft-editing.ts';
+import { getRowLabel, getSpaceLabel } from '../../ui/calculator/spaces.ts';
+import { countUnmeasured, hasExclusions } from './draft-editing.ts';
+import { QuoteCopyDialog } from './QuoteCopyDialog.tsx';
 import { ReduceSection } from './ReduceSection.tsx';
 import type { EstimateState } from './use-estimate.ts';
 import type { Stage } from './use-stage.ts';
@@ -54,6 +58,7 @@ interface ResultPanelProps {
   reduceNotice: string | null;
   onPin: (combinationId: string | null) => void;
   onEditRow: (rowId: string) => void;
+  onMeasureUnmeasured: (id: string) => void;
   onEnterBoxes: () => void;
   onExclude: (rowId: string, quantity: number) => void;
   onRestoreExclusions: () => void;
@@ -62,16 +67,48 @@ interface ResultPanelProps {
 
 export function ResultPanel(props: ResultPanelProps) {
   const { data, draft, estimate, headingRef } = props;
+  const [quoteOpen, setQuoteOpen] = useState(false);
   const { input, status, result } = estimate;
+  const unmeasuredCount = countUnmeasured(draft);
   const original = result?.plans.find(plan => plan.id === 'original');
   const reduced = result?.plans.find(plan => plan.id === 'reduced');
+  const activePlan =
+    props.stage.planId === 'reduced' && reduced ? reduced : original;
+  const activeUnits =
+    input.kind === 'ready' && activePlan
+      ? (input.plans.find(plan => plan.id === activePlan.id)?.units ?? [])
+      : [];
+  const canCopyQuote =
+    input.kind === 'ready' &&
+    activePlan !== undefined &&
+    status === 'done' &&
+    !props.stage.stale;
+  const quoteText =
+    quoteOpen && activePlan
+      ? buildQuoteInquiryText({
+          draft,
+          data,
+          planId: activePlan.id,
+          plan: activePlan,
+          units: activeUnits,
+        })
+      : '';
+  const comparisonData =
+    original && reduced
+      ? comparePlans(
+          original,
+          reduced,
+          data.combinations,
+          draft.pinnedCombinationId
+        )
+      : null;
 
   return (
     <div className="flex min-w-0 flex-col gap-5">
       <h2
         ref={headingRef}
         tabIndex={-1}
-        className="scroll-mt-24 text-xl font-semibold outline-none"
+        className="scroll-mt-24 text-xl font-semibold outline-none max-lg:hidden"
       >
         적재 결과
       </h2>
@@ -85,6 +122,15 @@ export function ResultPanel(props: ResultPanelProps) {
         <EmptyResult
           allSeparate={input.reason === 'all-separate'}
           boxesUnknown={input.boxesUnknown}
+          unmeasured={draft.unmeasured}
+          onMeasureUnmeasured={props.onMeasureUnmeasured}
+        />
+      ) : null}
+      {input.kind === 'ready' && unmeasuredCount > 0 ? (
+        <UnmeasuredNotice
+          unmeasured={draft.unmeasured}
+          count={unmeasuredCount}
+          onMeasureUnmeasured={props.onMeasureUnmeasured}
         />
       ) : null}
       {input.kind === 'invalid' ? (
@@ -126,22 +172,19 @@ export function ResultPanel(props: ResultPanelProps) {
         <ReduceSection
           draft={draft}
           notice={props.reduceNotice}
+          activePlanId={props.stage.planId}
+          comparisonData={comparisonData}
+          isCalculating={status === 'calculating'}
           comparison={
-            original && reduced ? (
-              <ComparisonTable
-                comparison={comparePlans(
-                  original,
-                  reduced,
-                  data.combinations,
-                  draft.pinnedCombinationId
-                )}
-              />
+            comparisonData ? (
+              <ComparisonTable comparison={comparisonData} />
             ) : hasExclusions(draft) && status === 'calculating' ? (
               <p className="text-sm text-muted-foreground">
                 줄인 목록을 다시 계산하고 있어요.
               </p>
             ) : null
           }
+          onSelectPlan={props.stage.selectPlan}
           onExclude={props.onExclude}
           onRestore={props.onRestoreExclusions}
           onApply={props.onApplyExclusions}
@@ -153,18 +196,41 @@ export function ResultPanel(props: ResultPanelProps) {
           aria-labelledby="moving-truck-questions"
           className="flex flex-col gap-3"
         >
-          <h3 id="moving-truck-questions" className="text-lg font-semibold">
-            견적받기 전 확인할 내용
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="moving-truck-questions" className="text-lg font-semibold">
+              견적받기 전 확인할 내용
+            </h3>
+            <Button
+              type="button"
+              variant="cream"
+              className="h-11"
+              disabled={!canCopyQuote}
+              onClick={() => setQuoteOpen(true)}
+            >
+              <Copy aria-hidden="true" />
+              견적 문의용 목록 복사
+            </Button>
+          </div>
+          {!canCopyQuote ? (
+            <p className="text-xs text-muted-foreground break-keep">
+              계산이 끝나면 최신 목록으로 복사할 수 있어요.
+            </p>
+          ) : null}
           <ul className="flex list-disc flex-col gap-2 pl-5 text-sm leading-relaxed break-keep">
             {buildMoverQuestions(
-              original,
-              input.plans[0].units,
+              activePlan ?? original,
+              activeUnits,
               draft.rows
             ).map(question => (
               <li key={question}>{question}</li>
             ))}
           </ul>
+          <QuoteCopyDialog
+            open={quoteOpen && canCopyQuote}
+            planId={activePlan?.id ?? 'original'}
+            text={quoteText}
+            onOpenChange={setQuoteOpen}
+          />
         </section>
       ) : null}
 
@@ -214,10 +280,40 @@ function Message({
 function EmptyResult({
   allSeparate,
   boxesUnknown,
+  unmeasured,
+  onMeasureUnmeasured,
 }: {
   allSeparate: boolean;
   boxesUnknown: boolean;
+  unmeasured: UnmeasuredItem[];
+  onMeasureUnmeasured: (id: string) => void;
 }) {
+  const unmeasuredCount = unmeasured.reduce(
+    (sum, item) => sum + item.quantity,
+    0
+  );
+  if (unmeasuredCount > 0 && !allSeparate) {
+    return (
+      <Message
+        title="미측정 짐만 있어 차량을 추천하지 않아요"
+        text={`미측정 ${unmeasuredCount}개는 계산에서 빠졌어요. 크기를 재서 입력하면 차량을 비교해 드려요.`}
+      >
+        <div data-testid="unmeasured-notice" className="flex flex-wrap gap-2">
+          {unmeasured.map(item => (
+            <Button
+              key={item.id}
+              type="button"
+              variant="onCream"
+              className="h-auto min-h-11 max-w-full py-2 whitespace-normal wrap-anywhere"
+              onClick={() => onMeasureUnmeasured(item.id)}
+            >
+              {getSpaceLabel(item.spaceId)} {item.name} 크기 입력
+            </Button>
+          ))}
+        </div>
+      </Message>
+    );
+  }
   return allSeparate ? (
     <Message
       title="담은 짐이 모두 별도 운송이에요"
@@ -228,6 +324,43 @@ function EmptyResult({
       title="가구나 박스를 추가해 주세요"
       text="짐을 담으면 부피와 들어갈 만한 차량, 더 확인할 짐을 여기에 정리해 드려요."
     />
+  );
+}
+
+function UnmeasuredNotice({
+  unmeasured,
+  count,
+  onMeasureUnmeasured,
+}: {
+  unmeasured: UnmeasuredItem[];
+  count: number;
+  onMeasureUnmeasured: (id: string) => void;
+}) {
+  return (
+    <div
+      data-testid="unmeasured-notice"
+      className="flex flex-col gap-2 rounded-lg border border-hairline-strong bg-surface p-4 text-sm"
+    >
+      <p className="font-semibold break-keep">
+        미측정 {count}개는 계산에서 빠졌어요
+      </p>
+      <p className="text-muted-foreground break-keep">
+        크기를 재서 입력하면 부피와 차량 추천에 반영돼요.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {unmeasured.map(item => (
+          <Button
+            key={item.id}
+            type="button"
+            variant="onCream"
+            className="h-auto min-h-11 max-w-full py-2 whitespace-normal wrap-anywhere"
+            onClick={() => onMeasureUnmeasured(item.id)}
+          >
+            {getSpaceLabel(item.spaceId)} {item.name} 크기 입력
+          </Button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -395,7 +528,11 @@ function CombinationDetails({
       className="flex min-w-0 flex-col gap-4 rounded-lg border border-hairline bg-card p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 id="moving-truck-shown" className="flex flex-col">
+        <h3
+          id="moving-truck-shown"
+          tabIndex={-1}
+          className="flex scroll-mt-24 flex-col outline-none"
+        >
           <span className="text-sm text-muted-foreground">
             {SOURCE_LABELS[source]}
           </span>

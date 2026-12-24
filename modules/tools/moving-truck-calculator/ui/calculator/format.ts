@@ -40,6 +40,19 @@ export function formatMm(mm: number): string {
   return `${formatNumber(mm, 0)}mm`;
 }
 
+/** 10mm 미만은 mm, 정cm는 정수 cm, 소수 cm는 mm를 병기한다. */
+export function formatDimension(mm: number): string {
+  if (mm < 10) return formatMm(mm);
+  if (mm % 10 === 0) return `${formatNumber(mm / 10, 0)}cm`;
+  return `${formatNumber(mm / 10, 1)}cm (${formatMm(mm)})`;
+}
+
+/** 초과 길이는 10mm 미만은 mm, 이상은 cm로 간결하게 표시한다. */
+export function formatExcess(mm: number): string {
+  if (mm < 10) return formatMm(mm);
+  return `${formatNumber(mm / 10, 1)}cm`;
+}
+
 function formatDimensions(...mm: number[]): string {
   return `${mm.map(value => formatNumber(value / 10, 1)).join(' × ')}cm`;
 }

@@ -106,7 +106,11 @@ test('품목 이름은 띄어쓰기와 별칭으로도 찾고 규격이 없어�
 
 test('검색어가 비었거나 맞는 짐이 없으면 결과도 비어 있다', () => {
   for (const query of ['', '   ', '우주선', '삼성 식탁'])
-    assert.deepEqual(searchCatalog(DATA, query), { items: [], variants: [] });
+    assert.deepEqual(searchCatalog(DATA, query), {
+      items: [],
+      variants: [],
+      alternatives: [],
+    });
 });
 
 test('집에 두거나 설치 업체가 옮기는 가전과 박스에 담는 짐은 다르게 안내한다', () => {
@@ -194,6 +198,84 @@ test('사용자가 자주 쓰는 말로 운영 자료의 규격을 찾는다', (
     '리바트 붙박이장',
   ].filter(query => searchCatalog(MOVING_DATA, query).variants.length === 0);
   assert.deepEqual(missing, []);
+});
+
+test('보고서의 검색어 24개와 별칭·대안·건조대 정확도가 의도대로 동작한다', () => {
+  const result = query => searchCatalog(MOVING_DATA, query);
+
+  // 건조대: 품목은 나오지만 세탁건조기 등 무관한 규격은 나오지 않는다.
+  assert.deepEqual(
+    result('건조대').items.map(({ id }) => id),
+    ['drying-rack']
+  );
+  assert.deepEqual(result('건조대').variants, []);
+
+  // 별칭: 전자렌지 → 전자레인지(23L), 헹거 → 행거
+  assert.deepEqual(
+    result('전자렌지').items.map(({ id }) => id),
+    ['microwave']
+  );
+  assert.deepEqual(
+    result('전자렌지').variants.map(({ variant }) => variant.id),
+    ['microwave-samsung-23']
+  );
+  assert.deepEqual(
+    result('헹거').items.map(({ id }) => id),
+    ['clothes-rack']
+  );
+
+  // 대안: 게이밍 의자 → 사무용 의자를 alternatives로 제시하고 자동 추가하지 않는다.
+  assert.deepEqual(result('게이밍 의자').items, []);
+  assert.deepEqual(result('게이밍 의자').variants, []);
+  assert.deepEqual(
+    result('게이밍 의자').alternatives.map(({ id }) => id),
+    ['office-chair']
+  );
+
+  // 옷박스는 잔짐 박스 입력 안내로 연결하고, 일반 '박스' 검색은 기존 규격을 유지한다.
+  assert.equal(findPackingHint('옷박스'), 'boxed');
+  assert.equal(findPackingHint('박스'), null);
+  assert.ok(result('박스').variants.length > 0);
+
+  // 붙여 쓴 검색, 규격만 찾는 검색 유지
+  assert.ok(result('삼성냉장고').variants.length > 0);
+  assert.deepEqual(result('슈퍼싱글').items, []);
+  assert.equal(result('슈퍼싱글').variants.length, 1);
+
+  // 보고서의 나머지 검색어 분류 검증
+  for (const query of [
+    '스타일러',
+    '전자레인지',
+    '책',
+    '책상',
+    '침대 프레임',
+    '매트리스',
+  ]) {
+    assert.ok(result(query).variants.length > 0, query);
+  }
+  for (const query of [
+    '유모차',
+    '아기침대',
+    '아기 침대',
+    '행거',
+    '캐리어',
+    '자전거',
+    '러닝머신',
+    '화분',
+    '전신거울',
+    '컴퓨터 본체',
+    '모니터',
+  ]) {
+    assert.ok(result(query).items.length > 0, query);
+    assert.equal(result(query).variants.length, 0, query);
+  }
+  for (const query of ['카시트', '리빙박스', '캣타워']) {
+    assert.deepEqual(result(query), {
+      items: [],
+      variants: [],
+      alternatives: [],
+    });
+  }
 });
 
 test('통으로 나눠 옮기는 세트는 통 폭의 합이 세트 폭과 같다', () => {

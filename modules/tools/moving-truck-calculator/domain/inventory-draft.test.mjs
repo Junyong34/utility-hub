@@ -59,12 +59,74 @@ test('모르는 필드와 없는 행의 제외 값은 버린다', () => {
   assert.deepEqual(parse(stored), { ok: true, draft: T01_DRAFT });
 });
 
+test('버전 1 초안은 미측정 목록이 빈 버전 2로 읽고 기존 값을 그대로 보존한다', () => {
+  const v1 = { ...T01_DRAFT, version: 1, pinnedCombinationId: '1t' };
+  delete v1.unmeasured;
+
+  assert.deepEqual(parse(v1), {
+    ok: true,
+    draft: {
+      ...T01_DRAFT,
+      version: 2,
+      pinnedCombinationId: '1t',
+      unmeasured: [],
+    },
+  });
+});
+
 test('다른 숫자 버전은 손상과 구분해 알린다', () => {
   const unsupported = { ok: false, reason: 'unsupported-version' };
 
-  assert.deepEqual(parse({ version: 2, anything: true }), unsupported);
+  assert.deepEqual(parse({ version: 3, anything: true }), unsupported);
   assert.deepEqual(parse({ ...T01_DRAFT, version: 0 }), unsupported);
-  assert.deepEqual(parse({ ...T01_DRAFT, version: '1' }), CORRUPT);
+  assert.deepEqual(parse({ ...T01_DRAFT, version: '2' }), CORRUPT);
+});
+
+test('미측정 목록을 저장했다 읽으면 원래 값과 같다', () => {
+  const draft = {
+    ...T01_DRAFT,
+    unmeasured: [
+      {
+        id: 'um-1',
+        spaceId: 'small-bedroom',
+        itemId: 'monitor',
+        name: '모니터',
+        quantity: 2,
+      },
+      {
+        id: 'um-2',
+        spaceId: 'kids-room',
+        itemId: 'stroller',
+        name: '유모차',
+        quantity: 1,
+      },
+    ],
+  };
+
+  assert.deepEqual(parseInventoryDraft(serializeInventoryDraft(draft)), {
+    ok: true,
+    draft,
+  });
+});
+
+test('잘못된 미측정 항목은 손상된 입력으로 알린다', () => {
+  const base = {
+    id: 'um-1',
+    spaceId: 'kids-room',
+    itemId: 'stroller',
+    name: '유모차',
+    quantity: 1,
+  };
+  for (const bad of [
+    { ...base, id: 'row-1' }, // rows와 중복 ID
+    { ...base, name: '   ' },
+    { ...base, name: '가'.repeat(41) },
+    { ...base, quantity: 0 },
+    { ...base, quantity: 201 },
+    { ...base, spaceId: 'garage' },
+  ]) {
+    assert.deepEqual(parse({ ...T01_DRAFT, unmeasured: [bad] }), CORRUPT);
+  }
 });
 
 const corruptDrafts = {

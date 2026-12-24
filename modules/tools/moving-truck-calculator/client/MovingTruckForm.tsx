@@ -1,36 +1,52 @@
 'use client';
 
-import { useRef, useState, type ComponentProps, type RefObject } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type RefObject,
+} from 'react';
 import { flushSync } from 'react-dom';
 import { CalculatorResetMenu } from '@/modules/calculator-session/client';
 import { CALCULATOR_TOOL_LABELS } from '@/modules/calculator-session/public';
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/class-names';
 import { SegmentedControl } from '@/shared/ui/segmented-control';
+import { StatusBadge } from '@/shared/ui/status-badge';
 import type {
   InventoryDraft,
   InventoryRow,
   ItemDefinition,
   ItemVariant,
+  UnmeasuredItem,
 } from '../domain/types.ts';
 import { withParticle } from '../ui/calculator/format.ts';
+import { describeMobileSummary } from '../ui/calculator/result-view.ts';
 import type { MovingTruckFormProps } from './contracts.ts';
 import {
   addRow,
+  addUnmeasured,
   addVariantRow,
   applyExclusions,
   chooseBoxState,
   clearExclusions,
   countPieces,
+  countUnmeasured,
   createCustomRow,
   createVariantRow,
   listExclusionChanges,
+  promoteUnmeasuredToRow,
   removeRow,
+  removeUnmeasured,
   replaceRow,
   restoreRows,
+  restoreUnmeasured,
   setExcluded,
   setQuantity,
+  setUnmeasuredQuantity,
   type RemovedRows,
+  type RemovedUnmeasured,
 } from './form/draft-editing.ts';
 import { TOOL_ID } from './form/draft-persistence.ts';
 import {
@@ -69,11 +85,15 @@ const INITIAL_BROWSE: BrowseState = {
 const LIMIT_MESSAGE =
   '분해한 부품까지 더해 500개까지 계산할 수 있어요. 수량을 줄여 주세요.';
 
-function createRowId(rows: InventoryRow[]): string {
+function createRowId(
+  rows: InventoryRow[],
+  unmeasured: UnmeasuredItem[]
+): string {
   const base = `row-${Date.now().toString(36)}`;
+  const isUsed = (id: string) =>
+    rows.some(row => row.id === id) || unmeasured.some(item => item.id === id);
   let id = base;
-  for (let index = 2; rows.some(row => row.id === id); index += 1)
-    id = `${base}-${index}`;
+  for (let index = 2; isUsed(id); index += 1) id = `${base}-${index}`;
   return id;
 }
 
@@ -84,13 +104,21 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
   const [enteringBoxes, setEnteringBoxes] = useState(false);
   const [editor, setEditor] = useState<RowEditorTarget | null>(null);
   const [listNotice, setListNotice] = useState<
-    (Omit<ListNotice, 'onUndo'> & { removed?: RemovedRows }) | null
+    | (Omit<ListNotice, 'onUndo'> & {
+        removed?: RemovedRows;
+        removedUnmeasured?: RemovedUnmeasured;
+      })
+    | null
   >(null);
   const [reduceNotice, setReduceNotice] = useState<string | null>(null);
+  const [holdStickyHidden, setHoldStickyHidden] = useState(false);
 
   const rootRef = useRef<HTMLDivElement>(null);
+  const stickyBarRef = useRef<HTMLDivElement>(null);
+  const holdingStickyRef = useRef(false);
   const resultRef = useRef<HTMLElement>(null);
   const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+  const mobileResultHeadingRef = useRef<HTMLHeadingElement>(null);
   const undoRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   /** 결과를 보고 돌아올 때 복구할 입력 화면의 위치. */
@@ -118,11 +146,66 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
       setListNotice(null);
       setReduceNotice(null);
       setView('input');
+      holdingStickyRef.current = false;
+      setHoldStickyHidden(false);
       inputPlaceRef.current = { focus: null, scrollY: 0 };
     },
   });
+
+  useEffect(() => {
+    if (!holdStickyHidden) return;
+    let rafId: number | null = null;
+    const release = () => {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      holdingStickyRef.current = false;
+      setHoldStickyHidden(false);
+    };
+    const releaseNextFrame = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(release);
+    };
+    window.addEventListener('click', release);
+    window.addEventListener('mouseup', releaseNextFrame);
+    window.addEventListener('pointercancel', release);
+    window.addEventListener('touchcancel', release);
+    window.addEventListener('scroll', release, {
+      passive: true,
+      capture: true,
+    });
+    window.addEventListener('keydown', release);
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      window.removeEventListener('click', release);
+      window.removeEventListener('mouseup', releaseNextFrame);
+      window.removeEventListener('pointercancel', release);
+      window.removeEventListener('touchcancel', release);
+      window.removeEventListener('scroll', release, { capture: true });
+      window.removeEventListener('keydown', release);
+    };
+  }, [holdStickyHidden]);
+
+  const holdStickyForTap = (eventTarget: EventTarget | null) => {
+    if (holdingStickyRef.current) return;
+    const active = document.activeElement;
+    if (
+      active instanceof HTMLInputElement &&
+      rootRef.current?.contains(active) &&
+      eventTarget !== active &&
+      !(
+        eventTarget instanceof Node &&
+        stickyBarRef.current?.contains(eventTarget)
+      )
+    ) {
+      holdingStickyRef.current = true;
+      flushSync(() => setHoldStickyHidden(true));
+    }
+  };
   const estimate = useEstimate(draft, props);
   const { items: itemCount, boxes: boxCount } = countPieces(draft);
+  const unmeasuredCount = countUnmeasured(draft);
   const issues = estimate.input.kind === 'invalid' ? estimate.input.issues : [];
 
   // ---- 목록 변경 ----
@@ -143,7 +226,8 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
   const commitRows = (
     next: InventoryDraft,
     text: string | null,
-    removed?: RemovedRows
+    removed?: RemovedRows,
+    removedUnmeasured?: RemovedUnmeasured
   ): string | null => {
     const error = commit(next);
     if (error) {
@@ -158,20 +242,29 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
             .join(', ')}`
         : null;
     const message = [text, changeText].filter(Boolean).join(' ');
-    setListNotice(message ? { text: message, tone: 'info', removed } : null);
+    setListNotice(
+      message
+        ? { text: message, tone: 'info', removed, removedUnmeasured }
+        : null
+    );
     setReduceNotice(changeText);
     return null;
   };
 
   const addVariant = (item: ItemDefinition, variant: ItemVariant) => {
-    const added = addVariantRow(draft, item, variant, createRowId(draft.rows));
+    const added = addVariantRow(
+      draft,
+      item,
+      variant,
+      createRowId(draft.rows, draft.unmeasured)
+    );
     commitRows(added.draft, `${withParticle(item.name, '을', '를')} 담았어요.`);
   };
 
   const addOwnSize = (item: ItemDefinition) =>
     openEditor({
       mode: 'add',
-      row: createCustomRow(createRowId(draft.rows), 'item', {
+      row: createCustomRow(createRowId(draft.rows, draft.unmeasured), 'item', {
         itemId: item.id,
         name: item.name,
         spaceId: item.spaceId,
@@ -181,15 +274,26 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
   const addCustom = () =>
     openEditor({
       mode: 'add',
-      row: createCustomRow(createRowId(draft.rows), 'item', {
+      row: createCustomRow(createRowId(draft.rows, draft.unmeasured), 'item', {
         itemId: null,
         name: '',
         spaceId: browse.spaceId,
       }),
     });
 
+  const addFromQuery = (query: string) =>
+    openEditor({
+      mode: 'add',
+      clearSearchOnSave: true,
+      row: createCustomRow(createRowId(draft.rows, draft.unmeasured), 'item', {
+        itemId: null,
+        name: query,
+        spaceId: browse.spaceId,
+      }),
+    });
+
   const addBox = (preset: ItemVariant | null) => {
-    const id = createRowId(draft.rows);
+    const id = createRowId(draft.rows, draft.unmeasured);
     const owner = {
       itemId: null,
       name: '기타 박스',
@@ -205,19 +309,106 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
 
   const saveRow = (row: InventoryRow): string | null => {
     if (!editor) return null;
+    const isMeasure =
+      editor.mode === 'measure' && editor.unmeasuredId !== undefined;
     const adding = editor.mode === 'add';
-    const error = commitRows(
-      adding ? addRow(draft, row) : replaceRow(draft, row),
-      adding
+    const nextDraft = isMeasure
+      ? promoteUnmeasuredToRow(draft, editor.unmeasuredId!, row)
+      : adding
+        ? addRow(draft, row)
+        : replaceRow(draft, row);
+    const message = isMeasure
+      ? `${withParticle(row.name, '을', '를')} 계산 목록에 옮겼어요.`
+      : adding
         ? `${withParticle(row.name, '을', '를')} 담았어요.`
-        : `${withParticle(row.name, '을', '를')} 고쳤어요.`
-    );
+        : `${withParticle(row.name, '을', '를')} 고쳤어요.`;
+    const error = commitRows(nextDraft, message);
     if (error) return error;
-    // 결과의 확인 버튼은 다시 계산하면 사라지므로 제목으로 초점을 옮긴다.
-    if (resultRef.current?.contains(openerRef.current))
+    const shouldClearSearch = editor.clearSearchOnSave === true;
+    const focusAfterSave =
+      shouldClearSearch || isMeasure ? `[data-edit-row="${row.id}"]` : null;
+    if (shouldClearSearch) {
+      setBrowse(current => ({ ...current, query: '', itemId: null }));
+    }
+    flushSync(() => setEditor(null));
+    if (focusAfterSave) {
+      const target =
+        rootRef.current?.querySelector<HTMLElement>(focusAfterSave);
+      if (target) {
+        openerRef.current = target;
+        target.scrollIntoView({ block: 'center' });
+        target.focus({ preventScroll: true });
+      }
+    } else if (resultRef.current?.contains(openerRef.current)) {
+      // 결과의 확인 버튼은 다시 계산하면 사라지므로 제목으로 초점을 옮긴다.
       openerRef.current = resultHeadingRef.current;
-    setEditor(null);
+    }
     return null;
+  };
+
+  const deferRow = (item: UnmeasuredItem) => {
+    if (!editor) return;
+    const next = addUnmeasured(draft, item);
+    const shouldClearSearch = editor.clearSearchOnSave === true;
+    commitRows(
+      next,
+      `${withParticle(item.name, '을', '를')} 나중에 측정으로 보관했어요.`
+    );
+    if (shouldClearSearch) {
+      setBrowse(current => ({ ...current, query: '', itemId: null }));
+    }
+    flushSync(() => setEditor(null));
+    const target = rootRef.current?.querySelector<HTMLElement>(
+      `[data-unmeasured-row="${item.id}"]`
+    );
+    if (target) {
+      openerRef.current = target;
+      target.scrollIntoView({ block: 'center' });
+      target.focus({ preventScroll: true });
+    }
+  };
+
+  const measureUnmeasured = (id: string) => {
+    const item = draft.unmeasured.find(entry => entry.id === id);
+    if (!item) return;
+    openEditor({
+      mode: 'measure',
+      unmeasuredId: item.id,
+      row: {
+        ...createCustomRow(createRowId(draft.rows, draft.unmeasured), 'item', {
+          itemId: item.itemId,
+          name: item.name,
+          spaceId: item.spaceId,
+        }),
+        quantity: item.quantity,
+      },
+    });
+  };
+
+  const removeOneUnmeasured = (id: string) => {
+    const result = removeUnmeasured(draft, id);
+    if (!result.removed) return;
+    flushSync(() => {
+      commitRows(
+        result.draft,
+        `${withParticle(result.removed!.item.name, '을', '를')} 미측정 목록에서 지웠어요.`,
+        undefined,
+        result.removed!
+      );
+    });
+    undoRef.current?.focus();
+  };
+
+  const undoUnmeasuredRemoval = (removed: RemovedUnmeasured) => {
+    flushSync(() => {
+      commitRows(
+        restoreUnmeasured(draft, removed),
+        '지운 미측정 짐을 되돌렸어요.'
+      );
+    });
+    rootRef.current
+      ?.querySelector<HTMLElement>(`[data-unmeasured-row="${removed.item.id}"]`)
+      ?.focus();
   };
 
   const removeRows = (
@@ -289,8 +480,32 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
   const showResult = () => {
     inputPlaceRef.current.scrollY = window.scrollY;
     flushSync(() => setView('result'));
-    resultHeadingRef.current?.focus({ preventScroll: true });
+    const heading =
+      mobileResultHeadingRef.current &&
+      mobileResultHeadingRef.current.offsetParent !== null
+        ? mobileResultHeadingRef.current
+        : resultHeadingRef.current;
+    heading?.focus({ preventScroll: true });
     rootRef.current?.scrollIntoView({ block: 'start' });
+  };
+
+  const viewConditions = () => {
+    const target =
+      resultRef.current?.querySelector<HTMLElement>(
+        '[data-testid="recommendation"]'
+      ) ?? resultRef.current;
+    target?.scrollIntoView({ block: 'start' });
+    resultRef.current
+      ?.querySelector<HTMLElement>('#moving-truck-shown, h3, button')
+      ?.focus({ preventScroll: true });
+  };
+
+  const viewShownReason = () => {
+    const target =
+      resultRef.current?.querySelector<HTMLElement>('#moving-truck-shown') ??
+      resultRef.current;
+    target?.scrollIntoView({ block: 'start' });
+    target?.focus({ preventScroll: true });
   };
 
   const showInput = () => {
@@ -318,6 +533,10 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
     <div
       ref={rootRef}
       data-ready={ready}
+      onTouchStartCapture={event => holdStickyForTap(event.target)}
+      onPointerDownCapture={event => {
+        if (event.pointerType === 'touch') holdStickyForTap(event.target);
+      }}
       className="group/form flex min-w-0 scroll-mt-20 flex-col gap-6"
     >
       <SegmentedControl
@@ -362,6 +581,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
             <CalculatorResetMenu
               scopeLabel={CALCULATOR_TOOL_LABELS[TOOL_ID]}
               disabled={!ready}
+              triggerClassName="min-h-11"
               onResetCurrent={resetCurrent}
             />
           </div>
@@ -379,18 +599,30 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
                 ...listNotice,
                 onUndo: listNotice.removed
                   ? () => undoRemoval(listNotice.removed!)
-                  : undefined,
+                  : listNotice.removedUnmeasured
+                    ? () => undoUnmeasuredRemoval(listNotice.removedUnmeasured!)
+                    : undefined,
               }
             }
             undoRef={undoRef}
             onAddVariant={addVariant}
             onAddOwnSize={addOwnSize}
             onAddCustom={addCustom}
+            onAddFromQuery={addFromQuery}
             onAddBox={addBox}
+            onEnterBoxes={() => {
+              setEnteringBoxes(true);
+              goToInput('[data-focus="boxes"]');
+            }}
             onEditRow={editRow}
             onRemoveRow={removeOne}
             onQuantity={(rowId, quantity) =>
               commitRows(setQuantity(draft, rowId, quantity), null)
+            }
+            onMeasureUnmeasured={measureUnmeasured}
+            onRemoveUnmeasured={removeOneUnmeasured}
+            onUnmeasuredQuantity={(id, quantity) =>
+              commitRows(setUnmeasuredQuantity(draft, id, quantity), null)
             }
           />
         </fieldset>
@@ -404,11 +636,15 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
           draft={draft}
           estimate={estimate}
           headingRef={resultHeadingRef}
+          mobileHeadingRef={mobileResultHeadingRef}
           reduceNotice={reduceNotice}
           onPin={pinnedCombinationId =>
             commit({ ...draft, pinnedCombinationId })
           }
           onEditRow={editRow}
+          onMeasureUnmeasured={measureUnmeasured}
+          onViewConditions={viewConditions}
+          onViewReason={viewShownReason}
           onEnterBoxes={() => {
             setEnteringBoxes(true);
             goToInput('[data-focus="boxes"]');
@@ -436,8 +672,14 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
         />
       </div>
 
-      {/* 흐름 안에 두어 마지막 항목을 덮지 않고, 글자를 입력할 때는 숨긴다. */}
-      <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 group-has-[input:focus]/form:pointer-coarse:hidden md:bottom-4 lg:hidden">
+      {/* 흐름 안에 두어 마지막 항목을 덮지 않고, 글자를 입력하거나 누르는 동안 숨긴다. */}
+      <div
+        ref={stickyBarRef}
+        className={cn(
+          'sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 group-has-[input:focus]/form:pointer-coarse:hidden md:bottom-4 lg:hidden',
+          holdStickyHidden && 'hidden'
+        )}
+      >
         <Button
           type="button"
           variant="dark"
@@ -446,7 +688,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
           onClick={view === 'input' ? showResult : showInput}
         >
           {view === 'input'
-            ? `가구 ${itemCount}개 · 박스 ${boxCount}개 · 결과 보기`
+            ? `가구 ${itemCount}개 · 박스 ${boxCount}개${unmeasuredCount > 0 ? ` · 미측정 ${unmeasuredCount}개` : ''} · 결과 보기`
             : '짐 선택으로 돌아가기'}
         </Button>
       </div>
@@ -462,6 +704,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
             )
           }
           onSave={saveRow}
+          onDefer={deferRow}
           onClose={() => setEditor(null)}
           onRestoreFocus={() =>
             (openerRef.current?.isConnected
@@ -480,13 +723,104 @@ type WorkspaceProps = Omit<ComponentProps<typeof ResultPanel>, 'stage'> &
     /** 휴대폰에서 짐을 고르는 동안 숨긴다. */
     hidden: boolean;
     sectionRef: RefObject<HTMLElement | null>;
+    mobileHeadingRef: RefObject<HTMLHeadingElement | null>;
+    onViewConditions: () => void;
   };
 
 /** 캔버스와 결과 메뉴. 고른 짐과 보는 차량을 함께 쓴다. */
-function Workspace({ hidden, sectionRef, ...props }: WorkspaceProps) {
+function Workspace({
+  hidden,
+  sectionRef,
+  mobileHeadingRef,
+  onViewConditions,
+  ...props
+}: WorkspaceProps) {
   const stage = useStage(props.estimate, props.draft);
+  const { input, status } = props.estimate;
+  const activePlan = stage.shown?.plan ?? null;
+  const unmeasuredCount = countUnmeasured(props.draft);
+  const summary =
+    activePlan !== null
+      ? describeMobileSummary(
+          activePlan,
+          props.data.combinations,
+          unmeasuredCount
+        )
+      : null;
+
   return (
     <>
+      <div
+        data-testid="mobile-result-summary"
+        className={cn(
+          'flex min-w-0 flex-col gap-3 lg:hidden',
+          hidden && 'max-lg:hidden'
+        )}
+      >
+        <h2
+          ref={mobileHeadingRef}
+          tabIndex={-1}
+          className="scroll-mt-24 text-xl font-semibold outline-none"
+        >
+          적재 결과
+        </h2>
+        <div className="flex flex-col gap-2 rounded-lg border border-beige-deep bg-cream-soft p-4">
+          {summary ? (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <StatusBadge tone={summary.tone}>{summary.badge}</StatusBadge>
+                {stage.stale ? (
+                  <span className="text-xs font-medium text-muted-foreground">
+                    직전 계산 결과예요
+                  </span>
+                ) : null}
+              </div>
+              <p className="text-lg font-semibold leading-snug break-keep">
+                {summary.headline}
+              </p>
+              {summary.conservativeLine ? (
+                <p className="text-sm font-medium break-keep">
+                  {summary.conservativeLine}
+                </p>
+              ) : null}
+              {summary.unmeasuredLine ? (
+                <p className="text-sm text-muted-foreground break-keep">
+                  {summary.unmeasuredLine}
+                </p>
+              ) : null}
+              <Button
+                type="button"
+                variant="onCream"
+                className="mt-1 h-11 self-start"
+                onClick={onViewConditions}
+              >
+                조건 보기
+              </Button>
+            </>
+          ) : status === 'calculating' ? (
+            <p className="text-sm font-medium break-keep">
+              차량을 비교하고 있어요. 잠시만 기다려 주세요.
+            </p>
+          ) : status === 'error' ? (
+            <p className="text-sm font-medium break-keep">
+              계산을 마치지 못했어요. 담은 짐은 그대로 있어요.
+            </p>
+          ) : input.kind === 'invalid' ? (
+            <p className="text-sm font-medium break-keep">
+              확인이 필요한 짐이 있어요. 값을 고치면 다시 계산해요.
+            </p>
+          ) : unmeasuredCount > 0 ? (
+            <p className="text-sm font-medium break-keep">
+              미측정 {unmeasuredCount}개는 계산에서 빠졌어요. 크기를 입력하면
+              차량을 비교해 드려요.
+            </p>
+          ) : (
+            <p className="text-sm font-medium break-keep">
+              가구나 박스를 추가하면 차량을 비교해 드려요.
+            </p>
+          )}
+        </div>
+      </div>
       <section
         aria-label="적재함 보기"
         data-testid="stage"

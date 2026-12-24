@@ -10,7 +10,8 @@ import {
   AlertDialogTitle,
 } from '@/shared/ui/alert-dialog';
 import { Button } from '@/shared/ui/button';
-import type { InventoryDraft } from '../../domain/types.ts';
+import type { InventoryDraft, PlanId } from '../../domain/types.ts';
+import type { PlanComparison } from '../../ui/calculator/result-view.ts';
 import { getRowLabel } from '../../ui/calculator/spaces.ts';
 import { hasExclusions } from './draft-editing.ts';
 import { QuantityInput } from './QuantityInput.tsx';
@@ -18,15 +19,23 @@ import { QuantityInput } from './QuantityInput.tsx';
 export function ReduceSection({
   draft,
   notice,
+  activePlanId,
+  comparisonData,
+  isCalculating,
   comparison,
+  onSelectPlan,
   onExclude,
   onRestore,
   onApply,
 }: {
   draft: InventoryDraft;
   notice: string | null;
-  /** 두 안의 비교. 계산 중이거나 제외한 짐이 없으면 안내로 바뀐다. */
+  activePlanId: PlanId;
+  comparisonData: PlanComparison | null;
+  isCalculating: boolean;
+  /** 두 안의 비교 표. 계산 중이거나 제외한 짐이 없으면 안내로 바뀐다. */
   comparison: ReactNode;
+  onSelectPlan: (planId: PlanId) => void;
   onExclude: (rowId: string, quantity: number) => void;
   onRestore: () => void;
   onApply: () => void;
@@ -61,6 +70,40 @@ export function ReduceSection({
       <p role="status" className="text-sm empty:hidden break-keep">
         {notice}
       </p>
+      {active ? (
+        <div
+          data-testid="reduce-inline-summary"
+          className="flex flex-col gap-2 rounded-lg border border-hairline-strong bg-surface p-3 text-sm"
+        >
+          {comparisonData ? (
+            <>
+              <p className="font-semibold tabular-nums break-keep">
+                {comparisonData.volumeRange}
+              </p>
+              <p className="break-keep">{comparisonData.summary}</p>
+            </>
+          ) : isCalculating ? (
+            <p className="text-muted-foreground break-keep">
+              줄인 목록을 다시 계산하고 있어요.
+            </p>
+          ) : null}
+          {activePlanId === 'reduced' ? (
+            <p className="text-xs text-muted-foreground">
+              지금 줄인 목록을 보고 있어요.
+            </p>
+          ) : null}
+          <Button
+            type="button"
+            variant="onCream"
+            className="h-11 self-start"
+            onClick={() =>
+              onSelectPlan(activePlanId === 'reduced' ? 'original' : 'reduced')
+            }
+          >
+            {activePlanId === 'reduced' ? '원래 목록 보기' : '줄인 목록 보기'}
+          </Button>
+        </div>
+      ) : null}
       <ul className="flex flex-col divide-y divide-hairline-soft">
         {rows.map(row => (
           <li
@@ -91,6 +134,7 @@ export function ReduceSection({
             variant="outline"
             size="lg"
             onClick={() => {
+              onSelectPlan('original');
               onRestore();
               headingRef.current?.focus();
             }}

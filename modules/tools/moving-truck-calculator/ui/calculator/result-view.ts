@@ -15,8 +15,9 @@ import type {
 } from '../../domain/types.ts';
 import { getUnitWarnings } from '../../domain/unit-warnings.ts';
 import {
+  formatDimension,
+  formatExcess,
   formatKg,
-  formatMm,
   formatVolume,
   formatVolumeDifference,
   formatWeight,
@@ -66,7 +67,24 @@ export interface UnplacedGroup {
 
 export interface PlanComparison {
   summary: string;
+  volumeRange: string;
   rows: { label: string; original: string; reduced: string }[];
+}
+
+export interface MobileSummaryView {
+  tone: Tone;
+  badge: string;
+  headline: string;
+  conservativeLine: string | null;
+  unmeasuredLine: string | null;
+}
+
+export interface PinnedStageBannerView {
+  recommendedText: string;
+  statusLabel: string;
+  statusTone: Tone;
+  summary: string;
+  showReasonLink: boolean;
 }
 
 const POSES: Record<Orientation, string> = {
@@ -118,7 +136,7 @@ export function describeRecommendation(
         ]),
     ...(alternativeId
       ? [
-          `한 대로 옮기는 대안은 ${getCombinationLabel(alternativeId, combinations)}예요.`,
+          `한 대로 옮기는 대안은 ${withParticle(getCombinationLabel(alternativeId, combinations), '이에요', '예요')}.`,
         ]
       : []),
   ];
@@ -244,7 +262,7 @@ export function describeConservative(
       ? { changed: false, text: `${condition}해도 같은 차량이에요.` }
       : {
           changed: true,
-          text: `${condition}하면 ${getCombinationLabel(other.combinationId, combinations)}예요. 추정한 값을 실제 값으로 바꿔 확인해 보세요.`,
+          text: `${condition}하면 ${withParticle(getCombinationLabel(other.combinationId, combinations), '이에요', '예요')}. 추정한 값을 실제 값으로 바꿔 확인해 보세요.`,
         };
   }
   return {
@@ -256,6 +274,134 @@ export function describeConservative(
   };
 }
 
+export function describeMobileSummary(
+  plan: PlanResult,
+  combinations: VehicleCombination[],
+  unmeasuredCount = 0
+): MobileSummaryView {
+  const view = describeRecommendation(plan, combinations);
+  const conservative = describeConservative(plan, combinations);
+  const { recommendation, weight, warnings } = plan;
+  const unmeasuredLine =
+    unmeasuredCount > 0
+      ? `미측정 ${unmeasuredCount}개는 계산에서 빠졌어요`
+      : null;
+
+  let headline = view.title;
+  if (recommendation.kind === 'recommended') {
+    const label = getCombinationLabel(
+      recommendation.combinationId,
+      combinations
+    );
+    if (recommendation.confidence === 'space-only') {
+      const notes = [
+        weight.unknownCount > 0 ? `무게 미확인 ${weight.unknownCount}개` : '',
+        warnings.includes('boxes-unknown') ? '잔짐 미확인' : '',
+        warnings.includes('padding-missing') ? '포장 여유 미반영' : '',
+        warnings.includes('specialist-required') ? '전문 운송 확인' : '',
+      ].filter(Boolean);
+      headline =
+        notes.length > 0 ? `${label} 후보 · ${notes[0]}` : `${label} 후보`;
+    } else if (recommendation.confidence === 'estimated') {
+      headline = `${label} 추천 · 추정값 사용`;
+    } else if (!recommendation.smallerCombinationsChecked) {
+      headline = `${label} 배치 예시 · 일부 차량 미확인`;
+    } else {
+      headline = `${label} 추천`;
+    }
+  } else if (recommendation.reason === 'incomplete') {
+    headline = '일부 차량을 확인하지 못했어요';
+  }
+
+  let conservativeLine: string | null = null;
+  if (conservative?.changed && plan.conservative) {
+    const other = plan.conservative.recommendation;
+    if (other.kind === 'recommended') {
+      conservativeLine = `보수적으로 계산하면 ${getCombinationLabel(other.combinationId, combinations)}`;
+    } else if (other.reason === 'incomplete') {
+      conservativeLine = '보수적으로 계산한 결과는 확인 미완료';
+    } else {
+      conservativeLine = '보수적으로 계산하면 맞는 차량 없음';
+    }
+  }
+
+  return {
+    tone: view.tone,
+    badge: view.badge,
+    headline,
+    conservativeLine,
+    unmeasuredLine,
+  };
+}
+
+export function describePinnedStageBanner(
+  plan: PlanResult,
+  shown: ShownCombination & { result: CombinationResult },
+  units: TransportUnit[],
+  vehicles: VehicleSpec[],
+  combinations: VehicleCombination[]
+): PinnedStageBannerView | null {
+  if (shown.source !== 'pinned') return null;
+
+  const rec = describeRecommendation(plan, combinations);
+  const status = describeStatus(shown.result);
+  const pinnedLabel = getCombinationLabel(shown.combinationId, combinations);
+  const recommendedText = rec.combinationId
+    ? `자동 추천 ${getCombinationLabel(rec.combinationId, combinations)}`
+    : plan.recommendation.kind === 'none' &&
+        plan.recommendation.reason === 'incomplete'
+      ? '자동 추천 확인 미완료'
+      : '자동 추천 없음';
+
+  const { result } = shown;
+  let summary = '';
+  let showReasonLink = true;
+
+  if (result.status === 'fit') {
+    summary = `선택한 ${pinnedLabel}에 모두 배치했어요.`;
+    showReasonLink = false;
+  } else if (result.status === 'search-limit' || result.status === 'error') {
+    summary = `선택한 ${withParticle(pinnedLabel, '은', '는')} 계산을 끝내지 못했어요. 들어가지 않는다는 뜻은 아니에요.`;
+  } else if (result.status === 'not-fit') {
+    summary = `선택한 ${pinnedLabel}에 짐 ${result.unplaced.length}개가 남았어요. 싣는 순서나 방향을 바꾸면 달라질 수 있어요.`;
+  } else {
+    const primary =
+      result.rejections.find(r => r.kind === 'door' || r.kind === 'inner') ??
+      result.rejections[0];
+    if (!primary) {
+      summary = `선택한 ${withParticle(pinnedLabel, '은', '는')} 상세 사유를 확인하지 못했어요.`;
+    } else if (primary.kind === 'door' || primary.kind === 'inner') {
+      const unitLabel =
+        units.find(({ id }) => id === primary.unitId)?.label ?? '짐';
+      const target = primary.kind === 'door' ? '후문' : '적재함';
+      const excess = formatExcess(primary.actualMm - primary.limitMm);
+      const comparison =
+        primary.side === 'height'
+          ? `${target}보다 ${excess} 높음`
+          : primary.side === 'width'
+            ? `${target} 폭보다 ${excess} 넓음`
+            : `${target} 길이보다 ${excess} 김`;
+      const particle = comparison.endsWith('높음')
+        ? '높아요'
+        : comparison.endsWith('넓음')
+          ? '넓어요'
+          : '길어요';
+      const spoken = comparison.replace(/(?:높음|넓음|김)$/, particle);
+      summary = `선택한 ${withParticle(pinnedLabel, '은', '는')} ${withParticle(unitLabel, '이', '가')} ${spoken}`;
+    } else {
+      const rejected = describeRejection(primary, units, vehicles);
+      summary = `선택한 ${withParticle(pinnedLabel, '은', '는')} ${rejected.title}`;
+    }
+  }
+
+  return {
+    recommendedText,
+    statusLabel: status.label,
+    statusTone: status.tone,
+    summary,
+    showReasonLink,
+  };
+}
 export function describeStatus(result: CombinationResult): {
   label: string;
   tone: Tone;
@@ -301,9 +447,9 @@ export function describeRejection(
       return {
         title: `${withParticle(label, '이', '가')} ${isDoor ? '이 차량의 문을 통과하지 못해요' : '적재함 안쪽보다 커요'}`,
         detail: [
-          `${isDoor ? '문' : '안쪽'} ${SIDE_LABELS[rejection.side]} ${formatMm(rejection.limitMm)}`,
-          `짐 ${formatMm(rejection.actualMm)}`,
-          `${formatMm(rejection.actualMm - rejection.limitMm)} 초과`,
+          `${isDoor ? '문' : '안쪽'} ${SIDE_LABELS[rejection.side]} ${formatDimension(rejection.limitMm)}`,
+          `짐 ${formatDimension(rejection.actualMm)}`,
+          `${formatExcess(rejection.actualMm - rejection.limitMm)} 초과`,
         ].join(' · '),
       };
     }
@@ -581,7 +727,11 @@ export function comparePlans(
       ? getCombinationLabel(recommendation.combinationId, combinations)
       : recommendation.reason === 'empty'
         ? '옮길 짐 없음'
-        : '추천 없음';
+        : recommendation.reason === 'incomplete'
+          ? '확인 미완료'
+          : recommendation.reason === 'no-vehicle'
+            ? '차량 자료 없음'
+            : '추천 없음';
   const row = (label: string, read: (plan: PlanResult) => string) => ({
     label,
     original: read(original),
@@ -606,10 +756,15 @@ export function comparePlans(
     before !== after
       ? `${before} → ${after}`
       : original.recommendation.kind === 'recommended'
-        ? `차량은 ${before}로 같아요`
-        : '두 목록 모두 추천 차량이 없어요';
+        ? `두 경우 모두 ${withParticle(before, '이에요', '예요')}`
+        : original.recommendation.kind === 'none' &&
+            original.recommendation.reason === 'incomplete'
+          ? '두 목록 모두 확인 미완료예요'
+          : '두 목록 모두 추천 차량이 없어요';
+  const volumeRange = `${formatVolume(original.totalVolumeMm3)} → ${formatVolume(reduced.totalVolumeMm3)}`;
   return {
     summary: `${vehicleChange} · 부피 ${formatVolumeDifference(original.totalVolumeMm3, reduced.totalVolumeMm3)}`,
+    volumeRange,
     rows: [
       row('자동 추천', suggestion),
       ...(pinnedCombinationId === null

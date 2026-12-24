@@ -466,6 +466,38 @@ export function getMatchingVariantId(
     : null;
 }
 
+export function hasDiscardedFieldsOnDefer(form: RowForm): boolean {
+  const { piece } = form;
+  return (
+    piece.width.trim() !== '' ||
+    piece.depth.trim() !== '' ||
+    piece.height.trim() !== '' ||
+    piece.padWidth.trim() !== '' ||
+    piece.padDepth.trim() !== '' ||
+    piece.padHeight.trim() !== '' ||
+    piece.weight.trim() !== '' ||
+    piece.topLoadKind !== 'unspecified' ||
+    piece.topLoad.trim() !== '' ||
+    piece.sizeBasis === 'packed' ||
+    form.separateTransport ||
+    form.parts !== null
+  );
+}
+
+export function parseDeferForm(
+  form: RowForm
+):
+  | { ok: true; name: string; quantity: number }
+  | { ok: false; errors: FormErrors } {
+  const collector = createCollector();
+  const name = collector.name('name', form.name);
+  const quantity = collector.quantity(form.quantity, 'quantity');
+  if (Object.keys(collector.errors).length > 0) {
+    return { ok: false, errors: collector.errors };
+  }
+  return { ok: true, name, quantity };
+}
+
 export function parseRowForm(
   form: RowForm,
   variants: ItemVariant[]

@@ -8,20 +8,26 @@ import {
 } from '../../domain/test-fixtures.ts';
 import {
   addRow,
+  addUnmeasured,
   addVariantRow,
   applyExclusions,
   chooseBoxState,
   clearExclusions,
   countPieces,
+  countUnmeasured,
   createEmptyDraft,
   hasPossibleWasherDuplicate,
   listExclusionChanges,
+  promoteUnmeasuredToRow,
   reconcileWithData,
   removeRow,
+  removeUnmeasured,
   replaceRow,
   restoreRows,
+  restoreUnmeasured,
   setExcluded,
   setQuantity,
+  setUnmeasuredQuantity,
 } from './draft-editing.ts';
 
 const [CUBE] = FIXTURE_DATA.items;
@@ -32,13 +38,43 @@ const WITH_BOX = addRow(T01_DRAFT, BOX_ROW);
 
 test('빈 목록은 잔짐을 아직 모르는 상태로 시작한다', () => {
   assert.deepEqual(EMPTY, {
-    version: 1,
+    version: 2,
     dataVersion: 'fixture-1',
     rows: [],
+    unmeasured: [],
     boxState: 'unknown',
     excludedByRowId: {},
     pinnedCombinationId: null,
   });
+});
+
+test('미측정 짐을 추가·수량 수정·삭제 취소하고 실측 시 계산 행으로 옮긴다', () => {
+  const item = {
+    id: 'um-1',
+    spaceId: 'small-bedroom',
+    itemId: 'fixture-cube',
+    name: '가상 정육면체',
+    quantity: 1,
+  };
+  const added = addUnmeasured(EMPTY, item);
+  assert.equal(countUnmeasured(added), 1);
+
+  const scaled = setUnmeasuredQuantity(added, 'um-1', 2);
+  assert.equal(countUnmeasured(scaled), 2);
+  assert.deepEqual(scaled.rows, []);
+
+  const { draft: afterRemove, removed } = removeUnmeasured(scaled, 'um-1');
+  assert.equal(countUnmeasured(afterRemove), 0);
+  assert.deepEqual(restoreUnmeasured(afterRemove, removed), scaled);
+
+  const promoted = promoteUnmeasuredToRow(scaled, 'um-1', {
+    ...T01_DRAFT.rows[0],
+    id: 'row-measured',
+    quantity: 2,
+  });
+  assert.deepEqual(promoted.unmeasured, []);
+  assert.equal(promoted.rows.length, 1);
+  assert.equal(promoted.rows[0].id, 'row-measured');
 });
 
 test('같은 카드를 다시 담으면 같은 조건의 행 수량만 늘어난다', () => {

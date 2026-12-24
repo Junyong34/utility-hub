@@ -9,6 +9,7 @@ import {
   changeFormUnit,
   createRowForm,
   getAllowedFaces,
+  hasDiscardedFieldsOnDefer,
   parseRowForm,
   patchPart,
   patchPiece,
@@ -209,6 +210,32 @@ test('크기를 고쳐 직접 입력 규격이 되어도 추정한 자세를 기
       resized.parts[0].estimatedOrientations,
     ],
     [null, ['whd', 'hwd'], ['whd', 'hwd']]
+  );
+});
+
+test('나중에 측정 시 버려질 입력값이 있는지 감지한다', () => {
+  const empty = createRowForm({
+    ...ROW,
+    variantId: null,
+    size: { widthMm: 0, depthMm: 0, heightMm: 0 },
+    sizeBasis: 'body',
+    weightGrams: null,
+    topLoad: { kind: 'unspecified' },
+    separateTransport: false,
+    parts: null,
+  });
+  assert.equal(hasDiscardedFieldsOnDefer(empty), false);
+  assert.equal(
+    hasDiscardedFieldsOnDefer(patchPiece(empty, { width: '60' })),
+    true
+  );
+  assert.equal(
+    hasDiscardedFieldsOnDefer(patchPiece(empty, { weight: '5' })),
+    true
+  );
+  assert.equal(
+    hasDiscardedFieldsOnDefer(patchPiece(empty, { sizeBasis: 'packed' })),
+    true
   );
 });
 

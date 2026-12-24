@@ -447,7 +447,7 @@ export const ITEMS: ItemDefinition[] = [
   ]),
   item('desktop-computer', '컴퓨터 본체', 'small-bedroom'),
   item('monitor', '모니터', 'small-bedroom'),
-  item('clothes-rack', '행거', 'small-bedroom'),
+  item('clothes-rack', '행거', 'small-bedroom', [], ['헹거']),
   item('closet', '옷장', 'small-bedroom'),
   // 아이방
   item('crib', '아기침대', 'kids-room'),
@@ -586,15 +586,21 @@ export const ITEMS: ItemDefinition[] = [
       url: 'https://www.ikea.com/kr/ko/p/lisabo-chair-ash-80457236/',
     }),
   ]),
-  item('microwave', '전자레인지', 'kitchen', [
-    modelExample({
-      id: 'microwave-samsung-23',
-      label: '23L',
-      model: '삼성 MS23C3535AW',
-      size: { widthMm: 489, depthMm: 374, heightMm: 275 },
-      url: `${SAMSUNG}/MS23C3535AW/`,
-    }),
-  ]),
+  item(
+    'microwave',
+    '전자레인지',
+    'kitchen',
+    [
+      modelExample({
+        id: 'microwave-samsung-23',
+        label: '23L',
+        model: '삼성 MS23C3535AW',
+        size: { widthMm: 489, depthMm: 374, heightMm: 275 },
+        url: `${SAMSUNG}/MS23C3535AW/`,
+      }),
+    ],
+    ['전자렌지']
+  ),
   item('dishwasher', '식기세척기', 'kitchen', [
     modelExample({
       id: 'dishwasher-lg-14',

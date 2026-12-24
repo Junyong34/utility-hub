@@ -152,10 +152,22 @@ export interface InventoryRow {
   parts: ItemPart[] | null;
 }
 
+/** 아직 크기를 재지 못해 계산에서 빼고 보관하는 짐. */
+export interface UnmeasuredItem {
+  id: string;
+  spaceId: SpaceId;
+  /** 목록에 없는 직접 입력 짐이면 null. */
+  itemId: string | null;
+  name: string;
+  quantity: number;
+}
+
 export interface InventoryDraft {
-  version: 1;
+  version: 2;
   dataVersion: string;
   rows: InventoryRow[];
+  /** 크기 미측정 보관 목록. 계산·부피·무게·줄이기에서 제외한다. */
+  unmeasured: UnmeasuredItem[];
   boxState: 'unknown' | 'none' | 'entered';
   /** 비교안에서 행별로 뺄 수량. */
   excludedByRowId: Record<string, number>;
