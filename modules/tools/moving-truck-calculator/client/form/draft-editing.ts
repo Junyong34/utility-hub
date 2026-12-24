@@ -1,0 +1,360 @@
+import type {
+  InventoryDraft,
+  InventoryRow,
+  ItemDefinition,
+  ItemVariant,
+  MovingDataSet,
+  Orientation,
+  SpaceId,
+} from '../../domain/types.ts';
+
+export const MIN_ROW_QUANTITY = 1;
+export const MAX_ROW_QUANTITY = 200;
+export const DEFAULT_ORIENTATIONS: Orientation[] = ['wdh', 'dwh'];
+
+/** 삭제를 취소할 때 필요한 값만 남긴다. */
+export interface RemovedRows {
+  entries: { row: InventoryRow; index: number; excluded: number }[];
+}
+
+export interface RemovalResult {
+  draft: InventoryDraft;
+  removed: RemovedRows;
+}
+
+export interface ExclusionChange {
+  rowId: string;
+  name: string;
+  from: number;
+  to: number;
+}
+
+export function createEmptyDraft(dataVersion: string): InventoryDraft {
+  return {
+    version: 1,
+    dataVersion,
+    rows: [],
+    boxState: 'unknown',
+    excludedByRowId: {},
+    pinnedCombinationId: null,
+  };
+}
+
+/** 확인된 중량·적층·포장값은 행에 복사하지 않고 variantId로 찾게 둔다. */
+export function createVariantRow(
+  id: string,
+  kind: InventoryRow['kind'],
+  variant: ItemVariant,
+  owner: { itemId: string | null; name: string; spaceId: SpaceId }
+): InventoryRow {
+  return {
+    id,
+    kind,
+    ...owner,
+    variantId: variant.id,
+    size: variant.size,
+    sizeBasis: variant.sizeBasis,
+    paddingMm: null,
+    quantity: 1,
+    weightGrams: null,
+    topLoad: { kind: 'unspecified' },
+    orientations: variant.orientations,
+    separateTransport: false,
+    parts: null,
+  };
+}
+
+export function createCustomRow(
+  id: string,
+  kind: InventoryRow['kind'],
+  owner: { itemId: string | null; name: string; spaceId: SpaceId }
+): InventoryRow {
+  return {
+    id,
+    kind,
+    ...owner,
+    variantId: null,
+    size: { widthMm: 0, depthMm: 0, heightMm: 0 },
+    sizeBasis: 'body',
+    paddingMm: null,
+    quantity: 1,
+    weightGrams: null,
+    topLoad: { kind: 'unspecified' },
+    orientations: DEFAULT_ORIENTATIONS,
+    separateTransport: false,
+    parts: null,
+  };
+}
+
+export function addRow(
+  draft: InventoryDraft,
+  row: InventoryRow
+): InventoryDraft {
+  return {
+    ...draft,
+    rows: [...draft.rows, row],
+    boxState: row.kind === 'box' ? 'entered' : draft.boxState,
+  };
+}
+
+/** 카드로 담은 그대로인 행이 있으면 수량만 늘린다. */
+export function addVariantRow(
+  draft: InventoryDraft,
+  item: ItemDefinition,
+  variant: ItemVariant,
+  id: string
+): { draft: InventoryDraft; rowId: string } {
+  const row = createVariantRow(id, 'item', variant, {
+    itemId: item.id,
+    name: item.name,
+    spaceId: item.spaceId,
+  });
+  const same = draft.rows.find(
+    current =>
+      current.quantity < MAX_ROW_QUANTITY &&
+      isEqual({ ...current, id, quantity: 1 }, row)
+  );
+  return same
+    ? { draft: setQuantity(draft, same.id, same.quantity + 1), rowId: same.id }
+    : { draft: addRow(draft, row), rowId: id };
+}
+
+export function replaceRow(
+  draft: InventoryDraft,
+  row: InventoryRow
+): InventoryDraft {
+  const limit = row.separateTransport ? 0 : row.quantity;
+  return {
+    ...draft,
+    rows: draft.rows.map(current => (current.id === row.id ? row : current)),
+    excludedByRowId: withExcluded(
+      draft.excludedByRowId,
+      row.id,
+      Math.min(draft.excludedByRowId[row.id] ?? 0, limit)
+    ),
+  };
+}
+
+export function setQuantity(
+  draft: InventoryDraft,
+  rowId: string,
+  quantity: number
+): InventoryDraft {
+  const row = draft.rows.find(current => current.id === rowId);
+  return row && row.quantity !== quantity
+    ? replaceRow(draft, { ...row, quantity })
+    : draft;
+}
+
+function removeRows(
+  draft: InventoryDraft,
+  shouldRemove: (row: InventoryRow) => boolean
+): RemovalResult {
+  const entries = draft.rows.flatMap((row, index) =>
+    shouldRemove(row)
+      ? [{ row, index, excluded: draft.excludedByRowId[row.id] ?? 0 }]
+      : []
+  );
+  if (entries.length === 0) return { draft, removed: { entries } };
+
+  const rows = draft.rows.filter(row => !shouldRemove(row));
+  const removedIds = new Set(entries.map(entry => entry.row.id));
+  const lostLastBox =
+    draft.boxState === 'entered' && !rows.some(row => row.kind === 'box');
+  return {
+    draft: {
+      ...draft,
+      rows,
+      boxState: lostLastBox ? 'unknown' : draft.boxState,
+      excludedByRowId: Object.fromEntries(
+        Object.entries(draft.excludedByRowId).filter(
+          ([id]) => !removedIds.has(id)
+        )
+      ),
+    },
+    removed: { entries },
+  };
+}
+
+export function removeRow(draft: InventoryDraft, rowId: string): RemovalResult {
+  return removeRows(draft, row => row.id === rowId);
+}
+
+export function restoreRows(
+  draft: InventoryDraft,
+  removed: RemovedRows
+): InventoryDraft {
+  const rows = [...draft.rows];
+  let excludedByRowId = draft.excludedByRowId;
+  for (const { row, index, excluded } of removed.entries) {
+    if (rows.some(current => current.id === row.id)) continue;
+    rows.splice(Math.min(index, rows.length), 0, row);
+    excludedByRowId = withExcluded(excludedByRowId, row.id, excluded);
+  }
+  return {
+    ...draft,
+    rows,
+    excludedByRowId,
+    boxState: rows.some(row => row.kind === 'box') ? 'entered' : draft.boxState,
+  };
+}
+
+/** 박스를 담은 채 없음·모름을 고르면 담은 박스를 뺀다. */
+export function chooseBoxState(
+  draft: InventoryDraft,
+  boxState: 'none' | 'unknown'
+): RemovalResult {
+  const result = removeRows(draft, row => row.kind === 'box');
+  return { ...result, draft: { ...result.draft, boxState } };
+}
+
+export function setExcluded(
+  draft: InventoryDraft,
+  rowId: string,
+  quantity: number
+): InventoryDraft {
+  const row = draft.rows.find(current => current.id === rowId);
+  if (!row || row.separateTransport) return draft;
+  return {
+    ...draft,
+    excludedByRowId: withExcluded(
+      draft.excludedByRowId,
+      rowId,
+      Math.max(0, Math.min(quantity, row.quantity))
+    ),
+  };
+}
+
+export function hasExclusions(draft: InventoryDraft): boolean {
+  return Object.values(draft.excludedByRowId).some(quantity => quantity > 0);
+}
+
+export function clearExclusions(draft: InventoryDraft): InventoryDraft {
+  return { ...draft, excludedByRowId: {} };
+}
+
+export function applyExclusions(draft: InventoryDraft): InventoryDraft {
+  const rows = draft.rows.flatMap(row => {
+    const quantity = row.quantity - (draft.excludedByRowId[row.id] ?? 0);
+    return quantity > 0 || row.separateTransport ? [{ ...row, quantity }] : [];
+  });
+  const disposedAllBoxes =
+    draft.boxState === 'entered' && !rows.some(row => row.kind === 'box');
+  return {
+    ...draft,
+    rows,
+    boxState: disposedAllBoxes ? 'none' : draft.boxState,
+    excludedByRowId: {},
+  };
+}
+
+/** 원본을 고쳐 비교안의 제외 수량이 달라진 행. */
+export function listExclusionChanges(
+  before: InventoryDraft,
+  after: InventoryDraft
+): ExclusionChange[] {
+  return before.rows.flatMap(row => {
+    const from = before.excludedByRowId[row.id] ?? 0;
+    const to = after.excludedByRowId[row.id] ?? 0;
+    return from === to ? [] : [{ rowId: row.id, name: row.name, from, to }];
+  });
+}
+
+export function countPieces(draft: InventoryDraft): {
+  items: number;
+  boxes: number;
+} {
+  const count = (kind: InventoryRow['kind']) =>
+    draft.rows
+      .filter(row => row.kind === kind && !row.separateTransport)
+      .reduce((sum, row) => sum + row.quantity, 0);
+  return { items: count('item'), boxes: count('box') };
+}
+
+/** 저장한 뒤 기준 자료가 바뀐 규격은 저장한 크기를 직접 입력으로 남긴다. */
+export function reconcileWithData(
+  draft: InventoryDraft,
+  data: MovingDataSet
+): { draft: InventoryDraft; changedRowIds: string[] } {
+  const changedRowIds: string[] = [];
+  const rows = draft.rows.map(row => {
+    const item = data.items.find(current => current.id === row.itemId);
+    const variants =
+      row.kind === 'box' ? data.boxPresets : (item?.variants ?? []);
+    const variant = variants.find(current => current.id === row.variantId);
+    const lostItem = row.itemId !== null && !item;
+    const lostVariant =
+      row.variantId !== null &&
+      (!variant ||
+        !isEqual(variant.size, row.size) ||
+        variant.sizeBasis !== row.sizeBasis);
+    if (!lostItem && !lostVariant) return row;
+    changedRowIds.push(row.id);
+    return {
+      ...row,
+      itemId: lostItem ? null : row.itemId,
+      variantId: lostVariant ? null : row.variantId,
+    };
+  });
+  const lostPin =
+    draft.pinnedCombinationId !== null &&
+    !data.combinations.some(({ id }) => id === draft.pinnedCombinationId);
+  if (
+    changedRowIds.length === 0 &&
+    !lostPin &&
+    draft.dataVersion === data.version
+  )
+    return { draft, changedRowIds };
+  return {
+    draft: {
+      ...draft,
+      dataVersion: data.version,
+      rows,
+      pinnedCombinationId: lostPin ? null : draft.pinnedCombinationId,
+    },
+    changedRowIds,
+  };
+}
+
+export function hasPossibleWasherDuplicate(rows: InventoryRow[]): boolean {
+  const names = rows
+    .filter(row => !row.separateTransport)
+    .map(row => row.name.replaceAll(' ', ''));
+  const isTower = (name: string) => name.includes('건조타워');
+  return (
+    names.some(isTower) &&
+    names.some(name => !isTower(name) && /세탁기|건조기/.test(name))
+  );
+}
+
+function withExcluded(
+  excluded: Record<string, number>,
+  rowId: string,
+  quantity: number
+): Record<string, number> {
+  const next = { ...excluded };
+  if (quantity > 0) next[rowId] = quantity;
+  else delete next[rowId];
+  return next;
+}
+
+/** 저장하는 값은 순수 데이터라 구조만 비교하면 된다. */
+function isEqual(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) return true;
+  if (
+    typeof left !== 'object' ||
+    typeof right !== 'object' ||
+    left === null ||
+    right === null
+  )
+    return false;
+  const leftEntries = Object.entries(left);
+  const rightValues = new Map(Object.entries(right));
+  return (
+    leftEntries.length === rightValues.size &&
+    leftEntries.every(
+      ([key, value]) =>
+        rightValues.has(key) && isEqual(value, rightValues.get(key))
+    )
+  );
+}

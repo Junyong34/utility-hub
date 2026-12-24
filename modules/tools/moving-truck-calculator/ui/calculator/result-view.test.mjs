@@ -1,0 +1,448 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import {
+  FIXTURE_COMBINATION_AB,
+  FIXTURE_DATA,
+  T01_DRAFT,
+  T01_ORIGINAL_UNITS,
+  T01_RESULT,
+  T13_DRAFT,
+  T13_UNITS,
+  TWO_VEHICLE_RESULT,
+  TWO_VEHICLE_UNITS,
+} from '../../domain/test-fixtures.ts';
+import {
+  buildMoverQuestions,
+  comparePlans,
+  describeConservative,
+  describeRecommendation,
+  describeRejection,
+  describeStatus,
+  groupPlacements,
+  groupUnplaced,
+  listConditions,
+  resolveShownCombination,
+  summarizeRejections,
+} from './result-view.ts';
+import {
+  formatPercent,
+  formatVolume,
+  formatVolumeDifference,
+  formatWeight,
+  withParticle,
+} from './format.ts';
+
+const [ORIGINAL, REDUCED] = T01_RESULT.plans;
+const [TWO] = TWO_VEHICLE_RESULT.plans;
+const COMBINATIONS = [...FIXTURE_DATA.combinations, FIXTURE_COMBINATION_AB];
+const withRecommendation = (recommendation, rest = {}) => ({
+  ...ORIGINAL,
+  ...rest,
+  recommendation: { ...ORIGINAL.recommendation, ...recommendation },
+});
+const estimated = (warnings, conservativeId) =>
+  withRecommendation(
+    { combinationId: 'a', confidence: 'estimated' },
+    {
+      warnings,
+      conservative: {
+        recommendation: conservativeId
+          ? { ...ORIGINAL.recommendation, combinationId: conservativeId }
+          : { kind: 'none', reason: 'incomplete', closestCombinationId: null },
+        combinations: [],
+      },
+    }
+  );
+
+test('작은 양수와 반올림을 0으로 보이지 않게 쓴다', () => {
+  assert.deepEqual(
+    [
+      formatVolume(3_000_000_000),
+      formatVolume(4_212_000_000),
+      formatVolume(1),
+      formatVolume(0),
+      formatPercent(1_458_000_000, 2_000_000_000),
+      formatPercent(1, 2_000_000_000),
+      formatPercent(1_999_999_999, 2_000_000_000),
+    ],
+    ['3㎥', '4.21㎥', '0.01㎥ 미만', '0㎥', '72.9%', '0.1% 미만', '100% 미만']
+  );
+  assert.equal(formatVolumeDifference(3e9, 2e9), '1㎥ 줄어요');
+  assert.equal(formatVolumeDifference(2e9, 2e9), '차이 없음');
+});
+
+test('확인 중량, 추정 중량, 미확인 개수를 나눠 쓴다', () => {
+  const weight = (knownGrams, estimatedGrams, unknownCount) =>
+    formatWeight({ knownGrams, estimatedGrams, unknownCount });
+
+  assert.deepEqual(
+    [
+      weight(420_000, 85_000, 1),
+      weight(250_001, 0, 0),
+      weight(0, 150_000, 0),
+      weight(0, 0, 2),
+    ],
+    [
+      '확인 420kg · 추정 85kg · 1개 무게 미확인',
+      '확인 250.001kg',
+      '추정 150kg',
+      '2개 무게 미확인',
+    ]
+  );
+});
+
+test('추천의 확신 정도에 따라 다른 제목을 쓴다', () => {
+  const title = recommendation =>
+    describeRecommendation(withRecommendation(recommendation), COMBINATIONS)
+      .title;
+
+  assert.deepEqual(
+    [
+      title({}),
+      title({ confidence: 'estimated' }),
+      title({ confidence: 'space-only' }),
+      title({ smallerCombinationsChecked: false }),
+    ],
+    [
+      'B 1대에 배치해 봤어요',
+      '추정값으로 계산한 추천이에요',
+      '공간 기준 후보예요',
+      '확인된 배치 예시예요',
+    ]
+  );
+});
+
+test('추천이 없으면 불가능하다고 단정하지 않고 남은 짐 확인용 조합을 보여준다', () => {
+  const view = describeRecommendation(TWO, COMBINATIONS);
+
+  assert.equal(view.combinationId, null);
+  assert.equal(view.title, '모든 짐을 배치한 차량을 찾지 못했어요');
+  assert.match(view.details.join(' '), /들어갈 수도 있어요/);
+  assert.doesNotMatch([view.title, ...view.details].join(' '), /불가능/);
+  assert.deepEqual(resolveShownCombination(TWO, null), {
+    combinationId: 'a-b',
+    source: 'closest',
+  });
+});
+
+test('탐색을 끝내지 못한 결과는 차량 부족으로 쓰지 않는다', () => {
+  const view = describeRecommendation(
+    {
+      ...ORIGINAL,
+      recommendation: {
+        kind: 'none',
+        reason: 'incomplete',
+        closestCombinationId: null,
+      },
+    },
+    COMBINATIONS
+  );
+
+  assert.equal(view.title, '일부 차량을 확인하지 못했어요');
+});
+
+test('직접 고른 차량은 추천이 달라도 그대로 보여준다', () => {
+  assert.deepEqual(resolveShownCombination(ORIGINAL, 'a'), {
+    combinationId: 'a',
+    source: 'pinned',
+  });
+  assert.deepEqual(resolveShownCombination(ORIGINAL, null), {
+    combinationId: 'b',
+    source: 'recommended',
+  });
+  assert.deepEqual(resolveShownCombination(ORIGINAL, 'gone'), {
+    combinationId: 'b',
+    source: 'recommended',
+  });
+});
+
+test('보수적인 조건에서 차량이 달라지면 두 차량을 함께 알린다', () => {
+  const view = describeConservative(
+    estimated(['weight-estimated', 'stacking-estimated'], 'b'),
+    COMBINATIONS
+  );
+
+  assert.equal(view.changed, true);
+  assert.match(view.text, /B 1대/);
+  assert.match(view.text, /무겁게/);
+  assert.match(view.text, /쌓지 않/);
+});
+
+test('추정한 값의 종류만 보수적인 조건으로 설명한다', () => {
+  const text = warnings =>
+    describeConservative(estimated(warnings, 'a'), COMBINATIONS)?.text ?? '';
+
+  assert.doesNotMatch(text(['weight-estimated']), /쌓/);
+  assert.doesNotMatch(text(['stacking-estimated']), /무겁/);
+  assert.equal(
+    describeConservative(estimated(['padding-estimated'], 'a'), COMBINATIONS),
+    null
+  );
+});
+
+test('보수적인 조건을 끝까지 확인하지 못했으면 같은 차량이라고 하지 않는다', () => {
+  const view = describeConservative(
+    estimated(['weight-estimated'], null),
+    COMBINATIONS
+  );
+
+  assert.equal(view.changed, true);
+  assert.match(view.text, /확인하지 못했어요/);
+});
+
+test('문 높이를 1mm 넘은 짐은 해당 변과 한계를 알린다', () => {
+  assert.deepEqual(
+    describeRejection(
+      {
+        kind: 'door',
+        unitId: 'row-1:0:0',
+        side: 'height',
+        actualMm: 1000,
+        limitMm: 999,
+      },
+      T01_ORIGINAL_UNITS,
+      FIXTURE_DATA.vehicles
+    ),
+    {
+      title: '가상 정육면체가 이 차량의 문을 통과하지 못해요',
+      detail: '문 높이 999mm · 짐 1,000mm · 1mm 초과',
+    }
+  );
+});
+
+test('추정 중량 때문에 넘은 한도는 확정 초과로 쓰지 않는다', () => {
+  const title = causedByEstimate =>
+    describeRejection(
+      {
+        kind: 'weight',
+        actualGrams: 500_001,
+        limitGrams: 500_000,
+        causedByEstimate,
+      },
+      [],
+      []
+    ).title;
+
+  assert.equal(title(false), '확인된 중량만으로 이 차량 한도를 넘어요');
+  assert.match(title(true), /추정/);
+});
+
+test('조합 상태는 탈락, 미배치, 탐색 미완료를 구분한다', () => {
+  const [rejected, , notFit] = TWO.combinations;
+
+  assert.deepEqual(
+    [
+      ORIGINAL.combinations[1],
+      rejected,
+      notFit,
+      { ...notFit, status: 'search-limit' },
+      {
+        ...rejected,
+        rejections: [{ kind: 'missing-vehicle', vehicleId: 'x' }],
+      },
+    ].map(result => describeStatus(result).label),
+    [
+      '모두 배치',
+      '배치 전 검사 탈락',
+      '1개 남음',
+      '탐색 미완료',
+      '차량 규격 미확인',
+    ]
+  );
+});
+
+test('같은 짐을 같은 방향으로 놓으면 한 줄로 묶고 단위 ID를 모두 남긴다', () => {
+  const [first, second] = TWO.combinations[2].loads;
+
+  assert.deepEqual(
+    [
+      groupPlacements(first, TWO_VEHICLE_UNITS),
+      groupPlacements(second, TWO_VEHICLE_UNITS),
+    ].map(groups =>
+      groups.map(group => [group.label, group.pose, group.unitIds])
+    ),
+    [
+      [['가상 상자', '세워서', ['crate:1:0', 'crate:2:0']]],
+      [
+        ['가상 수납장', '뒤로 눕혀서', ['cabinet:0:0']],
+        ['가상 상자', '세워서', ['crate:0:0']],
+      ],
+    ]
+  );
+});
+
+test('남은 짐은 품목별 개수와 이유로 묶는다', () => {
+  const groups = groupUnplaced(TWO.combinations[0].unplaced, TWO_VEHICLE_UNITS);
+
+  assert.deepEqual(
+    groups.map(group => [group.label, group.unitIds.length, group.reason]),
+    [
+      ['가상 수납장', 1, 'rejected'],
+      ['가상 상자', 4, 'rejected'],
+    ]
+  );
+});
+
+test('추천을 바꿀 수 있는 미확인 조건을 추정한 값보다 먼저 보여준다', () => {
+  const conditions = listConditions(
+    {
+      ...ORIGINAL,
+      warnings: ['weight-estimated', 'stacking-estimated', 'boxes-unknown'],
+    },
+    T13_UNITS,
+    T13_DRAFT.rows
+  );
+
+  assert.deepEqual(
+    conditions.map(({ text, important, rowIds }) => [text, important, rowIds]),
+    [
+      ['큰 짐만 계산했어요. 박스를 넣으면 차량이 달라질 수 있어요.', true, []],
+      ['박스 무게와 쌓는 단수는 추정했어요.', false, ['box-1']],
+    ]
+  );
+});
+
+test('규격을 직접 넣은 박스를 한 층으로 계산했으면 먼저 알린다', () => {
+  const units = T13_UNITS.map(unit => ({
+    ...unit,
+    stacking: { kind: 'unknown' },
+  }));
+  const [condition] = listConditions(
+    { ...ORIGINAL, warnings: ['stacking-unknown'] },
+    units,
+    T13_DRAFT.rows
+  );
+
+  assert.equal(
+    condition.text,
+    '박스를 한 층으로만 계산해 차량이 크게 나올 수 있어요.'
+  );
+  assert.deepEqual([condition.important, condition.rowIds], [true, ['box-1']]);
+});
+
+test('원래 목록과 줄인 목록의 차량, 부피, 중량, 남은 짐을 나란히 비교한다', () => {
+  const comparison = comparePlans(ORIGINAL, REDUCED, COMBINATIONS, 'a');
+
+  assert.deepEqual(comparison.rows, [
+    { label: '자동 추천', original: 'B 1대', reduced: 'A 1대' },
+    {
+      label: '직접 고른 A 1대',
+      original: '배치 전 검사 탈락',
+      reduced: '모두 배치',
+    },
+    { label: '포장 부피', original: '3㎥', reduced: '2㎥' },
+    { label: '무게', original: '확인 450kg', reduced: '확인 300kg' },
+    { label: '확인할 조건', original: '없음', reduced: '없음' },
+  ]);
+  assert.equal(comparison.summary, 'B 1대 → A 1대 · 부피 1㎥ 줄어요');
+});
+
+test('차량이 같으면 부피가 줄어도 같은 차량이라고 쓴다', () => {
+  const same = {
+    ...REDUCED,
+    recommendation: ORIGINAL.recommendation,
+  };
+
+  assert.match(
+    comparePlans(ORIGINAL, same, COMBINATIONS, null).summary,
+    /차량은 B 1대로 같아요/
+  );
+});
+
+test('모두 빼면 추천 대신 옮길 짐 없음을 보여준다', () => {
+  const empty = {
+    ...REDUCED,
+    totalVolumeMm3: 0,
+    weight: { knownGrams: 0, estimatedGrams: 0, unknownCount: 0 },
+    recommendation: {
+      kind: 'none',
+      reason: 'empty',
+      closestCombinationId: null,
+    },
+    warnings: ['boxes-unknown'],
+  };
+  const { rows } = comparePlans(ORIGINAL, empty, COMBINATIONS, null);
+
+  assert.equal(rows[0].reduced, '옮길 짐 없음');
+  assert.equal(rows.at(-1).reduced, '잔짐 미확인');
+});
+
+test('업체에 물을 질문은 실제 상태에 맞게 고른다', () => {
+  const plain = buildMoverQuestions(
+    ORIGINAL,
+    T01_ORIGINAL_UNITS,
+    T01_DRAFT.rows
+  );
+  const uncertain = buildMoverQuestions(
+    { ...ORIGINAL, warnings: ['boxes-unknown', 'specialist-required'] },
+    T01_ORIGINAL_UNITS.map(unit => ({ ...unit, requiresSpecialist: true })),
+    T01_DRAFT.rows
+  );
+
+  assert.equal(
+    plain.some(question => question.includes('전문')),
+    false
+  );
+  assert.equal(
+    uncertain.some(question => question.includes('가상 정육면체')),
+    true
+  );
+  assert.equal(
+    uncertain.some(question => question.includes('박스')),
+    true
+  );
+});
+
+test('조사는 받침에 맞추고 한글로 끝나지 않으면 둘 다 쓴다', () => {
+  assert.deepEqual(
+    ['책장', '소파', 'TV'].map(name => withParticle(name, '을', '를')),
+    ['책장을', '소파를', 'TV을(를)']
+  );
+});
+
+test('모든 차량이 탈락하면 공통 이유를 한도가 가장 넉넉한 차량 기준으로 보여준다', () => {
+  const door = (combinationId, limitMm) => ({
+    combinationId,
+    status: 'rejected',
+    loads: [],
+    unplaced: [],
+    checksUsed: 0,
+    rejections: [
+      {
+        kind: 'door',
+        unitId: 'row-1:0:0',
+        side: 'height',
+        actualMm: 1000,
+        limitMm,
+      },
+    ],
+  });
+  const summary = combinations =>
+    summarizeRejections(
+      { ...ORIGINAL, combinations },
+      T01_ORIGINAL_UNITS,
+      FIXTURE_DATA.vehicles,
+      COMBINATIONS
+    );
+
+  assert.deepEqual(summary([door('a', 900), door('b', 999)]), {
+    common: true,
+    reasons: [
+      {
+        title: '가상 정육면체가 이 차량의 문을 통과하지 못해요',
+        detail: '문 높이 999mm · 짐 1,000mm · 1mm 초과',
+      },
+    ],
+  });
+
+  const mixed = summary([ORIGINAL.combinations[0], door('b', 999)]);
+  assert.equal(mixed.common, false);
+  assert.deepEqual(
+    mixed.reasons.map(({ title }) => title),
+    [
+      'A 1대: 짐 부피가 적재함 부피보다 커요',
+      'B 1대: 가상 정육면체가 이 차량의 문을 통과하지 못해요',
+    ]
+  );
+});

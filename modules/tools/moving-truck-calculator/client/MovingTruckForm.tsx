@@ -1,0 +1,514 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { CalculatorResetMenu } from '@/modules/calculator-session/client';
+import { CALCULATOR_TOOL_LABELS } from '@/modules/calculator-session/public';
+import { Button } from '@/shared/ui/button';
+import { cn } from '@/shared/ui/class-names';
+import { SegmentedControl } from '@/shared/ui/segmented-control';
+import type {
+  InventoryDraft,
+  InventoryRow,
+  ItemDefinition,
+  ItemVariant,
+} from '../domain/types.ts';
+import { withParticle } from '../ui/calculator/format.ts';
+import type { MovingTruckFormProps } from './contracts.ts';
+import {
+  addRow,
+  addVariantRow,
+  applyExclusions,
+  chooseBoxState,
+  clearExclusions,
+  countPieces,
+  createCustomRow,
+  createVariantRow,
+  listExclusionChanges,
+  removeRow,
+  replaceRow,
+  restoreRows,
+  setExcluded,
+  setQuantity,
+  type RemovedRows,
+} from './form/draft-editing.ts';
+import { TOOL_ID } from './form/draft-persistence.ts';
+import {
+  InventoryPanel,
+  type BoxChoice,
+  type BrowseState,
+  type ListNotice,
+} from './form/InventoryPanel.tsx';
+import { ResultPanel } from './form/ResultPanel.tsx';
+import {
+  RowEditorDialog,
+  type RowEditorTarget,
+} from './form/RowEditorDialog.tsx';
+import { useEstimate } from './form/use-estimate.ts';
+import {
+  useInventoryDraft,
+  type RestoreNotice,
+} from './form/use-inventory-draft.ts';
+
+type View = 'input' | 'result';
+
+const VIEW_OPTIONS = [
+  { value: 'input', label: '짐 선택' },
+  { value: 'result', label: '적재 결과' },
+] as const;
+const INITIAL_BROWSE: BrowseState = { spaceId: 'living', query: '' };
+const LIMIT_MESSAGE =
+  '분해한 부품까지 더해 500개까지 계산할 수 있어요. 수량을 줄여 주세요.';
+
+function createRowId(rows: InventoryRow[]): string {
+  const base = `row-${Date.now().toString(36)}`;
+  let id = base;
+  for (let index = 2; rows.some(row => row.id === id); index += 1)
+    id = `${base}-${index}`;
+  return id;
+}
+
+export function MovingTruckForm(props: MovingTruckFormProps) {
+  const { data, normalizeInventory, runner, Scene } = props;
+  const [view, setView] = useState<View>('input');
+  const [browse, setBrowse] = useState(INITIAL_BROWSE);
+  const [enteringBoxes, setEnteringBoxes] = useState(false);
+  const [editor, setEditor] = useState<RowEditorTarget | null>(null);
+  const [listNotice, setListNotice] = useState<
+    (Omit<ListNotice, 'onUndo'> & { removed?: RemovedRows }) | null
+  >(null);
+  const [reduceNotice, setReduceNotice] = useState<string | null>(null);
+
+  const rootRef = useRef<HTMLDivElement>(null);
+  const resultRef = useRef<HTMLElement>(null);
+  const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+  const undoRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  /** 결과를 보고 돌아올 때 복구할 입력 화면의 위치. */
+  const inputPlaceRef = useRef<{ focus: HTMLElement | null; scrollY: number }>({
+    focus: null,
+    scrollY: 0,
+  });
+
+  const {
+    ready,
+    epoch,
+    draft,
+    restoreNotice,
+    saveFailed,
+    updateDraft,
+    dismissRestoreNotice,
+    resetCurrent,
+  } = useInventoryDraft({
+    ...props,
+    onReset: () => {
+      runner.cancel();
+      setBrowse(INITIAL_BROWSE);
+      setEnteringBoxes(false);
+      setEditor(null);
+      setListNotice(null);
+      setReduceNotice(null);
+      setView('input');
+      inputPlaceRef.current = { focus: null, scrollY: 0 };
+    },
+  });
+  const estimate = useEstimate(draft, props);
+  const { items: itemCount, boxes: boxCount } = countPieces(draft);
+  const issues = estimate.input.kind === 'invalid' ? estimate.input.issues : [];
+
+  // ---- 목록 변경 ----
+
+  /** 유효한 목록만 확정하고 저장한다. 거절하면 이유를 돌려준다. */
+  const commit = (next: InventoryDraft): string | null => {
+    const checked = normalizeInventory(next, data, 'original');
+    // 이미 고칠 값이 있는 목록은 문제를 늘리지 않는 수정만 받는다.
+    if (!checked.ok && checked.issues.length > issues.length)
+      return checked.issues.some(({ reason }) => reason === 'quantity-limit')
+        ? LIMIT_MESSAGE
+        : '확인이 필요한 값이 있어 담지 못했어요. 입력한 값을 확인해 주세요.';
+    updateDraft(next, checked.ok);
+    if (restoreNotice) dismissRestoreNotice();
+    return null;
+  };
+
+  const commitRows = (
+    next: InventoryDraft,
+    text: string | null,
+    removed?: RemovedRows
+  ): string | null => {
+    const error = commit(next);
+    if (error) {
+      setListNotice({ text: error, tone: 'error' });
+      return error;
+    }
+    const changes = listExclusionChanges(draft, next);
+    const changeText =
+      changes.length > 0
+        ? `짐 줄여 보기의 제외 수량도 맞췄어요: ${changes
+            .map(({ name, from, to }) => `${name} ${from}개 → ${to}개`)
+            .join(', ')}`
+        : null;
+    const message = [text, changeText].filter(Boolean).join(' ');
+    setListNotice(message ? { text: message, tone: 'info', removed } : null);
+    setReduceNotice(changeText);
+    return null;
+  };
+
+  const addItem = (item: ItemDefinition) => {
+    const id = createRowId(draft.rows);
+    const owner = { itemId: item.id, name: item.name, spaceId: item.spaceId };
+    if (item.variants.length !== 1) {
+      const [variant] = item.variants;
+      openEditor({
+        mode: 'add',
+        row: variant
+          ? createVariantRow(id, 'item', variant, owner)
+          : createCustomRow(id, 'item', owner),
+      });
+      return;
+    }
+    const added = addVariantRow(draft, item, item.variants[0], id);
+    commitRows(added.draft, `${withParticle(item.name, '을', '를')} 담았어요.`);
+  };
+
+  const addCustom = () =>
+    openEditor({
+      mode: 'add',
+      row: createCustomRow(createRowId(draft.rows), 'item', {
+        itemId: null,
+        name: '',
+        spaceId: browse.spaceId,
+      }),
+    });
+
+  const addBox = (preset: ItemVariant | null) => {
+    const id = createRowId(draft.rows);
+    const owner = {
+      itemId: null,
+      name: '기타 박스',
+      spaceId: 'etc',
+    } as const;
+    openEditor({
+      mode: 'add',
+      row: preset
+        ? createVariantRow(id, 'box', preset, owner)
+        : { ...createCustomRow(id, 'box', owner), sizeBasis: 'packed' },
+    });
+  };
+
+  const saveRow = (row: InventoryRow): string | null => {
+    if (!editor) return null;
+    const adding = editor.mode === 'add';
+    const error = commitRows(
+      adding ? addRow(draft, row) : replaceRow(draft, row),
+      adding
+        ? `${withParticle(row.name, '을', '를')} 담았어요.`
+        : `${withParticle(row.name, '을', '를')} 고쳤어요.`
+    );
+    if (error) return error;
+    // 결과의 확인 버튼은 다시 계산하면 사라지므로 제목으로 초점을 옮긴다.
+    if (resultRef.current?.contains(openerRef.current))
+      openerRef.current = resultHeadingRef.current;
+    setEditor(null);
+    return null;
+  };
+
+  const removeRows = (
+    { draft: next, removed }: ReturnType<typeof removeRow>,
+    text: string
+  ) => {
+    flushSync(() => {
+      commitRows(next, text, removed);
+    });
+    undoRef.current?.focus();
+  };
+
+  const removeOne = (rowId: string) => {
+    const row = draft.rows.find(current => current.id === rowId);
+    if (!row) return;
+    if (row.kind === 'box') setEnteringBoxes(true);
+    removeRows(
+      removeRow(draft, rowId),
+      `${withParticle(row.name, '을', '를')} 지웠어요.`
+    );
+  };
+
+  const undoRemoval = (removed: RemovedRows) => {
+    flushSync(() => {
+      commitRows(restoreRows(draft, removed), '지운 짐을 되돌렸어요.');
+    });
+    rootRef.current
+      ?.querySelector<HTMLElement>(
+        `[data-edit-row="${removed.entries[0]?.row.id}"]`
+      )
+      ?.focus();
+  };
+
+  const chooseBoxes = (choice: BoxChoice) => {
+    setEnteringBoxes(choice === 'entered');
+    if (choice === 'entered') {
+      // 박스를 담기 전까지는 ‘없음’으로 계산하지 않는다.
+      if (draft.boxState === 'none')
+        commitRows({ ...draft, boxState: 'unknown' }, null);
+      return;
+    }
+    const result = chooseBoxState(draft, choice);
+    if (result.removed.entries.length > 0)
+      removeRows(
+        result,
+        `담은 박스 ${result.removed.entries.length}종을 목록에서 뺐어요.`
+      );
+    else commitRows(result.draft, null);
+  };
+
+  const changeExclusions = (next: InventoryDraft, notice: string | null) =>
+    setReduceNotice(commit(next) ?? notice);
+
+  // ---- 화면 전환과 초점 ----
+
+  const openEditor = (target: RowEditorTarget) => {
+    openerRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    setEditor(target);
+  };
+
+  const editRow = (rowId: string) => {
+    const row = draft.rows.find(current => current.id === rowId);
+    if (row) openEditor({ mode: 'edit', row });
+  };
+
+  const showResult = () => {
+    inputPlaceRef.current.scrollY = window.scrollY;
+    flushSync(() => setView('result'));
+    resultHeadingRef.current?.focus({ preventScroll: true });
+    rootRef.current?.scrollIntoView({ block: 'start' });
+  };
+
+  const showInput = () => {
+    flushSync(() => setView('input'));
+    const { focus, scrollY } = inputPlaceRef.current;
+    if (focus?.isConnected) focus.focus({ preventScroll: true });
+    window.scrollTo({ top: scrollY });
+  };
+
+  /** 결과의 안내에서 입력 화면의 특정 위치로 바로 간다. */
+  const goToInput = (selector: string) => {
+    flushSync(() => setView('input'));
+    const target = rootRef.current?.querySelector<HTMLElement>(selector);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'center' });
+  };
+
+  const editorVariants = !editor
+    ? []
+    : editor.row.kind === 'box'
+      ? data.boxPresets
+      : (data.items.find(({ id }) => id === editor.row.itemId)?.variants ?? []);
+
+  return (
+    <div
+      ref={rootRef}
+      data-ready={ready}
+      className="group/form flex min-w-0 scroll-mt-20 flex-col gap-6"
+    >
+      <SegmentedControl
+        label="화면 전환"
+        value={view}
+        options={VIEW_OPTIONS}
+        onChange={next => (next === 'result' ? showResult() : showInput())}
+        className="lg:hidden"
+      />
+      {saveFailed ? (
+        <p
+          role="status"
+          className="rounded-lg border border-hairline-strong bg-surface p-4 text-sm leading-relaxed break-keep"
+        >
+          이 브라우저에 입력을 저장하지 못했어요. 지금 화면에서는 계속 계산할 수
+          있지만 새로고침하면 사라질 수 있어요.
+        </p>
+      ) : null}
+      {restoreNotice ? (
+        <RestoreMessage
+          notice={restoreNotice}
+          rows={draft.rows}
+          onDismiss={dismissRestoreNotice}
+        />
+      ) : null}
+
+      <div className="grid min-w-0 items-start gap-8 lg:grid-cols-2 lg:gap-10">
+        <fieldset
+          aria-label="우리 집 짐"
+          disabled={!ready}
+          onFocus={event => {
+            inputPlaceRef.current.focus = event.target;
+          }}
+          className={cn(
+            'flex min-w-0 flex-col gap-6',
+            view === 'result' && 'max-lg:hidden'
+          )}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-xl font-semibold">우리 집 짐</h2>
+            <CalculatorResetMenu
+              scopeLabel={CALCULATOR_TOOL_LABELS[TOOL_ID]}
+              disabled={!ready}
+              onResetCurrent={resetCurrent}
+            />
+          </div>
+          <InventoryPanel
+            key={epoch}
+            data={data}
+            draft={draft}
+            issues={issues}
+            browse={browse}
+            onBrowse={setBrowse}
+            boxChoice={enteringBoxes ? 'entered' : draft.boxState}
+            onBoxChoice={chooseBoxes}
+            notice={
+              listNotice && {
+                ...listNotice,
+                onUndo: listNotice.removed
+                  ? () => undoRemoval(listNotice.removed!)
+                  : undefined,
+              }
+            }
+            undoRef={undoRef}
+            onAddItem={addItem}
+            onAddCustom={addCustom}
+            onAddBox={addBox}
+            onEditRow={editRow}
+            onRemoveRow={removeOne}
+            onQuantity={(rowId, quantity) =>
+              commitRows(setQuantity(draft, rowId, quantity), null)
+            }
+          />
+        </fieldset>
+
+        <section
+          ref={resultRef}
+          aria-label="적재 결과"
+          className={cn('min-w-0', view === 'input' && 'max-lg:hidden')}
+        >
+          <ResultPanel
+            key={epoch}
+            data={data}
+            draft={draft}
+            estimate={estimate}
+            Scene={Scene}
+            headingRef={resultHeadingRef}
+            reduceNotice={reduceNotice}
+            onPin={pinnedCombinationId =>
+              commit({ ...draft, pinnedCombinationId })
+            }
+            onEditRow={editRow}
+            onEnterBoxes={() => {
+              setEnteringBoxes(true);
+              goToInput('[data-focus="boxes"]');
+            }}
+            onAddLiving={() => {
+              setBrowse(INITIAL_BROWSE);
+              goToInput('[data-space="living"]');
+            }}
+            onAddCustom={addCustom}
+            onExclude={(rowId, quantity) =>
+              changeExclusions(setExcluded(draft, rowId, quantity), null)
+            }
+            onRestoreExclusions={() =>
+              changeExclusions(
+                clearExclusions(draft),
+                '원래 목록으로 돌아왔어요.'
+              )
+            }
+            onApplyExclusions={() =>
+              changeExclusions(
+                applyExclusions(draft),
+                '제외한 짐을 목록에서 뺐어요.'
+              )
+            }
+          />
+        </section>
+      </div>
+
+      {/* 흐름 안에 두어 마지막 항목을 덮지 않고, 글자를 입력할 때는 숨긴다. */}
+      <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 group-has-[input:focus]/form:pointer-coarse:hidden md:bottom-4 lg:hidden">
+        <Button
+          type="button"
+          variant="dark"
+          disabled={!ready}
+          className="h-auto min-h-12 w-full px-4 py-2 whitespace-normal shadow-lg"
+          onClick={view === 'input' ? showResult : showInput}
+        >
+          {view === 'input'
+            ? `가구 ${itemCount}개 · 박스 ${boxCount}개 · 결과 보기`
+            : '짐 선택으로 돌아가기'}
+        </Button>
+      </div>
+
+      {editor ? (
+        <RowEditorDialog
+          key={editor.row.id}
+          target={editor}
+          variants={editorVariants}
+          hasEstimate={variantId =>
+            data.estimates.some(
+              rule => rule.variantId === variantId && rule.weight !== null
+            )
+          }
+          onSave={saveRow}
+          onClose={() => setEditor(null)}
+          onRestoreFocus={() =>
+            (openerRef.current?.isConnected
+              ? openerRef.current
+              : resultHeadingRef.current
+            )?.focus()
+          }
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function RestoreMessage({
+  notice,
+  rows,
+  onDismiss,
+}: {
+  notice: RestoreNotice;
+  rows: InventoryRow[];
+  onDismiss: () => void;
+}) {
+  const names =
+    notice.kind === 'data-changed'
+      ? rows
+          .filter(row => notice.rowIds.includes(row.id))
+          .map(row => row.name)
+          .join(', ')
+      : '';
+  const text = {
+    corrupt:
+      '이 탭에 저장한 짐 목록을 읽지 못해 빈 목록으로 시작했어요. 다른 계산기 입력은 그대로예요.',
+    'unsupported-version':
+      '저장한 짐 목록의 형식이 달라 불러오지 못했어요. 다른 계산기 입력은 그대로예요.',
+    'data-changed': `예시 규격이 바뀌었어요. 저장한 크기는 그대로 두었으니 확인해 주세요: ${names}`,
+  }[notice.kind];
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline-strong bg-surface px-4 py-3 text-sm"
+    >
+      <p className="min-w-0 flex-1 basis-60 leading-relaxed break-keep">
+        {text}
+      </p>
+      <Button
+        type="button"
+        variant="ghost"
+        className="h-11"
+        onClick={onDismiss}
+      >
+        확인했어요
+      </Button>
+    </div>
+  );
+}

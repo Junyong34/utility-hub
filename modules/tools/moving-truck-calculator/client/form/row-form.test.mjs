@@ -1,0 +1,184 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { FIXTURE_DATA, T01_DRAFT } from '../../domain/test-fixtures.ts';
+import {
+  addPart,
+  changeFormUnit,
+  createRowForm,
+  getAllowedFaces,
+  parseRowForm,
+  patchPart,
+  patchPiece,
+  selectVariant,
+  setFaceAllowed,
+  setTurnAllowed,
+} from './row-form.ts';
+
+const [ROW] = T01_DRAFT.rows;
+const { variants } = FIXTURE_DATA.items[0];
+const parse = form => parseRowForm(form, variants);
+
+test('고치지 않고 저장하면 원래 행과 같다', () => {
+  const row = {
+    ...ROW,
+    sizeBasis: 'body',
+    paddingMm: { widthMm: 0, depthMm: 15, heightMm: 20 },
+    variantId: null,
+    topLoad: { kind: 'max', grams: 12_345 },
+    orientations: ['hwd'],
+    parts: [
+      {
+        id: 'p1',
+        label: '문짝',
+        size: { widthMm: 501, depthMm: 40, heightMm: 2000 },
+        sizeBasis: 'packed',
+        paddingMm: null,
+        quantity: 2,
+        weightGrams: null,
+        topLoad: { kind: 'unspecified' },
+        orientations: ['wdh', 'dwh'],
+      },
+    ],
+  };
+
+  assert.deepEqual(parse(createRowForm(row)), { ok: true, row });
+});
+
+test('100cm를 mm로 바꿔 저장해도 크기와 대표 규격이 그대로다', () => {
+  const form = changeFormUnit(createRowForm(ROW), 'mm');
+
+  assert.equal(form.piece.width, '1000');
+  assert.deepEqual(parse(form), { ok: true, row: ROW });
+});
+
+test('대표 규격의 크기나 치수 기준을 바꾸면 직접 입력 규격이 된다', () => {
+  const form = createRowForm(ROW);
+  const resized = parse(patchPiece(form, { width: '100.1' }));
+  const rebased = parse(patchPiece(form, { sizeBasis: 'body' }));
+
+  assert.deepEqual(
+    [resized.row.variantId, resized.row.size.widthMm, resized.row.itemId],
+    [null, 1001, 'fixture-cube']
+  );
+  assert.equal(rebased.row.variantId, null);
+});
+
+test('기본 규격으로 되돌리면 크기는 복원하고 무게는 다시 확인하게 비운다', () => {
+  const edited = patchPiece(createRowForm(ROW), { width: '90', weight: '10' });
+  const { row } = parse(selectVariant(edited, variants[0]));
+
+  assert.deepEqual(
+    [row.variantId, row.size, row.weightGrams, row.topLoad],
+    ['fixture-cube-1000', variants[0].size, null, { kind: 'unspecified' }]
+  );
+});
+
+test('잘못된 값은 칸마다 이유를 알리고 행을 만들지 않는다', () => {
+  const form = {
+    ...patchPiece(createRowForm(ROW), {
+      width: '',
+      depth: 'abc',
+      height: '1001',
+      weight: '0',
+      topLoadKind: 'max',
+      orientations: [],
+    }),
+    name: '   ',
+    quantity: '201',
+  };
+  const result = parse(form);
+
+  assert.equal(result.ok, false);
+  assert.deepEqual(Object.keys(result.errors), [
+    'name',
+    'quantity',
+    'width',
+    'depth',
+    'height',
+    'weight',
+    'topLoad',
+    'orientations',
+  ]);
+});
+
+test('이름은 앞뒤 공백을 빼고 40자까지 받는다', () => {
+  const form = createRowForm(ROW);
+
+  assert.equal(parse({ ...form, name: ' 큰 책장 ' }).row.name, '큰 책장');
+  assert.equal(parse({ ...form, name: '가'.repeat(41) }).ok, false);
+});
+
+test('포장 여유는 모두 비우거나 세 방향을 모두 입력한다', () => {
+  const body = patchPiece(createRowForm(ROW), { sizeBasis: 'body' });
+  const partial = parse(patchPiece(body, { padWidth: '2' }));
+  const full = parse(
+    patchPiece(body, { padWidth: '2', padDepth: '0', padHeight: '1.5' })
+  );
+
+  assert.equal(parse(body).row.paddingMm, null);
+  assert.deepEqual(Object.keys(partial.errors), ['padDepth', 'padHeight']);
+  assert.deepEqual(full.row.paddingMm, {
+    widthMm: 20,
+    depthMm: 0,
+    heightMm: 15,
+  });
+});
+
+test('별도 운송은 크기를 몰라도 담을 수 있다', () => {
+  const form = patchPiece(
+    { ...createRowForm(ROW), separateTransport: true },
+    { width: '', depth: '', height: '' }
+  );
+  const { row } = parse(form);
+
+  assert.deepEqual(row.size, { widthMm: 0, depthMm: 0, heightMm: 0 });
+  assert.equal(createRowForm(row).piece.width, '');
+});
+
+test('눕히는 면과 바닥 회전을 따로 허용하고 정해진 순서로 저장한다', () => {
+  let orientations = setTurnAllowed(['wdh', 'dwh'], false);
+  assert.deepEqual(orientations, ['wdh']);
+
+  orientations = setFaceAllowed(orientations, 'side', true);
+  assert.deepEqual(orientations, ['wdh', 'dhw']);
+  assert.deepEqual(getAllowedFaces(orientations), {
+    upright: true,
+    back: false,
+    side: true,
+    turn: false,
+  });
+
+  assert.deepEqual(setTurnAllowed(orientations, true), [
+    'wdh',
+    'dwh',
+    'dhw',
+    'hdw',
+  ]);
+});
+
+test('부품을 직접 추가하면 부품 칸의 오류를 부품 번호와 함께 알린다', () => {
+  const form = addPart(createRowForm(ROW), 'part-a');
+  const result = parse(form);
+
+  assert.equal(result.ok, false);
+  assert.deepEqual(Object.keys(result.errors), [
+    'parts.0.label',
+    'parts.0.width',
+    'parts.0.depth',
+    'parts.0.height',
+  ]);
+
+  const filled = patchPart(form, 0, {
+    label: '프레임',
+    width: '50',
+    depth: '100',
+    height: '100',
+    quantity: '2',
+  });
+  const [part] = parse(filled).row.parts;
+  assert.deepEqual(
+    [part.id, part.label, part.size.widthMm, part.quantity],
+    ['part-a', '프레임', 500, 2]
+  );
+});

@@ -1,0 +1,504 @@
+import { useId, useRef, useState, type FormEvent } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
+import { flushSync } from 'react-dom';
+import { Button } from '@/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@/shared/ui/dialog';
+import { Label } from '@/shared/ui/label';
+import { SegmentedControl } from '@/shared/ui/segmented-control';
+import { FormSelect } from '@/shared/ui/select';
+import type { InventoryRow, ItemVariant, SpaceId } from '../../domain/types.ts';
+import { SizeDiagram } from '../../ui/calculator/SizeDiagram.tsx';
+import { SPACES } from '../../ui/calculator/spaces.ts';
+import {
+  CheckField,
+  Fieldset,
+  HandlingFields,
+  SizeFields,
+  TextField,
+  WeightField,
+} from './editor-fields.tsx';
+import {
+  addPart,
+  changeFormUnit,
+  createPartForm,
+  createRowForm,
+  getMatchingVariantId,
+  parseRowForm,
+  patchPart,
+  patchPiece,
+  removePart,
+  selectVariant,
+  type FormErrors,
+  type PieceForm,
+  type RowForm,
+} from './row-form.ts';
+
+const CUSTOM_VARIANT = 'custom';
+const BOX_NAMES = ['옷 박스', '책 박스', '주방 박스', '이불 박스', '기타 박스'];
+const UNIT_OPTIONS = [
+  { value: 'cm', label: 'cm' },
+  { value: 'mm', label: 'mm' },
+] as const;
+
+export interface RowEditorTarget {
+  row: InventoryRow;
+  mode: 'add' | 'edit';
+}
+
+interface RowEditorDialogProps {
+  target: RowEditorTarget;
+  variants: ItemVariant[];
+  hasEstimate: (variantId: string) => boolean;
+  /** 저장하지 못하면 이유를 돌려준다. */
+  onSave: (row: InventoryRow) => string | null;
+  onClose: () => void;
+  /** 닫힌 뒤 원래 버튼으로 초점을 돌린다. */
+  onRestoreFocus: () => void;
+}
+
+export function RowEditorDialog({
+  target,
+  variants,
+  hasEstimate,
+  onSave,
+  onClose,
+  onRestoreFocus,
+}: RowEditorDialogProps) {
+  const id = useId();
+  const partIdRef = useRef(0);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [form, setForm] = useState<RowForm>(() => createRowForm(target.row));
+  const [baseVariantId, setBaseVariantId] = useState(
+    target.row.variantId ?? (variants.length === 1 ? variants[0].id : null)
+  );
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(target.row.parts !== null);
+
+  const isBox = form.kind === 'box';
+  const baseVariant = variants.find(variant => variant.id === baseVariantId);
+  const usesVariant = getMatchingVariantId(form, variants) !== null;
+  const noun = isBox ? '박스' : target.row.name || '짐';
+  const title = target.mode === 'edit' ? `${noun} 수정` : `${noun} 담기`;
+  const boxNames = BOX_NAMES.includes(form.name)
+    ? BOX_NAMES
+    : [form.name, ...BOX_NAMES].filter(Boolean);
+
+  const update = (next: RowForm) => {
+    setForm(next);
+    setSaveError(null);
+  };
+  const changePiece = (patch: Partial<PieceForm>) =>
+    update(patchPiece(form, patch));
+  const chooseVariant = (variantId: string) => {
+    const variant = variants.find(current => current.id === variantId);
+    if (!variant) return;
+    setBaseVariantId(variant.id);
+    setErrors({});
+    update(selectVariant(form, variant));
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const parsed = parseRowForm(form, variants);
+    if (parsed.ok) {
+      setErrors({});
+      const reason = onSave(parsed.row);
+      setSaveError(reason);
+      return;
+    }
+    const [firstKey] = Object.keys(parsed.errors);
+    flushSync(() => {
+      setErrors(parsed.errors);
+      if (/^(parts|topLoad|orientations)/.test(firstKey)) setDetailsOpen(true);
+    });
+    formRef.current
+      ?.querySelector<HTMLElement>(`[id="${id}${firstKey}"]`)
+      ?.focus();
+  };
+
+  const weightHint = form.parts
+    ? '분해 전 전체 무게예요. 부품 무게를 모르면 전체 무게로만 확인해요.'
+    : usesVariant && baseVariant?.weightGrams != null
+      ? '비워 두면 이 규격의 확인된 무게를 써요.'
+      : usesVariant && baseVariant && hasEstimate(baseVariant.id)
+        ? '비워 두면 추정한 무게를 써요.'
+        : '모르면 비워 두세요. 무게 미확인으로 표시해요.';
+
+  return (
+    <Dialog
+      open
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogContent
+        onCloseAutoFocus={event => {
+          event.preventDefault();
+          onRestoreFocus();
+        }}
+        className="flex max-h-[90dvh] w-[min(92vw,36rem)] flex-col gap-0 p-0 max-lg:top-auto max-lg:bottom-0 max-lg:left-0 max-lg:w-full max-lg:translate-x-0 max-lg:translate-y-0 max-lg:rounded-b-none sm:p-0 [&>[aria-label=닫기]]:grid [&>[aria-label=닫기]]:size-11 [&>[aria-label=닫기]]:place-items-center"
+      >
+        <div className="flex flex-col gap-1.5 border-b border-hairline-soft px-5 py-4 pr-14">
+          <DialogTitle className="text-lg leading-snug wrap-anywhere">
+            {title}
+          </DialogTitle>
+          <DialogDescription>
+            {isBox
+              ? '박스에 넣을 물건은 가구 목록에 따로 담지 마세요.'
+              : '줄자로 잰 크기가 있으면 예시 대신 입력해 주세요.'}
+          </DialogDescription>
+        </div>
+
+        <form
+          ref={formRef}
+          noValidate
+          onSubmit={submit}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-5 py-5">
+            {variants.length > 0 ? (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`${id}variant`}>규격</Label>
+                <FormSelect
+                  id={`${id}variant`}
+                  value={
+                    usesVariant && baseVariantId
+                      ? baseVariantId
+                      : CUSTOM_VARIANT
+                  }
+                  required
+                  options={[
+                    ...variants.map(variant => ({
+                      value: variant.id,
+                      label: `${variant.label} (예시)`,
+                    })),
+                    {
+                      value: CUSTOM_VARIANT,
+                      label: '직접 잰 크기',
+                      disabled: usesVariant,
+                    },
+                  ]}
+                  onValueChange={chooseVariant}
+                />
+                {!usesVariant && baseVariant ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 self-start"
+                    onClick={() => chooseVariant(baseVariant.id)}
+                  >
+                    기본 규격 복원
+                  </Button>
+                ) : null}
+                {usesVariant && baseVariant?.sources[0] ? (
+                  <p className="text-xs leading-relaxed text-muted-foreground break-keep">
+                    예시 근거: {baseVariant.sources[0].title} ·{' '}
+                    {baseVariant.sources[0].checkedOn} 확인
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+
+            {isBox ? (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`${id}name`}>박스에 넣을 물건</Label>
+                <FormSelect
+                  id={`${id}name`}
+                  value={form.name}
+                  required
+                  options={boxNames.map(name => ({ value: name, label: name }))}
+                  onValueChange={name => update({ ...form, name })}
+                />
+              </div>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextField
+                  id={`${id}name`}
+                  label="이름"
+                  value={form.name}
+                  error={errors.name}
+                  onChange={name => update({ ...form, name })}
+                />
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor={`${id}space`}>공간</Label>
+                  <FormSelect
+                    id={`${id}space`}
+                    value={form.spaceId}
+                    required
+                    options={SPACES.map(space => ({
+                      value: space.id,
+                      label: space.label,
+                    }))}
+                    onValueChange={spaceId =>
+                      update({ ...form, spaceId: spaceId as SpaceId })
+                    }
+                  />
+                </div>
+              </div>
+            )}
+
+            <Fieldset legend="한 개 크기">
+              <div className="flex items-center justify-between gap-4">
+                <SizeDiagram className="w-36 shrink-0" />
+                <SegmentedControl
+                  label="길이 단위"
+                  value={form.unit}
+                  options={UNIT_OPTIONS}
+                  onChange={unit => update(changeFormUnit(form, unit))}
+                  className="max-w-36"
+                />
+              </div>
+              <SizeFields
+                idPrefix={id}
+                piece={form.piece}
+                unit={form.unit}
+                errors={errors}
+                onChange={changePiece}
+              />
+            </Fieldset>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField
+                id={`${id}quantity`}
+                label="수량"
+                suffix="개"
+                inputMode="numeric"
+                value={form.quantity}
+                error={errors.quantity}
+                onChange={quantity => update({ ...form, quantity })}
+              />
+              <WeightField
+                idPrefix={id}
+                piece={form.piece}
+                errors={errors}
+                hint={weightHint}
+                onChange={changePiece}
+              />
+            </div>
+
+            <CheckField
+              id={`${id}separate`}
+              label="별도 운송"
+              hint="붙박이장이나 설치 업체가 따로 옮기는 가전이면 켜 주세요. 차량 계산에서 빼요."
+              checked={form.separateTransport}
+              onChange={separateTransport =>
+                update({ ...form, separateTransport })
+              }
+            />
+
+            <div className="border-t border-hairline-soft pt-2">
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-11 px-2"
+                aria-expanded={detailsOpen}
+                aria-controls={`${id}details`}
+                onClick={() => setDetailsOpen(open => !open)}
+              >
+                {isBox ? '쌓기와 자세' : '쌓기, 자세, 분해'}{' '}
+                {detailsOpen ? '접기' : '더 입력하기'}
+              </Button>
+              <div
+                id={`${id}details`}
+                hidden={!detailsOpen}
+                className="flex flex-col gap-5 pt-3 [&[hidden]]:hidden"
+              >
+                <HandlingFields
+                  idPrefix={id}
+                  piece={form.piece}
+                  errors={errors}
+                  onChange={changePiece}
+                />
+                {isBox ? null : (
+                  <PartFields
+                    id={id}
+                    form={form}
+                    errors={errors}
+                    variant={baseVariant}
+                    onChange={update}
+                    createId={() => `part-${(partIdRef.current += 1)}`}
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3 border-t border-hairline-soft bg-background px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:rounded-b-2xl">
+            {saveError ? (
+              <p role="alert" className="text-sm text-destructive break-keep">
+                {saveError}
+              </p>
+            ) : null}
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className="flex-1"
+                onClick={onClose}
+              >
+                취소
+              </Button>
+              <Button
+                type="submit"
+                size="lg"
+                className="flex-1 bg-primary-deep"
+              >
+                {target.mode === 'edit' ? '저장' : '목록에 담기'}
+              </Button>
+            </div>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function PartFields({
+  id,
+  form,
+  errors,
+  variant,
+  onChange,
+  createId,
+}: {
+  id: string;
+  form: RowForm;
+  errors: FormErrors;
+  variant: ItemVariant | undefined;
+  onChange: (form: RowForm) => void;
+  createId: () => string;
+}) {
+  const verifiedParts = variant?.parts ?? null;
+  const addCustomPart = () => {
+    const usedIds = new Set(form.parts?.map(part => part.id));
+    let partId = createId();
+    while (usedIds.has(partId)) partId = createId();
+    onChange(addPart(form, partId));
+  };
+
+  return (
+    <Fieldset legend="분해해서 옮기기">
+      <p className="text-xs leading-relaxed text-muted-foreground break-keep">
+        {form.parts
+          ? '원래 모양 대신 아래 부품으로 계산해요. 한 개를 분해했을 때 나오는 수량을 입력하세요.'
+          : '분해하지 않은 모양으로 계산하고 있어요.'}
+      </p>
+      {form.parts?.map((part, index) => {
+        const prefix = `parts.${index}.`;
+        const partLabel = part.label.trim() || `부품 ${index + 1}`;
+        return (
+          <fieldset
+            key={part.id}
+            className="flex min-w-0 flex-col gap-3 rounded-lg border border-hairline bg-surface p-4"
+          >
+            <legend className="sr-only">{partLabel}</legend>
+            <div className="flex items-start gap-2">
+              <div className="min-w-0 flex-1">
+                <TextField
+                  id={`${id}${prefix}label`}
+                  label={`부품 ${index + 1} 이름`}
+                  value={part.label}
+                  error={errors[`${prefix}label`]}
+                  onChange={label =>
+                    onChange(patchPart(form, index, { label }))
+                  }
+                />
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-lg"
+                className="mt-5"
+                aria-label={`${partLabel} 삭제`}
+                onClick={() => onChange(removePart(form, index))}
+              >
+                <Trash2 aria-hidden="true" />
+              </Button>
+            </div>
+            <SizeFields
+              idPrefix={`${id}${prefix}`}
+              errorPrefix={prefix}
+              piece={part}
+              unit={form.unit}
+              errors={errors}
+              onChange={patch => onChange(patchPart(form, index, patch))}
+            />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <TextField
+                id={`${id}${prefix}quantity`}
+                label="부품 수량"
+                suffix="개"
+                inputMode="numeric"
+                value={part.quantity}
+                error={errors[`${prefix}quantity`]}
+                onChange={quantity =>
+                  onChange(patchPart(form, index, { quantity }))
+                }
+              />
+              <WeightField
+                idPrefix={`${id}${prefix}`}
+                errorPrefix={prefix}
+                piece={part}
+                errors={errors}
+                hint="모르면 비워 두세요."
+                onChange={patch => onChange(patchPart(form, index, patch))}
+              />
+            </div>
+            <HandlingFields
+              idPrefix={`${id}${prefix}`}
+              errorPrefix={prefix}
+              piece={part}
+              errors={errors}
+              onChange={patch => onChange(patchPart(form, index, patch))}
+            />
+          </fieldset>
+        );
+      })}
+      <div className="flex flex-wrap gap-2">
+        {verifiedParts && !form.parts ? (
+          <Button
+            type="button"
+            variant="cream"
+            className="h-11"
+            onClick={() =>
+              onChange({
+                ...form,
+                parts: verifiedParts.map(part =>
+                  createPartForm(part, form.unit)
+                ),
+              })
+            }
+          >
+            확인된 분해 규격 쓰기
+          </Button>
+        ) : null}
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11"
+          onClick={addCustomPart}
+        >
+          <Plus aria-hidden="true" />
+          부품 직접 추가
+        </Button>
+        {form.parts ? (
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-11"
+            onClick={() => onChange({ ...form, parts: null })}
+          >
+            분해하지 않기
+          </Button>
+        ) : null}
+      </div>
+    </Fieldset>
+  );
+}
