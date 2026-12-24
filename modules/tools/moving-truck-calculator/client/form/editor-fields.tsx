@@ -282,13 +282,7 @@ export function HandlingFields({
               label={FACE_LABELS[face]}
               checked={faces[face]}
               onChange={allowed =>
-                onChange({
-                  orientations: setFaceAllowed(
-                    piece.orientations,
-                    face,
-                    allowed
-                  ),
-                })
+                onChange(setFaceAllowed(piece, face, allowed))
               }
             />
           ))}
@@ -296,11 +290,7 @@ export function HandlingFields({
             id={`${idPrefix}turn`}
             label="바닥에서 90° 돌리기"
             checked={faces.turn}
-            onChange={allowed =>
-              onChange({
-                orientations: setTurnAllowed(piece.orientations, allowed),
-              })
-            }
+            onChange={allowed => onChange(setTurnAllowed(piece, allowed))}
           />
         </div>
         {orientationError ? (

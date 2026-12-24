@@ -4,6 +4,7 @@ import type {
   InventoryRow,
   ItemPart,
   ItemSize,
+  Orientation,
   ParseInventoryDraft,
   SerializeInventoryDraft,
   SpaceId,
@@ -109,10 +110,19 @@ function readMeasurable(value: JsonObject): Omit<ItemPart, 'id' | 'label'> {
     quantity: readNumber(value.quantity),
     weightGrams: readNullable(value.weightGrams, readNumber),
     topLoad: readTopLoad(value.topLoad),
-    orientations: readArray(value.orientations, orientation =>
-      readOneOf(orientation, ORIENTATION_ORDER)
-    ),
+    orientations: readOrientations(value.orientations),
+    ...(value.estimatedOrientations === undefined
+      ? {}
+      : {
+          estimatedOrientations: readOrientations(value.estimatedOrientations),
+        }),
   };
+}
+
+function readOrientations(value: unknown): Orientation[] {
+  return readArray(value, orientation =>
+    readOneOf(orientation, ORIENTATION_ORDER)
+  );
 }
 
 function readSize(value: unknown): ItemSize {

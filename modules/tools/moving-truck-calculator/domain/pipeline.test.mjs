@@ -60,6 +60,7 @@ function toRow(variant, kind, itemId, spaceId, overrides = {}) {
     weightGrams: null,
     topLoad: variant.topLoad,
     orientations: variant.orientations,
+    estimatedOrientations: variant.estimatedOrientations ?? [],
     separateTransport: false,
     parts: null,
     ...overrides,
@@ -158,6 +159,36 @@ test('자세를 바꾸지 않기로 한 매트리스는 추정한 자세를 쓰�
   ]);
 
   assert.notEqual(plan.recommendation.combinationId, '1t');
+  assert.equal(plan.warnings.includes('orientation-estimated'), false);
+});
+
+test('크기를 고친 매트리스도 추정한 자세라고 알리고 기본 자세로 다시 계산한다', () => {
+  const [variant] = MOVING_DATA.items.find(
+    ({ id }) => id === 'mattress'
+  ).variants;
+  const plan = estimateWithRealData([
+    firstVariantRow('mattress', {
+      variantId: null,
+      size: { ...variant.size, heightMm: 280 },
+      paddingMm: { widthMm: 0, depthMm: 0, heightMm: 0 },
+      weightGrams: 30_000,
+      topLoad: { kind: 'forbidden' },
+    }),
+  ]);
+
+  assert.ok(plan.warnings.includes('orientation-estimated'));
+  assert.notEqual(
+    plan.conservative.recommendation.combinationId,
+    plan.recommendation.combinationId
+  );
+});
+
+test('옆으로 세운 자세만 남긴 매트리스는 사용자가 고른 자세로 본다', () => {
+  const plan = estimateWithRealData([
+    firstVariantRow('mattress', { orientations: ['dhw', 'hdw'] }),
+  ]);
+
+  assert.equal(plan.recommendation.combinationId, '1t');
   assert.equal(plan.warnings.includes('orientation-estimated'), false);
 });
 

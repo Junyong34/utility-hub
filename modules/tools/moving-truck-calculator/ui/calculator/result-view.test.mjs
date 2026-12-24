@@ -397,6 +397,7 @@ test('짐 때문에 생긴 경고는 모두 고칠 행이 있는 조건으로 �
       size: mattress.variants[0].size,
       sizeBasis: mattress.variants[0].sizeBasis,
       orientations: mattress.variants[0].orientations,
+      estimatedOrientations: mattress.variants[0].estimatedOrientations,
     },
     {
       ...base,

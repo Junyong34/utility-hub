@@ -51,11 +51,7 @@ export interface ItemPart {
   weightGrams: number | null;
   topLoad: TopLoad;
   orientations: Orientation[];
-}
-
-/** 규격 자료에 적은 부품. 사용자의 목록에는 추정 표시를 복사하지 않는다. */
-export interface VariantPart extends ItemPart {
-  /** `orientations` 중 추정으로 허용한 자세. */
+  /** `orientations` 중 추정으로 허용한 자세. 없으면 생략한다. */
   estimatedOrientations?: Orientation[];
 }
 
@@ -71,7 +67,7 @@ export interface ItemVariant {
   /** `orientations` 중 추정으로 허용한 자세. 보수적인 조건에서는 뺀다. */
   estimatedOrientations?: Orientation[];
   /** 검증된 분해 묶음. 없으면 null. */
-  parts: VariantPart[] | null;
+  parts: ItemPart[] | null;
   /** 통째로 옮기지 않아 처음부터 `parts`로 나눠 담는다. */
   movesInParts?: boolean;
   sources: SourceRef[];
@@ -149,6 +145,8 @@ export interface InventoryRow {
   weightGrams: number | null;
   topLoad: TopLoad;
   orientations: Orientation[];
+  /** 담은 규격에서 옮겨 온 추정 자세. 크기를 고쳐 규격과 끊겨도 남긴다. */
+  estimatedOrientations?: Orientation[];
   separateTransport: boolean;
   /** null이면 분해하지 않는다. */
   parts: ItemPart[] | null;

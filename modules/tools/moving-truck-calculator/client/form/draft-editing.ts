@@ -60,6 +60,9 @@ export function createVariantRow(
     weightGrams: null,
     topLoad: { kind: 'unspecified' },
     orientations: variant.orientations,
+    ...(variant.estimatedOrientations
+      ? { estimatedOrientations: variant.estimatedOrientations }
+      : {}),
     separateTransport: false,
     parts: getDefaultParts(variant),
   };

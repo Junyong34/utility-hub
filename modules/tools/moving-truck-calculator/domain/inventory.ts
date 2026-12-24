@@ -30,6 +30,7 @@ type Measurable = Pick<
   | 'weightGrams'
   | 'topLoad'
   | 'orientations'
+  | 'estimatedOrientations'
 >;
 
 type UnitTemplate = Omit<TransportUnit, 'id'>;
@@ -64,12 +65,7 @@ export function getDefaultParts({
   movesInParts,
   parts,
 }: ItemVariant): ItemPart[] | null {
-  if (!movesInParts || !parts) return null;
-  return parts.map(part => {
-    const copy = { ...part };
-    delete copy.estimatedOrientations;
-    return copy;
-  });
+  return movesInParts ? parts : null;
 }
 
 export const normalizeInventory: NormalizeInventory = (draft, data, planId) => {
@@ -329,7 +325,7 @@ function createWholeTemplate(
     weight: resolveWeight(row, reference),
     stacking: resolveStacking(row, reference),
     orientations: sortOrientations(row.orientations),
-    ...resolveEstimatedOrientations(row, reference.variant),
+    ...resolveEstimatedOrientations(row),
     requiresSpecialist: reference.requiresSpecialist,
   };
 }
@@ -338,9 +334,8 @@ function createWholeTemplate(
 function createPartTemplates(
   row: InventoryRow,
   part: ItemPart,
-  { variant, requiresSpecialist }: RowReference
+  { requiresSpecialist }: RowReference
 ): UnitTemplate[] {
-  const variantPart = variant?.parts?.find(({ id }) => id === part.id);
   const template: UnitTemplate = {
     rowId: row.id,
     partId: part.id,
@@ -350,7 +345,7 @@ function createPartTemplates(
     weight: toKnownWeight(part.weightGrams) ?? { kind: 'unknown' },
     stacking: toStacking(part.topLoad) ?? { kind: 'unknown' },
     orientations: sortOrientations(part.orientations),
-    ...resolveEstimatedOrientations(part, variantPart),
+    ...resolveEstimatedOrientations(part),
     requiresSpecialist,
   };
   return Array.from({ length: part.quantity }, () => template);
@@ -406,15 +401,20 @@ function resolveStacking(
   };
 }
 
-/** 사용자가 끈 자세는 추정으로도 남기지 않는다. */
-function resolveEstimatedOrientations(
-  piece: { orientations: Orientation[] },
-  source: { estimatedOrientations?: Orientation[] } | undefined | null
-): Pick<TransportUnit, 'estimatedOrientations'> {
-  const estimated = sortOrientations(piece.orientations).filter(orientation =>
-    source?.estimatedOrientations?.includes(orientation)
+/**
+ * 사용자가 끈 자세는 추정으로도 남기지 않는다.
+ * 기본 자세를 꺼 추정한 자세만 남겼으면 직접 고른 자세로 본다.
+ */
+function resolveEstimatedOrientations({
+  orientations,
+  estimatedOrientations = [],
+}: Measurable): Pick<TransportUnit, 'estimatedOrientations'> {
+  const estimated = sortOrientations(orientations).filter(orientation =>
+    estimatedOrientations.includes(orientation)
   );
-  return estimated.length > 0 ? { estimatedOrientations: estimated } : {};
+  return estimated.length > 0 && estimated.length < orientations.length
+    ? { estimatedOrientations: estimated }
+    : {};
 }
 
 function findBundleFloorGrams(

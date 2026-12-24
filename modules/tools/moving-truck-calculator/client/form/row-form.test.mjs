@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { MOVING_DATA } from '../../domain/data.ts';
 import { FIXTURE_DATA, T01_DRAFT } from '../../domain/test-fixtures.ts';
+import { createVariantRow } from './draft-editing.ts';
 import {
   addPart,
   changeFormUnit,
@@ -137,24 +139,77 @@ test('별도 운송은 크기를 몰라도 담을 수 있다', () => {
 });
 
 test('눕히는 면과 바닥 회전을 따로 허용하고 정해진 순서로 저장한다', () => {
-  let orientations = setTurnAllowed(['wdh', 'dwh'], false);
-  assert.deepEqual(orientations, ['wdh']);
+  let poses = setTurnAllowed(
+    { orientations: ['wdh', 'dwh'], estimatedOrientations: [] },
+    false
+  );
+  assert.deepEqual(poses.orientations, ['wdh']);
 
-  orientations = setFaceAllowed(orientations, 'side', true);
-  assert.deepEqual(orientations, ['wdh', 'dhw']);
-  assert.deepEqual(getAllowedFaces(orientations), {
+  poses = setFaceAllowed(poses, 'side', true);
+  assert.deepEqual(poses.orientations, ['wdh', 'dhw']);
+  assert.deepEqual(getAllowedFaces(poses.orientations), {
     upright: true,
     back: false,
     side: true,
     turn: false,
   });
 
-  assert.deepEqual(setTurnAllowed(orientations, true), [
+  assert.deepEqual(setTurnAllowed(poses, true).orientations, [
     'wdh',
     'dwh',
     'dhw',
     'hdw',
   ]);
+});
+
+const ESTIMATED_POSES = {
+  orientations: ['wdh', 'dwh', 'dhw', 'hdw'],
+  estimatedOrientations: ['dhw', 'hdw'],
+};
+
+test('추정한 자세를 껐다가 다시 켜면 사용자가 확인한 자세가 된다', () => {
+  const off = setFaceAllowed(ESTIMATED_POSES, 'side', false);
+
+  assert.deepEqual(off, {
+    orientations: ['wdh', 'dwh'],
+    estimatedOrientations: [],
+  });
+  assert.deepEqual(setFaceAllowed(off, 'side', true), {
+    ...ESTIMATED_POSES,
+    estimatedOrientations: [],
+  });
+});
+
+test('다른 자세나 바닥 회전만 바꾸면 추정한 자세는 추정으로 남는다', () => {
+  const lying = setFaceAllowed(ESTIMATED_POSES, 'back', true);
+  const fixed = setTurnAllowed(ESTIMATED_POSES, false);
+
+  assert.deepEqual(lying.estimatedOrientations, ['dhw', 'hdw']);
+  assert.deepEqual(fixed.estimatedOrientations, ['dhw']);
+  assert.deepEqual(setTurnAllowed(fixed, true), ESTIMATED_POSES);
+});
+
+test('크기를 고쳐 직접 입력 규격이 되어도 추정한 자세를 기억한다', () => {
+  const wardrobe = MOVING_DATA.items.find(({ id }) => id === 'wardrobe');
+  const variant = wardrobe.variants.find(({ id }) => id === 'wardrobe-10-ja');
+  const row = createVariantRow('row-1', 'item', variant, {
+    itemId: wardrobe.id,
+    name: wardrobe.name,
+    spaceId: wardrobe.spaceId,
+  });
+  const form = patchPart(patchPiece(createRowForm(row), { width: '270' }), 0, {
+    width: '90',
+  });
+  const { row: resized } = parseRowForm(form, wardrobe.variants);
+
+  assert.deepEqual(
+    [
+      resized.variantId,
+      resized.estimatedOrientations,
+      resized.parts[0].estimatedOrientations,
+    ],
+    [null, ['whd', 'hwd'], ['whd', 'hwd']]
+  );
 });
 
 test('부품을 직접 추가하면 부품 칸의 오류를 부품 번호와 함께 알린다', () => {

@@ -38,6 +38,8 @@ export interface PieceForm {
   topLoadKind: TopLoad['kind'];
   topLoad: string;
   orientations: Orientation[];
+  /** `orientations` 중 사용자가 아직 확인하지 않은 추정 자세. */
+  estimatedOrientations: Orientation[];
 }
 
 export interface PartForm extends PieceForm {
@@ -73,6 +75,7 @@ type PieceValues = Pick<
   | 'weightGrams'
   | 'topLoad'
   | 'orientations'
+  | 'estimatedOrientations'
 >;
 
 const NAME_LIMIT = 40;
@@ -104,6 +107,7 @@ function createPieceForm(values: PieceValues, unit: LengthUnit): PieceForm {
         ? formatWeightInput(values.topLoad.grams)
         : '',
     orientations: values.orientations,
+    estimatedOrientations: values.estimatedOrientations ?? [],
   };
 }
 
@@ -189,6 +193,7 @@ export function selectVariant(form: RowForm, variant: ItemVariant): RowForm {
         weightGrams: null,
         topLoad: { kind: 'unspecified' },
         orientations: variant.orientations,
+        estimatedOrientations: variant.estimatedOrientations,
       },
       form.unit
     ),
@@ -219,6 +224,7 @@ export function changeFormUnit(form: RowForm, unit: LengthUnit): RowForm {
 // ---- 운반 자세 ----
 
 export type Face = 'upright' | 'back' | 'side';
+export type Poses = Pick<PieceForm, 'orientations' | 'estimatedOrientations'>;
 
 const FACES: Record<Face, readonly [Orientation, Orientation]> = {
   upright: ['wdh', 'dwh'],
@@ -247,30 +253,47 @@ export function getAllowedFaces(
   };
 }
 
+/** 켜 둔 채 남은 면만 추정으로 둔다. 사용자가 새로 켠 면은 확인한 자세다. */
+function changePoses(before: Poses, changed: Iterable<Orientation>): Poses {
+  const orientations = sortOrientations(changed);
+  const estimated = Object.values(FACES)
+    .filter(pair =>
+      pair.some(orientation =>
+        before.estimatedOrientations.includes(orientation)
+      )
+    )
+    .flat();
+  return {
+    orientations,
+    estimatedOrientations: orientations.filter(orientation =>
+      estimated.includes(orientation)
+    ),
+  };
+}
+
 export function setFaceAllowed(
-  orientations: Orientation[],
+  poses: Poses,
   face: Face,
   allowed: boolean
-): Orientation[] {
+): Poses {
+  const { orientations } = poses;
   const { turn } = getAllowedFaces(orientations);
   const others = orientations.filter(
     orientation => !FACES[face].includes(orientation)
   );
-  if (!allowed) return sortOrientations(others);
+  if (!allowed) return changePoses(poses, others);
   // 모두 끈 뒤 다시 켤 때는 기본처럼 바닥 회전도 허용한다.
   const pair =
     turn || orientations.length === 0 ? FACES[face] : [FACES[face][0]];
-  return sortOrientations([...others, ...pair]);
+  return changePoses(poses, [...others, ...pair]);
 }
 
-export function setTurnAllowed(
-  orientations: Orientation[],
-  allowed: boolean
-): Orientation[] {
-  return sortOrientations(
+export function setTurnAllowed(poses: Poses, allowed: boolean): Poses {
+  return changePoses(
+    poses,
     Object.values(FACES).flatMap(pair => {
       const present = pair.filter(orientation =>
-        orientations.includes(orientation)
+        poses.orientations.includes(orientation)
       );
       if (present.length === 0) return [];
       return allowed ? pair : [present[0]];
@@ -398,6 +421,9 @@ function parsePiece(
     weightGrams,
     topLoad,
     orientations: piece.orientations,
+    ...(piece.estimatedOrientations.length > 0
+      ? { estimatedOrientations: piece.estimatedOrientations }
+      : {}),
   };
 }
 
