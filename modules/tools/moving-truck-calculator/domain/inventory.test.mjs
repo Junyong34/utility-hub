@@ -546,14 +546,15 @@ test('500개 한도는 별도 운송과 비교안에서 뺀 짐을 세지 않는
   );
 });
 
-test('규격에서 담은 짐은 표시용 규격 ID를 넘기고 박스와 직접 입력은 넘기지 않는다', () => {
+test('규격에서 담은 짐과 박스는 표시용 규격 ID를 넘기고 직접 입력은 넘기지 않는다', () => {
   const [picked] = unitsOf([CUBE_ROW]);
   const [typed] = unitsOf([{ ...CUBE_ROW, variantId: null }]);
   const [box] = unitsOf([BOX_ROW], { boxState: 'entered' });
 
   assert.equal(picked.variantId, CUBE_ROW.variantId);
   assert.ok(!('variantId' in typed));
-  assert.ok(!('variantId' in box));
+  assert.equal(box.variantId, BOX_ROW.variantId);
+  assert.ok(BOX_ROW.variantId);
 });
 
 test('표시용 규격 ID가 있어도 차량 추천과 배치는 같다', () => {

@@ -1241,6 +1241,525 @@ function campingBox(size: ShapeSize): ShapePart[] {
   ];
 }
 
+/** 위에서 본 원기둥. 겹친 사각기둥 다섯 개로 흉내 내고 반지름은 비율이다. */
+function disc(center: Range, radius: Range, z: Range, tone: ShapeTone) {
+  return [15, 30, 45, 60, 75].map(degree => {
+    const angle = (degree * Math.PI) / 180;
+    const x = radius[0] * Math.cos(angle);
+    const y = radius[1] * Math.sin(angle);
+    return part(
+      [center[0] - x, center[1] - y, z[0]],
+      [center[0] + x, center[1] + y, z[1]],
+      tone
+    );
+  });
+}
+
+const CENTER: Range = [0.5, 0.5];
+
+function wallAircon(size: ShapeSize): ShapePart[] {
+  return [
+    applianceBody(size),
+    plate(size, [0.01, 0.99], [0.3, 0.97], 'light'),
+    plate(size, [0.05, 0.95], [0.07, 0.24]),
+  ];
+}
+
+function windowAircon(size: ShapeSize): ShapePart[] {
+  return [
+    applianceBody(size),
+    plate(size, [0.08, 0.92], [0.52, 0.95]),
+    ...[0.6, 0.68, 0.76, 0.84].map(z =>
+      knob(size, [0.12, 0.88], [z, z + 0.02], 'light')
+    ),
+    plate(size, [0.08, 0.92], [0.05, 0.42], 'light'),
+    knob(size, [0.4, 0.6], [0.45, 0.48], 'light'),
+  ];
+}
+
+/** 유리문. 유리 앞에 선반 선을 그려 안이 비쳐 보이게 한다. */
+function glassFront(
+  size: ShapeSize,
+  columns: number,
+  shelves: number,
+  z: Range,
+  glass: ShapeTone,
+  shelf: ShapeTone
+): ShapePart[] {
+  const { panel } = frontDepths(size.depthMm);
+  const width = 1 / columns;
+  const frameX = Math.min(35 / size.widthMm, width * 0.15);
+  const step = (z[1] - z[0]) / (shelves + 1);
+  const line = Math.min(18 / size.heightMm, step * 0.2) / 2;
+  return Array.from({ length: columns }, (_, column) => {
+    const x: Range = [width * column + frameX, width * (column + 1) - frameX];
+    return [
+      part([x[0], panel * 0.5, z[0]], [x[1], panel, z[1]], glass),
+      ...Array.from({ length: shelves }, (__, index) => {
+        const at = z[0] + step * (index + 1);
+        return part(
+          [x[0], 0, at - line],
+          [x[1], panel * 0.5, at + line],
+          shelf
+        );
+      }),
+    ];
+  }).flat();
+}
+
+function wineCellar(size: ShapeSize): ShapePart[] {
+  return [
+    applianceBody(size),
+    plate(size, [0, 1], [0.05, 1], 'light'),
+    ...glassFront(
+      size,
+      1,
+      divide(size.heightMm, 170, 8),
+      [0.1, 0.95],
+      'dark',
+      'light'
+    ),
+  ];
+}
+
+function displayCabinet(size: ShapeSize): ShapePart[] {
+  return [
+    applianceBody(size),
+    plate(size, [0, 1], [0.04, 0.98]),
+    ...glassFront(
+      size,
+      divide(size.widthMm, 450, 6),
+      divide(size.heightMm, 350, 6) - 1 || 1,
+      [0.08, 0.95],
+      'light',
+      'main'
+    ),
+  ];
+}
+
+/** 위쪽 몸체 아래로 컵을 놓는 자리가 비어 있다. */
+function waterPurifier(size: ShapeSize): ShapePart[] {
+  const { body } = frontDepths(size.depthMm);
+  return [
+    part([0, body, 0.6], [1, 1, 1]),
+    part([0, 0.42, 0.08], [1, 1, 0.6]),
+    part([0, 0, 0], [1, 1, 0.08], 'dark'),
+    part([0.36, 0.12, 0.5], [0.64, 0.26, 0.6], 'dark'),
+    plate(size, [0.12, 0.88], [0.66, 0.94], 'light'),
+    knob(size, [0.38, 0.62], [0.76, 0.84]),
+  ];
+}
+
+const BURNER_MM = 95;
+
+function gasRange(size: ShapeSize): ShapePart[] {
+  const { widthMm, depthMm } = size;
+  const radius: Range = [
+    Math.min(BURNER_MM / widthMm, 0.2),
+    Math.min(BURNER_MM / depthMm, 0.2),
+  ];
+  const burner = (center: Range) => [
+    ...disc(center, radius, [0.76, 0.86], 'dark'),
+    ...disc(center, [radius[0] * 0.45, radius[1] * 0.45], [0.86, 1], 'main'),
+  ];
+  return [
+    part([0.02, 0.05, 0], [0.98, 0.98, 0.68]),
+    part([0, 0.03, 0.68], [1, 1, 0.76], 'light'),
+    ...mirrored(burner([0.25, 0.36])),
+    ...burner([0.5, 0.74]),
+    ...pair([0.16, 0, 0.26], [0.26, 0.05, 0.5], 'dark'),
+    part([0.45, 0, 0.26], [0.55, 0.05, 0.5], 'dark'),
+  ];
+}
+
+function electricFan(size: ShapeSize): ShapePart[] {
+  const { widthMm, heightMm } = size;
+  const radius = Math.min(widthMm, heightMm * 0.5) / 2;
+  const center = 1 - radius / heightMm;
+  const base = Math.min(35 / heightMm, 0.06);
+  const pole = middle(40, widthMm);
+  const blade = (radius * 0.8) / widthMm;
+  const bladeZ = (radius * 0.8) / heightMm;
+  return [
+    ...disc(CENTER, [0.42, 0.45], [0, base], 'dark'),
+    part([pole[0], 0.46, base * 3], [pole[1], 0.58, center]),
+    part([0.4, 0.36, base], [0.6, 0.66, base * 3], 'light'),
+    ...roundPlate(size, center, radius, [0.3, 0.38], 'dark'),
+    ...roundPlate(size, center, radius * 0.88, [0.26, 0.42], 'light'),
+    part(
+      [0.5 - blade, 0.23, center - bladeZ * 0.14],
+      [0.5 + blade, 0.26, center + bladeZ * 0.14]
+    ),
+    part(
+      [0.5 - blade * 0.14, 0.23, center - bladeZ],
+      [0.5 + blade * 0.14, 0.26, center + bladeZ]
+    ),
+    ...roundPlate(size, center, radius * 0.24, [0.18, 0.23], 'dark'),
+    ...roundPlate(size, center, radius * 0.34, [0.42, 0.8], 'main'),
+  ];
+}
+
+function dehumidifier(size: ShapeSize): ShapePart[] {
+  return [
+    ...pair([0.08, 0.15, 0], [0.2, 0.85, 0.05], 'dark'),
+    applianceBody(size, [0.05, 0.96]),
+    part([0.12, 0.2, 0.96], [0.88, 0.85, 1], 'dark'),
+    plate(size, [0.08, 0.92], [0.09, 0.44], 'light'),
+    knob(size, [0.36, 0.64], [0.36, 0.4]),
+    ...[0.52, 0.6, 0.68, 0.76].map(z =>
+      plate(size, [0.14, 0.86], [z, z + 0.04])
+    ),
+  ];
+}
+
+/** 스테이션 아래로 로봇이 반쯤 들어가 있다. */
+function robotVacuum(size: ShapeSize): ShapePart[] {
+  const { heightMm } = size;
+  const robot = Math.min(Math.max(110 / heightMm, 0.1), 0.4);
+  const lidar = Math.min(25 / heightMm, 0.08);
+  const roof = robot + lidar + 0.08;
+  return [
+    part([0.03, 0.02, 0], [0.97, 1, 0.04], 'dark'),
+    ...disc([0.5, 0.42], [0.44, 0.4], [0.04, robot], 'light'),
+    ...disc([0.5, 0.42], [0.13, 0.12], [robot, robot + lidar], 'dark'),
+    part([0, 0.86, 0.04], [1, 1, roof]),
+    ...pair([0, 0.4, 0.04], [0.05, 0.86, roof]),
+    part([0, 0.36, roof], [1, 1, 1]),
+    part([0.08, 0.33, roof + 0.06], [0.92, 0.36, 0.95], 'light'),
+  ];
+}
+
+function cordlessVacuum(size: ShapeSize): ShapePart[] {
+  const pipe = middle(45, size.widthMm);
+  return [
+    part([0.04, 0.02, 0], [0.96, 1, 0.03], 'dark'),
+    part([0.22, 0.6, 0.03], [0.78, 0.98, 0.7]),
+    part([0, 0.04, 0.03], [1, 0.4, 0.09], 'light'),
+    part([pipe[0], 0.24, 0.09], [pipe[1], 0.36, 0.66], 'dark'),
+    part([0.32, 0.1, 0.64], [0.68, 0.6, 0.76], 'light'),
+    part([0.38, 0.02, 0.67], [0.62, 0.1, 0.74], 'dark'),
+    part([0.36, 0.3, 0.76], [0.64, 0.56, 0.96]),
+    part([0.42, 0.56, 0.9], [0.58, 0.9, 0.96], 'dark'),
+    part([0.42, 0.78, 0.7], [0.58, 0.9, 0.9], 'dark'),
+    part([0.4, 0.32, 0.96], [0.6, 0.54, 1], 'dark'),
+  ];
+}
+
+const BUNK_POST_MM = 60;
+
+/** 사다리는 좌우 대칭을 지키려고 발치 가운데에 둔다. */
+function bunkBed(size: ShapeSize): ShapePart[] {
+  const { widthMm, depthMm, heightMm } = size;
+  const x = thickness(BUNK_POST_MM, widthMm);
+  const y = thickness(BUNK_POST_MM, depthMm);
+  const deck = Math.min(110 / heightMm, 0.08);
+  const rung = Math.min(35 / heightMm, 0.03);
+  const levels = [0.18, 0.64];
+  const rail = 0.32 + Math.min(x * 0.6, 0.05);
+  return [
+    ...pair([0, 0, 0], [x, y, 1], 'dark'),
+    ...pair([0, 1 - y, 0], [x, 1, 1], 'dark'),
+    ...levels.flatMap(z => [
+      part([x * 0.2, y * 0.2, z], [1 - x * 0.2, 1 - y * 0.2, z + deck]),
+      part([x, y, z + deck], [1 - x, 1 - y, z + deck + 0.07], 'light'),
+      part([x, 1 - y * 0.8, z + deck], [1 - x, 1 - y * 0.3, z + deck + 0.16]),
+    ]),
+    ...pair([x * 0.3, y, 0.88], [x * 0.7, 1 - y, 0.95]),
+    part([x, y * 0.3, 0.88], [1 - x, y * 0.7, 0.95]),
+    ...pair([0.32, 0, 0], [rail, y * 0.2, 0.92], 'dark'),
+    ...[0.12, 0.3, 0.46, 0.6, 0.78].map(z =>
+      part([rail, y * 0.02, z], [1 - rail, y * 0.18, z + rung])
+    ),
+  ];
+}
+
+function stoneBed(size: ShapeSize): ShapePart[] {
+  const { widthMm, depthMm, heightMm } = size;
+  const head = 1 - thickness(120, depthMm);
+  const top = Math.min(420 / heightMm, 0.7);
+  const slab = top + Math.min(40 / heightMm, 0.1);
+  const x = thickness(60, widthMm);
+  const y = thickness(60, depthMm);
+  const gap = Math.min(4 / widthMm, 0.02);
+  return [
+    part([0, head, 0], [1, 1, 1]),
+    part(
+      [0.1, 1 - (1 - head) * 1.2, top + (1 - top) * 0.3],
+      [0.9, head, 0.92],
+      'dark'
+    ),
+    part([x, y, 0], [1 - x, head, top * 0.25], 'dark'),
+    part([0, 0, top * 0.25], [1, head, top]),
+    ...pair([x, y, top], [0.5 - gap, head - y * 0.6, slab], 'light'),
+  ];
+}
+
+/** 등받이를 세우고 발판을 접은 모습이다. */
+function recliner({ widthMm, heightMm }: ShapeSize): ShapePart[] {
+  const arm = thickness(190, widthMm);
+  const armTop = Math.min(620 / heightMm, 0.64);
+  const seatTop = armTop * 0.76;
+  return [
+    ...pair([0, 0.08, 0.03], [arm, 0.9, armTop]),
+    ...pair(
+      [arm * 0.12, 0.06, armTop],
+      [arm * 0.9, 0.72, armTop + 0.04],
+      'dark'
+    ),
+    part([arm, 0.08, 0], [1 - arm, 0.76, seatTop * 0.62], 'dark'),
+    part([arm, 0, 0.1], [1 - arm, 0.08, seatTop * 0.94], 'light'),
+    part([arm, 0.04, seatTop * 0.62], [1 - arm, 0.7, seatTop], 'light'),
+    part([arm * 0.8, 0.76, 0.03], [1 - arm * 0.8, 1, 0.97]),
+    part([arm * 1.05, 0.62, seatTop], [1 - arm * 1.05, 0.76, 0.76], 'light'),
+    part([arm * 1.05, 0.58, 0.78], [1 - arm * 1.05, 0.8, 1], 'light'),
+  ];
+}
+
+/** 바구니 세 칸과 바퀴. */
+function trolley(size: ShapeSize): ShapePart[] {
+  const { widthMm, depthMm, heightMm } = size;
+  const x = thickness(22, widthMm);
+  const y = thickness(22, depthMm);
+  const wheelZ = thickness(65, heightMm);
+  const wall = Math.min(110 / heightMm, 0.16);
+  const floor = Math.min(12 / heightMm, 0.02);
+  const step = (1 - wheelZ - wall) / 2;
+  return [
+    ...legs(wheelZ, x * 1.6, y * 1.6),
+    ...pair([0, 0, wheelZ], [x, y, 1], 'dark'),
+    ...pair([0, 1 - y, wheelZ], [x, 1, 1], 'dark'),
+    ...[0, 1, 2].flatMap(level => {
+      const z = wheelZ + step * level;
+      const top = z + wall * 0.96;
+      return [
+        part([x, y, z], [1 - x, 1 - y, z + floor], 'light'),
+        part([x, y * 0.2, z], [1 - x, y, top]),
+        part([x, 1 - y, z], [1 - x, 1 - y * 0.2, top]),
+        ...pair([x * 0.2, y, z], [x, 1 - y, top]),
+      ];
+    }),
+  ];
+}
+
+/** 세 칸을 포개어 접은 모습이다. */
+function foldingMattress(): ShapePart[] {
+  const seam = 0.03;
+  const layer = (1 - seam * 2) / 3;
+  return [0, 1, 2].flatMap(index => {
+    const bottom = (layer + seam) * index;
+    return [
+      part([0, 0, bottom], [1, 1, bottom + layer], 'light'),
+      ...(index < 2
+        ? [
+            part(
+              [0.02, 0.02, bottom + layer],
+              [0.98, 0.98, bottom + layer + seam],
+              'dark'
+            ),
+          ]
+        : []),
+    ];
+  });
+}
+
+function floorLamp(size: ShapeSize): ShapePart[] {
+  const { widthMm, depthMm, heightMm } = size;
+  const base = Math.min(30 / heightMm, 0.05);
+  const x = thickness(25, widthMm) / 2;
+  const y = thickness(25, depthMm) / 2;
+  const shade = 1 - Math.min(260 / heightMm, 0.3);
+  return [
+    ...disc(CENTER, [0.5, 0.5], [0, base], 'dark'),
+    part([0.5 - x, 0.5 - y, base], [0.5 + x, 0.5 + y, shade]),
+    ...disc(CENTER, [0.5, 0.5], [shade, shade + (1 - shade) * 0.45], 'light'),
+    ...disc(CENTER, [0.4, 0.4], [shade + (1 - shade) * 0.45, 1], 'light'),
+  ];
+}
+
+/** 돌돌 말아 끈으로 묶은 모습이다. */
+function rug(size: ShapeSize): ShapePart[] {
+  const radius = Math.min(size.widthMm, size.heightMm) / 2;
+  const center = radius / size.heightMm;
+  const strap = Math.min(45 / size.depthMm, 0.06);
+  return [
+    ...roundPlate(size, center, radius * 0.94, [0.012, 0.988], 'main'),
+    ...[0.2, 0.8].flatMap(y =>
+      roundPlate(size, center, radius, [y - strap / 2, y + strap / 2], 'dark')
+    ),
+    ...[
+      [0.004, 0.012],
+      [0.988, 0.996],
+    ].flatMap(([from, to]) =>
+      roundPlate(size, center, radius * 0.7, [from, to], 'light')
+    ),
+    ...[
+      [0, 0.004],
+      [0.996, 1],
+    ].flatMap(([from, to]) =>
+      roundPlate(size, center, radius * 0.3, [from, to], 'dark')
+    ),
+  ];
+}
+
+function catTower(size: ShapeSize): ShapePart[] {
+  const { widthMm, depthMm, heightMm } = size;
+  const board = Math.min(30 / heightMm, 0.04);
+  const x = thickness(90, widthMm) / 2;
+  const y = thickness(90, depthMm) / 2;
+  const post = (centerX: number, centerY: number, z: Range) =>
+    part(
+      [centerX - x, centerY - y, z[0]],
+      [centerX + x, centerY + y, z[1]],
+      'light'
+    );
+  return [
+    part([0, 0, 0], [1, 1, board]),
+    ...mirrored([
+      post(0.2, 0.3, [board, 0.3]),
+      part([0, 0.06, 0.3], [0.4, 0.62, 0.3 + board]),
+      post(0.22, 0.72, [board, 0.72]),
+      part([0.04, 0.5, 0.72], [0.4, 1, 0.72 + board]),
+    ]),
+    part([0.3, 0.42, 0.42], [0.7, 1, 0.58]),
+    part([0.4, 0.4, 0.44], [0.6, 0.42, 0.55], 'dark'),
+    post(0.5, 0.74, [0.58, 0.95]),
+    part([0.26, 0.46, 0.95], [0.74, 1, 0.95 + board * 0.6]),
+    ...disc([0.5, 0.73], [0.24, 0.27], [0.95 + board * 0.6, 1], 'main'),
+  ];
+}
+
+/** 층마다 반지름을 바꿔 배가 부른 항아리를 만든다. */
+function crock(): ShapePart[] {
+  const radii = [0.34, 0.4, 0.45, 0.48, 0.5, 0.5, 0.48, 0.44, 0.39, 0.34];
+  const step = 0.88 / radii.length;
+  return [
+    ...radii.flatMap((radius, index) =>
+      disc(CENTER, [radius, radius], [step * index, step * (index + 1)], 'main')
+    ),
+    ...disc(CENTER, [0.4, 0.4], [0.88, 0.94], 'dark'),
+    ...disc(CENTER, [0.12, 0.12], [0.94, 1], 'dark'),
+  ];
+}
+
+function golfBag(size: ShapeSize): ShapePart[] {
+  const shaft = thickness(18, size.widthMm) / 2;
+  const club = (x: number, y: number, top: number) => [
+    part(
+      [x - shaft, y - 0.03, 0.82],
+      [x + shaft, y + 0.03, top - 0.05],
+      'dark'
+    ),
+    part([x - 0.07, y - 0.08, top - 0.05], [x + 0.07, y + 0.08, top], 'light'),
+  ];
+  return [
+    ...disc([0.5, 0.56], [0.48, 0.42], [0, 0.05], 'dark'),
+    ...disc([0.5, 0.56], [0.44, 0.39], [0.05, 0.76], 'main'),
+    ...disc([0.5, 0.56], [0.48, 0.42], [0.76, 0.82], 'dark'),
+    part([0.24, 0.02, 0.1], [0.76, 0.3, 0.38], 'light'),
+    part([0.3, 0.06, 0.44], [0.7, 0.3, 0.66], 'light'),
+    part([0.34, 0, 0.28], [0.66, 0.02, 0.3], 'dark'),
+    ...mirrored([...club(0.3, 0.42, 0.93), ...club(0.36, 0.72, 0.98)]),
+    ...club(0.5, 0.56, 1),
+  ];
+}
+
+function recyclingBin(): ShapePart[] {
+  return [
+    part([0.05, 0.08, 0], [0.95, 0.96, 0.66]),
+    part([0, 0.03, 0.66], [1, 1, 0.72], 'dark'),
+    part([0.02, 0.4, 0.72], [0.98, 1, 1]),
+    part([0.04, 0.05, 0.72], [0.96, 0.4, 0.88], 'light'),
+    part([0.36, 0, 0.74], [0.64, 0.05, 0.8], 'dark'),
+    part([0.3, 0.06, 0.22], [0.7, 0.08, 0.46], 'light'),
+  ];
+}
+
+/** 천으로 싸서 끈으로 묶은 이불. 위아래를 좁혀 부푼 모습을 낸다. */
+function beddingBundle({ widthMm, depthMm }: ShapeSize): ShapePart[] {
+  const strapX = thickness(45, widthMm) / 2;
+  const strapY = thickness(45, depthMm) / 2;
+  return [
+    part([0.07, 0.07, 0.02], [0.93, 0.93, 0.16]),
+    part([0.01, 0.01, 0.16], [0.99, 0.99, 0.68]),
+    part([0.05, 0.05, 0.68], [0.95, 0.95, 0.82]),
+    part([0.13, 0.13, 0.82], [0.87, 0.87, 0.88]),
+    part([0.5 - strapX, 0, 0], [0.5 + strapX, 1, 0.7], 'dark'),
+    part([0.5 - strapX, 0.04, 0.7], [0.5 + strapX, 0.96, 0.84], 'dark'),
+    part([0.5 - strapX, 0.12, 0.84], [0.5 + strapX, 0.88, 0.9], 'dark'),
+    part([0, 0.5 - strapY, 0.004], [1, 0.5 + strapY, 0.7], 'dark'),
+    part([0.04, 0.5 - strapY, 0.7], [0.96, 0.5 + strapY, 0.84], 'dark'),
+    part([0.12, 0.5 - strapY, 0.84], [0.88, 0.5 + strapY, 0.9], 'dark'),
+    part([0.4, 0.42, 0.9], [0.6, 0.58, 1], 'light'),
+  ];
+}
+
+/** 골판 플라스틱 상자. 모서리 보강대와 양옆 손잡이 구멍이 보인다. */
+function danplaBox({ widthMm, depthMm, heightMm }: ShapeSize): ShapePart[] {
+  const x = Math.min(28 / widthMm, 0.1);
+  const y = Math.min(28 / depthMm, 0.1);
+  const lid = 1 - Math.min(45 / heightMm, 0.15);
+  const skin = 0.006;
+  return [
+    part([skin, skin, skin], [1 - skin, 1 - skin, lid - skin]),
+    ...pair([0, 0, 0], [x, y, lid], 'dark'),
+    ...pair([0, 1 - y, 0], [x, 1, lid], 'dark'),
+    part([0, 0, lid], [1, 1, 1], 'light'),
+    ...[0, 1 - skin].map(near =>
+      part([0.38, near, lid * 0.72], [0.62, near + skin, lid * 0.84], 'dark')
+    ),
+    ...pair([0, 0.36, lid * 0.72], [skin, 0.64, lid * 0.84], 'dark'),
+  ];
+}
+
+/** 위가 트인 바구니. 어두운 안쪽 바닥으로 깊이를 드러낸다. */
+function plasticCrate({ widthMm, depthMm, heightMm }: ShapeSize): ShapePart[] {
+  const x = Math.min(22 / widthMm, 0.1);
+  const y = Math.min(22 / depthMm, 0.1);
+  const rim = 1 - Math.min(35 / heightMm, 0.15);
+  const inX = x * 0.4;
+  const inY = y * 0.4;
+  const ribs = [0.2, 0.4, 0.6, 0.8];
+  const ribX = Math.min(9 / widthMm, 0.02);
+  const ribY = Math.min(9 / depthMm, 0.02);
+  return [
+    part([x, y, 0], [1 - x, 1 - y, 0.12], 'dark'),
+    ...pair([inX, inY, 0], [x, 1 - inY, rim]),
+    part([x, inY, 0], [1 - x, y, rim]),
+    part([x, 1 - y, 0], [1 - x, 1 - inY, rim]),
+    ...pair([0, 0, rim], [x, 1, 1], 'light'),
+    part([x, 0, rim], [1 - x, y, 1], 'light'),
+    part([x, 1 - y, rim], [1 - x, 1, 1], 'light'),
+    ...ribs.flatMap(at => [
+      part([at - ribX, 0, 0.04], [at + ribX, inY, rim], 'light'),
+      part([at - ribX, 1 - inY, 0.04], [at + ribX, 1, rim], 'light'),
+      ...pair([0, at - ribY, 0.04], [inX, at + ribY, rim], 'light'),
+    ]),
+    ...pair([0, 0.42, rim * 0.74], [inX, 0.58, rim * 0.9], 'dark'),
+    ...[0, 1 - inY].map(near =>
+      part([0.44, near, rim * 0.74], [0.56, near + inY, rim * 0.9], 'dark')
+    ),
+  ];
+}
+
+/** 뚜껑과 양옆 잠금 고리가 있는 수납 상자. */
+function livingBox({ heightMm }: ShapeSize): ShapePart[] {
+  const lid = 1 - Math.min(45 / heightMm, 0.15);
+  const base = lid * 0.08;
+  return [
+    part([0.05, 0.06, 0], [0.95, 0.94, base]),
+    part([0.03, 0.04, base], [0.97, 0.96, lid], 'light'),
+    part([0, 0.02, lid], [1, 0.98, 1]),
+    ...[0, 0.98].map(near =>
+      part(
+        [0.4, near, lid - 0.1],
+        [0.6, near + 0.02, lid + (1 - lid) * 0.6],
+        'dark'
+      )
+    ),
+    ...pair([0.005, 0.36, lid - 0.14], [0.03, 0.64, lid], 'dark'),
+  ];
+}
+
 export const ITEM_SHAPES = {
   crate: [part([0, 0, 0], [1, 1, 1])],
   carton: [
@@ -1312,6 +1831,31 @@ export const ITEM_SHAPES = {
   flowerPot,
   suitcase,
   campingBox,
+  wallAircon,
+  windowAircon,
+  wineCellar,
+  displayCabinet,
+  waterPurifier,
+  gasRange,
+  electricFan,
+  dehumidifier,
+  robotVacuum,
+  cordlessVacuum,
+  bunkBed,
+  stoneBed,
+  recliner,
+  trolley,
+  foldingMattress,
+  floorLamp,
+  rug: lengthwise(rug),
+  catTower,
+  crock,
+  golfBag,
+  recyclingBin,
+  beddingBundle,
+  danplaBox,
+  plasticCrate,
+  livingBox,
 } satisfies Record<string, ShapeDefinition>;
 
 export type ItemShape = keyof typeof ITEM_SHAPES;
@@ -1376,6 +1920,32 @@ const SHAPE_BY_ITEM_ID: Record<string, ItemShape> = {
   desk: 'table',
   'kids-desk': 'table',
   'dining-table': 'table',
+  'wall-air-conditioner': 'wallAircon',
+  'window-air-conditioner': 'windowAircon',
+  freezer: 'fridgeOneDoor',
+  'wine-cellar': 'wineCellar',
+  'water-purifier': 'waterPurifier',
+  'gas-range': 'gasRange',
+  'electric-fan': 'electricFan',
+  dehumidifier: 'dehumidifier',
+  'robot-vacuum': 'robotVacuum',
+  'cordless-vacuum': 'cordlessVacuum',
+  'shoe-cabinet': 'wardrobe',
+  'display-cabinet': 'displayCabinet',
+  'bunk-bed': 'bunkBed',
+  'stone-bed': 'stoneBed',
+  'dining-bench': 'table',
+  recliner: 'recliner',
+  'desk-drawer-unit': 'drawers',
+  trolley: 'trolley',
+  'folding-mattress': 'foldingMattress',
+  'floor-lamp': 'floorLamp',
+  rug: 'rug',
+  'cat-tower': 'catTower',
+  crock: 'crock',
+  'golf-bag': 'golfBag',
+  'recycling-bin': 'recyclingBin',
+  'bedding-bundle': 'beddingBundle',
 };
 
 /** 같은 품목이라도 규격마다 생김새가 다른 경우. 없으면 품목의 모양을 쓴다. */
@@ -1386,6 +1956,21 @@ const SHAPE_BY_VARIANT_ID: Record<string, ItemShape> = {
   'refrigerator-samsung-409': 'fridgeOneDoor',
   'refrigerator-smeg-270': 'fridgeOneDoor',
   'kimchi-refrigerator-stand': 'kimchiFridge',
+  'box-small': 'carton',
+  'box-medium': 'carton',
+  'box-large': 'carton',
+  'box-extra-large': 'carton',
+  'danpla-small': 'danplaBox',
+  'danpla-medium': 'danplaBox',
+  'danpla-large': 'danplaBox',
+  'danpla-clothes': 'danplaBox',
+  'danpla-daiso': 'danplaBox',
+  'crate-small': 'plasticCrate',
+  'crate-medium': 'plasticCrate',
+  'crate-large': 'plasticCrate',
+  'crate-extra-large': 'plasticCrate',
+  'living-box-65': 'livingBox',
+  'living-box-130': 'livingBox',
 };
 
 /** 앞에 있는 규칙이 우선한다. ‘소파 테이블’은 소파가 아니라 테이블이다. */

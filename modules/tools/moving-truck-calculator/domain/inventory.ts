@@ -320,9 +320,7 @@ function createWholeTemplate(
     rowId: row.id,
     partId: null,
     itemId: row.itemId,
-    ...(row.kind === 'item' && row.variantId
-      ? { variantId: row.variantId }
-      : {}),
+    ...(row.variantId ? { variantId: row.variantId } : {}),
     label: row.name.trim(),
     ...resolvePacking(row, reference),
     weight: resolveWeight(row, reference),

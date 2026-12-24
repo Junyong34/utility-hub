@@ -152,9 +152,9 @@ export function searchCatalog(
  */
 export type PackingHint = 'installed' | 'boxed';
 
-const INSTALLED = /빌트인|인덕션|가스레인지|전기레인지|하이라이트|정수기|비데/;
+const INSTALLED = /빌트인|인덕션|전기레인지|하이라이트|비데/;
 const BOXED =
-  /옷박스|밥솥|토스터|청소기|믹서|커피머신|커피포트|주전자|에어프라이어|가습기|선풍기|음식물처리기|냄비|그릇|책$|옷$|이불/;
+  /옷박스|밥솥|토스터|믹서|커피머신|커피포트|주전자|에어프라이어|가습기|음식물처리기|냄비|그릇|책$|옷$/;
 
 export function findPackingHint(query: string): PackingHint | null {
   const text = query.normalize('NFC').replaceAll(' ', '');

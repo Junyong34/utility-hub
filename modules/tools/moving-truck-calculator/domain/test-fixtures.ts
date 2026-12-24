@@ -413,6 +413,7 @@ export const T13_UNITS: TransportUnit[] = [0, 1, 2].map(index => ({
   rowId: 'box-1',
   partId: null,
   itemId: null,
+  variantId: 'fixture-box',
   label: '가상 대표 박스',
   packedSize: BOX_SIZE,
   padding: 'included',

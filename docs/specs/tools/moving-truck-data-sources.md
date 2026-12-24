@@ -211,6 +211,22 @@
 
 [박스포유][box4u]의 5호(600×400×450), 6호(600×410×470), 7호(700×450×500)는 외경인지 내경인지 적혀 있지 않아 넣지 않았다.
 
+### 플라스틱 상자
+
+판매처가 적은 바깥 크기다. 플라스틱마켓은 이 바구니를 ‘농수산물운반상자’로 분류한다. 이사업체의 표준 규격으로 단정하지 않는다.
+
+| 상자                     | 외경        | 출처                                                                                 |
+| ------------------------ | ----------- | ------------------------------------------------------------------------------------ |
+| 단프라 의류(A형 11호)    | 900×500×400 | [플라스틱마켓](https://p-market.co.kr/product/list.html?cate_no=29)                  |
+| 플라스틱 상자 48L        | 520×360×320 | [사각상자 2호](https://p-market.co.kr/product/list.html?cate_no=28)                  |
+| 플라스틱 상자 56L        | 600×450×298 | [운반상자 1호](https://p-market.co.kr/product/detail.html?product_no=63)             |
+| 이사 바구니 83L          | 725×470×330 | [특대A](https://p-market.co.kr/product/detail.html?product_no=73)                    |
+| 플라스틱 상자 136L       | 825×575×420 | [운반특대 3호A](https://p-market.co.kr/product/detail.html?product_no=76)            |
+| 리빙박스 65L(뚜껑 포함)  | 570×390×420 | [IKEA SAMLA](https://www.ikea.com/kr/ko/p/samla-box-with-lid-transparent-s59440766/) |
+| 리빙박스 130L(뚜껑 포함) | 790×570×430 | [IKEA SAMLA](https://www.ikea.com/kr/ko/p/samla-box-with-lid-transparent-s09440820/) |
+
+추가한 품목 26종의 크기와 근거 구분은 [3D 에셋 목록](./moving-truck-asset-catalog.md)에 있다.
+
 ## 추정값
 
 이사업체의 답을 받기 전까지 쓰는 값이다. 화면에 추정값이라고 표시하고, 추정 없이 보수적으로 한 번 더 계산한 결과도 보여준다. 값은 `domain/estimates.ts`에 있다.

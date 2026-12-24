@@ -32,6 +32,7 @@
 ### 도구
 
 - [3D 이삿짐 톤수 계산기 상세 스펙](./specs/tools/moving-truck-calculator.md)
+  - [이삿짐 3D 에셋 목록](./specs/tools/moving-truck-asset-catalog.md): 품목·박스의 3D 모양과 색상을 추가하거나 바꿀 때
   - [3D 이삿짐 톤수 계산기 화면 스펙](./specs/tools/moving-truck-calculator-screen.md): 화면을 고칠 때 볼 구조, 상태, 변경 위치
 - [계산기 간 입력값 공유와 전체 초기화](./specs/tools/calculator-input-sharing/README.md)
   - [계산기별 입력 필드 연결표](./specs/tools/calculator-input-sharing/field-mapping.md)

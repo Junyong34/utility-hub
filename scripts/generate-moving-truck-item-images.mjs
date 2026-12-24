@@ -1,18 +1,24 @@
 /**
- * 이삿짐 품목 카드 이미지를 트럭 장면과 같은 도형으로 렌더링한다.
+ * 이삿짐 품목 카드와 박스 색상 이미지를 트럭 장면과 같은 도형으로 렌더링한다.
  *
  * node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs [--out=<폴더>] [품목 ID...]
- * 품목 ID를 적지 않으면 전체를 만든다.
+ * node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs --boxes [--out=<폴더>]
+ * 품목 ID를 적지 않으면 전체를 만든다. --boxes는 박스 모양과 색상 조합을 만든다.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 
+import { BOX_COLORS } from '../modules/tools/moving-truck-calculator/client/scene/box-colors.ts';
 import { buildFloorModel } from '../modules/tools/moving-truck-calculator/client/scene/scene-model.ts';
-import { ITEMS } from '../modules/tools/moving-truck-calculator/domain/items.ts';
+import {
+  BOX_PRESETS,
+  ITEMS,
+} from '../modules/tools/moving-truck-calculator/domain/items.ts';
 
 const THREE_DIR = path.join(process.cwd(), 'node_modules', 'three');
 const DEFAULT_OUT = 'public/images/moving-truck/items';
+const DEFAULT_BOX_OUT = 'public/images/moving-truck/boxes';
 const ORIGIN = 'http://item-images.test';
 
 /** 규격이 없는 품목의 이미지 전용 크기 [가로, 깊이, 높이]mm. 계산에는 쓰지 않는다. */
@@ -43,6 +49,13 @@ const IMAGE_SIZES = {
   'exercise-bike': [1000, 500, 1300],
   suitcase: [450, 300, 750],
   safe: [450, 450, 600],
+  rug: [1720, 200, 200],
+  'cat-tower': [840, 480, 1800],
+  'bedding-bundle': [900, 600, 500],
+  'water-purifier': [168, 400, 398],
+  'gas-range': [596, 532, 250],
+  crock: [400, 400, 500],
+  'golf-bag': [350, 300, 1250],
 };
 
 const RENDER = {
@@ -60,23 +73,51 @@ const RENDER = {
   cornerRadius: 0.025,
 };
 
-function getParts(item) {
-  const [widthMm, depthMm, heightMm] = IMAGE_SIZES[item.id] ?? [];
-  const [variant] = item.variants;
-  const packedSize =
-    variant?.size ?? (widthMm ? { widthMm, depthMm, heightMm } : null);
-  if (!packedSize) throw new Error(`이미지 기준 크기가 없습니다: ${item.id}`);
+/** 짙은 색에서도 모서리가 검게 뭉치지 않게 명암 차이를 줄인다. */
+const BOX_TONE_LIGHTNESS = { main: 0, light: 0.07, dark: -0.06 };
+
+/** 박스 모양마다 대표로 그릴 규격. */
+const BOX_IMAGE_PRESETS = {
+  carton: 'box-large',
+  danplaBox: 'danpla-medium',
+  plasticCrate: 'crate-large',
+  livingBox: 'living-box-65',
+};
+
+function buildParts(id, itemId, variantId, label, packedSize) {
   const { placed } = buildFloorModel([
-    {
-      id: item.id,
-      rowId: item.id,
-      itemId: item.id,
-      variantId: variant?.id,
-      label: item.name,
-      packedSize,
-    },
+    { id, rowId: id, itemId, variantId, label, packedSize },
   ]);
   return placed[0].parts.map(({ box, tone }) => ({ ...box, tone }));
+}
+
+function toItemJob(item) {
+  const [widthMm, depthMm, heightMm] = IMAGE_SIZES[item.id] ?? [];
+  const [variant] = item.variants;
+  const size =
+    variant?.size ?? (widthMm ? { widthMm, depthMm, heightMm } : null);
+  if (!size) throw new Error(`이미지 기준 크기가 없습니다: ${item.id}`);
+  return {
+    name: item.id,
+    color: RENDER.color,
+    toneLightness: RENDER.toneLightness,
+    parts: buildParts(item.id, item.id, variant?.id, item.name, size),
+  };
+}
+
+function toBoxJobs() {
+  return Object.entries(BOX_COLORS).flatMap(([shape, colors]) => {
+    const preset = BOX_PRESETS.find(
+      ({ id }) => id === BOX_IMAGE_PRESETS[shape]
+    );
+    const parts = buildParts(shape, null, preset.id, preset.label, preset.size);
+    return colors.map(({ id, hex }) => ({
+      name: `${shape}-${id}`,
+      color: hex,
+      toneLightness: BOX_TONE_LIGHTNESS,
+      parts,
+    }));
+  });
 }
 
 /** 브라우저 안에서 실행한다. 부품을 그려 WebP data URL로 돌려준다. */
@@ -206,7 +247,7 @@ async function openPage(browser) {
 const args = process.argv.slice(2);
 const outDir = path.resolve(
   args.find(arg => arg.startsWith('--out='))?.slice('--out='.length) ??
-    DEFAULT_OUT
+    (args.includes('--boxes') ? DEFAULT_BOX_OUT : DEFAULT_OUT)
 );
 const ids = args.filter(arg => !arg.startsWith('--'));
 const unknown = ids.filter(id => !ITEMS.some(item => item.id === id));
@@ -215,25 +256,25 @@ if (unknown.length > 0)
 const targets = ids.length
   ? ITEMS.filter(item => ids.includes(item.id))
   : ITEMS;
-const jobs = targets.map(item => ({ item, parts: getParts(item) }));
+const jobs = args.includes('--boxes') ? toBoxJobs() : targets.map(toItemJob);
 
 await mkdir(outDir, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
   const page = await openPage(browser);
   let total = 0;
-  for (const { item, parts } of jobs) {
+  for (const { name, color, toneLightness, parts } of jobs) {
     const dataUrl = await page.evaluate(renderInBrowser, {
       parts,
-      options: RENDER,
+      options: { ...RENDER, color, toneLightness },
     });
     const prefix = 'data:image/webp;base64,';
     if (!dataUrl.startsWith(prefix))
       throw new Error('브라우저가 WebP를 만들지 못했습니다.');
     const file = Buffer.from(dataUrl.slice(prefix.length), 'base64');
-    await writeFile(path.join(outDir, `${item.id}.webp`), file);
+    await writeFile(path.join(outDir, `${name}.webp`), file);
     total += file.length;
-    console.log(`${item.id}.webp ${(file.length / 1024).toFixed(1)}KB`);
+    console.log(`${name}.webp ${(file.length / 1024).toFixed(1)}KB`);
   }
   console.log(`${jobs.length}장, 합계 ${(total / 1024).toFixed(1)}KB`);
 } finally {

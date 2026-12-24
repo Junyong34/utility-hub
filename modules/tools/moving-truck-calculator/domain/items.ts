@@ -253,6 +253,100 @@ export const ITEMS: ItemDefinition[] = [
       url: `${LG}/air-conditioners/fq17gu1ed2`,
     }),
   ]),
+  item('dehumidifier', '제습기', 'living', [
+    modelExample({
+      id: 'dehumidifier-lg-20',
+      label: '20L',
+      model: 'LG DQ205PSVA',
+      size: { widthMm: 415, depthMm: 296, heightMm: 715 },
+      url: `${LG}/dehumidifiers/dq205psva-akor`,
+    }),
+  ]),
+  item('electric-fan', '선풍기', 'living', [
+    modelExample({
+      id: 'electric-fan-14',
+      label: '14인치',
+      model: 'LG LZMK-DCT12',
+      size: { widthMm: 420, depthMm: 370, heightMm: 940 },
+      url: `${LG}/fan/lzmk-dct12`,
+      note: '조립한 크기예요. 날개와 망을 떼면 더 작아져요.',
+    }),
+  ]),
+  item('robot-vacuum', '로봇청소기', 'living', [
+    modelExample({
+      id: 'robot-vacuum-lg-station',
+      label: '스테이션 포함',
+      model: 'LG B95AWBTH',
+      size: { widthMm: 411, depthMm: 441, heightMm: 497 },
+      url: `${LG}/vacuum-cleaners/b95awbth-1`,
+      note: '스테이션 크기예요. 로봇 본체는 35.5 × 35.5 × 10.6cm예요.',
+    }),
+  ]),
+  item(
+    'cordless-vacuum',
+    '무선청소기',
+    'living',
+    [
+      modelExample({
+        id: 'cordless-vacuum-lg-tower',
+        label: '거치대',
+        model: 'LG AX958BWE',
+        size: { widthMm: 256, depthMm: 298, heightMm: 1009 },
+        url: `${LG}/vacuum-cleaners/ax958bwe-bkor1`,
+        note: '거치대 크기예요. 청소기를 꽂은 바깥 크기는 확인하지 못했어요.',
+      }),
+    ],
+    ['스틱청소기']
+  ),
+  item(
+    'recliner',
+    '리클라이너',
+    'living',
+    [
+      modelExample({
+        id: 'recliner-1-seat',
+        label: '1인용',
+        model: 'IKEA EKOLSUND',
+        size: { widthMm: 890, depthMm: 970, heightMm: 1030 },
+        url: `${IKEA}/ekolsund-recliner-gunnared-dark-grey-s09297191/`,
+        note: '등받이를 세운 크기예요.',
+      }),
+    ],
+    ['안락의자']
+  ),
+  item(
+    'display-cabinet',
+    '장식장',
+    'living',
+    [
+      modelExample({
+        id: 'display-cabinet-80',
+        label: '유리문 폭 80cm',
+        model: 'IKEA RUDSTA',
+        size: { widthMm: 800, depthMm: 370, heightMm: 1200 },
+        url: `${IKEA}/rudsta-glass-door-cabinet-anthracite-30450138/`,
+      }),
+    ],
+    ['유리장', '진열장']
+  ),
+  item(
+    'floor-lamp',
+    '스탠드 조명',
+    'living',
+    [
+      modelExample({
+        id: 'floor-lamp-131',
+        label: '높이 131cm',
+        model: 'IKEA LERSTA',
+        size: { widthMm: 250, depthMm: 250, heightMm: 1310 },
+        url: `${IKEA}/lersta-floor-reading-lamp-white-70443947/`,
+        note: '받침 지름과 높이예요. 조명 팔이 튀어나온 폭은 확인하지 못했어요.',
+      }),
+    ],
+    ['장스탠드', '플로어 램프']
+  ),
+  item('rug', '러그', 'living', [], ['카펫', '카페트']),
+  item('cat-tower', '캣타워', 'living'),
   // 안방
   item('bed-frame', '침대 프레임', 'main-bedroom', [
     modelExample({
@@ -425,6 +519,42 @@ export const ITEMS: ItemDefinition[] = [
   item('dressing-table', '화장대', 'main-bedroom'),
   item('nightstand', '협탁', 'main-bedroom'),
   item('full-length-mirror', '전신거울', 'main-bedroom'),
+  item('wall-air-conditioner', '벽걸이 에어컨', 'main-bedroom', [
+    modelExample({
+      id: 'wall-air-conditioner-lg-6',
+      label: '실내기 6평형',
+      model: 'LG SQ06GJ1WFS',
+      size: { widthMm: 837, depthMm: 189, heightMm: 308 },
+      url: `${LG}/air-conditioners/sq06gj1wfs`,
+      note: '실내기 크기예요. 실외기는 따로 담아 주세요.',
+    }),
+  ]),
+  {
+    ...item(
+      'stone-bed',
+      '돌침대',
+      'main-bedroom',
+      [
+        modelExample({
+          id: 'stone-bed-queen',
+          label: '퀸 프레임',
+          model: '장수돌침대 맥반석 퀸',
+          size: { widthMm: 1600, depthMm: 2150, heightMm: 1000 },
+          url: 'https://www.costco.co.kr/FurnitureBeddingHome/StoneLoess-Beds/p/668737',
+          note: '조립한 프레임 크기예요. 돌판을 떼어 따로 옮기는지 이사업체에 물어보세요.',
+        }),
+      ],
+      ['흙침대', '온열침대']
+    ),
+    requiresSpecialist: true,
+  },
+  item(
+    'bedding-bundle',
+    '이불 보따리',
+    'main-bedroom',
+    [],
+    ['이불', '침구', '이불가방']
+  ),
   // 작은방
   item('desk', '책상', 'small-bedroom', [
     modelExample({
@@ -449,6 +579,47 @@ export const ITEMS: ItemDefinition[] = [
   item('monitor', '모니터', 'small-bedroom'),
   item('clothes-rack', '행거', 'small-bedroom', [], ['헹거']),
   item('closet', '옷장', 'small-bedroom'),
+  item('window-air-conditioner', '창문형 에어컨', 'small-bedroom', [
+    modelExample({
+      id: 'window-air-conditioner-lg-6',
+      label: '6평형',
+      model: 'LG WQ06FEWBS',
+      size: { widthMm: 329, depthMm: 259, heightMm: 925 },
+      url: 'https://www.lge.co.kr/air-conditioners/wq06fewbs',
+      note: '본체 크기예요. 창틀에 끼우는 연장 키트는 따로예요.',
+    }),
+  ]),
+  item(
+    'desk-drawer-unit',
+    '책상 서랍',
+    'small-bedroom',
+    [
+      modelExample({
+        id: 'desk-drawer-unit-36',
+        label: '폭 36cm',
+        model: 'IKEA ALEX 서랍유닛',
+        size: { widthMm: 360, depthMm: 580, heightMm: 700 },
+        url: `${IKEA}/alex-drawer-unit-white-40473549/`,
+      }),
+    ],
+    ['이동식 서랍', '서랍유닛']
+  ),
+  item(
+    'folding-mattress',
+    '접이식 매트리스',
+    'small-bedroom',
+    [
+      modelExample({
+        id: 'folding-mattress-62',
+        label: '접은 크기',
+        model: 'IKEA SLÄKT',
+        size: { widthMm: 620, depthMm: 480, heightMm: 360 },
+        url: `${IKEA}/slaekt-pouffe-mattress-foldable-vissle-beige-green-20590356/`,
+        note: '접은 크기예요.',
+      }),
+    ],
+    ['토퍼', '3단 매트리스']
+  ),
   // 아이방
   item('crib', '아기침대', 'kids-room'),
   item('kids-desk', '유아책상', 'kids-room'),
@@ -456,6 +627,22 @@ export const ITEMS: ItemDefinition[] = [
   item('toy-organizer', '장난감 정리함', 'kids-room'),
   item('play-mat', '놀이매트', 'kids-room'),
   item('stroller', '유모차', 'kids-room'),
+  item(
+    'bunk-bed',
+    '이층침대',
+    'kids-room',
+    [
+      modelExample({
+        id: 'bunk-bed-90',
+        label: '매트리스 폭 90cm',
+        model: 'IKEA MYDAL',
+        size: { widthMm: 970, depthMm: 2060, heightMm: 1570 },
+        url: `${IKEA}/mydal-bunk-bed-frame-white-10448311/`,
+        note: '조립한 크기예요. 분해한 부품 크기가 아니에요.',
+      }),
+    ],
+    ['2층침대', '벙커침대']
+  ),
   // 주방
   item('refrigerator', '냉장고', 'kitchen', [
     modelExample({
@@ -627,6 +814,69 @@ export const ITEMS: ItemDefinition[] = [
     }),
   ]),
   item('kitchen-cabinet', '주방 수납장', 'kitchen'),
+  item('freezer', '냉동고', 'kitchen', [
+    modelExample({
+      id: 'freezer-lg-1-door',
+      label: '1도어',
+      model: 'LG Y326GQ7',
+      size: { widthMm: 598, depthMm: 670, heightMm: 1860 },
+      url: `${LG}/convertible-refrigerators/y326gq7`,
+    }),
+  ]),
+  item(
+    'wine-cellar',
+    '와인셀러',
+    'kitchen',
+    [
+      modelExample({
+        id: 'wine-cellar-lg-81',
+        label: '81병',
+        model: 'LG W0812GG',
+        size: { widthMm: 595, depthMm: 585, heightMm: 1488 },
+        url: `${LG}/winecellar/w0812gg`,
+      }),
+      modelExample({
+        id: 'wine-cellar-lg-8',
+        label: '8병',
+        model: 'LG W0082GBE',
+        size: { widthMm: 282, depthMm: 534, heightMm: 497 },
+        url: `${LG}/winecellar/w0082gbe`,
+      }),
+    ],
+    ['와인 냉장고']
+  ),
+  item('water-purifier', '정수기', 'kitchen'),
+  item('gas-range', '가스레인지', 'kitchen', [], ['가스렌지']),
+  item(
+    'dining-bench',
+    '식탁 벤치',
+    'kitchen',
+    [
+      modelExample({
+        id: 'dining-bench-103',
+        label: '폭 103cm',
+        model: 'IKEA ÅLHULT',
+        size: { widthMm: 1030, depthMm: 360, heightMm: 450 },
+        url: `${IKEA}/alhult-bench-beige-brown-70603097/`,
+      }),
+    ],
+    ['벤치의자']
+  ),
+  item(
+    'trolley',
+    '트롤리',
+    'kitchen',
+    [
+      modelExample({
+        id: 'trolley-45',
+        label: '3단',
+        model: 'IKEA RÅSKOG',
+        size: { widthMm: 450, depthMm: 350, heightMm: 770 },
+        url: `${IKEA}/raskog-trolley-white-20586788/`,
+      }),
+    ],
+    ['이동식 수납']
+  ),
   // 세탁실
   item('washing-machine', '세탁기', 'laundry', [
     modelExample({
@@ -753,7 +1003,33 @@ export const ITEMS: ItemDefinition[] = [
     ],
     ['에어컨']
   ),
+  item(
+    'recycling-bin',
+    '분리수거함',
+    'balcony',
+    [
+      modelExample({
+        id: 'recycling-bin-60',
+        label: '60L',
+        model: 'IKEA SORTERA',
+        size: { widthMm: 410, depthMm: 550, heightMm: 450 },
+        url: `${IKEA}/sortera-sorting-bin-with-insert-and-lid-s29651595/`,
+      }),
+    ],
+    ['재활용통', '쓰레기통']
+  ),
+  item('crock', '항아리', 'balcony', [], ['장독', '김칫독']),
+  item('golf-bag', '골프백', 'balcony', [], ['골프채', '캐디백']),
   // 기타
+  item('shoe-cabinet', '신발장', 'etc', [
+    modelExample({
+      id: 'shoe-cabinet-80',
+      label: '폭 80cm',
+      model: 'IKEA KLEPPSTAD',
+      size: { widthMm: 800, depthMm: 350, heightMm: 1170 },
+      url: `${IKEA}/kleppstad-shoe-cabinet-storage-white-90508914/`,
+    }),
+  ]),
   specialistItem('piano', '피아노', 'etc'),
   item('treadmill', '러닝머신', 'etc'),
   item('exercise-bike', '실내자전거', 'etc'),
@@ -806,6 +1082,33 @@ function danplaExample(
     ],
   };
 }
+
+/** 제품 페이지에 바깥 크기를 적은 플라스틱 상자다. 이사업체의 표준 규격이 아니다. */
+function plasticBoxExample(box: {
+  id: string;
+  name: string;
+  model: string;
+  size: ItemSize;
+  url: string;
+  note?: string;
+  keywords: string[];
+}): ItemVariant {
+  return {
+    ...boxExample(box.id, box.name, box.size),
+    keywords: ['플라스틱', ...box.keywords],
+    sources: [
+      {
+        kind: 'operational',
+        title: box.model,
+        url: box.url,
+        checkedOn: CHECKED_ON,
+        note: box.note ?? '바깥 크기 기준이에요.',
+      },
+    ],
+  };
+}
+
+const P_MARKET = 'https://p-market.co.kr/product';
 
 export const BOX_PRESETS: ItemVariant[] = [
   boxExample('box-small', '소형 박스', {
@@ -860,4 +1163,59 @@ export const BOX_PRESETS: ItemVariant[] = [
       },
     ],
   },
+  danplaExample('danpla-clothes', '단프라 의류 박스', 'A형 11호', {
+    widthMm: 900,
+    depthMm: 500,
+    heightMm: 400,
+  }),
+  plasticBoxExample({
+    id: 'crate-small',
+    name: '플라스틱 상자 48L',
+    model: '플라스틱마켓 사각상자 2호',
+    size: { widthMm: 520, depthMm: 360, heightMm: 320 },
+    url: `${P_MARKET}/list.html?cate_no=28`,
+    keywords: ['운반상자', '공구상자'],
+  }),
+  plasticBoxExample({
+    id: 'crate-medium',
+    name: '플라스틱 상자 56L',
+    model: '플라스틱마켓 운반상자 1호',
+    size: { widthMm: 600, depthMm: 450, heightMm: 298 },
+    url: `${P_MARKET}/detail.html?product_no=63`,
+    keywords: ['운반상자'],
+  }),
+  plasticBoxExample({
+    id: 'crate-large',
+    name: '이사 바구니 83L',
+    model: '플라스틱마켓 운반상자 특대A',
+    size: { widthMm: 725, depthMm: 470, heightMm: 330 },
+    url: `${P_MARKET}/detail.html?product_no=73`,
+    keywords: ['이사박스', '운반상자'],
+  }),
+  plasticBoxExample({
+    id: 'crate-extra-large',
+    name: '플라스틱 상자 136L',
+    model: '플라스틱마켓 운반특대 3호A',
+    size: { widthMm: 825, depthMm: 575, heightMm: 420 },
+    url: `${P_MARKET}/detail.html?product_no=76`,
+    keywords: ['운반상자'],
+  }),
+  plasticBoxExample({
+    id: 'living-box-65',
+    name: '리빙박스 65L',
+    model: 'IKEA SAMLA 65L',
+    size: { widthMm: 570, depthMm: 390, heightMm: 420 },
+    url: `${IKEA}/samla-box-with-lid-transparent-s59440766/`,
+    note: '뚜껑을 덮은 크기예요.',
+    keywords: ['수납박스', '이케아', '투명'],
+  }),
+  plasticBoxExample({
+    id: 'living-box-130',
+    name: '리빙박스 130L',
+    model: 'IKEA SAMLA 130L',
+    size: { widthMm: 790, depthMm: 570, heightMm: 430 },
+    url: `${IKEA}/samla-box-with-lid-transparent-s09440820/`,
+    note: '뚜껑을 덮은 크기예요.',
+    keywords: ['수납박스', '이케아', '투명'],
+  }),
 ];

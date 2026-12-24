@@ -941,6 +941,62 @@ test('목록에서 고른 짐은 이름을 바꿔도 품목에 맞는 모양을 
   );
 });
 
+test('빠졌던 가구와 가전은 품목마다 알맞은 모양을 쓴다', () => {
+  const expected = {
+    'wall-air-conditioner': 'wallAircon',
+    'window-air-conditioner': 'windowAircon',
+    freezer: 'fridgeOneDoor',
+    'wine-cellar': 'wineCellar',
+    'water-purifier': 'waterPurifier',
+    'gas-range': 'gasRange',
+    'electric-fan': 'electricFan',
+    dehumidifier: 'dehumidifier',
+    'robot-vacuum': 'robotVacuum',
+    'cordless-vacuum': 'cordlessVacuum',
+    'shoe-cabinet': 'wardrobe',
+    'display-cabinet': 'displayCabinet',
+    'bunk-bed': 'bunkBed',
+    'stone-bed': 'stoneBed',
+    'dining-bench': 'table',
+    recliner: 'recliner',
+    'desk-drawer-unit': 'drawers',
+    trolley: 'trolley',
+    'folding-mattress': 'foldingMattress',
+    'floor-lamp': 'floorLamp',
+    rug: 'rug',
+    'cat-tower': 'catTower',
+    crock: 'crock',
+    'golf-bag': 'golfBag',
+    'recycling-bin': 'recyclingBin',
+    'bedding-bundle': 'beddingBundle',
+  };
+  assert.deepEqual(
+    Object.fromEntries(
+      Object.keys(expected).map(itemId => [
+        itemId,
+        pickItemShape({ itemId, label: '짐' }),
+      ])
+    ),
+    expected
+  );
+});
+
+test('박스는 고른 규격의 재질에 맞는 모양을 쓰고 직접 입력하면 종이 상자다', () => {
+  const shapeOf = variantId =>
+    pickItemShape({ itemId: null, variantId, label: '책 박스' });
+  assert.deepEqual(
+    [
+      'box-large',
+      'danpla-small',
+      'danpla-daiso',
+      'crate-large',
+      'living-box-65',
+      undefined,
+    ].map(shapeOf),
+    ['carton', 'danplaBox', 'danplaBox', 'plasticCrate', 'livingBox', 'carton']
+  );
+});
+
 test('이름이 비슷한 품목도 알맞은 모양을 고르고 모르는 품목은 상자가 된다', () => {
   const shapeOf = label => pickItemShape({ itemId: null, label });
 

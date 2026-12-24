@@ -269,13 +269,35 @@ test('보고서의 검색어 24개와 별칭·대안·건조대 정확도가 의
     assert.ok(result(query).items.length > 0, query);
     assert.equal(result(query).variants.length, 0, query);
   }
-  for (const query of ['카시트', '리빙박스', '캣타워']) {
-    assert.deepEqual(result(query), {
-      items: [],
-      variants: [],
-      alternatives: [],
-    });
-  }
+  assert.deepEqual(result('카시트'), {
+    items: [],
+    variants: [],
+    alternatives: [],
+  });
+});
+
+test('새로 추가한 품목과 플라스틱 상자를 이름과 별칭으로 찾는다', () => {
+  const itemIds = query =>
+    searchCatalog(MOVING_DATA, query).items.map(({ id }) => id);
+  assert.deepEqual(
+    ['캣타워', '정수기', '2층침대', '카펫', '장독', '돌침대'].map(itemIds),
+    [
+      ['cat-tower'],
+      ['water-purifier'],
+      ['bunk-bed'],
+      ['rug'],
+      ['crock'],
+      ['stone-bed'],
+    ]
+  );
+  assert.deepEqual(
+    ['리빙박스', '이사 바구니'].map(query =>
+      searchCatalog(MOVING_DATA, query).variants.map(
+        ({ variant }) => variant.id
+      )
+    ),
+    [['living-box-65', 'living-box-130'], ['crate-large']]
+  );
 });
 
 test('통으로 나눠 옮기는 세트는 통 폭의 합이 세트 폭과 같다', () => {

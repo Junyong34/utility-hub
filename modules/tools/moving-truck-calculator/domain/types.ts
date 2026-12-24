@@ -201,7 +201,7 @@ export interface TransportUnit {
   /** 분해하지 않았으면 null. */
   partId: string | null;
   itemId: string | null;
-  /** 3D 모양을 고르는 표시용 값. 계산은 읽지 않는다. 직접 입력과 박스에는 없다. */
+  /** 3D 모양을 고르는 표시용 값. 계산은 읽지 않는다. 직접 입력에는 없다. */
   variantId?: string;
   label: string;
   /** 포장 증가분을 반영한 크기. */
