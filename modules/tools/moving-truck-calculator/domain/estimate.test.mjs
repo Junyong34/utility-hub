@@ -461,3 +461,73 @@ test('추정한 자세만 남긴 짐은 보수적인 조건에서도 그 자세�
 
   assert.deepEqual(plan.conservative.recommendation, plan.recommendation);
 });
+
+test('maxVehicles를 주면 기본 조합을 넘는 짐에 3대·4대 조합을 자동으로 확장해 추천한다', () => {
+  // fixture-b는 3개(1㎥씩)만 들어간다.
+  const threeTrucks = estimatePlan(units(7), {
+    combinations: [FIXTURE_COMBINATION_A, FIXTURE_COMBINATION_B],
+    maxVehicles: 10,
+  });
+  assert.equal(threeTrucks.recommendation.kind, 'recommended');
+  assert.ok(threeTrucks.extraCombinations?.length > 0);
+  const recommendedThree = threeTrucks.extraCombinations.find(
+    c => c.id === threeTrucks.recommendation.combinationId
+  );
+  assert.equal(recommendedThree.vehicleIds.length, 3);
+
+  // 10개(10㎥)는 4대(B 3대+A 1대 = 11㎥)까지 자동 확장한다.
+  const fourTrucks = estimatePlan(units(10), {
+    combinations: [FIXTURE_COMBINATION_A, FIXTURE_COMBINATION_B],
+    maxVehicles: 10,
+  });
+  assert.equal(fourTrucks.recommendation.kind, 'recommended');
+  const recommendedFour = fourTrucks.extraCombinations.find(
+    c => c.id === fourTrucks.recommendation.combinationId
+  );
+  assert.equal(recommendedFour.vehicleIds.length, 4);
+});
+
+test('가장 큰 차량 한 대에도 안 들어가는 단일 짐이 있으면 대수를 늘리지 않는다', () => {
+  const oversized = estimatePlan(
+    [
+      unit('huge:0:0', {
+        packedSize: { widthMm: 5000, depthMm: 5000, heightMm: 5000 },
+        orientations: ['wdh'],
+      }),
+    ],
+    {
+      combinations: [FIXTURE_COMBINATION_A, FIXTURE_COMBINATION_B],
+      maxVehicles: 10,
+    }
+  );
+  assert.equal(oversized.recommendation.kind, 'none');
+  assert.equal(oversized.extraCombinations, undefined);
+});
+
+test('보수적인 조건에서 더 큰 동적 조합이 필요하면 extraCombinations에 함께 병합한다', () => {
+  // 각 짐 1㎥, 추정 무게 150kg(보수 250kg). B 한도 1000kg -> 4개까지 B 1대, 5개부터 B 2대.
+  const plan = estimatePlan(
+    units(7, {
+      weight: {
+        kind: 'estimated',
+        grams: 100_000,
+        conservativeGrams: 350_000,
+      },
+    }),
+    {
+      combinations: [FIXTURE_COMBINATION_A, FIXTURE_COMBINATION_B],
+      maxVehicles: 10,
+    }
+  );
+  assert.equal(plan.recommendation.kind, 'recommended');
+  assert.equal(plan.conservative.recommendation.kind, 'recommended');
+  assert.notEqual(
+    plan.conservative.recommendation.combinationId,
+    plan.recommendation.combinationId
+  );
+  assert.ok(
+    plan.extraCombinations.some(
+      c => c.id === plan.conservative.recommendation.combinationId
+    )
+  );
+});

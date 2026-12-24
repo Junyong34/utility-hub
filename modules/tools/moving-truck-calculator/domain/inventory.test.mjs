@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { estimateMovingTruck } from './estimate.ts';
 import { normalizeInventory } from './inventory.ts';
 import {
   FIXTURE_DATA,
   T01_DRAFT,
   T01_ORIGINAL_UNITS,
   T01_REDUCED_UNITS,
+  T01_REQUEST,
   T13_DRAFT,
   T13_UNITS,
 } from './test-fixtures.ts';
@@ -541,5 +543,31 @@ test('500개 한도는 별도 운송과 비교안에서 뺀 짐을 세지 않는
   assert.equal(
     unitsOf(rows, { plan: 'reduced', excludedByRowId: { a: 100 } }).length,
     500
+  );
+});
+
+test('규격에서 담은 짐은 표시용 규격 ID를 넘기고 박스와 직접 입력은 넘기지 않는다', () => {
+  const [picked] = unitsOf([CUBE_ROW]);
+  const [typed] = unitsOf([{ ...CUBE_ROW, variantId: null }]);
+  const [box] = unitsOf([BOX_ROW], { boxState: 'entered' });
+
+  assert.equal(picked.variantId, CUBE_ROW.variantId);
+  assert.ok(!('variantId' in typed));
+  assert.ok(!('variantId' in box));
+});
+
+test('표시용 규격 ID가 있어도 차량 추천과 배치는 같다', () => {
+  const [plan] = T01_REQUEST.plans;
+  const withVariant = plan.units.map(unit => ({
+    ...unit,
+    variantId: 'refrigerator-4-door',
+  }));
+
+  assert.deepEqual(
+    estimateMovingTruck({
+      ...T01_REQUEST,
+      plans: [{ ...plan, units: withVariant }],
+    }),
+    estimateMovingTruck({ ...T01_REQUEST, plans: [plan] })
   );
 });

@@ -112,7 +112,7 @@ export interface VehicleSpec {
 export interface VehicleCombination {
   id: string;
   label: string;
-  /** 한 대 또는 두 대. 같은 차량 두 대면 같은 ID를 두 번 쓴다. */
+  /** 한 대 이상. 같은 차량 여러 대면 같은 ID를 반복한다. */
   vehicleIds: string[];
 }
 
@@ -201,6 +201,8 @@ export interface TransportUnit {
   /** 분해하지 않았으면 null. */
   partId: string | null;
   itemId: string | null;
+  /** 3D 모양을 고르는 표시용 값. 계산은 읽지 않는다. 직접 입력과 박스에는 없다. */
+  variantId?: string;
   label: string;
   /** 포장 증가분을 반영한 크기. */
   packedSize: ItemSize;
@@ -263,6 +265,8 @@ export interface EstimateRequest {
   plans: PlanInput[];
   vehicles: VehicleSpec[];
   combinations: VehicleCombination[];
+  /** 기본 조합으로 부족할 때 자동으로 늘려 볼 최대 차량 대수. */
+  maxVehicles?: number;
   /** 조합을 한 번 평가할 때 모든 시도를 합친 검사 횟수. */
   checkBudget: number;
 }
@@ -359,6 +363,8 @@ export interface PlanResult {
   recommendation: Recommendation;
   /** 요청의 조합 순서와 같다. */
   combinations: CombinationResult[];
+  /** 기본 조합을 넘어 동적으로 생성·평가한 추가 조합. */
+  extraCombinations?: VehicleCombination[];
   /** 추정값을 쓰지 않았거나 추천이 없으면 null. */
   conservative: {
     recommendation: Recommendation;

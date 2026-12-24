@@ -137,13 +137,15 @@ function VariantOption({
   return (
     <li className="flex items-start justify-between gap-2 rounded-lg border border-hairline bg-canvas py-2 pr-1 pl-3">
       <div className="min-w-0 flex-1 py-1">
-        <p className="text-sm font-medium break-keep wrap-anywhere">{name}</p>
-        <p className="text-sm text-muted-foreground tabular-nums">
+        <p className="text-body-sm font-medium break-keep wrap-anywhere">
+          {name}
+        </p>
+        <p className="text-caption text-muted-foreground tabular-nums break-keep wrap-break-word">
           {formatSize(variant.size)}
         </p>
         {source ? <SourceLink source={source} /> : null}
         {count > 0 ? (
-          <p className="text-xs font-semibold">{count}개 담음</p>
+          <p className="text-caption font-semibold">{count}개 담음</p>
         ) : null}
       </div>
       <Button

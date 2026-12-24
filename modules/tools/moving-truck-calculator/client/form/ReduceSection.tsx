@@ -51,14 +51,14 @@ export function ReduceSection({
   return (
     <section
       aria-labelledby="moving-truck-reduce"
-      className="flex min-w-0 flex-col gap-4 rounded-lg border border-hairline bg-card p-5"
+      className="flex min-w-0 flex-col gap-3 rounded-lg border border-hairline bg-card p-4"
     >
       <div className="flex flex-col gap-1">
         <h3
           id="moving-truck-reduce"
           ref={headingRef}
           tabIndex={-1}
-          className="text-lg font-semibold outline-none"
+          className="text-base font-semibold outline-none"
         >
           짐 줄여 보기
         </h3>

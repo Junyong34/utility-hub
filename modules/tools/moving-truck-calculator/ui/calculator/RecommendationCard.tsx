@@ -28,7 +28,7 @@ export function RecommendationCard({
   return (
     <div
       data-testid="recommendation"
-      className="flex flex-col gap-4 rounded-lg border border-beige-deep bg-cream-soft p-5"
+      className="flex flex-col gap-3 rounded-lg border border-beige-deep bg-cream-soft p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-semibold text-muted-foreground">자동 추천</p>
@@ -51,14 +51,14 @@ export function RecommendationCard({
         </h3>
       </div>
       {view.details.map(detail => (
-        <p key={detail} className="text-sm leading-relaxed">
+        <p key={detail} className="text-body-sm">
           {detail}
         </p>
       ))}
       {vehicles.some(({ isAverage }) => isAverage) ? (
         <p
           data-testid="average-vehicle"
-          className="text-sm leading-relaxed text-muted-foreground break-keep"
+          className="text-body-sm text-muted-foreground break-keep"
         >
           트럭 크기는 여러 자료의 평균값이에요. 실제로 올 차량의 적재함과 문
           크기는 이사업체에 확인해 주세요.
@@ -69,22 +69,24 @@ export function RecommendationCard({
           data-testid="conservative"
           className={
             conservative.changed
-              ? 'rounded-md border border-hairline-strong bg-canvas p-3 text-sm leading-relaxed font-medium'
-              : 'text-sm leading-relaxed text-muted-foreground'
+              ? 'rounded-md border border-hairline-strong bg-canvas p-3 text-body-sm font-medium'
+              : 'text-body-sm text-muted-foreground'
           }
         >
           {conservative.text}
         </p>
       ) : null}
-      <dl className="grid gap-3 border-t border-beige-deep/60 pt-4 sm:grid-cols-2">
+      <dl className="grid gap-3 border-t border-beige-deep/60 pt-3 sm:grid-cols-2">
         <div>
-          <dt className="text-xs text-muted-foreground">포장 후 예상 부피</dt>
+          <dt className="text-caption text-muted-foreground">
+            포장 후 예상 부피
+          </dt>
           <dd className="text-lg font-semibold tabular-nums">
             {formatVolume(plan.totalVolumeMm3)}
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-muted-foreground">짐 무게</dt>
+          <dt className="text-caption text-muted-foreground">짐 무게</dt>
           <dd className="font-semibold tabular-nums sm:pt-0.5">
             {formatWeight(plan.weight)}
           </dd>

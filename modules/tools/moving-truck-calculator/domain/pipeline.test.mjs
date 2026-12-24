@@ -203,3 +203,41 @@ test('대표 박스는 추정한 단수로 쌓아 바닥 면적보다 많이 싣
   assert.ok(plan.warnings.includes('stacking-estimated'));
   assert.notEqual(plan.conservative.recommendation.combinationId, '1t');
 });
+
+test('운영 자료에서 5톤 2대를 넘는 짐과 maxVehicles: 10을 주면 3대 이상을 추천한다', () => {
+  const sofa = MOVING_DATA.items.find(({ id }) => id === 'sofa');
+  const variant = sofa.variants.find(({ id }) => id.includes('3'));
+  const plan = estimateDraft(
+    {
+      ...T01_DRAFT,
+      dataVersion: MOVING_DATA.version,
+      rows: [
+        toRow(variant, 'item', sofa.id, sofa.spaceId, {
+          quantity: 35,
+          weightGrams: 50_000,
+        }),
+      ],
+      boxState: 'none',
+      excludedByRowId: {},
+    },
+    MOVING_DATA,
+    {
+      ...T01_REQUEST,
+      checkBudget: 500_000,
+      vehicles: MOVING_DATA.vehicles,
+      combinations: MOVING_DATA.combinations,
+      maxVehicles: 10,
+    },
+    ['original']
+  ).plans[0];
+
+  assert.equal(plan.recommendation.kind, 'recommended');
+  const recommended = plan.extraCombinations?.find(
+    combo => combo.id === plan.recommendation.combinationId
+  );
+  assert.ok(recommended && recommended.vehicleIds.length >= 3);
+  assert.equal(
+    plan.combinations.some(({ status }) => status === 'error'),
+    false
+  );
+});

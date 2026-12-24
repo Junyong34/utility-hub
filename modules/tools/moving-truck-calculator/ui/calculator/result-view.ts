@@ -87,6 +87,81 @@ export interface PinnedStageBannerView {
   showReasonLink: boolean;
 }
 
+export type UnitLocation =
+  | { kind: 'placed'; slot: number; lying: boolean }
+  | { kind: 'unplaced'; reason: UnplacedUnit['reason'] };
+
+export interface SelectedUnitView {
+  unitId: string;
+  rowId: string;
+  label: string;
+  sizeText: string;
+  locationText: string | null;
+}
+
+/** 선택한 짐이 지금 보는 차량에 없어도 어디 있는지 알려 준다. */
+export function locateUnit(
+  plan: PlanResult,
+  combinationId: string,
+  unitId: string
+): UnitLocation | null {
+  const result = plan.combinations.find(
+    combination => combination.combinationId === combinationId
+  );
+  if (!result || result.status === 'error') return null;
+  for (const load of result.loads) {
+    const placement = load.placements.find(item => item.unitId === unitId);
+    if (placement) {
+      return {
+        kind: 'placed',
+        slot: load.slot,
+        lying: placement.orientation[2] !== 'h',
+      };
+    }
+  }
+  const unplaced = result.unplaced.find(item => item.unitId === unitId);
+  return unplaced ? { kind: 'unplaced', reason: unplaced.reason } : null;
+}
+
+export function describeSelectedUnit(
+  unit: TransportUnit,
+  plan: PlanResult | null,
+  combinationId: string | null,
+  activeSlot: number | 'all' | null
+): SelectedUnitView {
+  const { widthMm, depthMm, heightMm } = unit.packedSize;
+  const size = [widthMm, depthMm, heightMm]
+    .map(value => value.toLocaleString('ko-KR'))
+    .join(' × ');
+  let locationText: string | null = null;
+  if (plan && combinationId) {
+    const location = locateUnit(plan, combinationId, unit.id);
+    if (location) {
+      if (location.kind === 'unplaced') {
+        locationText =
+          location.reason === 'rejected'
+            ? '배치 전 검사에서 제외'
+            : '차량 밖에 남음';
+      } else {
+        const pose = location.lying ? '자세를 바꿔 실음' : '기본 자세로 실음';
+        locationText =
+          activeSlot !== null &&
+          activeSlot !== 'all' &&
+          activeSlot === location.slot
+            ? pose
+            : `${location.slot + 1}번째 차량에 ${pose}`;
+      }
+    }
+  }
+  return {
+    unitId: unit.id,
+    rowId: unit.rowId,
+    label: unit.label,
+    sizeText: `가로 × 깊이 × 높이 ${size}mm`,
+    locationText,
+  };
+}
+
 const POSES: Record<Orientation, string> = {
   wdh: '기본 자세로',
   dwh: '기본 자세로 90° 돌려',
@@ -116,6 +191,23 @@ export function getCombinationLabel(
     combinations.find(({ id }) => id === combinationId)?.label ??
     '확인할 수 없는 차량'
   );
+}
+
+/** 기본 조합에 계산 중 동적으로 생성된 추가 조합을 중복 없이 합친다. */
+export function collectPlanCombinations(
+  base: VehicleCombination[],
+  ...plans: Pick<PlanResult, 'extraCombinations'>[]
+): VehicleCombination[] {
+  const seen = new Set(base.map(combo => combo.id));
+  const merged = [...base];
+  for (const plan of plans) {
+    for (const extra of plan.extraCombinations ?? []) {
+      if (seen.has(extra.id)) continue;
+      seen.add(extra.id);
+      merged.push(extra);
+    }
+  }
+  return merged;
 }
 
 export function describeRecommendation(

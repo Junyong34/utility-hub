@@ -2,8 +2,12 @@
 
 import {
   useEffect,
+  useId,
+  useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
+  type CSSProperties,
   type ComponentProps,
   type RefObject,
 } from 'react';
@@ -22,7 +26,11 @@ import type {
   UnmeasuredItem,
 } from '../domain/types.ts';
 import { withParticle } from '../ui/calculator/format.ts';
-import { describeMobileSummary } from '../ui/calculator/result-view.ts';
+import {
+  collectPlanCombinations,
+  describeMobileSummary,
+  describeSelectedUnit,
+} from '../ui/calculator/result-view.ts';
 import type { MovingTruckFormProps } from './contracts.ts';
 import {
   addRow,
@@ -76,7 +84,7 @@ const VIEW_OPTIONS = [
 ] as const;
 /** PC에서는 캔버스를 그대로 둔 채 좌우 메뉴만 스크롤한다. */
 const PANEL_CLASS =
-  'lg:rounded-xl lg:border lg:border-hairline lg:bg-card lg:p-4 xl:overflow-y-auto xl:overscroll-contain';
+  'panel-scrollbar lg:rounded-xl lg:border lg:border-hairline lg:bg-card lg:p-4 xl:h-0 xl:min-h-full xl:overflow-y-auto xl:overscroll-contain';
 const INITIAL_BROWSE: BrowseState = {
   spaceId: 'living',
   query: '',
@@ -97,9 +105,27 @@ function createRowId(
   return id;
 }
 
+const XL_QUERY = '(min-width: 1280px)';
+
+function subscribeXl(callback: () => void) {
+  const mq = window.matchMedia(XL_QUERY);
+  mq.addEventListener('change', callback);
+  return () => mq.removeEventListener('change', callback);
+}
+
+function getXlSnapshot() {
+  return window.matchMedia(XL_QUERY).matches;
+}
+
+function useIsXl(): boolean {
+  return useSyncExternalStore(subscribeXl, getXlSnapshot, () => false);
+}
+
 export function MovingTruckForm(props: MovingTruckFormProps) {
   const { data, normalizeInventory, runner, Scene } = props;
+  const inventoryPanelId = useId();
   const [view, setView] = useState<View>('input');
+  const [inventoryCollapsed, setInventoryCollapsed] = useState(false);
   const [browse, setBrowse] = useState(INITIAL_BROWSE);
   const [enteringBoxes, setEnteringBoxes] = useState(false);
   const [editor, setEditor] = useState<RowEditorTarget | null>(null);
@@ -112,8 +138,12 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
   >(null);
   const [reduceNotice, setReduceNotice] = useState<string | null>(null);
   const [holdStickyHidden, setHoldStickyHidden] = useState(false);
+  const [workspaceHeight, setWorkspaceHeight] = useState<number | null>(null);
 
   const rootRef = useRef<HTMLDivElement>(null);
+  const workspaceGridRef = useRef<HTMLDivElement>(null);
+  const inventoryRef = useRef<HTMLFieldSetElement>(null);
+  const inventoryScrollTopRef = useRef(0);
   const stickyBarRef = useRef<HTMLDivElement>(null);
   const holdingStickyRef = useRef(false);
   const resultRef = useRef<HTMLElement>(null);
@@ -126,6 +156,12 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
     focus: null,
     scrollY: 0,
   });
+
+  const getVisibleResultHeading = () =>
+    mobileResultHeadingRef.current &&
+    mobileResultHeadingRef.current.offsetParent !== null
+      ? mobileResultHeadingRef.current
+      : resultHeadingRef.current;
 
   const {
     ready,
@@ -146,6 +182,8 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
       setListNotice(null);
       setReduceNotice(null);
       setView('input');
+      setInventoryCollapsed(false);
+      inventoryScrollTopRef.current = 0;
       holdingStickyRef.current = false;
       setHoldStickyHidden(false);
       inputPlaceRef.current = { focus: null, scrollY: 0 };
@@ -207,6 +245,47 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
   const { items: itemCount, boxes: boxCount } = countPieces(draft);
   const unmeasuredCount = countUnmeasured(draft);
   const issues = estimate.input.kind === 'invalid' ? estimate.input.issues : [];
+  const hasSaveFailed = Boolean(saveFailed);
+  const hasRestoreNotice = Boolean(restoreNotice);
+
+  useEffect(() => {
+    const grid = workspaceGridRef.current;
+    if (!grid) return;
+    const mq = window.matchMedia(XL_QUERY);
+    let rafId: number | null = null;
+    let active = true;
+
+    const measure = () => {
+      rafId = null;
+      if (!active) return;
+      if (!mq.matches) {
+        setWorkspaceHeight(null);
+        return;
+      }
+      const docTop = grid.getBoundingClientRect().top + window.scrollY;
+      const next = Math.max(240, Math.floor(window.innerHeight - docTop - 16));
+      setWorkspaceHeight(prev => (prev === next ? prev : next));
+    };
+
+    const schedule = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(measure);
+    };
+
+    measure();
+    window.addEventListener('resize', schedule);
+    mq.addEventListener('change', schedule);
+    document.fonts?.ready?.then(() => {
+      if (active) schedule();
+    });
+
+    return () => {
+      active = false;
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', schedule);
+      mq.removeEventListener('change', schedule);
+    };
+  }, [hasSaveFailed, hasRestoreNotice]);
 
   // ---- 목록 변경 ----
 
@@ -339,9 +418,12 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
         target.scrollIntoView({ block: 'center' });
         target.focus({ preventScroll: true });
       }
-    } else if (resultRef.current?.contains(openerRef.current)) {
+    } else if (
+      openerRef.current?.dataset.selectionEdit !== 'true' &&
+      resultRef.current?.contains(openerRef.current)
+    ) {
       // 결과의 확인 버튼은 다시 계산하면 사라지므로 제목으로 초점을 옮긴다.
-      openerRef.current = resultHeadingRef.current;
+      openerRef.current = getVisibleResultHeading();
     }
     return null;
   };
@@ -480,13 +562,20 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
   const showResult = () => {
     inputPlaceRef.current.scrollY = window.scrollY;
     flushSync(() => setView('result'));
-    const heading =
-      mobileResultHeadingRef.current &&
-      mobileResultHeadingRef.current.offsetParent !== null
-        ? mobileResultHeadingRef.current
-        : resultHeadingRef.current;
-    heading?.focus({ preventScroll: true });
+    getVisibleResultHeading()?.focus({ preventScroll: true });
     rootRef.current?.scrollIntoView({ block: 'start' });
+  };
+
+  const toggleInventory = () => {
+    if (!inventoryCollapsed) {
+      inventoryScrollTopRef.current = inventoryRef.current?.scrollTop ?? 0;
+      setInventoryCollapsed(true);
+      return;
+    }
+    flushSync(() => setInventoryCollapsed(false));
+    if (inventoryRef.current) {
+      inventoryRef.current.scrollTop = inventoryScrollTopRef.current;
+    }
   };
 
   const viewConditions = () => {
@@ -517,7 +606,13 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
 
   /** 결과의 안내에서 입력 화면의 특정 위치로 바로 간다. */
   const goToInput = (selector: string) => {
-    flushSync(() => setView('input'));
+    flushSync(() => {
+      setView('input');
+      setInventoryCollapsed(false);
+    });
+    if (inventoryRef.current) {
+      inventoryRef.current.scrollTop = inventoryScrollTopRef.current;
+    }
     const target = rootRef.current?.querySelector<HTMLElement>(selector);
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: 'center' });
@@ -563,21 +658,39 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
         />
       ) : null}
 
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[21rem_minmax(0,1fr)] xl:h-[calc(100dvh-18rem)] xl:min-h-[36rem] xl:grid-cols-[21rem_minmax(0,1fr)_21rem] xl:grid-rows-[minmax(0,1fr)]">
+      <div
+        ref={workspaceGridRef}
+        style={
+          workspaceHeight !== null
+            ? ({
+                '--workspace-height': `${workspaceHeight}px`,
+              } as CSSProperties)
+            : undefined
+        }
+        className={cn(
+          'grid min-w-0 gap-4 xl:grid-rows-[minmax(var(--workspace-height,calc(100dvh-15.5rem)),auto)]',
+          inventoryCollapsed
+            ? 'lg:grid-cols-1 xl:grid-cols-[minmax(0,1fr)_21rem]'
+            : 'lg:grid-cols-[21rem_minmax(0,1fr)] xl:grid-cols-[21rem_minmax(0,1fr)_21rem]'
+        )}
+      >
         <fieldset
+          ref={inventoryRef}
+          id={inventoryPanelId}
           aria-label="우리 집 짐"
           disabled={!ready}
           onFocus={event => {
             inputPlaceRef.current.focus = event.target;
           }}
           className={cn(
-            'flex min-w-0 flex-col gap-6 lg:row-span-2 xl:row-span-1',
+            'flex min-w-0 flex-col gap-4 lg:row-span-3 xl:row-span-1',
             PANEL_CLASS,
-            view === 'result' && 'max-lg:hidden'
+            view === 'result' && 'max-lg:hidden',
+            inventoryCollapsed && 'lg:hidden'
           )}
         >
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-xl font-semibold">우리 집 짐</h2>
+            <h2 className="text-heading-5 font-semibold">우리 집 짐</h2>
             <CalculatorResetMenu
               scopeLabel={CALCULATOR_TOOL_LABELS[TOOL_ID]}
               disabled={!ready}
@@ -630,6 +743,11 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
         <Workspace
           key={epoch}
           hidden={view === 'input'}
+          inventoryCollapsed={inventoryCollapsed}
+          inventoryPanelId={inventoryPanelId}
+          targetStageHeight={workspaceHeight}
+          onToggleInventory={toggleInventory}
+          onShowInput={showInput}
           sectionRef={resultRef}
           Scene={Scene}
           data={data}
@@ -672,26 +790,26 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
         />
       </div>
 
-      {/* 흐름 안에 두어 마지막 항목을 덮지 않고, 글자를 입력하거나 누르는 동안 숨긴다. */}
-      <div
-        ref={stickyBarRef}
-        className={cn(
-          'sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 group-has-[input:focus]/form:pointer-coarse:hidden md:bottom-4 lg:hidden',
-          holdStickyHidden && 'hidden'
-        )}
-      >
-        <Button
-          type="button"
-          variant="dark"
-          disabled={!ready}
-          className="h-auto min-h-12 w-full px-4 py-2 whitespace-normal shadow-lg"
-          onClick={view === 'input' ? showResult : showInput}
+      {/* 입력 화면에서만 흐름 안에 하단 요약 버튼을 두고, 결과 화면 복귀 버튼은 결과 본문 끝에 둔다. */}
+      {view === 'input' ? (
+        <div
+          ref={stickyBarRef}
+          className={cn(
+            'sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 group-has-[input:focus]/form:pointer-coarse:hidden md:bottom-4 lg:hidden',
+            holdStickyHidden && 'hidden'
+          )}
         >
-          {view === 'input'
-            ? `가구 ${itemCount}개 · 박스 ${boxCount}개${unmeasuredCount > 0 ? ` · 미측정 ${unmeasuredCount}개` : ''} · 결과 보기`
-            : '짐 선택으로 돌아가기'}
-        </Button>
-      </div>
+          <Button
+            type="button"
+            variant="dark"
+            disabled={!ready}
+            className="h-auto min-h-12 w-full px-4 py-2 whitespace-normal shadow-lg"
+            onClick={showResult}
+          >
+            {`가구 ${itemCount}개 · 박스 ${boxCount}개${unmeasuredCount > 0 ? ` · 미측정 ${unmeasuredCount}개` : ''} · 결과 보기`}
+          </Button>
+        </div>
+      ) : null}
 
       {editor ? (
         <RowEditorDialog
@@ -707,9 +825,10 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
           onDefer={deferRow}
           onClose={() => setEditor(null)}
           onRestoreFocus={() =>
-            (openerRef.current?.isConnected
+            (openerRef.current?.isConnected &&
+            openerRef.current.offsetParent !== null
               ? openerRef.current
-              : resultHeadingRef.current
+              : getVisibleResultHeading()
             )?.focus()
           }
         />
@@ -718,13 +837,17 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
   );
 }
 
-type WorkspaceProps = Omit<ComponentProps<typeof ResultPanel>, 'stage'> &
-  Omit<ComponentProps<typeof StagePanel>, 'stage'> & {
+type WorkspaceProps = Omit<
+  ComponentProps<typeof ResultPanel>,
+  'stage' | 'selection' | 'scrollContainerRef'
+> &
+  Omit<ComponentProps<typeof StagePanel>, 'stage' | 'selection'> & {
     /** 휴대폰에서 짐을 고르는 동안 숨긴다. */
     hidden: boolean;
     sectionRef: RefObject<HTMLElement | null>;
     mobileHeadingRef: RefObject<HTMLHeadingElement | null>;
     onViewConditions: () => void;
+    onShowInput: () => void;
   };
 
 /** 캔버스와 결과 메뉴. 고른 짐과 보는 차량을 함께 쓴다. */
@@ -732,9 +855,24 @@ function Workspace({
   hidden,
   sectionRef,
   mobileHeadingRef,
+  targetStageHeight,
   onViewConditions,
+  onShowInput,
+  inventoryCollapsed,
+  inventoryPanelId,
+  onToggleInventory,
   ...props
 }: WorkspaceProps) {
+  const isXl = useIsXl();
+  const effectiveData = useMemo(() => {
+    const merged = collectPlanCombinations(
+      props.data.combinations,
+      ...(props.estimate.result?.plans ?? [])
+    );
+    return merged.length === props.data.combinations.length
+      ? props.data
+      : { ...props.data, combinations: merged };
+  }, [props.data, props.estimate.result]);
   const stage = useStage(props.estimate, props.draft);
   const { input, status } = props.estimate;
   const activePlan = stage.shown?.plan ?? null;
@@ -743,55 +881,75 @@ function Workspace({
     activePlan !== null
       ? describeMobileSummary(
           activePlan,
-          props.data.combinations,
+          effectiveData.combinations,
           unmeasuredCount
         )
       : null;
+  const hasCompactSummary =
+    summary !== null ||
+    status === 'calculating' ||
+    status === 'error' ||
+    input.kind === 'invalid' ||
+    unmeasuredCount > 0;
+  const selectedUnit = stage.selectedUnitId
+    ? (stage.units.find(unit => unit.id === stage.selectedUnitId) ?? null)
+    : null;
+  const selectedUnitView = selectedUnit
+    ? describeSelectedUnit(
+        selectedUnit,
+        stage.shown?.plan ?? null,
+        stage.shown?.combinationId ?? null,
+        stage.hasLoads ? stage.activeSlot : null
+      )
+    : null;
 
   return (
     <>
       <div
         data-testid="mobile-result-summary"
         className={cn(
-          'flex min-w-0 flex-col gap-3 lg:hidden',
-          hidden && 'max-lg:hidden'
+          'flex min-w-0 flex-col gap-3 xl:hidden',
+          hidden && 'max-lg:hidden',
+          !hasCompactSummary && 'lg:hidden'
         )}
       >
         <h2
           ref={mobileHeadingRef}
           tabIndex={-1}
-          className="scroll-mt-24 text-xl font-semibold outline-none"
+          className="scroll-mt-24 text-heading-5 font-semibold outline-none lg:hidden"
         >
           적재 결과
         </h2>
-        <div className="flex flex-col gap-2 rounded-lg border border-beige-deep bg-cream-soft p-4">
+        <div className="flex flex-col gap-2 rounded-lg border border-beige-deep bg-cream-soft p-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-4 lg:gap-y-2">
           {summary ? (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <StatusBadge tone={summary.tone}>{summary.badge}</StatusBadge>
-                {stage.stale ? (
-                  <span className="text-xs font-medium text-muted-foreground">
-                    직전 계산 결과예요
-                  </span>
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge tone={summary.tone}>{summary.badge}</StatusBadge>
+                  {stage.stale ? (
+                    <span className="text-xs font-medium text-muted-foreground">
+                      직전 계산 결과예요
+                    </span>
+                  ) : null}
+                </div>
+                <p className="text-lg font-semibold leading-snug break-keep">
+                  {summary.headline}
+                </p>
+                {summary.conservativeLine ? (
+                  <p className="text-sm font-medium break-keep">
+                    {summary.conservativeLine}
+                  </p>
+                ) : null}
+                {summary.unmeasuredLine ? (
+                  <p className="text-sm text-muted-foreground break-keep">
+                    {summary.unmeasuredLine}
+                  </p>
                 ) : null}
               </div>
-              <p className="text-lg font-semibold leading-snug break-keep">
-                {summary.headline}
-              </p>
-              {summary.conservativeLine ? (
-                <p className="text-sm font-medium break-keep">
-                  {summary.conservativeLine}
-                </p>
-              ) : null}
-              {summary.unmeasuredLine ? (
-                <p className="text-sm text-muted-foreground break-keep">
-                  {summary.unmeasuredLine}
-                </p>
-              ) : null}
               <Button
                 type="button"
                 variant="onCream"
-                className="mt-1 h-11 self-start"
+                className="mt-1 h-11 shrink-0 self-start lg:mt-0 lg:self-center"
                 onClick={onViewConditions}
               >
                 조건 보기
@@ -825,18 +983,47 @@ function Workspace({
         aria-label="적재함 보기"
         data-testid="stage"
         className={cn(
-          'h-[34rem] max-h-[80dvh] min-w-0 overflow-hidden rounded-xl border border-hairline bg-cream-soft lg:max-h-none xl:h-full',
+          'min-w-0 rounded-xl border border-hairline bg-cream-soft xl:flex xl:flex-col',
           hidden && 'max-lg:hidden'
         )}
       >
-        <StagePanel {...props} stage={stage} />
+        <StagePanel
+          {...props}
+          data={effectiveData}
+          stage={stage}
+          inventoryCollapsed={inventoryCollapsed}
+          inventoryPanelId={inventoryPanelId}
+          targetStageHeight={targetStageHeight}
+          onToggleInventory={onToggleInventory}
+          selection={isXl ? null : selectedUnitView}
+        />
       </section>
       <section
         ref={sectionRef}
         aria-label="적재 결과"
-        className={cn('min-w-0', PANEL_CLASS, hidden && 'max-lg:hidden')}
+        className={cn(
+          'min-w-0 xl:[scrollbar-gutter:stable]',
+          PANEL_CLASS,
+          hidden && 'max-lg:hidden'
+        )}
       >
-        <ResultPanel {...props} stage={stage} />
+        <ResultPanel
+          {...props}
+          data={effectiveData}
+          stage={stage}
+          selection={isXl ? selectedUnitView : null}
+          scrollContainerRef={sectionRef}
+        />
+        <div className="mt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-4 lg:hidden">
+          <Button
+            type="button"
+            variant="dark"
+            className="h-auto min-h-12 w-full px-4 py-2 whitespace-normal"
+            onClick={onShowInput}
+          >
+            짐 선택으로 돌아가기
+          </Button>
+        </div>
       </section>
     </>
   );

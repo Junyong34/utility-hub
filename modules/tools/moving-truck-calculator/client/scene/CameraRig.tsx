@@ -12,7 +12,11 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { PerspectiveCamera, Spherical, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-import { fitDistance, type SceneBox, type Vector } from './scene-model.ts';
+import {
+  computeCameraFrame,
+  type SceneBox,
+  type Vector,
+} from './scene-model.ts';
 
 export type SceneView = 'home' | 'top' | 'side';
 
@@ -29,8 +33,6 @@ const VIEW_DIRECTIONS: Record<SceneView, Vector> = {
   side: [0, 0.1, 1],
 };
 const MOVE_MS = 320;
-/** 아래에 띄운 메뉴에 가리지 않게 장면을 맞출 세로 비율. */
-const USABLE_HEIGHT = 0.75;
 const MAX_POLAR = Math.PI * 0.495;
 
 interface CameraMove {
@@ -45,9 +47,11 @@ function prefersReducedMotion() {
 
 export function CameraRig({
   bounds,
+  bottomInset = 0,
   ref,
 }: {
   bounds: SceneBox;
+  bottomInset?: number;
   ref: Ref<CameraRigHandle>;
 }) {
   const get = useThree(state => state.get);
@@ -60,12 +64,16 @@ export function CameraRig({
   const moveRef = useRef<CameraMove | null>(null);
   const viewRef = useRef<SceneView | 'free'>('home');
   const shownBoundsRef = useRef<SceneBox | null>(null);
+  const fitDistanceRef = useRef<number | null>(null);
 
   useLayoutEffect(() => {
     const controls = new OrbitControls(camera, canvas);
     controls.enablePan = false;
+    controls.enableZoom = true;
+    controls.zoomSpeed = 1;
     controls.maxPolarAngle = MAX_POLAR;
     // 한 손가락으로 위아래로 밀면 페이지가 스크롤되고, 옆으로 밀면 회전한다.
+    // 데스크톱에서는 캔버스 위 마우스 휠·트랙패드 핀치로 확대·축소한다.
     canvas.style.setProperty('touch-action', 'pan-y');
     const handleStart = () => {
       moveRef.current = null;
@@ -75,19 +83,8 @@ export function CameraRig({
     controls.addEventListener('start', handleStart);
     controls.addEventListener('change', handleChange);
 
-    // 일반 휠은 페이지 스크롤에 양보하고 Ctrl·⌘ 휠과 트랙패드 벌리기만 확대에 쓴다.
-    const container = canvas.parentElement;
-    const releaseWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) event.stopPropagation();
-    };
-    container?.addEventListener('wheel', releaseWheel, {
-      capture: true,
-      passive: true,
-    });
-
     controlsRef.current = controls;
     return () => {
-      container?.removeEventListener('wheel', releaseWheel, { capture: true });
       controls.removeEventListener('start', handleStart);
       controls.removeEventListener('change', handleChange);
       controls.dispose();
@@ -123,56 +120,87 @@ export function CameraRig({
     [invalidate, place]
   );
 
-  const show = useCallback(
-    (view: SceneView | 'free', animate: boolean) => {
+  const applyFrame = useCallback(
+    (view: SceneView | 'free', animate: boolean, preserveFreeZoom: boolean) => {
       const controls = controlsRef.current;
       const { size } = get();
       if (!controls || !(controls.object instanceof PerspectiveCamera)) return;
+      if (size.width <= 0 || size.height <= 0) return;
+
       const lens = controls.object;
+      const currentOffset = moveRef.current
+        ? new Vector3().setFromSpherical(moveRef.current.to)
+        : lens.position.clone().sub(controls.target);
+      const currentRadius = currentOffset.length();
       const direction: Vector =
-        view === 'free'
-          ? lens.position.clone().sub(controls.target).toArray()
-          : VIEW_DIRECTIONS[view];
-      const usableFov =
-        (Math.atan(Math.tan((lens.fov * Math.PI) / 360) * USABLE_HEIGHT) *
-          360) /
-        Math.PI;
-      const distance = fitDistance(
+        view === 'free' && currentOffset.lengthSq() > 0
+          ? (currentOffset.toArray() as Vector)
+          : VIEW_DIRECTIONS[view === 'free' ? 'home' : view];
+
+      const frame = computeCameraFrame({
         bounds,
         direction,
-        usableFov,
-        size.width / (size.height * USABLE_HEIGHT)
-      );
-      lens.near = distance / 50;
-      lens.far = distance * 8;
-      lens.updateProjectionMatrix();
-      controls.target.set(...bounds.center);
-      // 바라보는 점을 낮춰 장면을 아래쪽 메뉴 위로 올린다.
-      controls.target.y -=
-        distance *
-        Math.tan((lens.fov * Math.PI) / 360) *
-        (1 - USABLE_HEIGHT) *
-        0.7;
-      controls.minDistance = distance * 0.25;
-      controls.maxDistance = distance * 2;
+        fovDegrees: lens.fov,
+        viewport: size,
+        insets: { bottom: bottomInset },
+      });
+      if (!frame) return;
+
+      lens.near = frame.near;
+      lens.far = frame.far;
+      if (frame.viewOffset) {
+        lens.setViewOffset(
+          frame.viewOffset.fullWidth,
+          frame.viewOffset.fullHeight,
+          frame.viewOffset.offsetX,
+          frame.viewOffset.offsetY,
+          frame.viewOffset.width,
+          frame.viewOffset.height
+        );
+      } else {
+        lens.clearViewOffset();
+        lens.aspect = size.width / size.height;
+        lens.updateProjectionMatrix();
+      }
+
+      controls.target.set(...frame.target);
+      controls.minDistance = frame.minDistance;
+      controls.maxDistance = frame.maxDistance;
+
+      const previousFit = fitDistanceRef.current;
+      const targetRadius =
+        preserveFreeZoom &&
+        view === 'free' &&
+        previousFit !== null &&
+        previousFit > 0 &&
+        currentRadius > 0
+          ? Math.min(
+              Math.max(
+                frame.distance * (currentRadius / previousFit),
+                frame.minDistance
+              ),
+              frame.maxDistance
+            )
+          : frame.distance;
+
+      fitDistanceRef.current = frame.distance;
       viewRef.current = view;
       moveTo(
         new Spherical().setFromVector3(
-          new Vector3(...direction).setLength(distance)
+          new Vector3(...direction).setLength(targetRadius)
         ),
         animate
       );
     },
-    [bounds, get, moveTo]
+    [bottomInset, bounds, get, moveTo]
   );
 
   useLayoutEffect(() => {
     const isNewScene = shownBoundsRef.current !== bounds;
     shownBoundsRef.current = bounds;
-    // 짐을 더해도 사용자가 돌려 둔 방향은 유지하고 거리만 다시 맞춘다.
-    if (isNewScene) show(viewRef.current, false);
-    else if (viewRef.current !== 'free') show(viewRef.current, false);
-  }, [bounds, camera, height, show, width]);
+    // 짐을 더하거나 패널 폭을 바꿔도 사용자가 돌려 둔 방향과 확대 비율은 유지한다.
+    applyFrame(viewRef.current, false, !isNewScene);
+  }, [applyFrame, bounds, bottomInset, camera, height, width]);
 
   useEffect(() => () => void (moveRef.current = null), []);
 
@@ -192,7 +220,7 @@ export function CameraRig({
     };
 
     return {
-      show: view => show(view, true),
+      show: view => applyFrame(view, true, false),
       rotate: degrees =>
         nudge(position => {
           position.theta += (degrees * Math.PI) / 180;
@@ -207,7 +235,7 @@ export function CameraRig({
           );
         }),
     };
-  }, [moveTo, show]);
+  }, [applyFrame, moveTo]);
 
   useFrame(() => {
     const move = moveRef.current;

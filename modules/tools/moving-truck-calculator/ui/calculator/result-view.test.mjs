@@ -18,12 +18,14 @@ import {
 } from '../../domain/test-fixtures.ts';
 import {
   buildMoverQuestions,
+  collectPlanCombinations,
   comparePlans,
   describeConservative,
   describeMobileSummary,
   describePinnedStageBanner,
   describeRecommendation,
   describeRejection,
+  describeSelectedUnit,
   describeStatus,
   groupPlacements,
   groupUnplaced,
@@ -751,5 +753,75 @@ test('모든 차량이 탈락하면 공통 이유를 한도가 가장 넉넉한 
       'A 1대: 짐 부피가 적재함 부피보다 커요',
       'B 1대: 가상 정육면체가 이 차량의 문을 통과하지 못해요',
     ]
+  );
+});
+
+test('선택한 짐 요약은 현재 차량·다른 차량·미배치·바닥 장면을 구분한다', () => {
+  const unit = TWO_VEHICLE_UNITS.find(item => item.id === 'crate:0:0');
+  const cabinet = TWO_VEHICLE_UNITS.find(item => item.id === 'cabinet:0:0');
+  const unplacedUnit = TWO_VEHICLE_UNITS.find(item => item.id === 'crate:3:0');
+
+  assert.equal(
+    describeSelectedUnit(cabinet, TWO, 'a-b', 1).locationText,
+    '자세를 바꿔 실음'
+  );
+  assert.equal(
+    describeSelectedUnit(unit, TWO, 'a-b', 1).locationText,
+    '기본 자세로 실음'
+  );
+  assert.equal(
+    describeSelectedUnit(unit, TWO, 'a-b', 0).locationText,
+    '2번째 차량에 기본 자세로 실음'
+  );
+  assert.equal(
+    describeSelectedUnit(unit, TWO, 'a-b', 'all').locationText,
+    '2번째 차량에 기본 자세로 실음'
+  );
+  assert.equal(
+    describeSelectedUnit(unplacedUnit, TWO, 'a-b', 0).locationText,
+    '차량 밖에 남음'
+  );
+
+  const rejectedPlan = {
+    ...TWO,
+    combinations: TWO.combinations.map(combination =>
+      combination.combinationId === 'a-b'
+        ? {
+            ...combination,
+            unplaced: [{ unitId: 'crate:3:0', reason: 'rejected' }],
+          }
+        : combination
+    ),
+  };
+  assert.equal(
+    describeSelectedUnit(unplacedUnit, rejectedPlan, 'a-b', 0).locationText,
+    '배치 전 검사에서 제외'
+  );
+
+  assert.deepEqual(describeSelectedUnit(unit, null, null, null), {
+    unitId: unit.id,
+    rowId: unit.rowId,
+    label: unit.label,
+    sizeText: '가로 × 깊이 × 높이 900 × 900 × 900mm',
+    locationText: null,
+  });
+});
+
+test('collectPlanCombinations는 기본 조합과 동적 추가 조합을 중복 없이 병합한다', () => {
+  const extra1 = { id: '5t-x3', label: '5톤 3대', vehicleIds: ['a', 'a', 'a'] };
+  const extra2 = {
+    id: '5t-x4',
+    label: '5톤 4대',
+    vehicleIds: ['a', 'a', 'a', 'a'],
+  };
+  const merged = collectPlanCombinations(
+    COMBINATIONS,
+    { extraCombinations: [extra1, COMBINATIONS[0]] },
+    { extraCombinations: [extra1, extra2] }
+  );
+  assert.equal(merged.length, COMBINATIONS.length + 2);
+  assert.deepEqual(
+    merged.slice(-2).map(combo => combo.id),
+    ['5t-x3', '5t-x4']
   );
 });

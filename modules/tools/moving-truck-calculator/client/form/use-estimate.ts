@@ -29,7 +29,12 @@ export interface EstimateState {
 
 type EstimateDependencies = Pick<
   MovingTruckFormProps,
-  'data' | 'algorithmVersion' | 'checkBudget' | 'normalizeInventory' | 'runner'
+  | 'data'
+  | 'algorithmVersion'
+  | 'checkBudget'
+  | 'maxVehicles'
+  | 'normalizeInventory'
+  | 'runner'
 >;
 
 function buildInput(
@@ -73,6 +78,7 @@ export function useEstimate(
     data,
     algorithmVersion,
     checkBudget,
+    maxVehicles,
     normalizeInventory,
     runner,
   }: EstimateDependencies
@@ -126,6 +132,7 @@ export function useEstimate(
           plans: jobInput.plans,
           vehicles: data.vehicles,
           combinations: data.combinations,
+          ...(maxVehicles !== undefined ? { maxVehicles } : {}),
           checkBudget,
         });
         finish(result?.requestId === requestId ? result : null);
@@ -139,7 +146,7 @@ export function useEstimate(
       clearTimeout(timer);
       runner.cancel();
     };
-  }, [job, runner, data, algorithmVersion, checkBudget]);
+  }, [job, runner, data, algorithmVersion, checkBudget, maxVehicles]);
 
   const current = outcome?.job === job ? outcome : null;
   return {

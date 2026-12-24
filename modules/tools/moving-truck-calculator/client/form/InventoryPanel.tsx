@@ -179,8 +179,8 @@ export function InventoryPanel({
           : `품목 ${items.length}개, 규격 ${found.variants.length}개를 찾았어요.`;
 
   return (
-    <div className="flex min-w-0 flex-col gap-8">
-      <section aria-label="짐 고르기" className="flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4">
+      <section aria-label="짐 고르기" className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${id}search`}>전체 검색</Label>
           <Input
@@ -238,7 +238,7 @@ export function InventoryPanel({
             onBack={closePicker}
           />
         ) : (
-          <div ref={cardsRef} className="flex min-w-0 flex-col gap-4">
+          <div ref={cardsRef} className="flex min-w-0 flex-col gap-2.5">
             <p aria-live="polite" className="sr-only">
               {searchAnnouncement}
             </p>
@@ -340,10 +340,14 @@ export function InventoryPanel({
 
       <section
         aria-labelledby={`${id}list`}
-        className="flex min-w-0 flex-col gap-3"
+        className="flex min-w-0 flex-col gap-2"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 id={`${id}list`} tabIndex={-1} className="text-lg font-semibold">
+          <h3
+            id={`${id}list`}
+            tabIndex={-1}
+            className="text-base font-semibold"
+          >
             담은 짐
           </h3>
           <Button
@@ -405,10 +409,10 @@ export function InventoryPanel({
           aria-labelledby={`${id}unmeasured`}
           data-focus="unmeasured"
           tabIndex={-1}
-          className="flex min-w-0 scroll-mt-24 flex-col gap-3 outline-none"
+          className="flex min-w-0 scroll-mt-24 flex-col gap-2 outline-none"
         >
           <div className="flex flex-col gap-1">
-            <h3 id={`${id}unmeasured`} className="text-lg font-semibold">
+            <h3 id={`${id}unmeasured`} className="text-base font-semibold">
               나중에 측정할 짐
             </h3>
             <p className="text-xs leading-relaxed text-muted-foreground break-keep">
@@ -422,11 +426,13 @@ export function InventoryPanel({
               return (
                 <li
                   key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg border border-hairline bg-canvas py-2 pr-1 pl-4"
+                  className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg border border-hairline bg-canvas py-2 pr-1 pl-3"
                 >
                   <div className="min-w-0 flex-1 basis-36 py-1">
-                    <p className="font-medium wrap-anywhere">{item.name}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-body-sm font-medium wrap-anywhere">
+                      {item.name}
+                    </p>
+                    <p className="text-caption text-muted-foreground break-keep wrap-break-word">
                       {getSpaceLabel(item.spaceId)} · 크기 미측정
                     </p>
                   </div>
@@ -468,14 +474,14 @@ export function InventoryPanel({
 
       <section
         aria-labelledby={`${id}boxes`}
-        className="flex min-w-0 flex-col gap-3"
+        className="flex min-w-0 flex-col gap-2"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3
             id={`${id}boxes`}
             data-focus="boxes"
             tabIndex={-1}
-            className="scroll-mt-24 text-lg font-semibold outline-none"
+            className="scroll-mt-24 text-base font-semibold outline-none"
           >
             잔짐 박스
           </h3>
@@ -569,10 +575,10 @@ function ItemCard({
       aria-label={`${item.name} ${hasChoice ? '규격 고르기' : '담기'}`}
       aria-describedby={id}
       onClick={onAdd}
-      className="flex h-full min-h-20 w-full cursor-pointer flex-col justify-between gap-1 rounded-lg border border-hairline bg-canvas p-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-cream-soft disabled:cursor-not-allowed disabled:opacity-50"
+      className="flex h-full min-h-20 w-full cursor-pointer flex-col justify-between gap-1 rounded-lg border border-hairline bg-canvas p-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-cream-soft disabled:cursor-not-allowed disabled:opacity-50"
     >
       <span className="flex items-start justify-between gap-2">
-        <span className="min-w-0 font-medium break-keep wrap-anywhere">
+        <span className="min-w-0 text-body-sm font-medium break-keep wrap-anywhere">
           {item.name}
         </span>
         <Icon
@@ -582,7 +588,7 @@ function ItemCard({
       </span>
       <span
         id={id}
-        className="flex flex-col text-xs leading-relaxed text-muted-foreground tabular-nums"
+        className="flex flex-col text-caption text-muted-foreground tabular-nums break-keep wrap-break-word"
       >
         <span>
           {showSpace ? `${getSpaceLabel(item.spaceId)} · ` : ''}
@@ -629,13 +635,15 @@ function RowList({
           <li
             key={row.id}
             className={cn(
-              'flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border bg-canvas py-2 pr-1 pl-4',
+              'flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border bg-canvas py-2 pr-1 pl-3',
               invalid ? 'border-destructive' : 'border-hairline'
             )}
           >
             <div className="min-w-0 flex-1 basis-40 py-1">
-              <p className="font-medium wrap-anywhere">{row.name}</p>
-              <p className="text-sm text-muted-foreground tabular-nums">
+              <p className="text-body-sm font-medium wrap-anywhere">
+                {row.name}
+              </p>
+              <p className="text-caption text-muted-foreground tabular-nums break-keep wrap-break-word">
                 {describeRow(row, variantLabels)}
               </p>
               {row.separateTransport ? (

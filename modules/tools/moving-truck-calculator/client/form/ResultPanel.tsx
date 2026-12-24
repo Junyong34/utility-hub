@@ -1,4 +1,10 @@
-import { useState, type ReactNode, type RefObject } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import Link from 'next/link';
 import { Copy } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
@@ -35,7 +41,9 @@ import {
   describeStatus,
   getCombinationLabel,
   listConditions,
+  type SelectedUnitView,
 } from '../../ui/calculator/result-view.ts';
+import { SelectionCard } from '../../ui/calculator/SelectionCard.tsx';
 import { getRowLabel, getSpaceLabel } from '../../ui/calculator/spaces.ts';
 import { countUnmeasured, hasExclusions } from './draft-editing.ts';
 import { QuoteCopyDialog } from './QuoteCopyDialog.tsx';
@@ -54,6 +62,8 @@ interface ResultPanelProps {
   draft: InventoryDraft;
   estimate: EstimateState;
   stage: Stage;
+  selection: SelectedUnitView | null;
+  scrollContainerRef: RefObject<HTMLElement | null>;
   headingRef: RefObject<HTMLHeadingElement | null>;
   reduceNotice: string | null;
   onPin: (combinationId: string | null) => void;
@@ -66,14 +76,55 @@ interface ResultPanelProps {
 }
 
 export function ResultPanel(props: ResultPanelProps) {
-  const { data, draft, estimate, headingRef } = props;
+  const { data, draft, estimate, headingRef, selection, scrollContainerRef } =
+    props;
   const [quoteOpen, setQuoteOpen] = useState(false);
+  const [selectionVisible, setSelectionVisible] = useState(true);
+  const selectionRef = useRef<HTMLDivElement>(null);
   const { input, status, result } = estimate;
   const unmeasuredCount = countUnmeasured(draft);
   const original = result?.plans.find(plan => plan.id === 'original');
   const reduced = result?.plans.find(plan => plan.id === 'reduced');
   const activePlan =
     props.stage.planId === 'reduced' && reduced ? reduced : original;
+  const planIsEmpty =
+    original !== undefined &&
+    activePlan !== undefined &&
+    activePlan.recommendation.kind === 'none' &&
+    activePlan.recommendation.reason === 'empty';
+  const selectionInPlan =
+    input.kind === 'ready' && original !== undefined && !planIsEmpty;
+
+  useEffect(() => {
+    const target = selectionRef.current;
+    if (!selection || !target) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setSelectionVisible(entry.isIntersecting),
+      { root: scrollContainerRef.current, threshold: 0.1 }
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [scrollContainerRef, selection, selectionInPlan]);
+
+  const scrollToSelection = () => {
+    const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    selectionRef.current?.scrollIntoView({
+      behavior: reducedMotion ? 'auto' : 'smooth',
+      block: 'nearest',
+    });
+    selectionRef.current?.focus({ preventScroll: true });
+  };
+
+  const selectionNode = selection ? (
+    <div ref={selectionRef} tabIndex={-1} className="scroll-mt-16 outline-none">
+      <SelectionCard
+        selection={selection}
+        onEdit={() => props.onEditRow(selection.rowId)}
+      />
+    </div>
+  ) : null;
   const activeUnits =
     input.kind === 'ready' && activePlan
       ? (input.plans.find(plan => plan.id === activePlan.id)?.units ?? [])
@@ -104,19 +155,37 @@ export function ResultPanel(props: ResultPanelProps) {
       : null;
 
   return (
-    <div className="flex min-w-0 flex-col gap-5">
+    <div className="flex min-w-0 flex-col gap-4">
       <h2
         ref={headingRef}
         tabIndex={-1}
-        className="scroll-mt-24 text-xl font-semibold outline-none max-lg:hidden"
+        className="scroll-mt-24 text-heading-5 font-semibold outline-none max-lg:hidden lg:flex lg:min-h-11 lg:items-center"
       >
         적재 결과
       </h2>
+
+      {selection && !selectionVisible ? (
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-2 rounded-lg border border-hairline-strong bg-card/95 px-3 py-2 shadow-card backdrop-blur-sm">
+          <p className="min-w-0 truncate text-sm font-medium">
+            선택한 짐: {selection.label}
+          </p>
+          <Button
+            type="button"
+            variant="cream"
+            className="h-11 shrink-0"
+            onClick={scrollToSelection}
+          >
+            선택한 짐 보기
+          </Button>
+        </div>
+      ) : null}
 
       <p role="status" className="sr-only">
         {original ? announce(original, reduced, data) : ''}
         {status === 'error' ? '계산을 마치지 못했어요.' : ''}
       </p>
+
+      {!selectionInPlan ? selectionNode : null}
 
       {input.kind === 'empty' ? (
         <EmptyResult
@@ -160,6 +229,7 @@ export function ResultPanel(props: ResultPanelProps) {
       {input.kind === 'ready' && original ? (
         <PlanDetails
           {...props}
+          selectionNode={selectionInPlan ? selectionNode : null}
           original={original}
           reduced={reduced ?? null}
           unitsByPlan={
@@ -194,10 +264,10 @@ export function ResultPanel(props: ResultPanelProps) {
       {input.kind === 'ready' && original ? (
         <section
           aria-labelledby="moving-truck-questions"
-          className="flex flex-col gap-3"
+          className="flex flex-col gap-2"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 id="moving-truck-questions" className="text-lg font-semibold">
+            <h3 id="moving-truck-questions" className="text-base font-semibold">
               견적받기 전 확인할 내용
             </h3>
             <Button
@@ -269,8 +339,8 @@ function Message({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex min-h-48 flex-col items-start justify-center gap-3 rounded-lg border border-beige-deep bg-cream-soft p-5">
-      <h3 className="text-xl font-semibold break-keep">{title}</h3>
+    <div className="flex min-h-48 flex-col items-start justify-center gap-3 rounded-lg border border-beige-deep bg-cream-soft p-4">
+      <h3 className="text-heading-5 font-semibold break-keep">{title}</h3>
       <p className="text-sm leading-relaxed break-keep">{text}</p>
       {children}
     </div>
@@ -406,6 +476,7 @@ function PlanDetails({
   draft,
   estimate,
   stage,
+  selectionNode,
   original,
   reduced,
   unitsByPlan,
@@ -413,6 +484,7 @@ function PlanDetails({
   onEditRow,
   onEnterBoxes,
 }: ResultPanelProps & {
+  selectionNode: ReactNode;
   original: PlanResult;
   reduced: PlanResult | null;
   unitsByPlan: Map<PlanId, TransportUnit[]>;
@@ -426,7 +498,7 @@ function PlanDetails({
     plan.recommendation.reason === 'empty';
 
   return (
-    <div className="flex min-w-0 flex-col gap-5">
+    <div className="flex min-w-0 flex-col gap-4">
       {reduced ? (
         <SegmentedControl
           label="볼 목록"
@@ -446,6 +518,7 @@ function PlanDetails({
         onEditRow={onEditRow}
         onEnterBoxes={onEnterBoxes}
       />
+      {selectionNode}
       {failed ? (
         <Button
           type="button"
@@ -525,7 +598,7 @@ function CombinationDetails({
     <section
       aria-labelledby="moving-truck-shown"
       data-testid="shown-combination"
-      className="flex min-w-0 flex-col gap-4 rounded-lg border border-hairline bg-card p-5"
+      className="flex min-w-0 flex-col gap-3 rounded-lg border border-hairline bg-card p-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h3
@@ -536,7 +609,7 @@ function CombinationDetails({
           <span className="text-sm text-muted-foreground">
             {SOURCE_LABELS[source]}
           </span>
-          <span className="text-lg font-semibold">
+          <span className="text-base font-semibold">
             {getCombinationLabel(result.combinationId, data.combinations)}
           </span>
         </h3>

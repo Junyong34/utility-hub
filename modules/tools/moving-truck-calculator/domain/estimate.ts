@@ -27,12 +27,13 @@ import { isValidLayout } from './validate-layout.ts';
 
 type EvaluationInput = Pick<
   EstimateRequest,
-  'vehicles' | 'combinations' | 'checkBudget'
+  'vehicles' | 'combinations' | 'checkBudget' | 'maxVehicles'
 >;
 
 interface Evaluation {
   combinations: CombinationResult[];
   recommendation: Recommendation;
+  extraCombinations: VehicleCombination[];
 }
 
 /** 결과에 담는 경고의 순서. */
@@ -349,10 +350,93 @@ function recommend(
   };
 }
 
-/** 조합 하나를 평가할 때마다 멈춘다. */
+function formatShortVehicleLabel(vehicle: VehicleSpec): string {
+  return vehicle.label.replace(/\s*탑차$/, '');
+}
+
+function createDynamicCombination(vehicles: VehicleSpec[]): VehicleCombination {
+  const ordered = [...vehicles].sort(
+    (left, right) =>
+      right.classRank - left.classRank ||
+      (left.id < right.id ? -1 : left.id > right.id ? 1 : 0)
+  );
+  const groups: { vehicle: VehicleSpec; count: number }[] = [];
+  for (const vehicle of ordered) {
+    const existing = groups.find(group => group.vehicle.id === vehicle.id);
+    if (existing) existing.count += 1;
+    else groups.push({ vehicle, count: 1 });
+  }
+  const idParts = groups.map(({ vehicle, count }) => {
+    const short = formatShortVehicleLabel(vehicle);
+    const base = /톤$/.test(short)
+      ? short.replaceAll('.', '-').replace(/톤$/, 't')
+      : vehicle.id.replace(/[^a-z0-9-]/gi, '-').toLowerCase();
+    return count > 1 ? `${base}-x${count}` : base;
+  });
+  const labelParts = groups.map(({ vehicle, count }) => {
+    const short = formatShortVehicleLabel(vehicle);
+    return count > 1 ? `${short} ${count}대` : short;
+  });
+  return {
+    id: idParts.join('+'),
+    label: labelParts.join('+'),
+    vehicleIds: ordered.map(vehicle => vehicle.id),
+  };
+}
+
+function combinationSignature(vehicleIds: string[]): string {
+  return [...vehicleIds].sort().join('|');
+}
+
+function buildExtraCandidates(
+  vehicles: VehicleSpec[],
+  baseCombinations: VehicleCombination[],
+  maxVehicles: number
+): VehicleCombination[] {
+  if (vehicles.length === 0 || maxVehicles < 3) return [];
+  const ascending = [...vehicles].sort(
+    (left, right) =>
+      left.classRank - right.classRank ||
+      (left.id < right.id ? -1 : left.id > right.id ? 1 : 0)
+  );
+  const largest = ascending[ascending.length - 1];
+  const seen = new Set(
+    baseCombinations.map(combination =>
+      combinationSignature(combination.vehicleIds)
+    )
+  );
+  const candidates: VehicleCombination[] = [];
+  for (let total = 3; total <= maxVehicles; total += 1) {
+    for (const tail of ascending) {
+      const group: VehicleSpec[] = [
+        ...Array<VehicleSpec>(total - 1).fill(largest),
+        tail,
+      ];
+      const sig = combinationSignature(group.map(vehicle => vehicle.id));
+      if (seen.has(sig)) continue;
+      seen.add(sig);
+      candidates.push(createDynamicCombination(group));
+    }
+  }
+  return candidates.sort((left, right) => {
+    const rankOf = (combo: VehicleCombination) =>
+      sum(
+        combo.vehicleIds.map(
+          id => vehicles.find(vehicle => vehicle.id === id)?.classRank ?? 0
+        )
+      );
+    return (
+      rankOf(left) - rankOf(right) ||
+      left.vehicleIds.length - right.vehicleIds.length ||
+      (left.id < right.id ? -1 : 1)
+    );
+  });
+}
+
+/** 조합 하나를 평가할 때마다 멈춘다. 기본 조합으로 부족하면 N대까지 자동 확장한다. */
 function* evaluate(
   plan: PlanInput,
-  { vehicles, combinations, checkBudget }: EvaluationInput
+  { vehicles, combinations, checkBudget, maxVehicles }: EvaluationInput
 ): Generator<void, Evaluation> {
   const vehiclesById = new Map(vehicles.map(vehicle => [vehicle.id, vehicle]));
   const results: CombinationResult[] = [];
@@ -362,13 +446,81 @@ function* evaluate(
     );
     yield;
   }
+
+  const extraCombinations: VehicleCombination[] = [];
+  const hasFit = results.some(result => result.status === 'fit');
+  const availableVehicles = [...vehiclesById.values()];
+  if (
+    !hasFit &&
+    maxVehicles !== undefined &&
+    maxVehicles >= 3 &&
+    plan.units.length > 0 &&
+    availableVehicles.length > 0
+  ) {
+    const largest = availableVehicles.reduce((best, candidate) =>
+      candidate.classRank > best.classRank ? candidate : best
+    );
+    const fitsLargestIndividually = plan.units.every(
+      unit => findSizeRejections(unit, [largest]).length === 0
+    );
+    if (fitsLargestIndividually) {
+      const candidates = buildExtraCandidates(
+        availableVehicles,
+        combinations,
+        maxVehicles
+      );
+      let lastRejected: {
+        combination: VehicleCombination;
+        rejections: Rejection[];
+      } | null = null;
+
+      for (const candidate of candidates) {
+        const candidateVehicles = candidate.vehicleIds.flatMap(
+          id => vehiclesById.get(id) ?? []
+        );
+        const rejections = findRejections(plan, candidateVehicles);
+        if (rejections.length > 0) {
+          lastRejected = { combination: candidate, rejections };
+          continue;
+        }
+        extraCombinations.push(candidate);
+        const evaluated = evaluateCombination(
+          plan,
+          candidate,
+          vehiclesById,
+          checkBudget
+        );
+        results.push(evaluated);
+        yield;
+        if (evaluated.status === 'fit') break;
+      }
+
+      if (extraCombinations.length === 0 && lastRejected !== null) {
+        extraCombinations.push(lastRejected.combination);
+        results.push(
+          createRejectedResult(
+            lastRejected.combination.id,
+            plan.units,
+            lastRejected.rejections
+          )
+        );
+      }
+    }
+  }
+
+  const allCombinations =
+    extraCombinations.length > 0
+      ? [...combinations, ...extraCombinations]
+      : combinations;
+
   return {
     combinations: results,
     recommendation: recommend(
       plan,
       results,
-      sortCombinations(combinations, vehiclesById)
+      sortCombinations(allCombinations, vehiclesById)
     ),
+    extraCombinations,
   };
 }
 
@@ -409,6 +561,18 @@ function* estimatePlan(
   const needsConservativeCheck =
     estimatedUnits.length > 0 &&
     evaluation.recommendation.kind === 'recommended';
+  const conservativeEval = needsConservativeCheck
+    ? yield* evaluate(
+        { ...plan, units: plan.units.map(toConservativeUnit) },
+        input
+      )
+    : null;
+  const mergedExtras = [...evaluation.extraCombinations];
+  for (const extra of conservativeEval?.extraCombinations ?? []) {
+    if (!mergedExtras.some(item => item.id === extra.id)) {
+      mergedExtras.push(extra);
+    }
+  }
 
   return {
     id: plan.id,
@@ -416,11 +580,12 @@ function* estimatePlan(
     weight: summarizePlanWeight(plan.units, plan.bundleWeightFloors),
     recommendation: evaluation.recommendation,
     combinations: evaluation.combinations,
-    conservative: needsConservativeCheck
-      ? yield* evaluate(
-          { ...plan, units: plan.units.map(toConservativeUnit) },
-          input
-        )
+    ...(mergedExtras.length > 0 ? { extraCombinations: mergedExtras } : {}),
+    conservative: conservativeEval
+      ? {
+          recommendation: conservativeEval.recommendation,
+          combinations: conservativeEval.combinations,
+        }
       : null,
     estimatedRowIds: [...new Set(estimatedUnits.map(unit => unit.rowId))],
     warnings: getWarnings(plan),

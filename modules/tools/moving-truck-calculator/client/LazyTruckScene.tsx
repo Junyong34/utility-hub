@@ -32,7 +32,7 @@ export function LazyTruckScene(props: TruckSceneProps) {
     return (
       <p
         role="status"
-        className="grid h-full place-items-center text-sm text-muted-foreground"
+        className="grid min-h-[15rem] place-items-center text-sm text-muted-foreground xl:h-full"
       >
         3D를 준비하고 있어요
       </p>

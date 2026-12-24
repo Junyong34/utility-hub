@@ -159,6 +159,39 @@ export function LoadList({
   );
 }
 
+/** 여러 차량에 나뉜 배치를 차량 순서대로 한 목록에 보여 준다. */
+export function AllLoadsList({
+  loads,
+  vehicles,
+  units,
+  selectedUnitId,
+  onSelectUnit,
+}: {
+  loads: VehicleLoad[];
+  vehicles: VehicleSpec[];
+  units: TransportUnit[];
+  selectedUnitId: string | null;
+  onSelectUnit: (unitId: string) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-5">
+      {loads.map(load => (
+        <section key={load.slot} className="flex flex-col gap-2">
+          <h3 className="text-sm font-semibold">
+            {getLoadLabel(load, loads.length, vehicles)}
+          </h3>
+          <LoadList
+            load={load}
+            units={units}
+            selectedUnitId={selectedUnitId}
+            onSelectUnit={onSelectUnit}
+          />
+        </section>
+      ))}
+    </div>
+  );
+}
+
 const SOURCE_KINDS = {
   measured: '실측',
   manufacturer: '제조사 자료',

@@ -525,3 +525,391 @@ test('재택근무자 흐름에서 검색어 직접 추가, 미측정 보관·�
   await quoteDialog.getByRole('button', { name: '복사하기' }).click();
   await expect(quoteDialog).toContainText('자동 복사가 막혔어요');
 });
+
+/** 잘림(overflow)을 반영한 실제 보이는 3D 장면 높이를 잰다. */
+async function measureVisibleSceneHeight(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const target = document.querySelector<HTMLElement>(
+      '[data-testid="truck-scene"] [role="img"]'
+    );
+    if (!target) return 0;
+    const rect = target.getBoundingClientRect();
+    let top = rect.top;
+    let bottom = rect.bottom;
+    let current: HTMLElement | null = target.parentElement;
+    while (current) {
+      const style = window.getComputedStyle(current);
+      const overflowY = style.overflowY;
+      const overflow = style.overflow;
+      const clips =
+        overflowY === 'hidden' ||
+        overflowY === 'clip' ||
+        overflowY === 'auto' ||
+        overflowY === 'scroll' ||
+        overflow === 'hidden' ||
+        overflow === 'clip' ||
+        overflow === 'auto' ||
+        overflow === 'scroll';
+      if (clips) {
+        const parentRect = current.getBoundingClientRect();
+        top = Math.max(top, parentRect.top);
+        bottom = Math.min(bottom, parentRect.bottom);
+      }
+      current = current.parentElement;
+    }
+    return Math.max(0, Math.round(bottom - top));
+  });
+}
+
+for (const viewport of [
+  { width: 320, height: 640 },
+  { width: 360, height: 740 },
+  { width: 390, height: 844 },
+]) {
+  test(`모바일에서 두 차량을 비교하고 짐을 선택해도 3D 장면 높이가 240px 이상 유지된다 (${viewport.width}x${viewport.height})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openCalculator(page);
+
+    await page.getByRole('button', { name: '거실장 담기' }).click();
+    await page.getByRole('button', { name: /결과 보기$/ }).click();
+
+    const stage = page.getByRole('region', { name: '적재함 보기' });
+    await stage.getByRole('combobox', { name: '비교할 차량' }).click();
+    await page.getByRole('option', { name: '2.5톤+1톤', exact: true }).click();
+
+    await stage.getByRole('radio', { name: '목록' }).click();
+    await stage.getByRole('button', { name: /거실장 1개/ }).click();
+    await stage.getByRole('radio', { name: '3D' }).click();
+
+    await expect(stage.getByRole('img', { name: /적재 장면/ })).toBeVisible();
+    const visibleHeight = await measureVisibleSceneHeight(page);
+    expect(visibleHeight).toBeGreaterThanOrEqual(240);
+
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth
+      )
+    ).toBe(true);
+
+    const rotateLeft = stage.getByRole('button', { name: '왼쪽으로 회전' });
+    await rotateLeft.scrollIntoViewIfNeeded();
+    await expect(rotateLeft).toBeVisible();
+
+    const editButton = stage.getByRole('button', { name: '수정', exact: true });
+    await editButton.scrollIntoViewIfNeeded();
+    await expect(editButton).toBeVisible();
+    await editButton.click();
+    const dialog = page.getByRole('dialog', { name: '거실장 수정' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: '취소' }).click();
+    await expect(editButton).toBeFocused();
+  });
+}
+
+test('PC에서 입력 패널을 접고 펼치며 휠 확대·축소와 단일 선택 카드가 동작한다 (1280px)', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openCalculator(page);
+
+  const search = page.getByLabel('전체 검색');
+  await search.fill('거실장');
+  await page.getByRole('button', { name: '거실장 담기' }).click();
+
+  const stage = page.getByRole('region', { name: '적재함 보기' });
+  const result = page.getByRole('region', { name: '적재 결과' });
+  await expect(stage.getByRole('img', { name: /적재 장면/ })).toBeVisible();
+
+  // 목록에서 짐을 선택하면 PC 우측 적재 결과에만 단일 선택 카드가 뜬다.
+  await stage.getByRole('radio', { name: '목록' }).click();
+  await stage.getByRole('button', { name: /거실장 1개/ }).click();
+  await stage.getByRole('radio', { name: '3D' }).click();
+
+  await expect(page.getByTestId('selected-unit-card')).toHaveCount(1);
+  await expect(result.getByTestId('selected-unit-card')).toBeVisible();
+
+  // 입력 접기 시 입력 패널이 숨겨지고 적재함 폭이 300px 이상 넓어진다.
+  const stageBefore = await stage.boundingBox();
+  expect(stageBefore).not.toBeNull();
+  const collapseButton = stage.getByRole('button', { name: '짐 접기' });
+  await expect(collapseButton).toHaveAttribute('aria-expanded', 'true');
+  await collapseButton.click();
+
+  const expandButton = stage.getByRole('button', { name: '짐 펼치기' });
+  await expect(expandButton).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('group', { name: '우리 집 짐' })).toBeHidden();
+  const stageAfter = await stage.boundingBox();
+  expect(stageAfter).not.toBeNull();
+  expect(stageAfter!.width - stageBefore!.width).toBeGreaterThanOrEqual(300);
+  await expect(result.getByTestId('selected-unit-card')).toBeVisible();
+
+  // 3D 캔버스 위 마우스 휠 시 페이지 스크롤 대신 줌으로 처리된다.
+  const canvasBox = await stage
+    .getByRole('img', { name: /적재 장면/ })
+    .boundingBox();
+  expect(canvasBox).not.toBeNull();
+  const scrollBefore = await page.evaluate(() => window.scrollY);
+  await page.mouse.move(
+    canvasBox!.x + canvasBox!.width / 2,
+    canvasBox!.y + canvasBox!.height / 2
+  );
+  await page.mouse.wheel(0, -120);
+  await page.waitForTimeout(150);
+  const scrollAfter = await page.evaluate(() => window.scrollY);
+  expect(scrollAfter).toBe(scrollBefore);
+
+  // 다시 펼치면 검색어와 입력 상태가 그대로 보존된다.
+  await expandButton.click();
+  await expect(search).toBeVisible();
+  await expect(search).toHaveValue('거실장');
+  expect(errors).toEqual([]);
+});
+
+test('1024px 중간 폭에서 장면 위 요약과 입력 접기가 동작하고 가로 넘침이 없다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await openCalculator(page);
+
+  await page.getByRole('button', { name: '거실장 담기' }).click();
+  const summary = page.getByTestId('mobile-result-summary');
+  await expect(summary).toBeVisible();
+  await expect(summary).toContainText('1톤');
+
+  const stage = page.getByRole('region', { name: '적재함 보기' });
+  await stage.getByRole('button', { name: '짐 접기' }).click();
+  await expect(stage.getByRole('button', { name: '짐 펼치기' })).toBeVisible();
+  await expect(page.getByRole('group', { name: '우리 집 짐' })).toBeHidden();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth
+    )
+  ).toBe(true);
+});
+
+test('다중 차량 조합에서 전체 보기와 개별 차량(1번·2번) 전환이 3D·목록에 모두 동작한다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openCalculator(page);
+
+  await addSofa(page);
+  await page.getByRole('button', { name: '거실장 담기' }).click();
+
+  const stage = page.getByRole('region', { name: '적재함 보기' });
+  await stage.getByRole('combobox', { name: '비교할 차량' }).click();
+  await page.getByRole('option', { name: '5톤+2.5톤', exact: true }).click();
+
+  const slotControl = stage.getByRole('group', { name: '볼 차량' });
+  await expect(
+    slotControl.getByRole('radio', { name: '전체 (2대)' })
+  ).toBeChecked();
+  await expect(
+    slotControl.getByRole('radio', { name: '1번 차 · 5톤 탑차' })
+  ).toBeVisible();
+  await expect(
+    slotControl.getByRole('radio', { name: '2번 차 · 2.5톤 탑차' })
+  ).toBeVisible();
+  await expect(
+    stage.getByRole('img', { name: /^차량 2대 전체 적재 장면/ })
+  ).toBeVisible();
+
+  // 목록 모드에서도 전체 보기(차량별 구역)와 개별 차량 전환이 연동된다.
+  await stage.getByRole('radio', { name: '목록' }).click();
+  await expect(
+    stage.getByRole('heading', { name: '1번 차 · 5톤 탑차' })
+  ).toBeVisible();
+  await expect(
+    stage.getByRole('heading', { name: '2번 차 · 2.5톤 탑차' })
+  ).toBeVisible();
+
+  await slotControl.getByRole('radio', { name: '2번 차 · 2.5톤 탑차' }).click();
+  await expect(
+    stage.getByRole('heading', { name: '1번 차 · 5톤 탑차' })
+  ).toHaveCount(0);
+
+  // 3D 모드에서 1번 차 → 2번 차 → 전체 (2대) 전환 검증
+  await stage.getByRole('radio', { name: '3D' }).click();
+  await expect(
+    stage.getByRole('img', { name: /^2번째 차량 · 2.5톤 탑차 적재 장면/ })
+  ).toBeVisible();
+  await slotControl.getByRole('radio', { name: '1번 차 · 5톤 탑차' }).click();
+  await expect(
+    stage.getByRole('img', { name: /^1번째 차량 · 5톤 탑차 적재 장면/ })
+  ).toBeVisible();
+  await slotControl.getByRole('radio', { name: '전체 (2대)' }).click();
+  await expect(
+    stage.getByRole('img', { name: /^차량 2대 전체 적재 장면/ })
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth
+    )
+  ).toBe(true);
+});
+
+test('5톤 2대를 넘는 대량 짐을 넣으면 3대 이상으로 자동 확장하고 1·2·3번 차량을 전환할 수 있다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openCalculator(page);
+
+  await addSofa(page);
+  const qtyInput = page.getByRole('textbox', { name: '거실 소파 수량' });
+  await qtyInput.fill('10');
+  await qtyInput.press('Enter');
+
+  const recommendation = page.getByTestId('recommendation');
+  await expect(recommendation).toContainText(/5톤 (?:2대\+|3대)/);
+
+  const stage = page.getByRole('region', { name: '적재함 보기' });
+  const slotGroup = stage.getByRole('group', { name: '볼 차량' });
+  await expect(
+    slotGroup.getByRole('button', { name: '전체 (3대)' })
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(slotGroup.getByRole('button', { name: /1번 차/ })).toBeVisible();
+  await expect(slotGroup.getByRole('button', { name: /2번 차/ })).toBeVisible();
+  await expect(slotGroup.getByRole('button', { name: /3번 차/ })).toBeVisible();
+
+  await expect(
+    stage.getByRole('img', { name: /^차량 3대 전체 적재 장면/ })
+  ).toBeVisible();
+
+  await slotGroup.getByRole('button', { name: /3번 차/ }).click();
+  await expect(
+    stage.getByRole('img', { name: /^3번째 차량 · / })
+  ).toBeVisible();
+  await slotGroup.getByRole('button', { name: '전체 (3대)' }).click();
+  await expect(
+    stage.getByRole('img', { name: /^차량 3대 전체 적재 장면/ })
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth
+    )
+  ).toBe(true);
+});
+
+async function expectInsideStageAndUnclipped(
+  stage: ReturnType<Page['getByRole']>,
+  button: ReturnType<Page['getByRole']>
+) {
+  await expect(button).toBeVisible();
+  const stageBox = await stage.boundingBox();
+  const btnBox = await button.boundingBox();
+  expect(stageBox).not.toBeNull();
+  expect(btnBox).not.toBeNull();
+  expect(btnBox!.x).toBeGreaterThanOrEqual(stageBox!.x - 1);
+  expect(btnBox!.y).toBeGreaterThanOrEqual(stageBox!.y - 1);
+  expect(btnBox!.x + btnBox!.width).toBeLessThanOrEqual(
+    stageBox!.x + stageBox!.width + 1
+  );
+  expect(btnBox!.y + btnBox!.height).toBeLessThanOrEqual(
+    stageBox!.y + stageBox!.height + 1
+  );
+}
+
+for (const viewport of [
+  { width: 1280, height: 720 },
+  { width: 1366, height: 768 },
+]) {
+  test(`데스크톱 첫 화면에서 작업 영역 시작점과 카메라 조작부가 보인다 (${viewport.width}x${viewport.height})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openCalculator(page);
+
+    await page.getByRole('button', { name: '거실장 담기' }).click();
+    const stage = page.getByRole('region', { name: '적재함 보기' });
+    await expect(stage.getByRole('img', { name: /적재 장면/ })).toBeVisible();
+
+    const stageBox = await stage.boundingBox();
+    expect(stageBox).not.toBeNull();
+    expect(stageBox!.y).toBeLessThanOrEqual(245);
+
+    const rotateLeft = stage.getByRole('button', { name: '왼쪽으로 회전' });
+    const resetCamera = stage.getByRole('button', { name: '원위치' });
+    await expectInsideStageAndUnclipped(stage, rotateLeft);
+    await expectInsideStageAndUnclipped(stage, resetCamera);
+    await expect(rotateLeft).toBeInViewport();
+    await expect(resetCamera).toBeInViewport();
+
+    if (viewport.width === 1366) {
+      await stage.getByRole('combobox', { name: '비교할 차량' }).click();
+      await page
+        .getByRole('option', { name: '2.5톤+1톤', exact: true })
+        .click();
+      await expect(stage.getByTestId('pinned-stage-banner')).toBeVisible();
+      await expectInsideStageAndUnclipped(stage, rotateLeft);
+      await expectInsideStageAndUnclipped(stage, resetCamera);
+    }
+  });
+}
+
+test('다중 차량 3·9·10대에서 입력을 펼친 채로 모든 차량과 조작부에 접근할 수 있다 (1280x800)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openCalculator(page);
+
+  await addSofa(page);
+  const qtyInput = page.getByRole('textbox', { name: '거실 소파 수량' });
+  const stage = page.getByRole('region', { name: '적재함 보기' });
+  const resetCamera = stage.getByRole('button', { name: '원위치' });
+  const wallsButton = stage.getByRole('button', { name: '외벽 표시' });
+
+  // 3대: 버튼 그룹 유지, 3번 차 선택 및 조작부 노출 확인
+  await qtyInput.fill('12');
+  await qtyInput.press('Enter');
+  const slotGroup = stage.getByRole('group', { name: '볼 차량' });
+  await expect(
+    slotGroup.getByRole('button', { name: '전체 (3대)' })
+  ).toBeVisible();
+  await slotGroup.getByRole('button', { name: /3번 차/ }).click();
+  await expect(
+    stage.getByRole('img', { name: /^3번째 차량 · / })
+  ).toBeVisible();
+  await expectInsideStageAndUnclipped(stage, resetCamera);
+  await expectInsideStageAndUnclipped(stage, wallsButton);
+
+  // 9대: 2줄을 넘으므로 combobox 전환, 기존 선택(3번 차) 보존 후 9번 차 선택 및 조작부 노출 확인
+  await qtyInput.fill('35');
+  await qtyInput.press('Enter');
+  const slotSelect = stage.getByRole('combobox', { name: '볼 차량' });
+  await expect(slotSelect).toBeVisible();
+  await expect(slotSelect).toContainText('3번 차');
+  await slotSelect.click();
+  await expect(page.getByRole('option', { name: '전체 (9대)' })).toBeVisible();
+  await page.getByRole('option', { name: /9번 차/ }).click();
+  await expect(
+    stage.getByRole('img', { name: /^9번째 차량 · / })
+  ).toBeVisible();
+  await expectInsideStageAndUnclipped(stage, resetCamera);
+  await expectInsideStageAndUnclipped(stage, wallsButton);
+
+  // 입력 접기 시에도 선택한 9번 차 유지 및 조작부 잘림 없음
+  await stage.getByRole('button', { name: '짐 접기' }).click();
+  await expect(
+    stage.getByRole('img', { name: /^9번째 차량 · / })
+  ).toBeVisible();
+  await expectInsideStageAndUnclipped(stage, resetCamera);
+  await stage.getByRole('button', { name: '짐 펼치기' }).click();
+
+  // 10대: combobox 유지, 10번 차 선택 및 조작부 노출 확인
+  await qtyInput.fill('150');
+  await qtyInput.press('Enter');
+  await expect(slotSelect).toBeVisible();
+  await expect(slotSelect).toContainText('9번 차');
+  await slotSelect.click();
+  await expect(page.getByRole('option', { name: '전체 (10대)' })).toBeVisible();
+  await page.getByRole('option', { name: /10번 차/ }).click();
+  await expect(
+    stage.getByRole('img', { name: /^10번째 차량 · / })
+  ).toBeVisible();
+  await expectInsideStageAndUnclipped(stage, resetCamera);
+});

@@ -23,27 +23,26 @@ import {
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/class-names';
 
-import type { TransportUnit } from '../../domain/types.ts';
 import type { TruckSceneProps } from '../contracts.ts';
 import type { CameraRigHandle } from './CameraRig.tsx';
 import {
   buildFloorModel,
   buildSceneModel,
-  locateUnit,
+  getTruckPalette,
   type FloorScene,
   type SceneUnit,
-  type UnitLocation,
 } from './scene-model.ts';
 import {
   TruckCanvas,
   type LoadScene,
   type SceneLabel,
 } from './TruckCanvas.tsx';
-import { useSceneTheme } from './use-scene-theme.ts';
+import { useSceneTheme, type SceneTheme } from './use-scene-theme.ts';
 
 const ROTATE_STEP = 30;
 const ZOOM_STEP = 1.25;
 const MAX_NAME_LABELS = 6;
+const LG_QUERY = '(min-width: 1024px)';
 
 class SceneErrorBoundary extends Component<
   { onError: () => void; children: ReactNode },
@@ -67,6 +66,7 @@ class SceneErrorBoundary extends Component<
 interface OverlayLabel extends SceneLabel {
   text: string;
   tone: 'selected' | 'unplaced' | 'name' | 'guide';
+  dotColor?: string;
 }
 
 function above({ center, size }: SceneUnit['box']): SceneLabel['position'] {
@@ -75,7 +75,8 @@ function above({ center, size }: SceneUnit['box']): SceneLabel['position'] {
 
 function buildLabels(
   model: LoadScene | FloorScene,
-  selected: SceneUnit | null
+  selected: SceneUnit | null,
+  theme: SceneTheme
 ): OverlayLabel[] {
   const named = new Set<string>();
   const labels: OverlayLabel[] = [];
@@ -101,20 +102,33 @@ function buildLabels(
         position: above(unit.box),
       });
     }
-    labels.push(
-      {
-        id: 'door',
-        text: '후문',
-        tone: 'guide',
-        position: above(model.truck.door),
-      },
-      {
-        id: 'cab',
-        text: '운전석',
-        tone: 'guide',
-        position: above(model.truck.cab),
+    if (model.mode === 'all') {
+      for (const entry of model.trucks) {
+        const palette = getTruckPalette(entry.vehicle.id, theme.dark, theme);
+        labels.push({
+          id: `truck:${entry.slot}`,
+          text: `${entry.slot + 1}번 차 · ${entry.vehicle.label}`,
+          tone: 'guide',
+          dotColor: palette.cab,
+          position: above(entry.truck.cab),
+        });
       }
-    );
+    } else {
+      labels.push(
+        {
+          id: 'door',
+          text: '후문',
+          tone: 'guide',
+          position: above(model.truck.door),
+        },
+        {
+          id: 'cab',
+          text: '운전석',
+          tone: 'guide',
+          position: above(model.truck.cab),
+        }
+      );
+    }
   }
   // 차 안에서는 상자로 그린 짐만, 바닥에 펼쳤을 때는 종류마다 하나씩 이름을 붙인다.
   for (const unit of model.placed) {
@@ -144,48 +158,10 @@ const LABEL_TONES: Record<OverlayLabel['tone'], string> = {
   guide: 'bg-canvas/80 text-muted-foreground',
 };
 
-function describeLocation(
-  location: UnitLocation | null,
-  model: LoadScene | FloorScene
-): string | null {
-  if (!location) return null;
-  if (location.kind === 'unplaced') {
-    return location.reason === 'rejected'
-      ? '배치 전 검사에서 제외'
-      : '차량 밖에 남음';
-  }
-  const pose = location.lying ? '자세를 바꿔 실음' : '기본 자세로 실음';
-  if (model.kind === 'load' && model.slot === location.slot) return pose;
-  return `${location.slot + 1}번째 차량에 ${pose}`;
-}
-
-function SelectionSummary({
-  unit,
-  location,
-  onEdit,
-}: {
-  unit: TransportUnit;
-  location: string | null;
-  onEdit: () => void;
-}) {
-  const { widthMm, depthMm, heightMm } = unit.packedSize;
-  const size = [widthMm, depthMm, heightMm]
-    .map(value => value.toLocaleString('ko-KR'))
-    .join(' × ');
-  return (
-    <div className="border-hairline-strong bg-canvas shadow-card flex max-w-full items-center gap-3 rounded-lg border py-1.5 pr-1.5 pl-4">
-      <p className="min-w-0 text-sm break-keep wrap-anywhere">
-        <strong className="font-semibold">{unit.label}</strong>
-        <span className="text-muted-foreground block tabular-nums">
-          {`가로 × 깊이 × 높이 ${size}mm`}
-          {location && ` · ${location}`}
-        </span>
-      </p>
-      <Button type="button" variant="cream" className="h-11" onClick={onEdit}>
-        수정
-      </Button>
-    </div>
-  );
+interface ToolbarLayout {
+  singleRow: boolean;
+  floating: boolean;
+  bottomInset: number;
 }
 
 export function TruckScene({
@@ -196,11 +172,17 @@ export function TruckScene({
   activeSlot,
   selectedUnitId,
   onSelectUnit,
-  onEditUnit,
   onUnavailable,
 }: TruckSceneProps) {
   const [failed, setFailed] = useState(false);
   const [showWalls, setShowWalls] = useState(true);
+  const [toolbarLayout, setToolbarLayout] = useState<ToolbarLayout>({
+    singleRow: false,
+    floating: false,
+    bottomInset: 0,
+  });
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const toolbarWrapperRef = useRef<HTMLDivElement>(null);
   const camera = useRef<CameraRigHandle>(null);
   const labelElements = useRef(new Map<string, HTMLElement>());
   const reported = useRef(false);
@@ -241,16 +223,73 @@ export function TruckScene({
       ) ?? null,
     [model, selectedUnitId]
   );
-  const labels = useMemo(() => buildLabels(model, selected), [model, selected]);
-  const location =
-    plan && combinationId && selectedUnitId
-      ? locateUnit(plan, combinationId, selectedUnitId)
-      : null;
-  const selectedUnit = units.find(unit => unit.id === selectedUnitId);
+  const labels = useMemo(
+    () => buildLabels(model, selected, theme),
+    [model, selected, theme]
+  );
+  const isLoad = model.kind === 'load';
+
+  useEffect(() => {
+    if (failed) return;
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+
+    const mq = window.matchMedia(LG_QUERY);
+    let rafId: number | null = null;
+
+    const measure = () => {
+      rafId = null;
+      const width = viewport.clientWidth;
+      const height = viewport.clientHeight;
+      if (width <= 0 || height <= 0) return;
+
+      const rootFontSize =
+        Number.parseFloat(
+          getComputedStyle(document.documentElement).fontSize
+        ) || 16;
+      const singleRowMinPx = (isLoad ? 28.5 : 25) * rootFontSize;
+      const singleRow = width >= singleRowMinPx;
+      setToolbarLayout(prev => {
+        const floating =
+          mq.matches &&
+          singleRow &&
+          (prev.floating
+            ? height >= 18 * rootFontSize
+            : height >= 15.5 * rootFontSize);
+        const bottomInset = floating
+          ? Math.ceil(toolbarWrapperRef.current?.offsetHeight ?? 0)
+          : 0;
+        return prev.singleRow === singleRow &&
+          prev.floating === floating &&
+          prev.bottomInset === bottomInset
+          ? prev
+          : { singleRow, floating, bottomInset };
+      });
+    };
+
+    const schedule = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(measure);
+    };
+
+    const observer = new ResizeObserver(schedule);
+    observer.observe(viewport);
+    if (toolbarWrapperRef.current) {
+      observer.observe(toolbarWrapperRef.current);
+    }
+    mq.addEventListener('change', schedule);
+    measure();
+
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      observer.disconnect();
+      mq.removeEventListener('change', schedule);
+    };
+  }, [failed, isLoad]);
 
   if (failed) {
     return (
-      <p className="text-muted-foreground grid h-full place-items-center p-6 text-sm break-keep">
+      <p className="text-muted-foreground grid min-h-[15rem] place-items-center p-6 text-sm break-keep xl:flex-1">
         이 기기에서 3D 화면을 표시하지 못했어요.
       </p>
     );
@@ -258,12 +297,25 @@ export function TruckScene({
 
   const description =
     model.kind === 'load'
-      ? `${model.slotCount > 1 ? `${model.slot + 1}번째 차량 · ` : ''}${model.vehicle.label} 적재 장면. 실은 짐 ${model.placed.length}개, 차량 밖에 남은 짐 ${model.unplaced.length}개`
+      ? model.mode === 'all'
+        ? `차량 ${model.trucks.length}대 전체 적재 장면. 실은 짐 ${model.placed.length}개, 차량 밖에 남은 짐 ${model.unplaced.length}개`
+        : `${model.slotCount > 1 && typeof model.slot === 'number' ? `${model.slot + 1}번째 차량 · ` : ''}${model.vehicle.label} 적재 장면. 실은 짐 ${model.placed.length}개, 차량 밖에 남은 짐 ${model.unplaced.length}개`
       : `차량 없이 바닥에 펼친 짐 ${model.placed.length}개`;
 
+  const divider = toolbarLayout.singleRow ? (
+    <span
+      aria-hidden="true"
+      className="mx-0.5 h-6 w-px shrink-0 self-center bg-hairline-soft"
+    />
+  ) : null;
+
   return (
-    <div className="relative flex h-full min-h-0 flex-col">
-      <div className="relative min-h-0 flex-1 overflow-hidden">
+    <div className="relative flex flex-col xl:min-h-0 xl:flex-1">
+      <div
+        ref={viewportRef}
+        data-testid="truck-scene-viewport"
+        className="relative h-[clamp(15rem,40dvh,24rem)] min-h-[15rem] w-full overflow-hidden lg:h-[clamp(22rem,48dvh,32rem)] xl:h-auto xl:min-h-[15rem] xl:flex-1"
+      >
         <div role="img" aria-label={description} className="absolute inset-0">
           <SceneErrorBoundary onError={handleFailure}>
             <TruckCanvas
@@ -274,6 +326,7 @@ export function TruckScene({
               labels={labels}
               labelElements={labelElements}
               cameraRef={camera}
+              bottomInset={toolbarLayout.bottomInset}
               onSelect={handleSelect}
               onFailure={handleFailure}
             />
@@ -299,23 +352,36 @@ export function TruckScene({
                 LABEL_TONES[label.tone]
               )}
             >
+              {label.dotColor ? (
+                <span
+                  aria-hidden="true"
+                  className="mr-1.5 inline-block size-2 rounded-full align-middle"
+                  style={{ backgroundColor: label.dotColor }}
+                />
+              ) : null}
               {label.text}
             </span>
           ))}
         </div>
       </div>
-      <div className="pointer-events-none flex flex-col items-center gap-2 p-2 *:pointer-events-auto sm:absolute sm:inset-x-0 sm:bottom-0 sm:p-3">
-        {selectedUnit ? (
-          <SelectionSummary
-            unit={selectedUnit}
-            location={describeLocation(location, model)}
-            onEdit={() => onEditUnit(selectedUnit.id)}
-          />
-        ) : null}
+
+      <div
+        ref={toolbarWrapperRef}
+        className={
+          toolbarLayout.floating
+            ? 'pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-3 pt-2 pb-3 *:pointer-events-auto'
+            : 'flex justify-center p-2'
+        }
+      >
         <div
           role="group"
           aria-label="3D 화면 조작"
-          className="border-hairline bg-canvas/95 shadow-card grid w-full grid-cols-4 gap-0.5 rounded-xl border p-1 sm:flex sm:w-auto"
+          className={cn(
+            'border-hairline bg-canvas/95 shadow-card gap-0.5 rounded-xl border p-1',
+            toolbarLayout.singleRow
+              ? 'inline-flex w-auto items-center'
+              : 'grid w-full grid-cols-4'
+          )}
         >
           <SceneButton
             label="왼쪽으로 회전"
@@ -339,6 +405,7 @@ export function TruckScene({
             icon={<Minus />}
             onClick={() => camera.current?.zoom(1 / ZOOM_STEP)}
           />
+          {divider}
           <SceneButton
             label="위에서 보기"
             text="위"
@@ -356,14 +423,17 @@ export function TruckScene({
             icon={<RefreshCcw />}
             onClick={() => camera.current?.show('home')}
           />
-          {model.kind === 'load' ? (
-            <SceneButton
-              label="외벽 표시"
-              text="외벽"
-              icon={<Box />}
-              pressed={showWalls}
-              onClick={() => setShowWalls(value => !value)}
-            />
+          {isLoad ? (
+            <>
+              {divider}
+              <SceneButton
+                label="외벽 표시"
+                text="외벽"
+                icon={<Box />}
+                pressed={showWalls}
+                onClick={() => setShowWalls(value => !value)}
+              />
+            </>
           ) : null}
         </div>
       </div>

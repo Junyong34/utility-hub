@@ -1151,22 +1151,34 @@ main:has([data-calculator-header]) {
   }
 
   @media (min-width: 1024px) {
-    .explore-list-scrollbar {
+    .explore-list-scrollbar,
+    .panel-scrollbar {
       scrollbar-width: thin;
       scrollbar-color: var(--stone) transparent;
     }
 
-    .explore-list-scrollbar::-webkit-scrollbar {
+    .explore-list-scrollbar::-webkit-scrollbar,
+    .panel-scrollbar::-webkit-scrollbar {
       width: 6px;
     }
 
-    .explore-list-scrollbar::-webkit-scrollbar-track {
+    .explore-list-scrollbar::-webkit-scrollbar-track,
+    .panel-scrollbar::-webkit-scrollbar-track {
       background: transparent;
     }
 
-    .explore-list-scrollbar::-webkit-scrollbar-thumb {
+    .explore-list-scrollbar::-webkit-scrollbar-thumb,
+    .panel-scrollbar::-webkit-scrollbar-thumb {
       border-radius: 9999px;
       background-color: var(--stone);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .explore-list-scrollbar,
+    .panel-scrollbar {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
     }
   }
 }

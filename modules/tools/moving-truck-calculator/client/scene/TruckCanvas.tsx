@@ -24,6 +24,7 @@ import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js
 import { CameraRig, type CameraRigHandle } from './CameraRig.tsx';
 import type { ShapeTone } from './item-shape.ts';
 import {
+  getTruckPalette,
   groupInstances,
   type FloorScene,
   type InstanceGroup,
@@ -260,11 +261,14 @@ function GlassBox({
 
 function FloorLines({ floor, color }: { floor: SceneBox; color: string }) {
   const positions = useMemo(() => {
-    const [length, , width] = floor.size;
-    const y = 0.002;
+    const [length, height, width] = floor.size;
+    const minX = floor.center[0] - length / 2;
+    const minZ = floor.center[2] - width / 2;
+    const maxZ = floor.center[2] + width / 2;
+    const y = floor.center[1] + height / 2 + 0.004;
     const points: number[] = [];
     for (let x = 0.5; x < length - 0.05; x += 0.5) {
-      points.push(x, y, 0, x, y, -width);
+      points.push(minX + x, y, minZ, minX + x, y, maxZ);
     }
     return new Float32Array(points);
   }, [floor]);
@@ -279,28 +283,31 @@ function FloorLines({ floor, color }: { floor: SceneBox; color: string }) {
 }
 
 function Truck({
+  vehicleId,
   truck,
   theme,
   showWalls,
 }: {
+  vehicleId: string;
   truck: TruckBody;
   theme: SceneTheme;
   showWalls: boolean;
 }) {
+  const palette = getTruckPalette(vehicleId, theme.dark, theme);
   return (
     <group>
-      <SolidBox box={truck.floor} color={theme.floor} />
+      <SolidBox box={truck.floor} color={palette.floor} />
       <FloorLines floor={truck.floor} color={theme.ink} />
-      <SolidBox box={truck.chassis} color={theme.chassis} />
+      <SolidBox box={truck.chassis} color={palette.chassis} />
       <mesh position={truck.cab.center}>
         <RoundedBox
           args={[...truck.cab.size, 3, Math.min(...truck.cab.size) * 0.12]}
         />
-        <meshLambertMaterial color={theme.cab} />
+        <meshLambertMaterial color={palette.cab} />
       </mesh>
       <SolidBox box={truck.windshield} color={theme.glass} />
       <SolidBox box={truck.sideWindow} color={theme.glass} />
-      <SolidBox box={truck.bumper} color={theme.chassis} />
+      <SolidBox box={truck.bumper} color={palette.chassis} />
       {truck.wheels.map(({ center, radius, width }) => (
         <mesh
           key={center.join()}
@@ -315,13 +322,13 @@ function Truck({
       <BoxOutline box={truck.door} color={theme.ink} width={3} />
       {showWalls && (
         <>
-          <GlassBox box={truck.cargo} color={theme.wall} opacity={0.16} />
+          <GlassBox box={truck.cargo} color={palette.wall} opacity={0.18} />
           {truck.doorLeaves.map(leaf => (
             <GlassBox
               key={leaf.center.join()}
               box={leaf}
-              color={theme.wall}
-              opacity={0.4}
+              color={palette.wall}
+              opacity={0.42}
             />
           ))}
         </>
@@ -334,10 +341,12 @@ function Truck({
 function RenderLoop({
   labels,
   labelElements,
+  bottomInset,
   onFailure,
 }: {
   labels: SceneLabel[];
   labelElements: LabelElements;
+  bottomInset: number;
   onFailure: () => void;
 }) {
   const gl = useThree(state => state.gl);
@@ -354,7 +363,7 @@ function RenderLoop({
     };
   }, [gl, onFailure]);
 
-  useLayoutEffect(() => invalidate(), [invalidate, labels]);
+  useLayoutEffect(() => invalidate(), [bottomInset, invalidate, labels]);
 
   // 우선순위 1을 주면 fiber의 자동 렌더링이 꺼져 렌더링 오류를 직접 잡을 수 있다.
   useFrame(({ gl: renderer, scene, camera, size }) => {
@@ -371,6 +380,7 @@ function RenderLoop({
       right: number;
       bottom: number;
     }[] = [];
+    const safeBottom = Math.max(size.height - bottomInset, 4);
     for (const { id, position } of labels) {
       const element = labelElements.current.get(id);
       if (!element) continue;
@@ -384,7 +394,7 @@ function RenderLoop({
       );
       const top = clamp(
         ((1 - y) / 2) * size.height - height - 4,
-        size.height - height
+        safeBottom - height
       );
       const rect = { left, top, right: left + width, bottom: top + height };
       const overlaps = shown.some(
@@ -411,6 +421,7 @@ export interface TruckCanvasProps {
   labels: SceneLabel[];
   labelElements: LabelElements;
   cameraRef: Ref<CameraRigHandle>;
+  bottomInset: number;
   onSelect: (unitId: string | null) => void;
   onFailure: () => void;
 }
@@ -426,6 +437,7 @@ export function TruckCanvas({
   labels,
   labelElements,
   cameraRef,
+  bottomInset,
   onSelect,
   onFailure,
 }: TruckCanvasProps) {
@@ -459,7 +471,15 @@ export function TruckCanvas({
       <directionalLight position={[3, 6, 5]} intensity={1.7} />
       <directionalLight position={[6, 2, -2]} intensity={0.5} />
       {model.kind === 'load' ? (
-        <Truck truck={model.truck} theme={theme} showWalls={showWalls} />
+        model.trucks.map(entry => (
+          <Truck
+            key={entry.slot}
+            vehicleId={entry.vehicle.id}
+            truck={entry.truck}
+            theme={theme}
+            showWalls={showWalls}
+          />
+        ))
       ) : (
         <>
           <SolidBox box={model.floor} color={theme.floor} />
@@ -478,10 +498,15 @@ export function TruckCanvas({
       {selected && (
         <BoxOutline box={selected.box} color={theme.primary} width={3} onTop />
       )}
-      <CameraRig ref={cameraRef} bounds={model.bounds} />
+      <CameraRig
+        ref={cameraRef}
+        bounds={model.bounds}
+        bottomInset={bottomInset}
+      />
       <RenderLoop
         labels={labels}
         labelElements={labelElements}
+        bottomInset={bottomInset}
         onFailure={onFailure}
       />
     </Canvas>

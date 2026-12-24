@@ -14,6 +14,8 @@ import {
 } from '../../ui/calculator/result-view.ts';
 import type { EstimateState } from './use-estimate.ts';
 
+export type ActiveSlot = number | 'all';
+
 interface Snapshot {
   inputs: PlanInput[];
   results: PlanResult[];
@@ -26,12 +28,16 @@ export interface Stage {
   shown:
     | (ShownCombination & { plan: PlanResult; result: CombinationResult })
     | null;
+  loads: VehicleLoad[];
+  hasLoads: boolean;
+  /** 단일 차량 보기일 때만 해당 차량을 가리킨다. 전체 보기면 null. */
   load: VehicleLoad | null;
+  activeSlot: ActiveSlot;
   /** 새 결과를 기다리며 이전 배치를 보여 주는 중이다. */
   stale: boolean;
   planId: PlanId;
   selectPlan: (planId: PlanId) => void;
-  selectSlot: (slot: number) => void;
+  selectSlot: (slot: ActiveSlot) => void;
   selectedUnitId: string | null;
   selectUnit: (unitId: string | null) => void;
 }
@@ -41,7 +47,7 @@ export function useStage(
   { pinnedCombinationId }: InventoryDraft
 ): Stage {
   const [requestedPlanId, selectPlan] = useState<PlanId>('original');
-  const [slot, selectSlot] = useState(0);
+  const [requestedSlot, selectSlot] = useState<ActiveSlot>('all');
   const [requestedUnitId, setRequestedUnitId] = useState<string | null>(null);
   const [previous, setPrevious] = useState<Snapshot | null>(null);
 
@@ -76,15 +82,32 @@ export function useStage(
       ? { ...target, plan, result: shownResult }
       : null;
   const loads = shown?.result.loads ?? [];
-  const load = loads.find(current => current.slot === slot) ?? loads[0] ?? null;
+  const hasLoads = loads.length > 0;
+  const activeSlot: ActiveSlot =
+    loads.length <= 1
+      ? (loads[0]?.slot ?? 0)
+      : requestedSlot === 'all'
+        ? 'all'
+        : loads.some(candidate => candidate.slot === requestedSlot)
+          ? requestedSlot
+          : 'all';
+  const load =
+    activeSlot === 'all'
+      ? null
+      : (loads.find(candidate => candidate.slot === activeSlot) ??
+        loads[0] ??
+        null);
   const units =
-    (load && snapshot ? find(snapshot.inputs) : find(inputs))?.units ?? [];
+    (hasLoads && snapshot ? find(snapshot.inputs) : find(inputs))?.units ?? [];
 
   return {
     units,
     shown,
+    loads,
+    hasLoads,
     load,
-    stale: load !== null && !current,
+    activeSlot,
+    stale: hasLoads && !current,
     planId,
     selectPlan,
     selectSlot,
@@ -93,6 +116,7 @@ export function useStage(
       : null,
     selectUnit: unitId => {
       setRequestedUnitId(unitId);
+      if (activeSlot === 'all') return;
       const owner = loads.find(({ placements }) =>
         placements.some(placement => placement.unitId === unitId)
       );

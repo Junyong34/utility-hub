@@ -190,6 +190,7 @@ function cubeUnit(id: string, rowId: string): TransportUnit {
     rowId,
     partId: null,
     itemId: 'fixture-cube',
+    variantId: 'fixture-cube-1000',
     label: '가상 정육면체',
     packedSize: CUBE_SIZE,
     padding: 'included',

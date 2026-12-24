@@ -129,6 +129,8 @@ function averageTruck(
   };
 }
 
+export const MAX_VEHICLES = 10;
+
 export const VEHICLE_COMBINATIONS: VehicleCombination[] = [
   { id: '1t', label: '1톤', vehicleIds: [TRUCK_1T] },
   { id: '1t-x2', label: '1톤 2대', vehicleIds: [TRUCK_1T, TRUCK_1T] },
