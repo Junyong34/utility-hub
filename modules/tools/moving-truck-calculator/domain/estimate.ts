@@ -1,5 +1,4 @@
 import {
-  getEffectiveStacking,
   getOrientedExtents,
   getUnitVolume,
   getWeightGrams,
@@ -23,6 +22,7 @@ import type {
   VehicleSpec,
   WeightSummary,
 } from './types.ts';
+import { getUnitWarnings } from './unit-warnings.ts';
 import { isValidLayout } from './validate-layout.ts';
 
 type EvaluationInput = Pick<
@@ -34,6 +34,26 @@ interface Evaluation {
   combinations: CombinationResult[];
   recommendation: Recommendation;
 }
+
+/** 결과에 담는 경고의 순서. */
+const WARNING_ORDER: PlanWarning[] = [
+  'boxes-unknown',
+  'weight-unknown',
+  'weight-estimated',
+  'stacking-estimated',
+  'stacking-unknown',
+  'padding-estimated',
+  'padding-missing',
+  'orientation-estimated',
+  'specialist-required',
+];
+
+const ESTIMATE_WARNINGS: PlanWarning[] = [
+  'weight-estimated',
+  'stacking-estimated',
+  'padding-estimated',
+  'orientation-estimated',
+];
 
 function sum(values: number[]): number {
   return values.reduce((total, value) => total + value, 0);
@@ -236,25 +256,11 @@ function sortCombinations(
 }
 
 function getWarnings({ units, boxesUnknown }: PlanInput): PlanWarning[] {
-  const some = (check: (unit: TransportUnit) => boolean) => units.some(check);
-  const checks: [PlanWarning, boolean][] = [
-    ['boxes-unknown', boxesUnknown],
-    ['weight-unknown', some(({ weight }) => weight.kind === 'unknown')],
-    ['weight-estimated', some(({ weight }) => weight.kind === 'estimated')],
-    [
-      'stacking-estimated',
-      some(unit => getEffectiveStacking(unit).kind === 'estimated-layers'),
-    ],
-    [
-      'stacking-unknown',
-      some(unit => getEffectiveStacking(unit).kind === 'unknown'),
-    ],
-    ['padding-estimated', some(({ padding }) => padding === 'estimated')],
-    ['padding-missing', some(({ padding }) => padding === 'missing')],
-    ['orientation-estimated', some(hasEstimatedOrientation)],
-    ['specialist-required', some(unit => unit.requiresSpecialist)],
-  ];
-  return checks.flatMap(([warning, applies]) => (applies ? [warning] : []));
+  const warnings = new Set<PlanWarning>(units.flatMap(getUnitWarnings));
+  if (boxesUnknown) warnings.add('boxes-unknown');
+  return [...warnings].sort(
+    (left, right) => WARNING_ORDER.indexOf(left) - WARNING_ORDER.indexOf(right)
+  );
 }
 
 function getConfidence(
@@ -272,14 +278,7 @@ function getConfidence(
   ) {
     return 'space-only';
   }
-  return includesAny([
-    'weight-estimated',
-    'stacking-estimated',
-    'padding-estimated',
-    'orientation-estimated',
-  ])
-    ? 'estimated'
-    : 'confirmed';
+  return includesAny(ESTIMATE_WARNINGS) ? 'estimated' : 'confirmed';
 }
 
 function findClosestCombinationId(
@@ -373,16 +372,9 @@ function* evaluate(
   };
 }
 
-function hasEstimatedOrientation(unit: TransportUnit): boolean {
-  return (unit.estimatedOrientations?.length ?? 0) > 0;
-}
-
 function usesEstimate(unit: TransportUnit): boolean {
-  return (
-    unit.weight.kind === 'estimated' ||
-    unit.padding === 'estimated' ||
-    hasEstimatedOrientation(unit) ||
-    getEffectiveStacking(unit).kind === 'estimated-layers'
+  return getUnitWarnings(unit).some(warning =>
+    ESTIMATE_WARNINGS.includes(warning)
   );
 }
 

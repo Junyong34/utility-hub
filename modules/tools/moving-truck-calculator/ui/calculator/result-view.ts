@@ -13,6 +13,7 @@ import type {
   VehicleLoad,
   VehicleSpec,
 } from '../../domain/types.ts';
+import { getUnitWarnings } from '../../domain/unit-warnings.ts';
 import {
   formatKg,
   formatMm,
@@ -448,8 +449,15 @@ export function listConditions(
   const boxRowIds = new Set(
     rows.filter(row => row.kind === 'box').map(row => row.id)
   );
-  const rowIdsWhere = (matches: (unit: TransportUnit) => boolean) => [
-    ...new Set(units.filter(matches).map(unit => unit.rowId)),
+  const rowIdsByWarning = new Map<PlanWarning, Set<string>>();
+  for (const unit of units) {
+    for (const warning of getUnitWarnings(unit)) {
+      const rowIds = rowIdsByWarning.get(warning) ?? new Set();
+      rowIdsByWarning.set(warning, rowIds.add(unit.rowId));
+    }
+  }
+  const rowIdsOf = (warning: PlanWarning) => [
+    ...(rowIdsByWarning.get(warning) ?? []),
   ];
   const conditions: ConditionView[] = [];
   const add = (
@@ -466,7 +474,7 @@ export function listConditions(
       '큰 짐만 계산했어요. 박스를 넣으면 차량이 달라질 수 있어요.'
     );
   if (has('stacking-unknown')) {
-    const rowIds = rowIdsWhere(unit => unit.stacking.kind === 'unknown');
+    const rowIds = rowIdsOf('stacking-unknown');
     const boxes = rowIds.filter(id => boxRowIds.has(id));
     const others = rowIds.filter(id => !boxRowIds.has(id));
     if (boxes.length > 0)
@@ -489,28 +497,28 @@ export function listConditions(
       'weight-unknown',
       true,
       `짐 ${plan.weight.unknownCount}개의 무게를 몰라 차량 한도를 끝까지 확인하지 못했어요.`,
-      rowIdsWhere(unit => unit.weight.kind === 'unknown')
+      rowIdsOf('weight-unknown')
     );
   if (has('padding-missing'))
     add(
       'padding-missing',
       true,
       '포장 여유를 반영하지 못한 짐이 있어요. 포장하면 더 커질 수 있어요.',
-      rowIdsWhere(unit => unit.padding === 'missing')
+      rowIdsOf('padding-missing')
     );
   if (has('specialist-required'))
     add(
       'specialist-required',
       true,
       '전문 운송이 필요한지 업체에 확인할 짐이 있어요.',
-      rowIdsWhere(unit => unit.requiresSpecialist)
+      rowIdsOf('specialist-required')
     );
 
   const weightRowIds = has('weight-estimated')
-    ? rowIdsWhere(unit => unit.weight.kind === 'estimated')
+    ? rowIdsOf('weight-estimated')
     : [];
   const stackingRowIds = has('stacking-estimated')
-    ? rowIdsWhere(unit => unit.stacking.kind === 'estimated-layers')
+    ? rowIdsOf('stacking-estimated')
     : [];
   const boxWeightRowIds = weightRowIds.filter(id =>
     stackingRowIds.includes(id)
@@ -547,14 +555,14 @@ export function listConditions(
       'padding-estimated',
       false,
       '포장 여유는 추정했어요. 실제로 포장한 크기를 재면 결과가 달라질 수 있어요.',
-      rowIdsWhere(unit => unit.padding === 'estimated')
+      rowIdsOf('padding-estimated')
     );
   if (has('orientation-estimated'))
     add(
       'orientation-estimated',
       false,
       '옆으로 세우거나 눕혀 싣는 자세는 추정했어요. 메모리폼 매트리스처럼 자세를 바꾸면 안 되는 짐은 끄고 다시 계산해 보세요.',
-      rowIdsWhere(unit => (unit.estimatedOrientations?.length ?? 0) > 0)
+      rowIdsOf('orientation-estimated')
     );
 
   return conditions.sort(

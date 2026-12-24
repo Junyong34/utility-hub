@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { MOVING_DATA } from '../../domain/data.ts';
+import { estimateMovingTruck } from '../../domain/estimate.ts';
+import { normalizeInventory } from '../../domain/inventory.ts';
 import {
   FIXTURE_COMBINATION_AB,
   FIXTURE_DATA,
   T01_DRAFT,
   T01_ORIGINAL_UNITS,
+  T01_REQUEST,
   T01_RESULT,
   T13_DRAFT,
   T13_UNITS,
@@ -320,6 +324,106 @@ test('규격을 직접 넣은 박스를 한 층으로 계산했으면 먼저 알
     '박스를 한 층으로만 계산해 차량이 크게 나올 수 있어요.'
   );
   assert.deepEqual([condition.important, condition.rowIds], [true, ['box-1']]);
+});
+
+const LARGE_BOX = MOVING_DATA.boxPresets.find(({ id }) => id === 'box-large');
+const HEAVY_BOX_ROW = {
+  ...T13_DRAFT.rows[0],
+  id: 'heavy-box',
+  variantId: LARGE_BOX.id,
+  size: LARGE_BOX.size,
+  sizeBasis: LARGE_BOX.sizeBasis,
+  orientations: LARGE_BOX.orientations,
+  quantity: 60,
+  // 추정 단수를 적용하는 상한 20kg을 넘는다.
+  weightGrams: 25_000,
+};
+const LIGHT_BOX_ROW = {
+  ...HEAVY_BOX_ROW,
+  id: 'light-box',
+  quantity: 5,
+  weightGrams: null,
+};
+
+function estimateRows(rows) {
+  const { ok, units, bundleWeightFloors, boxesUnknown } = normalizeInventory(
+    { ...T13_DRAFT, dataVersion: MOVING_DATA.version, rows },
+    MOVING_DATA,
+    'original'
+  );
+  assert.equal(ok, true);
+  const [plan] = estimateMovingTruck({
+    ...T01_REQUEST,
+    plans: [{ id: 'original', units, bundleWeightFloors, boxesUnknown }],
+    vehicles: MOVING_DATA.vehicles,
+    combinations: MOVING_DATA.combinations,
+  }).plans;
+  return { plan, units, rows };
+}
+
+const listTexts = ({ plan, units, rows }) =>
+  listConditions(plan, units, rows).map(({ text, rowIds }) => [text, rowIds]);
+
+test('추정 단수의 무게 상한을 넘은 박스는 한 층으로 계산했다고 알린다', () => {
+  assert.deepEqual(listTexts(estimateRows([HEAVY_BOX_ROW])), [
+    ['박스를 한 층으로만 계산해 차량이 크게 나올 수 있어요.', ['heavy-box']],
+  ]);
+});
+
+test('상한을 넘은 박스와 추정 단수로 쌓은 박스를 다른 조건으로 나눈다', () => {
+  assert.deepEqual(listTexts(estimateRows([HEAVY_BOX_ROW, LIGHT_BOX_ROW])), [
+    ['박스를 한 층으로만 계산해 차량이 크게 나올 수 있어요.', ['heavy-box']],
+    ['박스 무게와 쌓는 단수는 추정했어요.', ['light-box']],
+  ]);
+});
+
+test('짐 때문에 생긴 경고는 모두 고칠 행이 있는 조건으로 이어진다', () => {
+  const mattress = MOVING_DATA.items.find(({ id }) => id === 'mattress');
+  // 단수를 모르는 짐은 상한을 넘은 박스뿐이게 둔다.
+  const base = {
+    ...T01_DRAFT.rows[0],
+    quantity: 1,
+    weightGrams: null,
+    topLoad: { kind: 'forbidden' },
+  };
+  const { plan, units, rows } = estimateRows([
+    HEAVY_BOX_ROW,
+    LIGHT_BOX_ROW,
+    {
+      ...base,
+      id: 'mattress',
+      itemId: mattress.id,
+      variantId: mattress.variants[0].id,
+      size: mattress.variants[0].size,
+      sizeBasis: mattress.variants[0].sizeBasis,
+      orientations: mattress.variants[0].orientations,
+    },
+    {
+      ...base,
+      id: 'piano',
+      itemId: 'piano',
+      variantId: null,
+      sizeBasis: 'body',
+    },
+  ]);
+
+  // 'padding-estimated'는 운영 자료에 포장 추정값이 없어 나오지 않는다.
+  assert.deepEqual(plan.warnings, [
+    'weight-unknown',
+    'weight-estimated',
+    'stacking-estimated',
+    'stacking-unknown',
+    'padding-missing',
+    'orientation-estimated',
+    'specialist-required',
+  ]);
+  const withoutRows = plan.warnings.filter(
+    warning =>
+      !listConditions({ ...plan, warnings: [warning] }, units, rows).some(
+        ({ rowIds }) => rowIds.length > 0
+      )
+  );
+  assert.deepEqual(withoutRows, []);
 });
 
 test('원래 목록과 줄인 목록의 차량, 부피, 중량, 남은 짐을 나란히 비교한다', () => {
