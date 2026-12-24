@@ -93,6 +93,8 @@ export interface VehicleSpec {
   innerMm: { length: number; width: number; height: number };
   doorMm: { width: number; height: number };
   payloadGrams: number;
+  /** 특정 차량이 아니라 여러 자료의 평균이면 true. 화면에 안내를 붙인다. */
+  isAverage?: boolean;
   sources: SourceRef[];
   note?: string;
 }

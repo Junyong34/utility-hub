@@ -1,5 +1,9 @@
 import { StatusBadge } from '@/shared/ui/status-badge';
-import type { PlanResult, VehicleCombination } from '../../domain/types.ts';
+import type {
+  PlanResult,
+  VehicleCombination,
+  VehicleSpec,
+} from '../../domain/types.ts';
 import { formatVolume, formatWeight } from './format.ts';
 import {
   describeConservative,
@@ -11,9 +15,11 @@ import {
 export function RecommendationCard({
   plan,
   combinations,
+  vehicles,
 }: {
   plan: PlanResult;
   combinations: VehicleCombination[];
+  vehicles: VehicleSpec[];
 }) {
   const view = describeRecommendation(plan, combinations);
   const conservative = describeConservative(plan, combinations);
@@ -49,6 +55,15 @@ export function RecommendationCard({
           {detail}
         </p>
       ))}
+      {vehicles.some(({ isAverage }) => isAverage) ? (
+        <p
+          data-testid="average-vehicle"
+          className="text-sm leading-relaxed text-muted-foreground break-keep"
+        >
+          트럭 크기는 여러 자료의 평균값이에요. 실제로 올 차량의 적재함과 문
+          크기는 이사업체에 확인해 주세요.
+        </p>
+      ) : null}
       {conservative ? (
         <p
           data-testid="conservative"

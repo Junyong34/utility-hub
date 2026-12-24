@@ -98,7 +98,7 @@ const EXPECTED_MANIFEST_DIGESTS = {
   'affordable-home-price-calculator':
     'fc0e418555c5c0b627dc5ea4468fabad0746dec3358d23715a84fb550ded61e7',
   'moving-truck-calculator':
-    'b6627b26c883eb5a4e92d97806ddffcc56d2b0f2992ac4765b924e729e8168b0',
+    '1476dd5112e0e030c3252fc72ec5a06361e588b490de078c710b8fc676388e22',
 };
 
 function sortSerializableValue(value) {

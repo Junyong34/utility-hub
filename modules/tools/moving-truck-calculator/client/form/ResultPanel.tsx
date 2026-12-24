@@ -302,7 +302,11 @@ function PlanDetails({
           onChange={stage.selectPlan}
         />
       ) : null}
-      <RecommendationCard plan={plan} combinations={data.combinations} />
+      <RecommendationCard
+        plan={plan}
+        combinations={data.combinations}
+        vehicles={data.vehicles}
+      />
       <ConditionList
         conditions={listConditions(plan, units, draft.rows)}
         rows={draft.rows}

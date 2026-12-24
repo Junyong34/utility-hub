@@ -162,7 +162,7 @@ export function LoadList({
 const SOURCE_KINDS = {
   measured: '실측',
   manufacturer: '제조사 자료',
-  operational: '운영 가정',
+  operational: '업체 안내·가정',
 } as const;
 
 export function VehicleSpecList({ vehicles }: { vehicles: VehicleSpec[] }) {
