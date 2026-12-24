@@ -59,6 +59,7 @@ Zento는 집을 사고 옮기는 사람이 필요한 현금·대출·이사 비�
 - **[공공데이터 API 구조](docs/architecture/public-data-api.md)** — 실거래·관리비·주소·좌표 API를 다룰 때
 - **[아파트 검색·리포트 스펙](docs/specs/2026-12-15-apartment-search-and-report-spec.md)과 [실행 계획](docs/plans/2026-12-15-apartment-search-and-report-plan.md)** — `modules/apartments`, `modules/purchase-report`, `modules/public-data`를 다룰 때
 - **[계산기 입력값 공유 스펙](docs/specs/tools/calculator-input-sharing/README.md)** — 계산기 간 입력 연결, `modules/calculator-session`을 다룰 때
+- **[이삿짐 톤수 계산기 화면 스펙](docs/specs/tools/moving-truck-calculator-screen.md)** — `modules/tools/moving-truck-calculator` 화면을 고칠 때
 - **[도구 페이지 작성 가이드](docs/implementation/create-tools-page.md)** — 새 도구를 추가할 때
 - **[블로그 구조](docs/implementation/blog-page-structure.md)와 [브레드크럼·콘텐츠 유지 가이드](docs/breadcrumb-and-content-maintenance-guide.md)** — 포스트나 카테고리를 바꿀 때
 - **[SEO 감사 스펙](docs/specs/2026-12-13-zento-seo-audit-and-optimization-spec.md)** — 메타데이터, sitemap, 구조화 데이터를 바꿀 때

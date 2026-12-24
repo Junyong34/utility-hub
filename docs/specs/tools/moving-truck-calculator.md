@@ -1,6 +1,6 @@
 # 3D 이삿짐 톤수 계산기 상세 스펙
 
-2026-12-24 · 구현 제안 · [개발 계획과 작업 순서](../../plans/2026-12-24-moving-truck-calculator-plan.md)
+2026-12-24 · 구현 제안 · [개발 계획과 작업 순서](../../plans/2026-12-24-moving-truck-calculator-plan.md) · [구현된 화면 스펙](./moving-truck-calculator-screen.md)
 
 > **우리 집 짐을 한 번에 옮기려면 몇 톤 차가 필요할까? 소파를 두고 가면 작은 차 한 대로 될까?**
 
