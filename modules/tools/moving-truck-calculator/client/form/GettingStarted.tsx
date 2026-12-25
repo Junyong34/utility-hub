@@ -9,10 +9,10 @@ const steps = [
 
 export function GettingStarted({
   onSearch,
-  onOpenAssets,
+  onBrowseAssets,
 }: {
   onSearch: () => void;
-  onOpenAssets: () => void;
+  onBrowseAssets: () => void;
 }) {
   return (
     <section
@@ -52,9 +52,8 @@ export function GettingStarted({
           <Button
             type="button"
             size="lg"
-            aria-haspopup="dialog"
             className="bg-primary-deep text-on-primary"
-            onClick={onOpenAssets}
+            onClick={onBrowseAssets}
           >
             <LayoutGrid aria-hidden="true" />
             그림 보고 고르기

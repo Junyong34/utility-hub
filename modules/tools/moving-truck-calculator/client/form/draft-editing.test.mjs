@@ -11,7 +11,6 @@ import {
   addOrMergeRow,
   addRow,
   addUnmeasured,
-  addVariantRow,
   applyExclusions,
   chooseBoxState,
   clearExclusions,
@@ -20,6 +19,7 @@ import {
   countUnmeasured,
   createOwnSizeRow,
   createEmptyDraft,
+  createVariantRow,
   excludeDisposalPlanned,
   filterReduceRows,
   hasPossibleWasherDuplicate,
@@ -85,17 +85,6 @@ test('미측정 짐을 추가·수량 수정·삭제 취소하고 실측 시 계
   assert.equal(promoted.rows[0].id, 'row-measured');
 });
 
-test('같은 카드를 다시 담으면 같은 조건의 행 수량만 늘어난다', () => {
-  const first = addVariantRow(EMPTY, CUBE, CUBE_VARIANT, 'a');
-  const second = addVariantRow(first.draft, CUBE, CUBE_VARIANT, 'b');
-
-  assert.deepEqual([first.rowId, second.rowId], ['a', 'a']);
-  assert.deepEqual(
-    second.draft.rows.map(row => [row.id, row.quantity, row.weightGrams]),
-    [['a', 2, null]]
-  );
-});
-
 test('같은 짐을 여러 개 이어 담으면 한 행에 수량을 더한다', () => {
   const [row] = T01_DRAFT.rows;
   const first = addOrMergeRow(EMPTY, { ...row, id: 'a', quantity: 2 });
@@ -143,7 +132,14 @@ test('박스를 담으면 잔짐을 입력한 상태가 된다', () => {
 });
 
 test('무게나 공간을 바꾼 행과는 합치지 않고 새 행으로 담는다', () => {
-  const { draft } = addVariantRow(T01_DRAFT, CUBE, CUBE_VARIANT, 'new');
+  const { draft } = addOrMergeRow(
+    T01_DRAFT,
+    createVariantRow('new', 'item', CUBE_VARIANT, {
+      itemId: CUBE.id,
+      name: CUBE.name,
+      spaceId: CUBE.spaceId,
+    })
+  );
 
   assert.deepEqual(
     draft.rows.map(row => [row.id, row.quantity]),

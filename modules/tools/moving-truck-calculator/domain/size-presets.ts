@@ -491,6 +491,136 @@ export const ITEM_SIZE_PRESETS: Readonly<
       isDefault: true,
     },
   ],
+  'console-table': [
+    { id: 'console-80', label: '폭 80cm', size: size(800, 300, 750) },
+    {
+      id: 'console-120',
+      label: '폭 120cm',
+      size: size(1200, 350, 800),
+      isDefault: true,
+    },
+  ],
+  'display-table': [
+    {
+      id: 'display-table-120',
+      label: '폭 120cm',
+      size: size(1200, 600, 750),
+      isDefault: true,
+    },
+    { id: 'display-table-150', label: '폭 150cm', size: size(1500, 700, 750) },
+  ],
+  'slim-cabinet': [
+    { id: 'slim-cabinet-15', label: '폭 15cm', size: size(150, 450, 900) },
+    {
+      id: 'slim-cabinet-20',
+      label: '폭 20cm',
+      size: size(200, 450, 1000),
+      isDefault: true,
+    },
+    { id: 'slim-cabinet-30', label: '폭 30cm', size: size(300, 450, 1200) },
+  ],
+  'shop-counter': [
+    {
+      id: 'shop-counter-120',
+      label: '폭 120cm',
+      size: size(1200, 600, 1000),
+      isDefault: true,
+    },
+    { id: 'shop-counter-180', label: '폭 180cm', size: size(1800, 600, 1000) },
+  ],
+  'display-rack': [
+    {
+      id: 'display-rack-90',
+      label: '4단 90cm',
+      size: size(900, 450, 1500),
+      isDefault: true,
+    },
+    { id: 'display-rack-120', label: '5단 120cm', size: size(1200, 450, 1800) },
+  ],
+  heater: [
+    {
+      id: 'heater-radiator',
+      label: '라디에이터',
+      size: size(600, 250, 650),
+      isDefault: true,
+    },
+    { id: 'heater-stand', label: '스탠드형', size: size(400, 350, 900) },
+  ],
+  'projector-screen': [
+    { id: 'screen-80', label: '80인치(접음)', size: size(1950, 150, 150) },
+    {
+      id: 'screen-100',
+      label: '100인치(접음)',
+      size: size(2400, 150, 150),
+      isDefault: true,
+    },
+  ],
+  speaker: [
+    {
+      id: 'speaker-bookshelf',
+      label: '책상·선반용 한 개',
+      size: size(200, 280, 350),
+      isDefault: true,
+    },
+    {
+      id: 'speaker-tower',
+      label: '바닥에 세우는 한 개',
+      size: size(250, 350, 1000),
+    },
+    { id: 'speaker-bar', label: '사운드바', size: size(1000, 120, 80) },
+  ],
+  printer: [
+    { id: 'printer-inkjet', label: '가정용 잉크젯', size: size(450, 380, 200) },
+    {
+      id: 'printer-laser',
+      label: '레이저 복합기',
+      size: size(410, 400, 320),
+      isDefault: true,
+    },
+  ],
+  'window-blind': [
+    { id: 'blind-100', label: '폭 100cm(말음)', size: size(1000, 100, 100) },
+    {
+      id: 'blind-150',
+      label: '폭 150cm(말음)',
+      size: size(1500, 100, 100),
+      isDefault: true,
+    },
+    { id: 'blind-200', label: '폭 200cm(말음)', size: size(2000, 120, 120) },
+  ],
+  partition: [
+    {
+      id: 'partition-3',
+      label: '3폭(접음)',
+      size: size(450, 100, 1800),
+      isDefault: true,
+    },
+    { id: 'partition-4', label: '4폭(접음)', size: size(450, 130, 1800) },
+  ],
+  'instrument-case': [
+    {
+      id: 'instrument-violin',
+      label: '바이올린(세움)',
+      size: size(280, 130, 800),
+    },
+    {
+      id: 'instrument-guitar',
+      label: '기타(세움)',
+      size: size(400, 150, 1100),
+      isDefault: true,
+    },
+    { id: 'instrument-cello', label: '첼로(세움)', size: size(480, 300, 1350) },
+  ],
+  'pet-house': [
+    { id: 'pet-house-s', label: '소형', size: size(450, 400, 400) },
+    {
+      id: 'pet-house-m',
+      label: '중형',
+      size: size(600, 500, 550),
+      isDefault: true,
+    },
+    { id: 'pet-house-l', label: '대형', size: size(900, 700, 800) },
+  ],
 };
 
 export function getSizePresets(
@@ -506,24 +636,4 @@ export function getDefaultSizePreset(
   const presets = getSizePresets(itemId);
   if (presets.length === 0) return null;
   return presets.find(preset => preset.isDefault) ?? presets[0];
-}
-
-function formatCmValue(mm: number): string {
-  const cm = mm / 10;
-  return Number.isInteger(cm) ? String(cm) : cm.toFixed(1);
-}
-
-/** 프리셋이 2개 이상이고 가로 범위가 다르면 `100~260cm` 형식으로 돌려준다. */
-export function formatPresetWidthRange(
-  presets: readonly ItemSizePreset[]
-): string | null {
-  if (presets.length < 2) return null;
-  let min = presets[0].size.widthMm;
-  let max = presets[0].size.widthMm;
-  for (const preset of presets) {
-    if (preset.size.widthMm < min) min = preset.size.widthMm;
-    if (preset.size.widthMm > max) max = preset.size.widthMm;
-  }
-  if (min === max) return null;
-  return `${formatCmValue(min)}~${formatCmValue(max)}cm`;
 }

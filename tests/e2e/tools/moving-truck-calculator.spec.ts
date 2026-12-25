@@ -1,10 +1,15 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
+  addBox,
   addDrawers,
   addSofa,
   addTvStand,
   addVariant,
+  getCard,
+  getPicker,
+  openAsset,
   openCalculator,
+  openDetails,
   openRow,
   pickTruck,
 } from './moving-truck-actions';
@@ -70,7 +75,7 @@ test('PC에서 짐을 담으면 세 영역이 한 화면에 있고 가운데에 
     .getByRole('group', { name: '우리 집 짐' })
     .evaluate(panel => panel.scrollTo({ top: 0 }));
   expect(await search.boundingBox()).toEqual(before);
-  await addVariant(page, 'TV', /^65형, 스탠드 제외 .*LG.* 담기$/);
+  await addVariant(page, 'TV', /^65형, 스탠드 제외 .*LG/);
 
   await expect(
     stage.getByRole('img', { name: /^1톤 탑차 적재 장면. 실은 짐 2개/ })
@@ -232,21 +237,22 @@ for (const width of [320, 1280]) {
     await page
       .getByRole('searchbox', { name: '짐 검색' })
       .fill('삼성 냉장고 640L');
-    const option = page
-      .getByRole('region', { name: '짐 고르기' })
-      .getByRole('listitem')
-      .filter({ hasText: '삼성 RM70F63R2Z' });
+    const picker = getPicker(page);
+    const card = picker.getByRole('button', { name: /^냉장고/ });
+    await card.click();
+    const option = picker.getByRole('button', { name: /삼성 RM70F63R2Z/ });
+    await expect(option).toHaveAttribute('aria-pressed', 'true');
     await expect(option).toContainText('91.2 × 69.7 × 185.3cm');
     await expect(
-      option.getByRole('link', { name: /삼성 RM70F63R2Z 제품 페이지/ })
+      picker.getByRole('link', { name: /삼성 RM70F63R2Z 제품 페이지/ })
     ).toHaveAttribute('href', /^https:\/\/www\.samsung\.com\//);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth
       )
     ).toBe(true);
-    await option.getByRole('button', { name: /담기$/ }).click();
-    await expect(option).toContainText('1개 담음');
+    await picker.getByRole('button', { name: '1개 담기' }).click();
+    await expect(card).toContainText('1개 담음');
     expect(new URL(page.url()).search).toBe('');
 
     const showResult = page.getByRole('button', { name: /결과 보기$/ });
@@ -270,10 +276,12 @@ test('붙박이장을 고르면 통으로 나눠 싣고, 세워서는 실을 차
   await page
     .getByRole('searchbox', { name: '짐 검색' })
     .fill('한샘 붙박이장 여닫이 10자');
-  await page
-    .getByRole('region', { name: '짐 고르기' })
-    .getByRole('button', { name: /여닫이 10자.*담기$/ })
-    .click();
+  const picker = getPicker(page);
+  await picker.getByRole('button', { name: /^장롱·붙박이장/ }).click();
+  await expect(
+    picker.getByRole('button', { name: /여닫이 10자/ })
+  ).toHaveAttribute('aria-pressed', 'true');
+  await picker.getByRole('button', { name: '1개 담기' }).click();
 
   await expect(
     page
@@ -303,10 +311,7 @@ test('첫 화면에서 검색창과 첫 품목을 스크롤 없이 바로 누를
   };
   expect(await search.evaluate(unobstructed)).toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });
-  const sofa = page.getByRole('button', {
-    name: '소파 규격 고르기',
-    exact: true,
-  });
+  const sofa = getCard(page, '소파');
   expect(await sofa.evaluate(unobstructed)).toBe(true);
   await expect(page.getByRole('button', { name: /결과 보기$/ })).toBeHidden();
   expect(await page.evaluate(() => scrollY)).toBe(0);
@@ -330,10 +335,7 @@ test('잔짐을 모를 때는 결과에서 박스를 추가하고 없음으로 �
   await expect(
     page.getByRole('heading', { name: '박스 고르기' })
   ).toBeFocused();
-  await page
-    .getByRole('button', { name: /^중형 박스.*박스 정보 입력$/ })
-    .click();
-  await page.getByRole('button', { name: '목록에 담기' }).click();
+  await addBox(page, /^중형 박스/);
   await expect(result).toContainText('박스 1개');
   const boxes = page.getByRole('region', { name: '잔짐 박스' });
   await boxes.getByRole('button', { name: /자세히$/ }).click();
@@ -356,10 +358,7 @@ test('박스만 옮길 때는 바로 박스를 담고 수량을 다시 수정할
   await expect(
     page.getByRole('heading', { name: '박스 고르기' })
   ).toBeVisible();
-  await page
-    .getByRole('button', { name: /^중형 박스.*박스 정보 입력$/ })
-    .click();
-  await page.getByRole('button', { name: '목록에 담기' }).click();
+  await addBox(page, /^중형 박스/);
   const result = page.getByRole('button', { name: /결과 보기$/ });
   await expect(result).toHaveAccessibleName('박스 1개 결과 보기');
   await page.getByRole('button', { name: '담은 짐 보기' }).click();
@@ -382,9 +381,7 @@ test('미측정 짐과 별도 운송만 남으면 결과 대신 수정할 목록
   await openCalculator(page);
   const search = page.getByRole('searchbox');
   await search.fill('유모차');
-  await page
-    .getByRole('button', { name: '유모차 크기 입력', exact: true })
-    .click();
+  await openDetails(page, '유모차');
   await page.getByRole('button', { name: '나중에 측정', exact: true }).click();
   const result = page.getByRole('button', { name: /결과 보기$/ });
   await expect(result).toBeHidden();
@@ -438,48 +435,35 @@ test('모바일 터치에서 검색 직후 첫 탭으로 품목이 한 번만 �
     await search.fill('유모차');
     await search.focus();
 
-    const strollerCard = page.getByRole('button', { name: '유모차 크기 입력' });
-    const box = await strollerCard.boundingBox();
-    expect(box).not.toBeNull();
+    const picker = getPicker(page);
+    const tap = async (target: Locator, fromBottom?: number) => {
+      const box = (await target.boundingBox())!;
+      await page.touchscreen.tap(
+        box.x + box.width / 2,
+        box.y + (fromBottom ? box.height - fromBottom : box.height / 2)
+      );
+    };
+    const stroller = getCard(page, '유모차');
+    const title = picker.getByRole('heading', { name: '유모차' });
 
-    // 카드 중앙을 한 번 탭하면 결과 탭으로 넘어가지 않고 입력창이 한 번 열린다.
-    await page.touchscreen.tap(
-      box!.x + box!.width / 2,
-      box!.y + box!.height / 2
-    );
-    await expect(
-      page.getByRole('dialog', { name: '유모차 담기' })
-    ).toBeVisible();
+    // 카드 가운데를 한 번 누르면 결과로 넘어가지 않고 크기 화면이 열린다.
+    await tap(stroller);
+    await expect(title).toBeVisible();
     await expect(page.getByRole('region', { name: '적재 결과' })).toBeHidden();
-    await page.getByRole('button', { name: '취소' }).click();
+    await page.getByRole('button', { name: '짐 목록으로 돌아가기' }).click();
 
-    // 카드 하단도 첫 탭에 열린다.
+    // 카드 아래쪽도 첫 탭에 열린다.
     await search.focus();
-    const box2 = await strollerCard.boundingBox();
-    expect(box2).not.toBeNull();
-    await page.touchscreen.tap(
-      box2!.x + box2!.width / 2,
-      box2!.y + box2!.height - 6
-    );
-    await expect(
-      page.getByRole('dialog', { name: '유모차 담기' })
-    ).toBeVisible();
-    await page.getByRole('button', { name: '취소' }).click();
+    await tap(stroller, 6);
+    await expect(title).toBeVisible();
+    await page.getByRole('button', { name: '짐 목록으로 돌아가기' }).click();
 
-    // 규격이 하나라 바로 담는 전자레인지는 첫 탭에 한 개만 담긴다.
+    // 담기도 첫 탭에 한 개만 담긴다.
     await search.fill('전자레인지');
     await search.focus();
-    const directCard = page.getByRole('button', {
-      name: '전자레인지 담기',
-      exact: true,
-    });
-    const directBox = await directCard.boundingBox();
-    expect(directBox).not.toBeNull();
-    await page.touchscreen.tap(
-      directBox!.x + directBox!.width / 2,
-      directBox!.y + directBox!.height - 6
-    );
-    await expect(directCard).toContainText('1개 담음');
+    await tap(getCard(page, '전자레인지'), 6);
+    await tap(picker.getByRole('button', { name: '1개 담기' }));
+    await expect(getCard(page, '전자레인지')).toContainText('1개 담음');
     await expect(page.getByRole('region', { name: '적재 결과' })).toBeHidden();
   } finally {
     await context.close();
@@ -493,56 +477,45 @@ test('원룸 모바일 흐름에서 별칭·건조대·박스·모바일 요약�
   await openCalculator(page);
 
   const search = page.getByRole('searchbox', { name: '짐 검색' });
-  const pickRegion = page.getByRole('region', { name: '짐 고르기' });
+  const picker = getPicker(page);
 
   // 건조대 검색에서 세탁건조기가 나오지 않는다.
   await search.fill('건조대');
-  await expect(
-    pickRegion.getByRole('button', { name: '건조대 크기 입력' })
-  ).toBeVisible();
-  await expect(pickRegion).not.toContainText('세탁건조기');
+  await expect(getCard(page, '건조대')).toBeVisible();
+  await expect(picker).not.toContainText('세탁건조기');
 
   // 헹거 별칭, 게이밍 의자 대안, 옷박스 안내
   await search.fill('헹거');
-  await expect(
-    pickRegion.getByRole('button', { name: '행거 크기 입력' })
-  ).toBeVisible();
+  await expect(getCard(page, '행거')).toBeVisible();
   await search.fill('게이밍 의자');
-  await expect(
-    pickRegion.getByRole('heading', { name: '비슷한 품목' })
-  ).toBeVisible();
-  await expect(
-    pickRegion.getByRole('button', { name: '사무용 의자 규격 고르기' })
-  ).toBeVisible();
+  await expect(picker).toContainText('비슷한 품목을 보여드려요');
+  await expect(getCard(page, '사무용 의자')).toBeVisible();
   await search.fill('옷박스');
   await expect(
-    pickRegion.getByRole('button', { name: '박스 고르기' })
+    picker.getByRole('button', { name: '박스 고르기' })
   ).toBeVisible();
 
   // 전자렌지 23L, 책상, 모니터, 슈퍼싱글 매트리스 + 중형 박스 8개
   await search.fill('전자렌지');
-  await pickRegion.getByRole('button', { name: /23L.*담기$/ }).click();
+  await addVariant(page, '전자레인지', /23L/);
   await search.fill('책상');
-  await addVariant(page, '책상', /MICKE.* 담기$/);
+  await addVariant(page, '책상', /MICKE/);
   await search.fill('모니터');
-  await pickRegion.getByRole('button', { name: '모니터 크기 입력' }).click();
-  const dialog = page.getByRole('dialog', { name: '모니터 담기' });
+  const dialog = await openDetails(page, '모니터');
   await dialog.getByLabel(/^가로 \(/).fill('61');
   await dialog.getByLabel(/^깊이 \(/).fill('20');
   await dialog.getByLabel(/^높이 \(/).fill('46');
   await dialog.getByRole('button', { name: '목록에 담기' }).click();
+  await expect(getCard(page, '모니터')).toBeFocused();
   await search.fill('슈퍼싱글');
-  await pickRegion
-    .getByRole('button', { name: /^매트리스 슈퍼싱글.*담기$/ })
-    .click();
+  await picker.getByRole('button', { name: /^매트리스/ }).click();
+  await expect(
+    picker.getByRole('button', { name: /^슈퍼싱글/, pressed: true })
+  ).toBeVisible();
+  await picker.getByRole('button', { name: '1개 담기' }).click();
 
   await page.getByRole('button', { name: '박스 담기', exact: true }).click();
-  await page
-    .getByRole('button', { name: /^중형 박스.*박스 정보 입력$/ })
-    .click();
-  const boxDialog = page.getByRole('dialog', { name: '박스 담기' });
-  await boxDialog.getByLabel(/수량/).fill('8');
-  await boxDialog.getByRole('button', { name: '목록에 담기' }).click();
+  await addBox(page, /^중형 박스/, 8);
 
   // 다른 짐 검색 버튼이 검색창으로 이동한다.
   await page.getByRole('button', { name: '다른 짐 검색' }).click();
@@ -590,16 +563,11 @@ test('가족 흐름에서 1톤 선택 사유 배너와 소파 제외 인라인 �
 
   await addSofa(page);
   await addTvStand(page);
-  await page.getByRole('button', { name: '안방' }).click();
-  await addVariant(page, '매트리스', /^더블 .* 담기$/);
+  await addVariant(page, '매트리스', /^더블/);
   await addDrawers(page);
-  await page.getByRole('button', { name: '주방' }).click();
-  await addVariant(page, '냉장고', /^4도어 871L .* 담기$/);
-  await page.getByRole('button', { name: '세탁실' }).click();
-  await addVariant(page, '세탁기', /^드럼 25kg \(예시: 삼성.* 담기$/);
-  await page.getByRole('button', { name: '아이방' }).click();
-  await page.getByRole('button', { name: '유모차 크기 입력' }).click();
-  const strollerDialog = page.getByRole('dialog', { name: '유모차 담기' });
+  await addVariant(page, '냉장고', /^4도어 871L/);
+  await addVariant(page, '세탁기', /^드럼 25kg \(예시: 삼성/);
+  const strollerDialog = await openDetails(page, '유모차');
   await strollerDialog.getByLabel(/^가로 \(/).fill('60');
   await strollerDialog.getByLabel(/^깊이 \(/).fill('35');
   await strollerDialog.getByLabel(/^높이 \(/).fill('85');
@@ -665,8 +633,7 @@ test('추천 이유에서 걸린 짐을 빼고 비교해도 원래 목록은 그
   await page.setViewportSize({ width: 1440, height: 900 });
   await openCalculator(page);
   await addSofa(page);
-  await page.getByRole('button', { name: '주방' }).click();
-  await addVariant(page, '냉장고', /^4도어 871L .* 담기$/);
+  await addVariant(page, '냉장고', /^4도어 871L/);
   const reason = page.getByTestId('recommendation-reason');
   await expect(reason).toContainText(
     '냉장고(높이 186cm)가 1톤 뒷문보다 32cm 높아요'
@@ -731,8 +698,7 @@ test('재택근무자 흐름에서 검색어 직접 추가, 미측정 보관·�
 
   // 모니터와 유모차를 나중에 측정으로 보관한다(치수 일부 입력 시 확인 경고).
   await search.fill('모니터');
-  await page.getByRole('button', { name: '모니터 크기 입력' }).click();
-  const monitorDialog = page.getByRole('dialog', { name: '모니터 담기' });
+  const monitorDialog = await openDetails(page, '모니터');
   await monitorDialog.getByLabel(/^가로 \(/).fill('61');
   await monitorDialog.getByRole('button', { name: '나중에 측정' }).click();
   await expect(
@@ -741,11 +707,8 @@ test('재택근무자 흐름에서 검색어 직접 추가, 미측정 보관·�
   await page.getByRole('button', { name: '나중에 측정으로 보관' }).click();
 
   await search.fill('유모차');
-  await page.getByRole('button', { name: '유모차 크기 입력' }).click();
-  await page
-    .getByRole('dialog', { name: '유모차 담기' })
-    .getByRole('button', { name: '나중에 측정' })
-    .click();
+  const strollerDialog = await openDetails(page, '유모차');
+  await strollerDialog.getByRole('button', { name: '나중에 측정' }).click();
 
   // 새로고침 후 미측정 2개가 유지된다.
   await page.reload();
@@ -1183,61 +1146,52 @@ test('다중 차량 3·9·10대에서 입력을 펼친 채로 모든 차량과 �
 });
 
 for (const width of [320, 1280]) {
-  test(`소파 테이블·소파 흔한 크기 프리셋 선택 후 수정과 연결된 카테고리·박스 UI가 동작한다 (${width}px)`, async ({
+  test(`참고 크기를 골라 고쳐 담고 이사업체 박스 크기를 먼저 본다 (${width}px)`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 });
     await openCalculator(page);
+    const picker = getPicker(page);
+    const size = (label: string) =>
+      picker.getByRole('textbox', { name: new RegExp(`^${label}`) });
+    const expectSize = async (...values: string[]) => {
+      for (const [index, label] of ['가로', '깊이', '높이'].entries())
+        await expect(size(label)).toHaveValue(values[index]);
+    };
+    const add = () => picker.getByRole('button', { name: '1개 담기' }).click();
 
-    // 소파 테이블: 100~260cm 기본 프리셋이 미리 채워져 열리고, 180cm 선택 후 깊이 수정해 담기
-    await page.getByRole('button', { name: '소파 테이블 크기 입력' }).click();
-    const tableDialog = page.getByRole('dialog', { name: '소파 테이블 담기' });
-    await expect(tableDialog.getByLabel(/^가로 \(/)).toHaveValue('120');
-    const presetGroup = tableDialog.getByRole('group', {
-      name: '흔한 크기 선택',
-    });
-    await presetGroup.getByRole('button', { name: /180cm 대형/ }).click();
-    await expect(tableDialog.getByLabel(/^가로 \(/)).toHaveValue('180');
-    await expect(tableDialog.getByLabel(/^깊이 \(/)).toHaveValue('75');
-    await expect(tableDialog.getByLabel(/^높이 \(/)).toHaveValue('40');
-    await tableDialog.getByLabel(/^깊이 \(/).fill('80');
-    await tableDialog.getByRole('button', { name: '목록에 담기' }).click();
+    // 소파 테이블은 참고 크기가 미리 채워지고, 고른 크기에서 깊이만 고칠 수 있다.
+    await openAsset(page, '소파 테이블');
+    await expect(size('가로')).toHaveValue('120');
+    await picker.getByRole('button', { name: /^180cm 대형/ }).click();
+    await expectSize('180', '75', '40');
+    await size('깊이').fill('80');
+    await add();
 
-    // 소파: 50~400cm 흔한 크기와 제조사 예시가 함께 보이고, 300cm 4인용 선택 시 수정 창이 채워진다
-    await page
-      .getByRole('button', { name: '소파 규격 고르기', exact: true })
-      .click();
-    const sofaPresets = page.getByRole('group', { name: '소파 흔한 크기' });
+    // 소파는 제조사 예시와 참고 크기를 함께 보여준다.
+    await openAsset(page, '소파');
     await expect(
-      sofaPresets.getByRole('button', { name: /50cm 스툴/ })
+      picker.getByRole('button', { name: /^50cm 스툴/ })
     ).toBeVisible();
     await expect(
-      sofaPresets.getByRole('button', { name: /400cm 초대형/ })
+      picker.getByRole('button', { name: /^400cm 초대형/ })
     ).toBeVisible();
-    await sofaPresets.getByRole('button', { name: /300cm 4인용/ }).click();
-    const sofaDialog = page.getByRole('dialog', { name: '소파 담기' });
-    await expect(sofaDialog.getByLabel(/^가로 \(/)).toHaveValue('300');
-    await expect(sofaDialog.getByLabel(/^깊이 \(/)).toHaveValue('98');
-    await expect(sofaDialog.getByLabel(/^높이 \(/)).toHaveValue('84');
-    await sofaDialog.getByRole('button', { name: '목록에 담기' }).click();
+    await picker.getByRole('button', { name: /^300cm 4인용/ }).click();
+    await expectSize('300', '98', '84');
+    await add();
+    await expect(getCard(page, '소파')).toContainText('1개 담음');
 
-    // 거실 공간 탭에 담은 수량(2개)이 표시되고, 박스 카테고리에서 이사업체 크기를 먼저 보여준다
-    await expect(
-      page.getByRole('button', { name: '거실 (2개 담음)' })
-    ).toBeVisible();
-
+    await page.getByRole('searchbox', { name: '짐 검색' }).fill('');
     await page.getByRole('button', { name: '박스', exact: true }).click();
-    const movers = page.getByRole('region', {
-      name: '이사업체에서 많이 쓰는 크기',
-    });
     await expect(
-      movers.getByRole('button', { name: /^단프라 중형 박스.*박스 정보 입력$/ })
+      page
+        .getByRole('region', { name: '이사업체에서 많이 쓰는 크기' })
+        .getByRole('button', { name: /^단프라 중형 박스/ })
     ).toContainText('60 × 41 × 47cm');
-    await page
-      .getByRole('button', { name: '다른 플라스틱 박스 8종 더 보기' })
-      .click();
     await expect(
-      page.getByRole('button', { name: /^리빙박스 65L.*박스 정보 입력$/ })
+      page
+        .getByRole('region', { name: '다른 박스' })
+        .getByRole('button', { name: /^리빙박스 65L/ })
     ).toBeVisible();
 
     expect(
@@ -1332,20 +1286,16 @@ test('담은 짐이 많아지면 마지막 공간만 펼치고 잔짐 박스는 
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openCalculator(page);
-  const spaces = page.getByRole('group', { name: '공간과 박스' });
   await addSofa(page);
   await addTvStand(page);
-  await spaces.getByRole('button', { name: '안방' }).click();
   await addDrawers(page);
-  await addVariant(page, '매트리스', /^퀸 .*VESTERÖY.* 담기$/);
-  await addVariant(page, '매트리스', /^더블 .* 담기$/);
-  await spaces.getByRole('button', { name: '주방' }).click();
-  await addVariant(page, '냉장고', /^4도어 871L .* 담기$/);
+  await addVariant(page, '매트리스', /^퀸 .*VESTERÖY/);
+  await addVariant(page, '매트리스', /^더블/);
+  await addVariant(page, '냉장고', /^4도어 871L/);
   const living = page.getByRole('button', { name: '거실 짐 2개' });
   await expect(living).toHaveAttribute('aria-expanded', 'true');
 
-  await spaces.getByRole('button', { name: '세탁실' }).click();
-  await addVariant(page, '세탁기', /^드럼 25kg \(예시: 삼성.* 담기$/);
+  await addVariant(page, '세탁기', /^드럼 25kg \(예시: 삼성/);
   await expect(living).toHaveAttribute('aria-expanded', 'false');
   await expect(
     page.getByRole('button', { name: '세탁실 짐 1개' })
@@ -1356,15 +1306,12 @@ test('담은 짐이 많아지면 마지막 공간만 펼치고 잔짐 박스는 
     page.getByRole('textbox', { name: '거실 소파 수량' })
   ).toBeVisible();
 
-  await spaces.getByRole('button', { name: '박스', exact: true }).click();
-  await page
-    .getByRole('button', { name: /^단프라 중형 박스.*박스 정보 입력$/ })
-    .click();
-  await page.getByRole('button', { name: '목록에 담기' }).click();
+  await page.getByRole('button', { name: '박스 담기', exact: true }).click();
+  await addBox(page, /^단프라 중형 박스/);
   await expect(
     page.getByRole('region', { name: '잔짐 박스' }).getByRole('listitem')
   ).toHaveCount(1);
   await expect(
-    spaces.getByRole('button', { name: '박스 (1개 담음)' })
-  ).toBeVisible();
+    getPicker(page).getByRole('button', { name: /^단프라 중형 박스/ })
+  ).toContainText('1개 담음');
 });

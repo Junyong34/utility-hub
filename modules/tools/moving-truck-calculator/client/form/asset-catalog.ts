@@ -1,22 +1,30 @@
-import { groupBoxes } from '../../domain/box-groups.ts';
+import { sortBoxes } from '../../domain/box-groups.ts';
 import { searchCatalog } from '../../domain/catalog-search.ts';
-import { getItemKind, type ItemKind } from '../../domain/item-kinds.ts';
+import {
+  ITEM_KINDS,
+  getItemKind,
+  type ItemKind,
+} from '../../domain/item-kinds.ts';
 import { ITEMS } from '../../domain/items.ts';
 import type {
   ItemDefinition,
   ItemVariant,
   MovingDataSet,
-  SpaceId,
   TransportUnit,
 } from '../../domain/types.ts';
+import { SPACES } from '../../ui/calculator/spaces.ts';
 
 export const ALL = 'all';
 
 export type AssetKind = ItemKind | 'box';
 
+export const ASSET_KINDS: readonly { id: AssetKind; label: string }[] = [
+  ...ITEM_KINDS,
+  { id: 'box', label: '박스' },
+];
+
 export interface AssetFilter {
   query: string;
-  spaceId: SpaceId | typeof ALL;
   kind: AssetKind | typeof ALL;
 }
 
@@ -39,11 +47,14 @@ export interface AssetResult {
   similar: boolean;
 }
 
-export const INITIAL_FILTER: AssetFilter = {
-  query: '',
-  spaceId: ALL,
-  kind: ALL,
-};
+/** 같은 종류의 짐을 모은 한 줄. */
+export interface AssetShelf {
+  kind: AssetKind;
+  label: string;
+  assets: Asset[];
+}
+
+export const INITIAL_FILTER: AssetFilter = { query: '', kind: ALL };
 
 const IMAGE_ROOT = '/images/moving-truck';
 
@@ -91,10 +102,7 @@ export function getUnitImage({
     : getBoxImage(variantId ?? null);
 }
 
-function matchesQuery(
-  data: MovingDataSet,
-  query: string
-): AssetResult & { searched: boolean } {
+function matchesQuery(data: MovingDataSet, query: string): AssetResult {
   const toItem = (item: ItemDefinition, matched: ItemVariant[] = []): Asset => {
     const brands = getBrands(matched);
     return {
@@ -112,14 +120,11 @@ function matchesQuery(
     variant,
   });
   if (query.trim() === '') {
-    const { movers, paper, others } = groupBoxes(data.boxPresets);
     return {
-      searched: false,
       similar: false,
       assets: [
         ...data.items.map(item => toItem(item)),
-        ...movers.map(({ variant }) => toBox(variant)),
-        ...[...paper, ...others].map(toBox),
+        ...sortBoxes(data.boxPresets).map(toBox),
       ],
     };
   }
@@ -145,9 +150,13 @@ function matchesQuery(
       );
     }
   }
+  // ‘아이방’처럼 공간 이름만 적으면 그 공간에 두는 짐을 이어서 보여준다.
+  const space = SPACES.find(({ label }) => label === query.trim());
+  for (const item of data.items)
+    if (item.spaceId === space?.id && !cards.has(item.id))
+      cards.set(item.id, toItem(item));
   const similar = cards.size === 0 && alternatives.length > 0;
   return {
-    searched: true,
     similar,
     assets: similar
       ? alternatives.map(item => toItem(item))
@@ -159,57 +168,41 @@ function getKind(asset: Asset): AssetKind | null {
   return asset.kind === 'box' ? 'box' : getItemKind(asset.item.id);
 }
 
-function isInSpace(asset: Asset, spaceId: AssetFilter['spaceId']): boolean {
-  return spaceId === ALL || asset.item?.spaceId === spaceId;
-}
-
 export function findAssets(
   data: MovingDataSet,
-  { query, spaceId, kind }: AssetFilter
+  { query, kind }: AssetFilter
 ): AssetResult {
   const { assets, similar } = matchesQuery(data, query);
-  const shown = assets.filter(
-    asset =>
-      isInSpace(asset, spaceId) && (kind === ALL || getKind(asset) === kind)
-  );
+  const shown = assets.filter(asset => kind === ALL || getKind(asset) === kind);
   return { assets: shown, similar: similar && shown.length > 0 };
 }
 
-/** 지금 공간과 검색어에서 종류마다 몇 개가 남는지 센다. */
+/** 종류마다 한 줄씩, 정해 둔 종류 순서로 나눈다. */
+export function listShelves(data: MovingDataSet): AssetShelf[] {
+  const { assets } = matchesQuery(data, '');
+  return ASSET_KINDS.map(({ id, label }) => ({
+    kind: id,
+    label,
+    assets: assets.filter(asset => getKind(asset) === id),
+  }));
+}
+
+/** 검색어에 맞는 짐이 종류마다 몇 개인지 센다. */
 export function countKinds(
   data: MovingDataSet,
-  { query, spaceId }: AssetFilter
+  query: string
 ): Map<AssetKind, number> {
   const counts = new Map<AssetKind, number>();
   for (const asset of matchesQuery(data, query).assets) {
     const kind = getKind(asset);
-    if (kind && isInSpace(asset, spaceId))
-      counts.set(kind, (counts.get(kind) ?? 0) + 1);
+    if (kind) counts.set(kind, (counts.get(kind) ?? 0) + 1);
   }
   return counts;
 }
 
-/** 새 공간에 없는 종류를 골라 둔 상태면 종류를 푼다. */
-export function setSpace(
-  data: MovingDataSet,
-  filter: AssetFilter,
-  spaceId: AssetFilter['spaceId']
-): AssetFilter {
-  const next = { ...filter, spaceId };
-  return next.kind === ALL || countKinds(data, next).has(next.kind)
-    ? next
-    : { ...next, kind: ALL };
-}
-
-export function setKind(
-  filter: AssetFilter,
-  kind: AssetFilter['kind']
-): AssetFilter {
-  return { ...filter, kind, spaceId: kind === 'box' ? ALL : filter.spaceId };
-}
-
+/** 검색을 시작하면 고른 종류를 풀고 전체에서 찾는다. */
 export function setQuery(filter: AssetFilter, query: string): AssetFilter {
   return filter.query.trim() === '' && query.trim() !== ''
-    ? { query, spaceId: ALL, kind: ALL }
+    ? { query, kind: ALL }
     : { ...filter, query };
 }

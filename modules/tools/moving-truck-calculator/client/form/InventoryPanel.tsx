@@ -1,58 +1,28 @@
-import { useId, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { flushSync } from 'react-dom';
-import {
-  ChevronRight,
-  ChevronDown,
-  LayoutGrid,
-  Package,
-  Pencil,
-  Plus,
-  Trash2,
-} from 'lucide-react';
+import { useId, useState, type ReactNode, type RefObject } from 'react';
+import { ChevronDown, Package, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/class-names';
-import { Input } from '@/shared/ui/input';
-import { Label } from '@/shared/ui/label';
 import { SegmentedControl } from '@/shared/ui/segmented-control';
-import {
-  findPackingHint,
-  searchCatalog,
-  type PackingHint,
-} from '../../domain/catalog-search.ts';
 import {
   MAX_ROW_QUANTITY,
   MAX_TOTAL_UNITS,
   MIN_ROW_QUANTITY,
 } from '../../domain/limits.ts';
-import {
-  getSizePresets,
-  type ItemSizePreset,
-} from '../../domain/size-presets.ts';
 import type {
   InventoryDraft,
   InventoryIssue,
   InventoryRow,
-  ItemDefinition,
-  ItemVariant,
-  MovingDataSet,
-  SpaceId,
 } from '../../domain/types.ts';
 import { formatKg, formatSize } from '../../ui/calculator/format.ts';
-import { describeItemHint } from '../../ui/calculator/item-hint.ts';
 import {
   editRowTarget,
   focusTarget,
   unmeasuredRowTarget,
 } from '../../ui/calculator/screen-targets.ts';
-import {
-  SPACES,
-  getRowLabel,
-  getSpaceLabel,
-} from '../../ui/calculator/spaces.ts';
+import { getRowLabel, getSpaceLabel } from '../../ui/calculator/spaces.ts';
 import { getBoxImage } from './asset-catalog.ts';
 import { AssetImage } from './AssetImage.tsx';
-import { BoxCatalog } from './BoxCatalog.tsx';
-import { ItemVariantPicker, VariantResults } from './CatalogResults.tsx';
+import { AssetPicker, type AssetPickerProps } from './AssetPicker.tsx';
 import { hasPossibleWasherDuplicate } from './draft-editing.ts';
 import {
   groupRowsBySpace,
@@ -63,43 +33,21 @@ import { QuantityInput } from './QuantityInput.tsx';
 
 export type BoxChoice = Exclude<InventoryDraft['boxState'], 'entered'>;
 
-/** 공간과 나란히 고르는 박스 카테고리. */
-export const BOX_CATEGORY = 'box';
-
 export interface ListNotice {
   text: string;
   tone: 'info' | 'error';
   onUndo?: () => void;
 }
 
-export interface BrowseState {
-  category: SpaceId | typeof BOX_CATEGORY;
-  query: string;
-  /** 규격을 고르고 있는 품목. */
-  itemId: string | null;
-}
-
-interface InventoryPanelProps {
-  data: MovingDataSet;
-  draft: InventoryDraft;
+interface InventoryPanelProps extends AssetPickerProps {
   issues: InventoryIssue[];
-  browse: BrowseState;
-  onBrowse: (browse: BrowseState) => void;
   onBoxChoice: (choice: BoxChoice) => void;
   /** 담은 짐에서 직접 펼치거나 접은 공간. */
   openSpaces: OpenSpaces;
   onOpenSpaces: (openSpaces: OpenSpaces) => void;
   notice: ListNotice | null;
   undoRef: RefObject<HTMLButtonElement | null>;
-  onOpenAssets: () => void;
-  onAddVariant: (item: ItemDefinition, variant: ItemVariant) => void;
-  onAddOwnSize: (item: ItemDefinition) => void;
-  onAddPreset: (item: ItemDefinition, preset: ItemSizePreset) => void;
-  onAddCustom: () => void;
-  onAddFromQuery: (query: string) => void;
-  onAddBox: (preset: ItemVariant | null) => void;
-  onEnterBoxes: () => void;
-  onViewItems: () => void;
+  onSearch: () => void;
   onEditRow: (rowId: string) => void;
   onRemoveRow: (rowId: string) => void;
   onQuantity: (rowId: string, quantity: number) => void;
@@ -115,13 +63,6 @@ const BOX_OPTIONS = [
   { value: 'none', label: '잔짐 없음' },
 ] as const;
 
-export const PACKING_HINTS: Record<PackingHint, string> = {
-  installed:
-    '설치된 가전은 집에 두고 가는지, 설치 업체가 따로 옮기는지 먼저 확인해 주세요. 따로 옮기면 직접 입력에서 ‘별도 운송’을 켜면 차량 계산에서 빠져요.',
-  boxed:
-    '작은 짐은 박스에 담아 박스 수로 계산해요. ‘박스’에서 크기를 골라 주세요.',
-};
-
 export function InventoryPanel({
   data,
   draft,
@@ -133,72 +74,26 @@ export function InventoryPanel({
   onOpenSpaces,
   notice,
   undoRef,
-  onOpenAssets,
-  onAddVariant,
-  onAddOwnSize,
-  onAddPreset,
+  onAdd,
+  onEditDetails,
   onAddCustom,
   onAddFromQuery,
-  onAddBox,
+  onAddOwnBox,
   onEnterBoxes,
   onViewItems,
+  onSearch,
   onMeasureUnmeasured,
   onRemoveUnmeasured,
   onUnmeasuredQuantity,
   ...rowActions
 }: InventoryPanelProps) {
   const id = useId();
-  const cardsRef = useRef<HTMLDivElement>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
-
   /** 수정·삭제 버튼을 펼친 짐. 한 번에 하나만 펼친다. */
   const [openRowId, setOpenRowId] = useState<string | null>(null);
 
-  const query = browse.query.trim();
-  const found = searchCatalog(data, query);
-  const showBoxes = query === '' && browse.category === BOX_CATEGORY;
-  const items =
-    query === ''
-      ? data.items.filter(item => item.spaceId === browse.category)
-      : found.items;
-  const alternatives = query === '' ? [] : found.alternatives;
-  const pickedItem = data.items.find(({ id }) => id === browse.itemId);
-  const packingHint = findPackingHint(query);
   const itemRows = draft.rows.filter(row => row.kind === 'item');
   const boxRows = draft.rows.filter(row => row.kind === 'box');
 
-  const itemCounts = new Map<string, number>();
-  const spaceCounts = new Map<SpaceId, number>();
-  for (const row of itemRows) {
-    if (row.itemId)
-      itemCounts.set(
-        row.itemId,
-        (itemCounts.get(row.itemId) ?? 0) + row.quantity
-      );
-    spaceCounts.set(
-      row.spaceId,
-      (spaceCounts.get(row.spaceId) ?? 0) + row.quantity
-    );
-  }
-  const unmeasuredCounts = new Map<string, number>();
-  for (const item of draft.unmeasured) {
-    if (item.itemId)
-      unmeasuredCounts.set(
-        item.itemId,
-        (unmeasuredCounts.get(item.itemId) ?? 0) + item.quantity
-      );
-    spaceCounts.set(
-      item.spaceId,
-      (spaceCounts.get(item.spaceId) ?? 0) + item.quantity
-    );
-  }
-  const variantCounts = new Map<string, number>();
-  for (const row of draft.rows)
-    if (row.variantId)
-      variantCounts.set(
-        row.variantId,
-        (variantCounts.get(row.variantId) ?? 0) + row.quantity
-      );
   const variantLabels = new Map(
     [...data.items.flatMap(item => item.variants), ...data.boxPresets].map(
       variant => [variant.id, variant.label]
@@ -222,286 +117,21 @@ export function InventoryPanel({
     onOpenRow: setOpenRowId,
     ...rowActions,
   };
-  const categories = [
-    ...SPACES.map(space => ({
-      ...space,
-      count: spaceCounts.get(space.id) ?? 0,
-    })),
-    { id: BOX_CATEGORY, label: '박스', count: boxCount } as const,
-  ];
-
-  const addItem = (item: ItemDefinition) => {
-    if (item.variants.length > 1) onBrowse({ ...browse, itemId: item.id });
-    else if (item.variants.length === 1) onAddVariant(item, item.variants[0]);
-    else onAddOwnSize(item);
-  };
-  const closePicker = () => {
-    flushSync(() => onBrowse({ ...browse, itemId: null }));
-    cardsRef.current
-      ?.querySelector<HTMLElement>(`[data-item="${browse.itemId}"]`)
-      ?.focus();
-  };
-  const focusSearch = () => {
-    if (browse.itemId !== null) {
-      flushSync(() => onBrowse({ ...browse, itemId: null }));
-    }
-    const input = searchInputRef.current;
-    if (!input) return;
-    input.scrollIntoView({ block: 'center' });
-    input.focus({ preventScroll: true });
-    input.select();
-  };
-  const searchAnnouncement =
-    query === ''
-      ? ''
-      : items.length === 0 && found.variants.length > 0
-        ? `검색한 규격 ${found.variants.length}개를 찾았어요.`
-        : alternatives.length > 0 && items.length + found.variants.length === 0
-          ? `일치하는 품목은 없지만 비슷한 품목 ${alternatives.length}개를 찾았어요.`
-          : `품목 ${items.length}개, 규격 ${found.variants.length}개를 찾았어요.`;
-
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <section aria-label="짐 고르기" className="flex min-w-0 flex-col gap-3">
-        <div className="flex flex-col gap-1.5 lg:gap-0">
-          <div className="flex items-center justify-between lg:-mt-2 lg:min-h-11">
-            <Label htmlFor={`${id}search`}>짐 검색</Label>
-            {draft.rows.length > 0 || draft.unmeasured.length > 0 ? (
-              <Button
-                type="button"
-                className="hidden h-11 px-2 underline underline-offset-4 lg:inline-flex"
-                variant="ghost"
-                onClick={onViewItems}
-              >
-                {draft.rows.length ? '담은 짐 보기' : '미측정 짐 보기'}
-              </Button>
-            ) : null}
-          </div>
-          <Input
-            ref={searchInputRef}
-            id={`${id}search`}
-            {...focusTarget('search')}
-            type="search"
-            autoComplete="off"
-            placeholder="예: 삼성 냉장고, 75인치 TV"
-            value={browse.query}
-            onChange={event =>
-              onBrowse({
-                ...browse,
-                query: event.target.value,
-                itemId: null,
-              })
-            }
-          />
-        </div>
-        <Button
-          type="button"
-          variant="cream"
-          {...focusTarget('open-assets')}
-          aria-haspopup="dialog"
-          className="h-11 w-full"
-          onClick={onOpenAssets}
-        >
-          <LayoutGrid aria-hidden="true" />
-          그림 보고 고르기
-        </Button>
-
-        <div className="@container/catalog flex w-full min-w-0 flex-col overflow-hidden rounded-xl border border-hairline bg-canvas">
-          <div
-            role="group"
-            aria-label="공간과 박스"
-            className="grid grid-cols-5 gap-1 border-b border-hairline bg-surface p-1.5 @[32rem]/catalog:grid-cols-10"
-          >
-            {categories.map(({ id: category, label, count }) => {
-              const active = query === '' && category === browse.category;
-              const isBox = category === BOX_CATEGORY;
-              return (
-                <button
-                  key={category}
-                  type="button"
-                  data-space={category}
-                  aria-pressed={active}
-                  aria-label={count > 0 ? `${label} (${count}개 담음)` : label}
-                  onClick={() =>
-                    onBrowse({ category, query: '', itemId: null })
-                  }
-                  className={cn(
-                    'relative flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-lg px-1 py-1 text-[13px] leading-tight transition-colors outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50',
-                    isBox && 'col-span-2',
-                    active
-                      ? 'bg-canvas font-semibold text-foreground shadow-2xs ring-1 ring-inset ring-primary/60'
-                      : 'font-medium text-muted-foreground hover:bg-canvas/60 hover:text-foreground'
-                  )}
-                >
-                  {isBox ? (
-                    <Package aria-hidden="true" className="size-4" />
-                  ) : null}
-                  <span>{label}</span>
-                  {count > 0 ? (
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        'rounded-full bg-cream px-1.5 text-micro font-semibold text-primary-deep tabular-nums dark:bg-primary/20 dark:text-primary',
-                        // 좁은 칸에서 이름과 두 줄로 밀리지 않게 모서리에 얹는다.
-                        !isBox && 'absolute end-0.5 top-0.5 leading-none'
-                      )}
-                    >
-                      {count}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-
-          {pickedItem ? (
-            <ItemVariantPicker
-              key={pickedItem.id}
-              item={pickedItem}
-              counts={variantCounts}
-              sizePresets={getSizePresets(pickedItem.id)}
-              onPickPreset={preset => onAddPreset(pickedItem, preset)}
-              onAdd={variant => onAddVariant(pickedItem, variant)}
-              onAddOwnSize={() => onAddOwnSize(pickedItem)}
-              onBack={closePicker}
-            />
-          ) : (
-            <div ref={cardsRef} className="flex min-w-0 flex-col">
-              <p aria-live="polite" className="sr-only">
-                {searchAnnouncement}
-              </p>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline-soft bg-canvas px-3 py-1.5">
-                {showBoxes ? (
-                  <h3
-                    {...focusTarget('box-picker')}
-                    tabIndex={-1}
-                    className="scroll-mt-24 text-sm font-semibold outline-none"
-                  >
-                    박스 고르기
-                  </h3>
-                ) : (
-                  <span className="text-caption text-muted-foreground tabular-nums">
-                    {query === '' && browse.category !== BOX_CATEGORY
-                      ? `${getSpaceLabel(browse.category)} · ${items.length}종`
-                      : '검색 결과'}
-                  </span>
-                )}
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="min-h-11 px-3 text-xs"
-                  onClick={showBoxes ? () => onAddBox(null) : onAddCustom}
-                >
-                  <Plus aria-hidden="true" />
-                  {showBoxes ? '다른 크기 박스' : '직접 입력'}
-                </Button>
-              </div>
-
-              {packingHint ? (
-                <div className="flex flex-col items-start gap-2 border-b border-hairline-soft bg-surface p-3 text-sm leading-relaxed break-keep">
-                  <p>{PACKING_HINTS[packingHint]}</p>
-                  {packingHint === 'boxed' ? (
-                    <Button
-                      type="button"
-                      variant="onCream"
-                      className="min-h-11"
-                      onClick={onEnterBoxes}
-                    >
-                      박스 고르기
-                    </Button>
-                  ) : null}
-                </div>
-              ) : null}
-
-              {showBoxes ? (
-                <BoxCatalog
-                  presets={data.boxPresets}
-                  counts={variantCounts}
-                  onAdd={onAddBox}
-                />
-              ) : null}
-
-              {items.length > 0 ? (
-                <ul className="divide-y divide-hairline-soft @[28rem]/catalog:grid @[28rem]/catalog:grid-cols-2 @[28rem]/catalog:gap-2 @[28rem]/catalog:divide-y-0 @[28rem]/catalog:p-2">
-                  {items.map(item => (
-                    <li key={item.id} className="min-w-0">
-                      <ItemRow
-                        item={item}
-                        count={itemCounts.get(item.id) ?? 0}
-                        unmeasuredCount={unmeasuredCounts.get(item.id) ?? 0}
-                        showSpace={query !== ''}
-                        onAdd={() => addItem(item)}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-
-              {alternatives.length > 0 ? (
-                <div className="flex min-w-0 flex-col gap-2 border-t border-hairline-soft p-3">
-                  <div className="flex flex-col gap-0.5">
-                    <h3 className="text-sm font-semibold">비슷한 품목</h3>
-                    <p className="text-xs text-muted-foreground break-keep">
-                      정확히 맞는 품목은 없지만 대안으로 직접 담아 볼 수 있어요.
-                    </p>
-                  </div>
-                  <ul className="divide-y divide-hairline-soft overflow-hidden rounded-lg border border-hairline bg-canvas @[28rem]/catalog:grid @[28rem]/catalog:grid-cols-2 @[28rem]/catalog:gap-2 @[28rem]/catalog:divide-y-0 @[28rem]/catalog:border-0 @[28rem]/catalog:p-0">
-                    {alternatives.map(item => (
-                      <li key={item.id} className="min-w-0">
-                        <ItemRow
-                          item={item}
-                          count={itemCounts.get(item.id) ?? 0}
-                          unmeasuredCount={unmeasuredCounts.get(item.id) ?? 0}
-                          showSpace
-                          onAdd={() => addItem(item)}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-
-              {found.variants.length > 0 ? (
-                <div className="border-t border-hairline-soft p-3">
-                  <VariantResults
-                    key={query}
-                    matches={found.variants}
-                    counts={variantCounts}
-                    onAdd={({ item, variant }) =>
-                      item ? onAddVariant(item, variant) : onAddBox(variant)
-                    }
-                  />
-                </div>
-              ) : null}
-
-              {items.length + found.variants.length + alternatives.length ===
-                0 &&
-              !packingHint &&
-              !showBoxes ? (
-                <div className="flex flex-col items-start gap-3 bg-surface p-4 text-sm leading-relaxed break-keep">
-                  <p>
-                    {query === ''
-                      ? '이 공간에 준비한 품목이 없어요. 직접 입력해 주세요.'
-                      : '찾는 짐이 없어요. 품목 이름만 검색하거나, 검색어를 이름으로 바로 추가할 수 있어요.'}
-                  </p>
-                  {query !== '' ? (
-                    <Button
-                      type="button"
-                      variant="cream"
-                      className="h-auto min-h-11 max-w-full py-2 text-start whitespace-normal wrap-anywhere"
-                      onClick={() => onAddFromQuery(query)}
-                    >
-                      <Plus aria-hidden="true" />
-                      {query} 직접 추가
-                    </Button>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-          )}
-        </div>
-      </section>
+      <AssetPicker
+        data={data}
+        draft={draft}
+        browse={browse}
+        onBrowse={onBrowse}
+        onAdd={onAdd}
+        onEditDetails={onEditDetails}
+        onAddCustom={onAddCustom}
+        onAddFromQuery={onAddFromQuery}
+        onAddOwnBox={onAddOwnBox}
+        onEnterBoxes={onEnterBoxes}
+        onViewItems={onViewItems}
+      />
 
       <section
         aria-labelledby={`${id}list`}
@@ -527,7 +157,7 @@ export function InventoryPanel({
             type="button"
             variant="outline"
             className="min-h-11"
-            onClick={focusSearch}
+            onClick={onSearch}
           >
             다른 짐 검색
           </Button>
@@ -747,77 +377,6 @@ function ListHeading({
         </span>
       ) : null}
     </div>
-  );
-}
-
-function ItemRow({
-  item,
-  count,
-  unmeasuredCount = 0,
-  showSpace,
-  onAdd,
-}: {
-  item: ItemDefinition;
-  count: number;
-  unmeasuredCount?: number;
-  showSpace: boolean;
-  onAdd: () => void;
-}) {
-  const id = useId();
-  const hasChoice = item.variants.length > 1;
-  const isDirectAdd = item.variants.length === 1;
-  const action = hasChoice ? '규격 고르기' : isDirectAdd ? '담기' : '크기 입력';
-
-  return (
-    <button
-      type="button"
-      data-item={item.id}
-      aria-label={`${item.name} ${action}`}
-      aria-describedby={id}
-      onClick={onAdd}
-      className="flex min-h-13 w-full cursor-pointer items-center justify-between gap-2 px-3 py-2.5 text-start transition-colors outline-none hover:bg-cream-soft/60 focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50 active:bg-cream-soft disabled:cursor-not-allowed disabled:opacity-50 @[28rem]/catalog:rounded-lg @[28rem]/catalog:border @[28rem]/catalog:border-hairline"
-    >
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex flex-wrap items-center gap-1.5">
-          <span className="min-w-0 text-body-sm font-medium break-keep wrap-anywhere">
-            {item.name}
-          </span>
-          {count > 0 ? (
-            <span className="rounded-full bg-cream px-2 py-0.5 text-micro font-semibold text-primary-deep tabular-nums dark:bg-primary/20 dark:text-primary">
-              {count}개 담음
-            </span>
-          ) : null}
-          {unmeasuredCount > 0 ? (
-            <span className="rounded-full bg-surface px-2 py-0.5 text-micro font-medium text-muted-foreground tabular-nums">
-              미측정 {unmeasuredCount}개
-            </span>
-          ) : null}
-        </span>
-        <span
-          id={id}
-          className="text-caption text-muted-foreground tabular-nums break-keep wrap-break-word"
-        >
-          {showSpace ? `${getSpaceLabel(item.spaceId)} · ` : ''}
-          {describeItemHint(item)}
-          {item.requiresSpecialist ? ' · 전문 운송 확인' : ''}
-        </span>
-      </span>
-      <span
-        aria-hidden="true"
-        className={cn(
-          'inline-flex shrink-0 items-center gap-0.5 rounded-full border px-2 py-1 text-caption font-medium whitespace-nowrap',
-          isDirectAdd
-            ? 'border-primary/30 bg-cream-soft text-primary-deep dark:bg-primary/15 dark:text-primary'
-            : 'border-hairline bg-surface text-foreground'
-        )}
-      >
-        {isDirectAdd ? <Plus aria-hidden="true" className="size-3.5" /> : null}
-        {action}
-        {!isDirectAdd ? (
-          <ChevronRight aria-hidden="true" className="size-3.5" />
-        ) : null}
-      </span>
-    </button>
   );
 }
 

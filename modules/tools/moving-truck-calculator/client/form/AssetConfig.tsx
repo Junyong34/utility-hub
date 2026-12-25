@@ -28,7 +28,6 @@ import {
   type Asset,
 } from './asset-catalog.ts';
 import { AssetImage } from './AssetImage.tsx';
-import { SourceLink } from './CatalogResults.tsx';
 import {
   createBoxRow,
   createCustomRow,
@@ -48,6 +47,7 @@ import {
   type FormErrors,
   type RowForm,
 } from './row-form.ts';
+import { SourceLink } from './SourceLink.tsx';
 import { parseLength, parseQuantity } from './units.ts';
 
 /** 목록에 담을 때 실제 ID로 바꾼다. */
@@ -98,7 +98,7 @@ function OptionButton({
       {image ? (
         <AssetImage
           src={image}
-          className="aspect-4/3 w-full rounded-md bg-cream-soft object-contain p-1"
+          className="aspect-4/3 w-full rounded-md bg-asset-tile object-contain p-1"
         />
       ) : null}
       <span className="text-caption font-semibold break-keep wrap-anywhere">
@@ -253,15 +253,15 @@ export function AssetConfig({
       noValidate
       onSubmit={submit}
       aria-labelledby={`${id}title`}
-      className="flex min-h-0 flex-1 flex-col"
+      className="flex min-w-0 flex-col gap-5"
     >
-      <div className="panel-scrollbar flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-4 pt-3 pb-5 lg:px-5">
+      <div className="flex min-w-0 flex-col gap-5">
         <div className="flex items-center gap-1">
           <Button
             type="button"
             variant="ghost"
             size="icon-lg"
-            className="-ms-2.5 lg:hidden"
+            className="-ms-2.5"
             aria-label="짐 목록으로 돌아가기"
             onClick={onBack}
           >
@@ -271,7 +271,7 @@ export function AssetConfig({
             ref={headingRef}
             id={`${id}title`}
             tabIndex={-1}
-            className="min-w-0 text-lg font-semibold break-keep outline-none"
+            className="min-w-0 scroll-mt-24 text-lg font-semibold break-keep outline-none"
           >
             {name}
           </h3>
@@ -285,7 +285,7 @@ export function AssetConfig({
                   ? getAssetImage(item.id, variantId)
                   : getBoxImage(asset.variant.id)
               }
-              className="h-32 w-full object-contain p-2"
+              className="h-32 w-full bg-asset-tile object-contain p-2"
             />
             <SizeComparison
               size={{
@@ -464,7 +464,8 @@ export function AssetConfig({
         </Button>
       </div>
 
-      <div className="flex flex-col gap-2 border-t border-hairline-soft bg-background px-4 py-3 lg:px-5">
+      {/* 휴대폰에서는 사이트 하단 메뉴 위에, PC에서는 패널 바닥에 붙는다. */}
+      <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 flex flex-col gap-2 rounded-xl border border-hairline bg-canvas p-2 shadow-lg in-data-truck-expanded:bottom-[calc(1rem+env(safe-area-inset-bottom))] md:bottom-4 lg:bottom-0 lg:-mx-4 xl:-bottom-4 lg:rounded-none lg:border-x-0 lg:bg-card lg:px-4 lg:py-3 lg:shadow-none">
         {addError ? (
           <p role="alert" className="text-sm text-destructive break-keep">
             {addError}

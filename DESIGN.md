@@ -14,6 +14,7 @@ colors:
   cream: '#fff2cd'
   cream-soft: '#fff8e7'
   cream-deeper: '#f3d997'
+  asset-tile: '#f4f1ea'
   footer-cream: '#fff1c5'
   surface-code: '#17120f'
   ink: '#211712'
@@ -193,6 +194,10 @@ components:
     typography: '{typography.body-md}'
     rounded: '{rounded.lg}'
     padding: 32px
+  asset-tile:
+    backgroundColor: '{colors.asset-tile}'
+    textColor: '#211712'
+    rounded: '{rounded.md}'
   card-cream-soft:
     backgroundColor: '{colors.cream-soft}'
     textColor: '{colors.ink}'
@@ -337,6 +342,7 @@ components:
 | `on-primary`               | `#fffaf0`             | `#1f140d`             |
 | `canvas` / `surface`       | `#fffdf8` / `#faf7ef` | `#14100d` / `#1f1914` |
 | `cream` / `cream-soft`     | `#fff2cd` / `#fff8e7` | `#332314` / `#271d16` |
+| `asset-tile`               | `#f4f1ea`             | `#d8d2c8`             |
 | `ink` / `slate`            | `#211712` / `#695c4c` | `#fff6e8` / `#c9b695` |
 | `destructive`              | `#c7351f`             | `#ff755f`             |
 

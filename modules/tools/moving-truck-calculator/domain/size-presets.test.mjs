@@ -4,7 +4,6 @@ import test from 'node:test';
 import { MOVING_DATA } from './data.ts';
 import {
   ITEM_SIZE_PRESETS,
-  formatPresetWidthRange,
   getDefaultSizePreset,
   getSizePresets,
 } from './size-presets.ts';
@@ -46,10 +45,10 @@ test('모든 프리셋은 품목별 ID가 고유하고 세 변이 1~10000mm 정�
 });
 
 test('소파 테이블은 100~260cm, 소파는 50~400cm 범위를 제공한다', () => {
-  assert.equal(
-    formatPresetWidthRange(getSizePresets('coffee-table')),
-    '100~260cm'
-  );
-  assert.equal(formatPresetWidthRange(getSizePresets('sofa')), '50~400cm');
-  assert.equal(formatPresetWidthRange(getSizePresets(null)), null);
+  const widthRange = itemId => {
+    const widths = getSizePresets(itemId).map(({ size }) => size.widthMm);
+    return [Math.min(...widths), Math.max(...widths)];
+  };
+  assert.deepEqual(widthRange('coffee-table'), [1000, 2600]);
+  assert.deepEqual(widthRange('sofa'), [500, 4000]);
 });

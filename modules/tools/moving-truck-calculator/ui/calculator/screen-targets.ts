@@ -4,7 +4,6 @@
  */
 export type FocusTarget =
   | 'search'
-  | 'open-assets'
   | 'box-picker'
   | 'items'
   | 'boxes'
@@ -23,6 +22,11 @@ export const selectFocusTarget = (name: FocusTarget) =>
 export const viewedArea = (name: ViewedArea) => ({ 'data-viewed-area': name });
 export const selectViewedArea = (name: ViewedArea) =>
   `[data-viewed-area="${name}"]`;
+
+/** 짐 카드. 크기를 정하고 나면 누르던 카드로 돌아온다. */
+export const assetTarget = (key: string) => ({ 'data-asset': key });
+export const selectAsset = (key: string) => `[data-asset="${CSS.escape(key)}"]`;
+export const FIRST_ASSET = '[data-asset]';
 
 export const editRowTarget = (rowId: string) => ({ 'data-edit-row': rowId });
 export const selectEditRow = (rowId: string) =>

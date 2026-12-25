@@ -22,7 +22,7 @@ export function AssetImage({
       </span>
     );
   return (
-    // 이미 화면 크기에 맞춘 5KB 안팎의 WebP라 변환 서버를 거치지 않는다.
+    // 고해상도 화면에 맞춘 20KB 안팎의 WebP라 변환 서버를 거치지 않는다.
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={src}

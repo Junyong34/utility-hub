@@ -982,6 +982,42 @@ test('빠졌던 가구와 가전은 품목마다 알맞은 모양을 쓴다', ()
   );
 });
 
+test('새로 넣은 가구와 소품은 상자가 아니라 알맞은 모양을 쓴다', () => {
+  const expected = {
+    'side-table': 'table',
+    'kitchen-island': 'kitchenCabinet',
+    'display-table': 'table',
+    'console-table': 'table',
+    'storage-cabinet': 'kitchenCabinet',
+    'slim-cabinet': 'slimCabinet',
+    'wall-shelf': 'wallShelf',
+    'storage-bench': 'storageBench',
+    'shop-counter': 'kitchenCabinet',
+    'display-rack': 'openShelf',
+    showcase: 'displayCabinet',
+    'bar-stool': 'barStool',
+    heater: 'heater',
+    'projector-screen': 'projectorScreen',
+    speaker: 'speaker',
+    printer: 'printer',
+    'picture-frame': 'mirror',
+    'window-blind': 'rug',
+    partition: 'partition',
+    'trash-bin': 'trashBin',
+    'instrument-case': 'instrumentCase',
+    'pet-house': 'petHouse',
+  };
+  assert.deepEqual(
+    Object.fromEntries(
+      Object.keys(expected).map(itemId => [
+        itemId,
+        pickItemShape({ itemId, label: '짐' }),
+      ])
+    ),
+    expected
+  );
+});
+
 test('박스는 고른 규격의 재질에 맞는 모양을 쓰고 직접 입력하면 종이 상자다', () => {
   const shapeOf = variantId =>
     pickItemShape({ itemId: null, variantId, label: '책 박스' });

@@ -11,6 +11,8 @@ import type {
 } from './types.ts';
 
 const CHECKED_ON = '2026-12-24';
+/** 나중에 더한 품목의 규격을 확인한 날. */
+const ADDED_CHECKED_ON = '2026-12-25';
 
 const LG = 'https://www.lge.co.kr/product';
 const SAMSUNG = 'https://www.samsung.com/sec/support/model';
@@ -25,6 +27,12 @@ function modelExample(
   example: Omit<Parameters<typeof checkedModelExample>[0], 'checkedOn'>
 ): ItemVariant {
   return checkedModelExample({ ...example, checkedOn: CHECKED_ON });
+}
+
+function addedExample(
+  example: Omit<Parameters<typeof checkedModelExample>[0], 'checkedOn'>
+): ItemVariant {
+  return checkedModelExample({ ...example, checkedOn: ADDED_CHECKED_ON });
 }
 
 /**
@@ -117,6 +125,15 @@ function specialistItem(
   return { id, name, spaceId, requiresSpecialist: true, variants: [] };
 }
 
+/** 식물은 종류가 아니라 화분 크기로 담는다. */
+const PLANT_NAMES = [
+  ...['소형 식물', '대형 식물', '행잉 플랜트', '선인장', '다육이', '올리브'],
+  ...['구아바', '몬스테라', '벤자민', '떡갈고무나무', '고무나무', '버건디'],
+  ...['아레카야자', '켄차야자', '테이블야자', '극락조', '쉐프렐라'],
+  ...['밍아랄리아', '유칼립투스', '산세베리아', '칼라테아', '보스턴고사리'],
+  ...['페페로미아', '아라우카리아', '드라세나 마지나타'],
+];
+
 /** 규격이 없는 품목은 직접 입력으로 연다. */
 export const ITEMS: ItemDefinition[] = [
   // 거실
@@ -138,65 +155,77 @@ export const ITEMS: ItemDefinition[] = [
       keywords: ['카우치'],
     }),
   ]),
-  item('tv', 'TV', 'living', [
-    modelExample({
-      id: 'tv-65',
-      label: '65형, 스탠드 제외',
-      model: 'LG OLED65B6HNA',
-      size: { widthMm: 1449, depthMm: 46, heightMm: 832 },
-      url: 'https://www.lge.co.kr/product/tvs/oled65b6hna-stand',
-      note: '깊이 45.9mm를 46mm로 올렸어요. 포장한 크기는 확인하지 못했어요.',
-    }),
-    modelExample({
-      id: 'tv-55-samsung',
-      label: '55형, 스탠드 제외',
-      model: '삼성 KQ55SH90AFXKR',
-      size: { widthMm: 1226, depthMm: 40, heightMm: 709 },
-      url: `${SAMSUNG}/KQ55SH90AFXKR/`,
-      note: '소수점은 올렸어요. 포장한 크기가 아니에요.',
-    }),
-    modelExample({
-      id: 'tv-65-samsung',
-      label: '65형, 스탠드 제외',
-      model: '삼성 KQ65QF6AAFXKR',
-      size: { widthMm: 1445, depthMm: 77, heightMm: 832 },
-      url: `${SAMSUNG}/KQ65QF6AAFXKR/`,
-      note: '소수점은 올렸어요. 포장한 크기가 아니에요.',
-    }),
-    modelExample({
-      id: 'tv-75-lg',
-      label: '75형, 스탠드 제외',
-      model: 'LG 75QNED8MBEA',
-      size: { widthMm: 1669, depthMm: 73, heightMm: 963 },
-      url: `${LG}/tvs/75qned8mbea-stand`,
-      note: '소수점은 올렸어요. 포장한 크기가 아니에요.',
-    }),
-    modelExample({
-      id: 'tv-75-samsung',
-      label: '75형, 스탠드 제외',
-      model: '삼성 KQ75QF6AAFXKR',
-      size: { widthMm: 1669, depthMm: 77, heightMm: 958 },
-      url: `${SAMSUNG}/KQ75QF6AAFXKR/`,
-      note: '소수점은 올렸어요. 포장한 크기가 아니에요.',
-    }),
-    modelExample({
-      id: 'tv-85-samsung',
-      label: '85형, 스탠드 제외',
-      model: '삼성 KQ85QNH70AFXKR',
-      size: { widthMm: 1901, depthMm: 27, heightMm: 1087 },
-      url: `${SAMSUNG}/KQ85QNH70AFXKR/`,
-      note: '소수점은 올렸어요. 포장한 크기가 아니에요.',
-    }),
-  ]),
-  item('tv-stand', '거실장', 'living', [
-    modelExample({
-      id: 'tv-stand-180',
-      label: '폭 180cm',
-      model: 'IKEA BESTÅ TV장식장',
-      size: { widthMm: 1800, depthMm: 420, heightMm: 380 },
-      url: 'https://www.ikea.com/kr/ko/p/besta-tv-bench-with-doors-white-selsviken-high-gloss-white-s09299251/',
-    }),
-  ]),
+  item(
+    'tv',
+    'TV',
+    'living',
+    [
+      modelExample({
+        id: 'tv-65',
+        label: '65형, 스탠드 제외',
+        model: 'LG OLED65B6HNA',
+        size: { widthMm: 1449, depthMm: 46, heightMm: 832 },
+        url: 'https://www.lge.co.kr/product/tvs/oled65b6hna-stand',
+        note: '깊이 45.9mm를 46mm로 올렸어요. 포장한 크기는 확인하지 못했어요.',
+      }),
+      modelExample({
+        id: 'tv-55-samsung',
+        label: '55형, 스탠드 제외',
+        model: '삼성 KQ55SH90AFXKR',
+        size: { widthMm: 1226, depthMm: 40, heightMm: 709 },
+        url: `${SAMSUNG}/KQ55SH90AFXKR/`,
+        note: '소수점은 올렸어요. 포장한 크기가 아니에요.',
+      }),
+      modelExample({
+        id: 'tv-65-samsung',
+        label: '65형, 스탠드 제외',
+        model: '삼성 KQ65QF6AAFXKR',
+        size: { widthMm: 1445, depthMm: 77, heightMm: 832 },
+        url: `${SAMSUNG}/KQ65QF6AAFXKR/`,
+        note: '소수점은 올렸어요. 포장한 크기가 아니에요.',
+      }),
+      modelExample({
+        id: 'tv-75-lg',
+        label: '75형, 스탠드 제외',
+        model: 'LG 75QNED8MBEA',
+        size: { widthMm: 1669, depthMm: 73, heightMm: 963 },
+        url: `${LG}/tvs/75qned8mbea-stand`,
+        note: '소수점은 올렸어요. 포장한 크기가 아니에요.',
+      }),
+      modelExample({
+        id: 'tv-75-samsung',
+        label: '75형, 스탠드 제외',
+        model: '삼성 KQ75QF6AAFXKR',
+        size: { widthMm: 1669, depthMm: 77, heightMm: 958 },
+        url: `${SAMSUNG}/KQ75QF6AAFXKR/`,
+        note: '소수점은 올렸어요. 포장한 크기가 아니에요.',
+      }),
+      modelExample({
+        id: 'tv-85-samsung',
+        label: '85형, 스탠드 제외',
+        model: '삼성 KQ85QNH70AFXKR',
+        size: { widthMm: 1901, depthMm: 27, heightMm: 1087 },
+        url: `${SAMSUNG}/KQ85QNH70AFXKR/`,
+        note: '소수점은 올렸어요. 포장한 크기가 아니에요.',
+      }),
+    ],
+    ['이동형', '스탠바이미']
+  ),
+  item(
+    'tv-stand',
+    '거실장',
+    'living',
+    [
+      modelExample({
+        id: 'tv-stand-180',
+        label: '폭 180cm',
+        model: 'IKEA BESTÅ TV장식장',
+        size: { widthMm: 1800, depthMm: 420, heightMm: 380 },
+        url: 'https://www.ikea.com/kr/ko/p/besta-tv-bench-with-doors-white-selsviken-high-gloss-white-s09299251/',
+      }),
+    ],
+    ['TV장']
+  ),
   item('coffee-table', '소파 테이블', 'living'),
   item('massage-chair', '안마의자', 'living', [
     modelExample({
@@ -320,6 +349,115 @@ export const ITEMS: ItemDefinition[] = [
   ),
   item('rug', '러그', 'living', [], ['카펫', '카페트']),
   item('cat-tower', '캣타워', 'living'),
+  item(
+    'side-table',
+    '사이드 테이블',
+    'living',
+    [
+      addedExample({
+        id: 'side-table-55',
+        label: '폭 55cm',
+        model: 'IKEA LACK',
+        size: { widthMm: 550, depthMm: 550, heightMm: 450 },
+        url: `${IKEA}/lack-side-table-white-10449909/`,
+      }),
+    ],
+    ['보조 테이블']
+  ),
+  item('console-table', '콘솔', 'living', [], ['콘솔 테이블']),
+  item(
+    'storage-cabinet',
+    '수납장',
+    'living',
+    [
+      addedExample({
+        id: 'storage-cabinet-70',
+        label: '폭 70cm',
+        model: 'IKEA TROTTEN',
+        size: { widthMm: 700, depthMm: 350, heightMm: 1100 },
+        url: `${IKEA}/trotten-cabinet-with-doors-white-90474773/`,
+      }),
+      addedExample({
+        id: 'storage-cabinet-50',
+        label: '폭 50cm',
+        model: 'IKEA BAGGEBO',
+        size: { widthMm: 500, depthMm: 300, heightMm: 800 },
+        url: `${IKEA}/baggebo-cabinet-with-door-white-70483882/`,
+      }),
+    ],
+    ['캐비닛']
+  ),
+  item(
+    'wall-shelf',
+    '벽선반',
+    'living',
+    [
+      addedExample({
+        id: 'wall-shelf-110',
+        label: '폭 110cm',
+        model: 'IKEA LACK',
+        size: { widthMm: 1100, depthMm: 260, heightMm: 50 },
+        url: `${IKEA}/lack-wall-shelf-white-70282181/`,
+        note: '벽에서 떼어 낸 크기예요.',
+      }),
+    ],
+    ['벽걸이 선반']
+  ),
+  item(
+    'storage-bench',
+    '수납 벤치',
+    'living',
+    [
+      addedExample({
+        id: 'storage-bench-100',
+        label: '폭 100cm',
+        model: 'IKEA PERJOHAN',
+        size: { widthMm: 1000, depthMm: 280, heightMm: 450 },
+        url: `${IKEA}/perjohan-bench-with-storage-pine-20501317/`,
+      }),
+      addedExample({
+        id: 'storage-bench-80',
+        label: '폭 80cm',
+        model: 'IKEA KALLSÖ',
+        size: { widthMm: 800, depthMm: 380, heightMm: 560 },
+        url: `${IKEA}/kallsoe-storage-bench-grey-10599324/`,
+      }),
+    ],
+    ['수납 의자']
+  ),
+  item('heater', '히터', 'living', [], ['난로', '라디에이터', '온풍기']),
+  item(
+    'projector-screen',
+    '프로젝터 스크린',
+    'living',
+    [],
+    ['빔프로젝터 스크린', '롤스크린']
+  ),
+  item('speaker', '스피커', 'living', [], ['오디오', '사운드바']),
+  item(
+    'picture-frame',
+    '액자',
+    'living',
+    [
+      addedExample({
+        id: 'picture-frame-63',
+        label: '61×91cm 그림용',
+        model: 'IKEA RÖDALM',
+        size: { widthMm: 630, depthMm: 30, heightMm: 930 },
+        url: `${IKEA}/roedalm-frame-black-90550111/`,
+      }),
+    ],
+    ['그림', '포스터']
+  ),
+  item('window-blind', '블라인드', 'living', [], ['롤블라인드']),
+  item('partition', '파티션', 'living', [], ['칸막이', '룸 디바이더', '가벽']),
+  item(
+    'pet-house',
+    '반려동물 집',
+    'living',
+    [],
+    ['반려동물용품', '강아지 집', '고양이 집', '개집', '켄넬']
+  ),
   // 안방
   item('bed-frame', '침대 프레임', 'main-bedroom', [
     modelExample({
@@ -526,7 +664,7 @@ export const ITEMS: ItemDefinition[] = [
     '이불 보따리',
     'main-bedroom',
     [],
-    ['이불', '침구', '이불가방']
+    ['이불', '침구', '이불가방', '쿠션', '블랭킷', '담요']
   ),
   // 작은방
   item('desk', '책상', 'small-bedroom', [
@@ -548,9 +686,15 @@ export const ITEMS: ItemDefinition[] = [
       url: 'https://www.ikea.com/kr/ko/p/billy-bookcase-white-00522047/',
     }),
   ]),
-  item('desktop-computer', '컴퓨터 본체', 'small-bedroom'),
+  item(
+    'desktop-computer',
+    '컴퓨터 본체',
+    'small-bedroom',
+    [],
+    ['데스크탑', '데스크톱']
+  ),
   item('monitor', '모니터', 'small-bedroom'),
-  item('clothes-rack', '행거', 'small-bedroom', [], ['헹거']),
+  item('clothes-rack', '행거', 'small-bedroom', [], ['헹거', '행거랙']),
   item('closet', '옷장', 'small-bedroom'),
   item('window-air-conditioner', '창문형 에어컨', 'small-bedroom', [
     modelExample({
@@ -592,6 +736,14 @@ export const ITEMS: ItemDefinition[] = [
       }),
     ],
     ['토퍼', '3단 매트리스']
+  ),
+  item('printer', '프린터', 'small-bedroom', [], ['복합기', '인쇄기']),
+  item(
+    'instrument-case',
+    '악기 케이스',
+    'small-bedroom',
+    [],
+    ['악기', '기타', '첼로', '바이올린']
   ),
   // 아이방
   item('crib', '아기침대', 'kids-room'),
@@ -721,31 +873,43 @@ export const ITEMS: ItemDefinition[] = [
       keywords: ['비스포크', '김치플러스'],
     }),
   ]),
-  item('dining-table', '식탁', 'kitchen', [
-    modelExample({
-      id: 'dining-table-140',
-      label: '4인용 폭 140cm',
-      model: 'IKEA LISABO 테이블',
-      size: { widthMm: 1400, depthMm: 780, heightMm: 740 },
-      url: 'https://www.ikea.com/kr/ko/p/lisabo-table-ash-veneer-80365717/',
-    }),
-    modelExample({
-      id: 'dining-table-220',
-      label: '6인용 폭 220cm',
-      model: 'IKEA MÖRBYLÅNGA 테이블',
-      size: { widthMm: 2200, depthMm: 1000, heightMm: 740 },
-      url: `${IKEA}/moerbylanga-table-oak-veneer-brown-stained-80365802/`,
-    }),
-  ]),
-  item('dining-chair', '식탁의자', 'kitchen', [
-    modelExample({
-      id: 'dining-chair-standard',
-      label: '기본형',
-      model: 'IKEA LISABO 의자',
-      size: { widthMm: 460, depthMm: 510, heightMm: 800 },
-      url: 'https://www.ikea.com/kr/ko/p/lisabo-chair-ash-80457236/',
-    }),
-  ]),
+  item(
+    'dining-table',
+    '식탁',
+    'kitchen',
+    [
+      modelExample({
+        id: 'dining-table-140',
+        label: '4인용 폭 140cm',
+        model: 'IKEA LISABO 테이블',
+        size: { widthMm: 1400, depthMm: 780, heightMm: 740 },
+        url: 'https://www.ikea.com/kr/ko/p/lisabo-table-ash-veneer-80365717/',
+      }),
+      modelExample({
+        id: 'dining-table-220',
+        label: '6인용 폭 220cm',
+        model: 'IKEA MÖRBYLÅNGA 테이블',
+        size: { widthMm: 2200, depthMm: 1000, heightMm: 740 },
+        url: `${IKEA}/moerbylanga-table-oak-veneer-brown-stained-80365802/`,
+      }),
+    ],
+    ['카페 테이블']
+  ),
+  item(
+    'dining-chair',
+    '식탁의자',
+    'kitchen',
+    [
+      modelExample({
+        id: 'dining-chair-standard',
+        label: '기본형',
+        model: 'IKEA LISABO 의자',
+        size: { widthMm: 460, depthMm: 510, heightMm: 800 },
+        url: 'https://www.ikea.com/kr/ko/p/lisabo-chair-ash-80457236/',
+      }),
+    ],
+    ['카페 의자']
+  ),
   item(
     'microwave',
     '전자레인지',
@@ -849,6 +1013,54 @@ export const ITEMS: ItemDefinition[] = [
       }),
     ],
     ['이동식 수납']
+  ),
+  item(
+    'kitchen-island',
+    '아일랜드 식탁',
+    'kitchen',
+    [
+      addedExample({
+        id: 'kitchen-island-126',
+        label: '폭 126cm',
+        model: 'IKEA VADHOLMA',
+        size: { widthMm: 1260, depthMm: 790, heightMm: 900 },
+        url: `${IKEA}/vadholma-kitchen-island-black-oak-80359189/`,
+        note: '따로 놓는 제품이에요. 바닥이나 벽에 고정했다면 이사업체에 물어보세요.',
+      }),
+    ],
+    ['아일랜드장', '조리대']
+  ),
+  item('slim-cabinet', '틈새 수납장', 'kitchen', [], ['틈새장', '슬림 수납장']),
+  item(
+    'bar-stool',
+    '바 스툴',
+    'kitchen',
+    [
+      addedExample({
+        id: 'bar-stool-95',
+        label: '등받이, 높이 95cm',
+        model: 'IKEA FRANKLIN',
+        size: { widthMm: 500, depthMm: 440, heightMm: 950 },
+        url: `${IKEA}/franklin-bar-stool-with-backrest-foldable-counter-height-white-white-10404878/`,
+        note: '펼친 크기예요.',
+      }),
+    ],
+    ['바 의자', '홈바 의자']
+  ),
+  item(
+    'trash-bin',
+    '휴지통',
+    'kitchen',
+    [
+      addedExample({
+        id: 'trash-bin-25',
+        label: '25L',
+        model: 'IKEA KNÖCKLA',
+        size: { widthMm: 380, depthMm: 270, heightMm: 435 },
+        url: `${IKEA}/knoeckla-pedal-bin-dark-grey-70514096/`,
+      }),
+    ],
+    ['쓰레기통']
   ),
   // 세탁실
   item('washing-machine', '세탁기', 'laundry', [
@@ -959,7 +1171,7 @@ export const ITEMS: ItemDefinition[] = [
   item('shelf', '선반', 'balcony'),
   item('bicycle', '자전거', 'balcony'),
   item('camping-box', '캠핑 박스', 'balcony'),
-  item('flower-pot', '화분', 'balcony'),
+  item('flower-pot', '화분', 'balcony', [], PLANT_NAMES),
   item(
     'outdoor-unit',
     '실외기',
@@ -1004,10 +1216,29 @@ export const ITEMS: ItemDefinition[] = [
     }),
   ]),
   specialistItem('piano', '피아노', 'etc'),
-  item('treadmill', '러닝머신', 'etc'),
-  item('exercise-bike', '실내자전거', 'etc'),
+  item('treadmill', '러닝머신', 'etc', [], ['운동기구']),
+  item('exercise-bike', '실내자전거', 'etc', [], ['운동기구']),
   item('suitcase', '캐리어', 'etc'),
   specialistItem('safe', '금고', 'etc'),
+  item('display-table', '진열 테이블', 'etc', [], ['매대']),
+  item('shop-counter', '카운터', 'etc', [], ['계산대']),
+  item('display-rack', '진열대', 'etc', [], ['매장 선반']),
+  item(
+    'showcase',
+    '쇼케이스',
+    'etc',
+    [
+      addedExample({
+        id: 'showcase-73',
+        label: '유리문 폭 73cm',
+        model: 'IKEA MILSBO',
+        size: { widthMm: 730, depthMm: 420, heightMm: 1750 },
+        url: `${IKEA}/milsbo-glass-door-cabinet-white-10396425/`,
+        note: '냉장 기능이 없는 유리장이에요.',
+      }),
+    ],
+    ['유리 진열장']
+  ),
 ];
 
 /** 판매처 안내 한 곳의 외경 예시다. 이사업체의 표준 규격이 아니다. */

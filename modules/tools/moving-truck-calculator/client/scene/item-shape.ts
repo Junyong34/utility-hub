@@ -1239,38 +1239,27 @@ function piano({ widthMm, depthMm, heightMm }: ShapeSize): ShapePart[] {
   ];
 }
 
-/** 잎 한 장. 가운데에서 솟았다가 바깥으로 휘어 내려온다. */
-function leaf(size: ShapeSize, base: number, rise: number, reach: number) {
-  const at = (z: number) => base + (1 - base) * z;
-  const half = 0.09;
-  const x: Range = [0.5 - half, 0.5 + half];
-  const bend: Range = [0.5 - reach * 0.55, at(rise)];
-  return [
-    ...slant(size, x, [0.38, at(0)], bend, 28),
-    ...slant(size, x, bend, [0.5 - reach, at(rise * 0.62)], 28),
-  ];
-}
+/** [아래, 위, 반지름] 비율로 적은 잎 뭉치. 위아래로 갈수록 좁아진다. */
+const FOLIAGE: [number, number, number][] = [
+  [0.22, 0.36, 0.34],
+  [0.36, 0.52, 0.45],
+  [0.52, 0.7, 0.5],
+  [0.7, 0.86, 0.42],
+  [0.86, 1, 0.27],
+];
 
-/** 화분에서 잎이 네 방향으로 두 겹 휘어 나온다. */
-function flowerPot(size: ShapeSize): ShapePart[] {
-  const { widthMm, depthMm, heightMm } = size;
+/** 화분에 심은 둥근 나무. */
+function flowerPot({ heightMm }: ShapeSize): ShapePart[] {
   const pot = Math.min(320 / heightMm, 0.4);
   const rim = pot * 0.18;
-  const turned = { ...size, widthMm: depthMm, depthMm: widthMm };
-  const bothWays = (parts: ShapePart[]) =>
-    parts.flatMap(({ min, max, tone }) => [
-      part(min, max, tone),
-      part([min[0], 1 - max[1], min[2]], [max[0], 1 - min[1], max[2]], tone),
-    ]);
-  const swap = ([x, y, z]: Ratio): Ratio => [y, x, z];
+  const at = (z: number) => pot + (1 - pot) * z;
   return [
-    part([0.24, 0.24, 0], [0.76, 0.76, pot - rim], 'dark'),
-    part([0.18, 0.18, pot - rim], [0.82, 0.82, pot], 'dark'),
-    ...bothWays(leaf(size, pot, 0.88, 0.5)),
-    ...bothWays(leaf(turned, pot, 0.62, 0.5)).map(({ min, max }) =>
-      part(swap(min), swap(max), 'light')
+    ...disc(CENTER, [0.27, 0.27], [0, pot - rim], 'dark'),
+    ...disc(CENTER, [0.33, 0.33], [pot - rim, pot], 'dark'),
+    part([0.45, 0.45, pot], [0.55, 0.55, at(0.22)]),
+    ...FOLIAGE.flatMap(([from, to, radius]) =>
+      disc(CENTER, [radius, radius], [at(from), at(to)], 'light')
     ),
-    part([0.42, 0.42, pot], [0.58, 0.58, 1]),
   ];
 }
 
@@ -1443,7 +1432,8 @@ function gasRange(size: ShapeSize): ShapePart[] {
   return [
     part([0.02, 0.05, 0], [0.98, 0.98, 0.68]),
     part([0, 0.03, 0.68], [1, 1, 0.76], 'light'),
-    ...mirrored(burner([0.25, 0.36])),
+    ...burner([0.25, 0.36]),
+    ...burner([0.75, 0.36]),
     ...burner([0.5, 0.74]),
     ...pair([0.16, 0, 0.26], [0.26, 0.05, 0.5], 'dark'),
     part([0.45, 0, 0.26], [0.55, 0.05, 0.5], 'dark'),
@@ -2067,6 +2057,273 @@ function openTvStand(size: ShapeSize): ShapePart[] {
   ];
 }
 
+/** 바퀴 위에 좁은 서랍을 쌓은 수납장. */
+function slimCabinet(size: ShapeSize): ShapePart[] {
+  const { body } = frontDepths(size.depthMm);
+  const base = Math.min(50 / size.heightMm, 0.1);
+  return [
+    ...legs(base, thickness(35, size.widthMm), thickness(35, size.depthMm)),
+    part([0, body, base], [1, 1, 1]),
+    ...frontGrid(size, {
+      x: [0, 1],
+      z: [base, 1],
+      columns: 1,
+      rows: divide(size.heightMm, DRAWER_PITCH_MM, 8),
+      kind: 'drawer',
+    }),
+  ];
+}
+
+/** 납작하면 떼어 낸 선반 판, 높이가 있으면 받침까지 붙은 선반으로 본다. */
+function wallShelf(size: ShapeSize): ShapePart[] {
+  if (size.heightMm <= FLAT_TABLE_MM) return [part([0, 0, 0], [1, 1, 1])];
+  const board = 1 - thickness(35, size.heightMm);
+  const bracket = thickness(30, size.widthMm);
+  const back = 1 - thickness(20, size.depthMm);
+  return [
+    part([0, 0, board], [1, 1, 1]),
+    part([0.03, back, 0.45], [0.97, 1, board]),
+    ...pair([0.14, back - 0.04, 0], [0.14 + bracket, back, board], 'dark'),
+    ...mirrored(
+      slant(
+        size,
+        [0.14, 0.14 + bracket],
+        [back - 0.08, 0.15],
+        [0.15, board - 0.08],
+        25,
+        'dark'
+      )
+    ),
+  ];
+}
+
+/** 방석 아래 칸이 문으로 닫힌 벤치. */
+function storageBench(size: ShapeSize): ShapePart[] {
+  const { body } = frontDepths(size.depthMm);
+  const cushion = 1 - thickness(60, size.heightMm);
+  const base = Math.min(40 / size.heightMm, 0.1);
+  return [
+    part([0.02, 0.08, 0], [0.98, 0.98, base], 'dark'),
+    part([0, body, base], [1, 1, cushion]),
+    part([0, 0, cushion], [1, 1, 1], 'light'),
+    ...frontGrid(size, {
+      x: [0.01, 0.99],
+      z: [base, cushion],
+      columns: divide(size.widthMm, 450, 6),
+      rows: 1,
+      kind: 'door',
+      handleAt: 0.8,
+    }),
+  ];
+}
+
+/** 앉는 자리가 높고 발을 걸치는 살이 있다. */
+function barStool({ widthMm, depthMm, heightMm }: ShapeSize): ShapePart[] {
+  const x = thickness(32, widthMm);
+  const y = thickness(32, depthMm);
+  const seatTop = Math.min(650 / heightMm, 0.72);
+  const seatBottom = seatTop - Math.min(50 / heightMm, 0.1);
+  const rung = Math.min(28 / heightMm, 0.05);
+  const rungs = [seatTop * 0.3, seatTop * 0.58];
+  return [
+    ...pair([0, 0, 0], [x, y, seatBottom], 'dark'),
+    ...pair([0, 1 - y, 0], [x, 1, seatBottom], 'dark'),
+    ...rungs.flatMap(z => [
+      part([x, y * 0.2, z], [1 - x, y * 0.8, z + rung], 'dark'),
+      ...pair([x * 0.2, y, z], [x * 0.8, 1 - y, z + rung], 'dark'),
+    ]),
+    part([0, 0, seatBottom], [1, 1, seatTop], 'light'),
+    ...pair([x * 0.2, 1 - y * 0.8, seatTop], [x, 1 - y * 0.2, 0.98], 'dark'),
+    part([0, 1 - y, seatTop + (1 - seatTop) * 0.45], [1, 1, 1], 'light'),
+  ];
+}
+
+/** 세로 방열판이 나란히 선 라디에이터. */
+function heater(size: ShapeSize): ShapePart[] {
+  const foot = Math.min(60 / size.heightMm, 0.12);
+  const count = divide(size.widthMm, 75, 14);
+  const step = 1 / count;
+  const gap = step * 0.14;
+  const panel = Math.min(60 / size.heightMm, 0.1);
+  return [
+    ...pair([0.08, 0, 0], [0.2, 1, foot], 'dark'),
+    part([0.02, 0.3, foot + 0.08], [0.98, 0.7, 0.9], 'dark'),
+    ...Array.from({ length: count }, (_, index) =>
+      part(
+        [step * index + gap, 0.06, foot],
+        [step * (index + 1) - gap, 0.94, 1 - panel],
+        'light'
+      )
+    ),
+    part([0.1, 0.12, 1 - panel], [0.9, 0.88, 1]),
+  ];
+}
+
+/** 접으면 긴 통이고, 펼친 높이면 통 위로 화면이 올라온다. */
+function projectorScreen(size: ShapeSize): ShapePart[] {
+  const cap = thickness(40, size.widthMm);
+  const opened = size.heightMm > 600;
+  const top = opened ? Math.min(110 / size.heightMm, 0.2) : 1;
+  const foot = top * 0.14;
+  const z = Math.min(20 / size.heightMm, 0.03);
+  return [
+    ...pair([0.12, 0, 0], [0.12 + cap, 1, foot], 'dark'),
+    ...pair([0, 0.1, foot], [cap, 0.9, top], 'dark'),
+    part([cap, 0.14, foot], [1 - cap, 0.86, top * 0.96], 'light'),
+    ...(opened
+      ? [
+          part([cap, 0.44, top * 0.96], [1 - cap, 0.56, 1], 'dark'),
+          part(
+            [Math.min(cap * 1.8, 0.4), 0.4, top + z],
+            [1 - Math.min(cap * 1.8, 0.4), 0.44, 1 - z],
+            'light'
+          ),
+        ]
+      : []),
+  ];
+}
+
+/** 위는 작은 소리통, 아래는 큰 소리통. */
+function speaker(size: ShapeSize): ShapePart[] {
+  const { widthMm, heightMm, depthMm } = size;
+  const { panel, body } = frontDepths(depthMm);
+  const woofer = Math.min(widthMm * 0.38, heightMm * 0.24);
+  const tweeter = Math.min(widthMm * 0.2, heightMm * 0.12);
+  return [
+    applianceBody(size),
+    ...roundPlate(size, 0.32, woofer, [panel, body], 'dark'),
+    ...roundPlate(size, 0.32, woofer * 0.45, [0, panel], 'light'),
+    ...roundPlate(size, 0.76, tweeter, [panel, body], 'dark'),
+    ...roundPlate(size, 0.76, tweeter * 0.45, [0, panel], 'light'),
+  ];
+}
+
+function printer(size: ShapeSize): ShapePart[] {
+  const { body } = frontDepths(size.depthMm);
+  return [
+    part([0, 0.12, 0], [1, 1, 0.42]),
+    part([0.04, 0.3, 0.42], [0.96, 1, 0.62], 'dark'),
+    ...pair([0, 0.12, 0.42], [0.04, 1, 0.62]),
+    part([0, 0.12, 0.62], [1, 1, 0.86]),
+    part([0.04, 0.16, 0.86], [0.96, 0.96, 1], 'light'),
+    part([0.14, 0.14, 0.42], [0.86, 0.3, 0.46], 'light'),
+    part([0.1, 0.12 - body * 0.6, 0.08], [0.9, 0.12, 0.32], 'light'),
+    part([0.3, 0, 0.66], [0.7, 0.12, 0.82], 'dark'),
+  ];
+}
+
+/** 접힌 판이 앞뒤로 엇갈려 선다. */
+function partition(size: ShapeSize): ShapePart[] {
+  const count = divide(size.widthMm, 500, 9);
+  const step = 1 / count;
+  const frameX = Math.min(30 / size.widthMm, step * 0.12);
+  const frameZ = thickness(40, size.heightMm);
+  return Array.from({ length: count }, (_, index) => {
+    const order = Math.min(index, count - 1 - index);
+    const y = order % 2 === 0 ? 0 : 0.5;
+    const x: Range = [step * index, step * (index + 1)];
+    return [
+      part([x[0], y + 0.12, 0], [x[1], y + 0.5, 1], 'dark'),
+      part(
+        [x[0] + frameX, y, frameZ],
+        [x[1] - frameX, y + 0.12, 1 - frameZ],
+        'light'
+      ),
+    ];
+  }).flat();
+}
+
+/** 발판을 밟아 여는 휴지통. */
+function trashBin(size: ShapeSize): ShapePart[] {
+  const lid = 1 - Math.min(70 / size.heightMm, 0.2);
+  return [
+    part([0.04, 0.08, 0], [0.96, 0.98, 0.05], 'dark'),
+    part([0.02, 0.07, 0.05], [0.98, 0.99, lid - 0.02]),
+    part([0.04, 0.09, lid - 0.02], [0.96, 0.97, lid], 'dark'),
+    part([0, 0.05, lid], [1, 1, 1], 'light'),
+    part([0.34, 0, 0.02], [0.66, 0.08, 0.08], 'dark'),
+  ];
+}
+
+/** 정면에서 본 타원을 겹친 사각형 다섯 개로 흉내 낸다. 중심과 반지름은 비율이다. */
+function frontOval(
+  centerZ: number,
+  [radiusX, radiusZ]: Range,
+  y: Range,
+  tone: ShapeTone
+): ShapePart[] {
+  return [15, 30, 45, 60, 75].map(degree => {
+    const angle = (degree * Math.PI) / 180;
+    const x = radiusX * Math.cos(angle);
+    const z = radiusZ * Math.sin(angle);
+    return part(
+      [0.5 - x, y[0], centerZ - z],
+      [0.5 + x, y[1], centerZ + z],
+      tone
+    );
+  });
+}
+
+/** 정면에서 본 기타 윤곽. 가장자리에서 inset만큼 안쪽으로 줄인다. */
+function guitarOutline(y: Range, tone: ShapeTone, inset = 0): ShapePart[] {
+  const insetZ = inset * 0.4;
+  return [
+    ...frontOval(0.2, [0.5 - inset, 0.2 - insetZ], y, tone),
+    ...frontOval(0.45, [0.38 - inset, 0.15 - insetZ], y, tone),
+    part([0.18 + inset, y[0], 0.24], [0.82 - inset, y[1], 0.42], tone),
+    part([0.36 + inset / 2, y[0], 0.5], [0.64 - inset / 2, y[1], 0.86], tone),
+    part(
+      [0.31 + inset / 2, y[0], 0.83 + insetZ],
+      [0.69 - inset / 2, y[1], 1 - insetZ],
+      tone
+    ),
+  ];
+}
+
+/** 세워 둔 기타 케이스. 앞뒤 껍데기가 어두운 이음매에서 맞물리고 걸쇠로 잠근다. */
+function instrumentCase(): ShapePart[] {
+  return [
+    ...guitarOutline([0.06, 0.5], 'main'),
+    ...guitarOutline([0.5, 0.58], 'dark', 0.012),
+    ...guitarOutline([0.58, 1], 'main'),
+    ...guitarOutline([0, 0.06], 'light', 0.07),
+    ...[0.18, 0.44].flatMap((z, index) =>
+      pair(
+        [index * 0.12, 0.42, z],
+        [index * 0.12 + 0.04, 0.66, z + 0.04],
+        'dark'
+      )
+    ),
+  ];
+}
+
+const ROOF_STEPS = 10;
+
+/** 앞에 드나드는 문이 뚫린 뾰족지붕 집. */
+function petHouse({ depthMm }: ShapeSize): ShapePart[] {
+  const eave = 0.58;
+  const step = (1 - eave) / ROOF_STEPS;
+  const door = 0.06 - Math.min(10 / depthMm, 0.02);
+  return [
+    part([0.07, 0.06, 0], [0.93, 0.95, eave]),
+    ...[
+      [0, 0.3, 0.2],
+      [0.3, 0.36, 0.17],
+      [0.36, 0.41, 0.12],
+    ].map(([from, to, half]) =>
+      part([0.5 - half, door, from], [0.5 + half, 0.06, to], 'dark')
+    ),
+    ...Array.from({ length: ROOF_STEPS }, (_, index) => {
+      const inset = (0.46 / ROOF_STEPS) * index;
+      return part(
+        [inset, 0, eave + step * index],
+        [1 - inset, 1, eave + step * (index + 1)],
+        'light'
+      );
+    }),
+  ];
+}
+
 export const ITEM_SHAPES = {
   crate: [part([0, 0, 0], [1, 1, 1])],
   carton: [
@@ -2185,6 +2442,18 @@ export const ITEM_SHAPES = {
   slantLegTable,
   hotelBed,
   openTvStand,
+  slimCabinet,
+  wallShelf,
+  storageBench,
+  barStool,
+  heater,
+  projectorScreen,
+  speaker,
+  printer,
+  partition,
+  trashBin,
+  instrumentCase,
+  petHouse,
 } satisfies Record<string, ShapeDefinition>;
 
 export type ItemShape = keyof typeof ITEM_SHAPES;
@@ -2275,6 +2544,28 @@ const SHAPE_BY_ITEM_ID: Record<string, ItemShape> = {
   'golf-bag': 'golfBag',
   'recycling-bin': 'recyclingBin',
   'bedding-bundle': 'beddingBundle',
+  'side-table': 'table',
+  'kitchen-island': 'kitchenCabinet',
+  'display-table': 'table',
+  'console-table': 'table',
+  'storage-cabinet': 'kitchenCabinet',
+  'slim-cabinet': 'slimCabinet',
+  'wall-shelf': 'wallShelf',
+  'storage-bench': 'storageBench',
+  'shop-counter': 'kitchenCabinet',
+  'display-rack': 'openShelf',
+  showcase: 'displayCabinet',
+  'bar-stool': 'barStool',
+  heater: 'heater',
+  'projector-screen': 'projectorScreen',
+  speaker: 'speaker',
+  printer: 'printer',
+  'picture-frame': 'mirror',
+  'window-blind': 'rug',
+  partition: 'partition',
+  'trash-bin': 'trashBin',
+  'instrument-case': 'instrumentCase',
+  'pet-house': 'petHouse',
 };
 
 /** 같은 품목이라도 규격마다 생김새가 다른 경우. 없으면 품목의 모양을 쓴다. */

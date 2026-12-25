@@ -1,22 +1,31 @@
 /**
  * 이삿짐 품목 카드와 박스 색상 이미지를 트럭 장면과 같은 도형으로 렌더링한다.
+ * 재질은 moving-truck-images/materials.mjs에서 고른다.
  *
  * node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs [--out=<폴더>] [품목 ID...]
  * node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs --boxes [--out=<폴더>]
  * node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs --variants [--out=<폴더>] [품목 ID...]
  * 품목 ID를 적지 않으면 전체를 만든다. --boxes는 박스 모양과 색상 조합을,
  * --variants는 품목의 예시 규격마다 한 장씩 만든다.
+ * --samples=<짝수>를 줄이면 색을 고르는 동안 빨리 그려 볼 수 있다.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 
 import { BOX_COLORS } from '../modules/tools/moving-truck-calculator/client/scene/box-colors.ts';
+import { pickItemShape } from '../modules/tools/moving-truck-calculator/client/scene/item-shape.ts';
 import { buildFloorModel } from '../modules/tools/moving-truck-calculator/client/scene/scene-model.ts';
 import {
   BOX_PRESETS,
   ITEMS,
 } from '../modules/tools/moving-truck-calculator/domain/items.ts';
+import {
+  getBoxMaterials,
+  getItemMaterials,
+} from './moving-truck-images/materials.mjs';
+import { renderItemInBrowser } from './moving-truck-images/render-item.mjs';
+import { smoothParts } from './moving-truck-images/smooth-parts.mjs';
 
 const THREE_DIR = path.join(process.cwd(), 'node_modules', 'three');
 const DEFAULT_OUT = 'public/images/moving-truck/items';
@@ -59,25 +68,35 @@ const IMAGE_SIZES = {
   'gas-range': [596, 532, 250],
   crock: [400, 400, 500],
   'golf-bag': [350, 300, 1250],
+  'console-table': [1200, 350, 800],
+  'display-table': [1200, 600, 750],
+  'slim-cabinet': [220, 450, 1000],
+  'wall-shelf': [800, 220, 200],
+  'shop-counter': [1200, 600, 1000],
+  'display-rack': [900, 450, 1500],
+  heater: [600, 250, 650],
+  'projector-screen': [1700, 350, 1250],
+  speaker: [220, 280, 380],
+  printer: [430, 400, 300],
+  'window-blind': [1500, 100, 100],
+  partition: [1500, 120, 1700],
+  'instrument-case': [420, 160, 1100],
+  'pet-house': [600, 500, 550],
 };
 
+/** 카드는 320×240으로 보이지만 고해상도 화면에서도 결이 보이게 두 배로 그린다. */
 const RENDER = {
-  width: 320,
-  height: 240,
-  /** 크게 그린 뒤 줄여 가장자리를 매끄럽게 한다. */
-  scale: 4,
-  margin: 0.04,
+  width: 640,
+  height: 480,
+  /** 바닥 그림자가 잘리지 않게 남기는 가장자리. */
+  margin: 0.12,
   yawDegrees: 30,
   pitchDegrees: 25,
-  quality: 0.85,
-  color: '#c99b62',
-  toneLightness: { main: 0, light: 0.14, dark: -0.2 },
   inset: 0.006,
-  cornerRadius: 0.025,
+  supersample: 1.5,
+  samples: 256,
+  quality: 0.85,
 };
-
-/** 짙은 색에서도 모서리가 검게 뭉치지 않게 명암 차이를 줄인다. */
-const BOX_TONE_LIGHTNESS = { main: 0, light: 0.07, dark: -0.06 };
 
 /** 박스 모양마다 대표로 그릴 규격. */
 const BOX_IMAGE_PRESETS = {
@@ -91,7 +110,31 @@ function buildParts(id, itemId, variantId, label, packedSize) {
   const { placed } = buildFloorModel([
     { id, rowId: id, itemId, variantId, label, packedSize },
   ]);
-  return placed[0].parts.map(({ box, tone }) => ({ ...box, tone }));
+  return smoothParts(
+    placed[0].parts.map(({ box, tone }) => ({ ...box, tone }))
+  );
+}
+
+function toMaterials(item, variantId) {
+  return getItemMaterials(
+    item.id,
+    pickItemShape({ itemId: item.id, variantId, label: item.name })
+  );
+}
+
+/** 화장대 거울은 서랍과 같은 밝은 부분이다. 서랍은 앞에, 거울은 뒤에 있어 앞뒤로 가려낸다. */
+function markMirror(itemId, parts) {
+  if (itemId !== 'dressing-table') return parts;
+  const depths = parts.flatMap(({ center, size }) => [
+    center[2] - size[2] / 2,
+    center[2] + size[2] / 2,
+  ]);
+  const middle = (Math.min(...depths) + Math.max(...depths)) / 2;
+  return parts.map(part =>
+    part.tone === 'light' && part.center[2] < middle
+      ? { ...part, tone: 'mirror' }
+      : part
+  );
 }
 
 function toItemJob(item) {
@@ -101,19 +144,44 @@ function toItemJob(item) {
   if (!size) throw new Error(`이미지 기준 크기가 없습니다: ${item.id}`);
   return {
     name: item.id,
-    color: RENDER.color,
-    toneLightness: RENDER.toneLightness,
-    parts: buildParts(item.id, item.id, variant?.id, item.name, size),
+    materials: toMaterials(item, variant?.id),
+    parts: markMirror(
+      item.id,
+      buildParts(item.id, item.id, variant?.id, item.name, size)
+    ),
   };
 }
 
 function toVariantJobs(item) {
   return item.variants.map(({ id, size }) => ({
     name: id,
-    color: RENDER.color,
-    toneLightness: RENDER.toneLightness,
-    parts: buildParts(id, item.id, id, item.name, size),
+    materials: toMaterials(item, id),
+    parts: markMirror(item.id, buildParts(id, item.id, id, item.name, size)),
   }));
+}
+
+/** 종이 상자의 테이프를 앞면까지 접어 내려 붙인다. 트럭 장면에는 윗면만 있다. */
+function wrapTape(parts) {
+  const [body, tape] = parts;
+  const thickness = 0.003;
+  const tail = 0.07;
+  const top = body.center[1] + (body.size[1] - RENDER.inset) / 2;
+  const front = body.center[2] + (body.size[2] - RENDER.inset) / 2;
+  const [x] = tape.center;
+  const [width] = tape.size;
+  return [
+    body,
+    {
+      tone: 'light',
+      center: [x, top + thickness / 3, body.center[2]],
+      size: [width, thickness, body.size[2] + thickness],
+    },
+    {
+      tone: 'light',
+      center: [x, top - tail / 2 + thickness, front + thickness / 3],
+      size: [width, tail + RENDER.inset, thickness],
+    },
+  ];
 }
 
 function toBoxJobs() {
@@ -122,114 +190,14 @@ function toBoxJobs() {
       ({ id }) => id === BOX_IMAGE_PRESETS[shape]
     );
     const parts = buildParts(shape, null, preset.id, preset.label, preset.size);
-    return colors.map(({ id, hex }) => ({
-      name: `${shape}-${id}`,
-      color: hex,
-      toneLightness: BOX_TONE_LIGHTNESS,
-      parts,
+    return colors.map(color => ({
+      name: `${shape}-${color.id}`,
+      materials: getBoxMaterials(shape, color),
+      parts: shape === 'carton' ? wrapTape(parts) : parts,
+      // 바구니는 얇은 벽과 테두리 사이로 바닥이 비치지 않게 조금 겹친다.
+      ...(shape === 'plasticCrate' ? { inset: -0.004 } : {}),
     }));
   });
-}
-
-/** 브라우저 안에서 실행한다. 부품을 그려 WebP data URL로 돌려준다. */
-async function renderInBrowser({ parts, options }) {
-  const THREE = await import('three');
-  const { RoundedBoxGeometry } =
-    await import('three/addons/geometries/RoundedBoxGeometry.js');
-  const { width, height, scale, inset, cornerRadius } = options;
-
-  const scene = new THREE.Scene();
-  scene.add(new THREE.AmbientLight('#fff', 1.7));
-  // 앞, 위, 옆면의 밝기가 셋 다 다르게 보이도록 비춘다.
-  const key = new THREE.DirectionalLight('#fff', 1.8);
-  key.position.set(-1, 6, 4);
-  scene.add(key);
-
-  const corners = [];
-  for (const { center, size, tone } of parts) {
-    const inner = size.map(value => Math.max(value - inset, value * 0.8));
-    const geometry =
-      Math.min(...inner) > cornerRadius * 2.5
-        ? new RoundedBoxGeometry(...inner, 3, cornerRadius)
-        : new THREE.BoxGeometry(...inner);
-    const color = new THREE.Color(options.color).offsetHSL(
-      0,
-      0,
-      options.toneLightness[tone]
-    );
-    const mesh = new THREE.Mesh(
-      geometry,
-      new THREE.MeshLambertMaterial({ color })
-    );
-    mesh.position.set(...center);
-    scene.add(mesh);
-    for (const x of [-0.5, 0.5])
-      for (const y of [-0.5, 0.5])
-        for (const z of [-0.5, 0.5])
-          corners.push(
-            new THREE.Vector3(
-              center[0] + x * size[0],
-              center[1] + y * size[1],
-              center[2] + z * size[2]
-            )
-          );
-  }
-
-  const yaw = THREE.MathUtils.degToRad(options.yawDegrees);
-  const pitch = THREE.MathUtils.degToRad(options.pitchDegrees);
-  const camera = new THREE.OrthographicCamera();
-  const middle = new THREE.Box3()
-    .setFromPoints(corners)
-    .getCenter(new THREE.Vector3());
-  camera.position
-    .set(
-      Math.sin(yaw) * Math.cos(pitch),
-      Math.sin(pitch),
-      Math.cos(yaw) * Math.cos(pitch)
-    )
-    .multiplyScalar(20)
-    .add(middle);
-  camera.lookAt(middle);
-  camera.updateMatrixWorld();
-
-  const view = new THREE.Box3().setFromPoints(
-    corners.map(corner =>
-      corner.clone().applyMatrix4(camera.matrixWorldInverse)
-    )
-  );
-  const viewSize = view.getSize(new THREE.Vector3());
-  const viewCenter = view.getCenter(new THREE.Vector3());
-  const usable = 1 - options.margin * 2;
-  const unitsPerPixel = Math.max(
-    viewSize.x / (width * usable),
-    viewSize.y / (height * usable)
-  );
-  camera.left = viewCenter.x - (width * unitsPerPixel) / 2;
-  camera.right = viewCenter.x + (width * unitsPerPixel) / 2;
-  camera.top = viewCenter.y + (height * unitsPerPixel) / 2;
-  camera.bottom = viewCenter.y - (height * unitsPerPixel) / 2;
-  camera.near = 0.1;
-  camera.far = 60;
-  camera.updateProjectionMatrix();
-
-  const renderer = new THREE.WebGLRenderer({
-    antialias: true,
-    alpha: true,
-    preserveDrawingBuffer: true,
-  });
-  renderer.setClearAlpha(0);
-  renderer.setSize(width * scale, height * scale, false);
-  renderer.render(scene, camera);
-
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext('2d');
-  context.imageSmoothingQuality = 'high';
-  context.drawImage(renderer.domElement, 0, 0, width, height);
-  renderer.dispose();
-  renderer.forceContextLoss();
-  return canvas.toDataURL('image/webp', options.quality);
 }
 
 async function openPage(browser) {
@@ -264,6 +232,12 @@ const outDir = path.resolve(
   args.find(arg => arg.startsWith('--out='))?.slice('--out='.length) ??
     defaultOut
 );
+const samples = Number(
+  args.find(arg => arg.startsWith('--samples='))?.slice('--samples='.length) ??
+    RENDER.samples
+);
+if (!Number.isInteger(samples) || samples < 2 || samples % 2 !== 0)
+  throw new Error('--samples에는 2 이상의 짝수를 적습니다.');
 const ids = args.filter(arg => !arg.startsWith('--'));
 const unknown = ids.filter(id => !ITEMS.some(item => item.id === id));
 if (unknown.length > 0)
@@ -283,10 +257,10 @@ const browser = await chromium.launch({ channel: 'chrome' });
 try {
   const page = await openPage(browser);
   let total = 0;
-  for (const { name, color, toneLightness, parts } of jobs) {
-    const dataUrl = await page.evaluate(renderInBrowser, {
+  for (const { name, parts, ...paint } of jobs) {
+    const dataUrl = await page.evaluate(renderItemInBrowser, {
       parts,
-      options: { ...RENDER, color, toneLightness },
+      options: { ...RENDER, samples, ...paint },
     });
     const prefix = 'data:image/webp;base64,';
     if (!dataUrl.startsWith(prefix))

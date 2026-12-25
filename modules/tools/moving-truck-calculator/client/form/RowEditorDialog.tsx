@@ -32,7 +32,7 @@ import type {
 } from '../../domain/types.ts';
 import { SizeDiagram } from '../../ui/calculator/SizeDiagram.tsx';
 import { SPACES } from '../../ui/calculator/spaces.ts';
-import { SourceLink } from './CatalogResults.tsx';
+import { SourceLink } from './SourceLink.tsx';
 import {
   CheckField,
   Fieldset,

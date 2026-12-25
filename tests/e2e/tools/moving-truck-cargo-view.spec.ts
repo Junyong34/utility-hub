@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addTvStand, addVariant, openCalculator } from './moving-truck-actions';
+import {
+  addSofa,
+  addTvStand,
+  addVariant,
+  openCalculator,
+} from './moving-truck-actions';
 
 /** 장면에 뜨는 라벨을 기준으로 누를 곳을 찾는다(px). 라벨은 대상의 윗면 바로 위에 있다. */
 const CAB = { label: '운전석', dx: 0, dy: 45 };
@@ -25,11 +30,9 @@ async function loadThreeItems(page: Page) {
   await search.fill('거실장');
   await addTvStand(page);
   await search.fill('공기청정기');
-  await addVariant(page, '공기청정기', /AS065PWHA.* 담기$/);
+  await addVariant(page, '공기청정기', /AS065PWHA/);
   await search.fill('안마의자');
-  await page
-    .getByRole('button', { name: '안마의자 담기', exact: true })
-    .click();
+  await addVariant(page, '안마의자');
   await search.fill('');
   await expect(
     stageOf(page).getByRole('img', { name: /실은 짐 3개/ })
@@ -192,8 +195,7 @@ test('여러 대를 함께 볼 때 한 대를 골라 꺼내고 다시 실으면 
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openCalculator(page);
-  await page.getByRole('button', { name: '소파 규격 고르기' }).click();
-  await page.getByRole('button', { name: /^3인용 .*KIVIK.* 담기$/ }).click();
+  await addSofa(page);
   const quantity = page.getByRole('textbox', { name: '거실 소파 수량' });
   await quantity.fill('10');
   await quantity.press('Enter');
@@ -219,8 +221,7 @@ test('작은 화면에서도 장면 높이를 지키며 버튼으로 꺼내 본�
 }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await openCalculator(page);
-  await page.getByRole('button', { name: '거실장 규격 고르기' }).click();
-  await page.getByRole('button', { name: /^폭 180cm .* 담기$/ }).click();
+  await addTvStand(page);
   await page.getByRole('button', { name: /결과 보기$/ }).click();
 
   const stage = stageOf(page);

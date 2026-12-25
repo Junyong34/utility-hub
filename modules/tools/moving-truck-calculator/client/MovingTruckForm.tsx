@@ -1,8 +1,6 @@
 'use client';
 
 import {
-  Suspense,
-  lazy,
   useId,
   useMemo,
   useRef,
@@ -16,12 +14,10 @@ import { CalculatorResetMenu } from '@/modules/calculator-session/client';
 import { CALCULATOR_TOOL_LABELS } from '@/modules/calculator-session/public';
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/class-names';
-import { getSizePresets, type ItemSizePreset } from '../domain/size-presets.ts';
+import { getSizePresets } from '../domain/size-presets.ts';
 import type {
   InventoryDraft,
   InventoryRow,
-  ItemDefinition,
-  ItemVariant,
   SpaceId,
   UnmeasuredItem,
 } from '../domain/types.ts';
@@ -32,6 +28,8 @@ import {
   describeSelectedUnit,
 } from '../ui/calculator/result-view.ts';
 import {
+  FIRST_ASSET,
+  selectAsset,
   selectEditRow,
   selectFocusTarget,
   selectUnmeasuredRow,
@@ -41,14 +39,12 @@ import {
   addOrMergeRow,
   addRow,
   addUnmeasured,
-  addVariantRow,
   applyExclusions,
   chooseBoxState,
   clearExclusions,
   countUnmeasured,
   createBoxRow,
   createCustomRow,
-  createOwnSizeRow,
   createRowId,
   excludeDisposalPlanned,
   excludeRows,
@@ -71,13 +67,13 @@ import {
   describeExclusionChanges,
   findCommitError,
 } from './form/draft-commit.ts';
+import { INITIAL_FILTER } from './form/asset-catalog.ts';
+import type { BrowseState } from './form/AssetPicker.tsx';
 import { GettingStarted } from './form/GettingStarted.tsx';
 import { InventoryActions } from './form/InventoryActions.tsx';
 import {
-  BOX_CATEGORY,
   InventoryPanel,
   type BoxChoice,
-  type BrowseState,
   type ListNotice,
 } from './form/InventoryPanel.tsx';
 import type { OpenSpaces } from './form/inventory-groups.ts';
@@ -97,24 +93,16 @@ import { useRevealAboveBar, useStickyBarHold } from './form/use-sticky-bar.ts';
 import { useTruckAnalytics } from './form/use-truck-analytics.ts';
 import { useIsXl, useWorkspaceHeight } from './form/use-workspace-height.ts';
 
-// 이미지 카드와 크기 입력은 창을 열 때 받는다.
-const AssetPickerDialog = lazy(() => import('./form/AssetPickerDialog.tsx'));
-
 /** PC에서는 캔버스를 그대로 둔 채 좌우 메뉴만 스크롤한다. */
 const PANEL_CLASS =
   'panel-scrollbar lg:rounded-xl lg:border lg:border-hairline lg:bg-card lg:p-4 xl:h-0 xl:min-h-full xl:overflow-y-auto xl:overscroll-contain';
-const INITIAL_BROWSE: BrowseState = {
-  category: 'living',
-  query: '',
-  itemId: null,
-};
+const INITIAL_BROWSE: BrowseState = { filter: INITIAL_FILTER, picked: null };
 
 export function MovingTruckForm(props: MovingTruckFormProps) {
   const { data, normalizeInventory, runner, Scene, expanded } = props;
   const inventoryPanelId = useId();
   const [browse, setBrowse] = useState(INITIAL_BROWSE);
   const [openSpaces, setOpenSpaces] = useState<OpenSpaces>({});
-  const [assetsOpen, setAssetsOpen] = useState(false);
   const [editor, setEditor] = useState<RowEditorTarget | null>(null);
   const [listNotice, setListNotice] = useState<
     | (Omit<ListNotice, 'onUndo'> & {
@@ -133,7 +121,6 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
   const resultHeadingRef = useRef<HTMLHeadingElement>(null);
   const mobileResultHeadingRef = useRef<HTMLHeadingElement>(null);
   const undoRef = useRef<HTMLButtonElement>(null);
-  const assetsOpenerRef = useRef<HTMLElement | null>(null);
   const openerRef = useRef<HTMLElement | null>(null);
 
   const stickyHold = useStickyBarHold(rootRef, stickyBarRef);
@@ -161,7 +148,6 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
       runner.cancel();
       setBrowse(INITIAL_BROWSE);
       setOpenSpaces({});
-      setAssetsOpen(false);
       setEditor(null);
       setListNotice(null);
       setReduceNotice(null);
@@ -174,14 +160,19 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
   const { trackEdit, trackReduce } = useTruckAnalytics({
     rootRef,
     estimate,
-    covered: assetsOpen || editor !== null,
+    covered: editor !== null,
   });
   const issues = estimate.input.kind === 'invalid' ? estimate.input.issues : [];
   const hasEntries = draft.rows.length > 0 || draft.unmeasured.length > 0;
   const canEstimate = estimate.input.kind === 'ready';
   const inventoryCollapsed = canEstimate && navigation.collapsed;
   const view = canEstimate ? navigation.requestedView : 'input';
-  const showBar = hasEntries && view === 'input' && !stickyHold.held;
+  // 크기를 정하는 동안에는 같은 자리에 담기 버튼이 있다.
+  const showBar =
+    hasEntries &&
+    view === 'input' &&
+    !stickyHold.held &&
+    browse.picked === null;
   const workspaceHeight = useWorkspaceHeight(
     workspaceGridRef,
     [saveFailed, Boolean(restoreNotice), expanded].join()
@@ -228,92 +219,41 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
   const releaseSpace = (spaceId: SpaceId) =>
     setOpenSpaces(current => ({ ...current, [spaceId]: undefined }));
 
-  const addVariant = (item: ItemDefinition, variant: ItemVariant) => {
-    const added = addVariantRow(
-      draft,
-      item,
-      variant,
-      createRowId(draft.rows, draft.unmeasured)
-    );
-    releaseSpace(item.spaceId);
-    commitRows(added.draft, `${withParticle(item.name, '을', '를')} 담았어요.`);
-  };
-
-  const addOwnSize = (item: ItemDefinition) =>
-    openEditor({
-      mode: 'add',
-      row: createOwnSizeRow(createRowId(draft.rows, draft.unmeasured), item),
-    });
-
-  const addFromPreset = (item: ItemDefinition, preset: ItemSizePreset) =>
-    openEditor({
-      mode: 'add',
-      row: {
-        ...createCustomRow(createRowId(draft.rows, draft.unmeasured), 'item', {
-          itemId: item.id,
-          name: item.name,
-          spaceId: item.spaceId,
-        }),
-        size: preset.size,
-      },
-    });
-
-  const customSpaceId =
-    browse.category === BOX_CATEGORY ? 'etc' : browse.category;
-
-  const addCustom = () =>
-    openEditor({
-      mode: 'add',
-      row: createCustomRow(createRowId(draft.rows, draft.unmeasured), 'item', {
-        itemId: null,
-        name: '',
-        spaceId: customSpaceId,
-      }),
-    });
-
-  const addFromQuery = (query: string) =>
-    openEditor({
-      mode: 'add',
-      clearSearchOnSave: true,
-      row: createCustomRow(createRowId(draft.rows, draft.unmeasured), 'item', {
-        itemId: null,
-        name: query,
-        spaceId: customSpaceId,
-      }),
-    });
-
-  const addBox = (preset: ItemVariant | null) =>
-    openEditor({
-      mode: 'add',
-      row: createBoxRow(createRowId(draft.rows, draft.unmeasured), preset),
-    });
-
-  // ---- 그림 보고 고르기 ----
-
-  const openAssets = () => {
-    assetsOpenerRef.current =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    setListNotice(null);
-    setAssetsOpen(true);
-  };
-
-  const addFromAssets = (row: InventoryRow): string | null =>
-    commitRows(
+  /** 수량과 조건이 같은 짐은 한 행에 더한다. */
+  const addAsset = (row: InventoryRow): string | null => {
+    if (row.kind === 'item') releaseSpace(row.spaceId);
+    return commitRows(
       addOrMergeRow(draft, {
         ...row,
         id: createRowId(draft.rows, draft.unmeasured),
       }).draft,
       `${row.name} ${row.quantity}개를 담았어요.`
     );
-
-  const removeFromAssets = (rowId: string) => {
-    const { draft: next, removed } = removeRow(draft, rowId);
-    const name = removed.entries[0]?.row.name;
-    if (name)
-      commitRows(next, `${withParticle(name, '을', '를')} 지웠어요.`, removed);
   };
+
+  const addCustom = (name = '') =>
+    openEditor({
+      mode: 'add',
+      clearSearchOnSave: name !== '',
+      row: createCustomRow(createRowId(draft.rows, draft.unmeasured), 'item', {
+        itemId: null,
+        name,
+        spaceId: 'living',
+      }),
+    });
+
+  const addOwnBox = () =>
+    openEditor({
+      mode: 'add',
+      row: createBoxRow(createRowId(draft.rows, draft.unmeasured), null),
+    });
+
+  /** 창에서 저장하면 검색어나 크기 화면을 닫고 카드로 돌아간다. */
+  const closePicked = (clearSearch: boolean) =>
+    setBrowse(({ filter }) => ({
+      filter: clearSearch ? INITIAL_FILTER : filter,
+      picked: null,
+    }));
 
   const saveRow = (row: InventoryRow): string | null => {
     if (!editor) return null;
@@ -335,13 +275,13 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
     if (editor.mode !== 'edit') releaseSpace(row.spaceId);
     const shouldClearSearch = editor.clearSearchOnSave === true;
     const focusAfterSave =
-      shouldClearSearch || isMeasure ? selectEditRow(row.id) : null;
-    if (shouldClearSearch) {
-      setBrowse(current => ({ ...current, query: '', itemId: null }));
-    }
+      shouldClearSearch || isMeasure
+        ? selectEditRow(row.id)
+        : adding && browse.picked
+          ? selectAsset(browse.picked.key)
+          : null;
+    if (adding) closePicked(shouldClearSearch);
     flushSync(() => setEditor(null));
-    // 창에서 이어 고르는 중이면 초점을 창 안에 둔다.
-    if (assetsOpen) return null;
     if (focusAfterSave) {
       const target =
         rootRef.current?.querySelector<HTMLElement>(focusAfterSave);
@@ -368,11 +308,8 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
       next,
       `${withParticle(item.name, '을', '를')} 나중에 측정으로 보관했어요.`
     );
-    if (shouldClearSearch) {
-      setBrowse(current => ({ ...current, query: '', itemId: null }));
-    }
+    if (editor.mode === 'add') closePicked(shouldClearSearch);
     flushSync(() => setEditor(null));
-    if (assetsOpen) return;
     const target = rootRef.current?.querySelector<HTMLElement>(
       selectUnmeasuredRow(item.id)
     );
@@ -513,15 +450,23 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
 
   const enterBoxes = () => {
     flushSync(() =>
-      setBrowse({ category: BOX_CATEGORY, query: '', itemId: null })
+      setBrowse({ filter: { query: '', kind: 'box' }, picked: null })
     );
     goToInput(selectFocusTarget('box-picker'));
+  };
+  const goToSearch = () => {
+    flushSync(() => closePicked(false));
+    goToInput(selectFocusTarget('search'));
+  };
+  const goToAssets = () => {
+    flushSync(() => setBrowse(INITIAL_BROWSE));
+    goToInput(FIRST_ASSET);
   };
   const applyReduced = () => {
     const next = applyExclusions(draft);
     changeExclusions(next, '제외한 짐을 목록에서 뺐어요.');
     if (!next.rows.some(row => !row.separateTransport)) {
-      goToInput(selectFocusTarget('search'));
+      goToSearch();
     }
   };
 
@@ -623,13 +568,17 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
               }
             }
             undoRef={undoRef}
-            onOpenAssets={openAssets}
-            onAddVariant={addVariant}
-            onAddOwnSize={addOwnSize}
-            onAddPreset={addFromPreset}
-            onAddCustom={addCustom}
-            onAddFromQuery={addFromQuery}
-            onAddBox={addBox}
+            onAdd={addAsset}
+            onEditDetails={row =>
+              openEditor({
+                mode: 'add',
+                row: { ...row, id: createRowId(draft.rows, draft.unmeasured) },
+              })
+            }
+            onAddCustom={() => addCustom()}
+            onAddFromQuery={addCustom}
+            onAddOwnBox={addOwnBox}
+            onSearch={goToSearch}
             onEnterBoxes={enterBoxes}
             onViewItems={() => navigation.viewItems(draft)}
             onEditRow={editRow}
@@ -649,10 +598,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
 
         {!hasEntries ? (
           ready ? (
-            <GettingStarted
-              onSearch={() => goToInput(selectFocusTarget('search'))}
-              onOpenAssets={openAssets}
-            />
+            <GettingStarted onSearch={goToSearch} onBrowseAssets={goToAssets} />
           ) : null
         ) : (
           <Workspace
@@ -726,52 +672,6 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
             onShowResult={navigation.showResult}
           />
         </div>
-      ) : null}
-
-      {assetsOpen ? (
-        <Suspense>
-          <AssetPickerDialog
-            data={data}
-            draft={draft}
-            notice={
-              listNotice && {
-                ...listNotice,
-                onUndo: listNotice.removed
-                  ? () =>
-                      commitRows(
-                        restoreRows(draft, listNotice.removed!),
-                        '지운 짐을 되돌렸어요.'
-                      )
-                  : undefined,
-              }
-            }
-            onAdd={addFromAssets}
-            onEditDetails={row =>
-              openEditor({
-                mode: 'add',
-                row: {
-                  ...row,
-                  id: createRowId(draft.rows, draft.unmeasured),
-                },
-              })
-            }
-            onQuantity={(rowId, quantity) =>
-              commitRows(setQuantity(draft, rowId, quantity), null)
-            }
-            onRemove={removeFromAssets}
-            onClose={() => setAssetsOpen(false)}
-            onRestoreFocus={() => {
-              const opener = assetsOpenerRef.current;
-              // 첫 짐을 담으면 시작 안내의 버튼은 사라진다.
-              (opener?.isConnected
-                ? opener
-                : rootRef.current?.querySelector<HTMLElement>(
-                    selectFocusTarget('open-assets')
-                  )
-              )?.focus();
-            }}
-          />
-        </Suspense>
       ) : null}
 
       {editor ? (

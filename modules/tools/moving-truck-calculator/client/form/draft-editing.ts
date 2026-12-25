@@ -256,23 +256,6 @@ export function addOrMergeRow(
     : { draft: addRow(draft, row), rowId: row.id };
 }
 
-/** 카드로 담은 그대로인 행이 있으면 수량만 늘린다. */
-export function addVariantRow(
-  draft: InventoryDraft,
-  item: ItemDefinition,
-  variant: ItemVariant,
-  id: string
-): { draft: InventoryDraft; rowId: string } {
-  return addOrMergeRow(
-    draft,
-    createVariantRow(id, 'item', variant, {
-      itemId: item.id,
-      name: item.name,
-      spaceId: item.spaceId,
-    })
-  );
-}
-
 export function replaceRow(
   draft: InventoryDraft,
   row: InventoryRow

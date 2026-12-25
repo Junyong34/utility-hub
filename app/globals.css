@@ -48,6 +48,7 @@
   --color-schedule-moving: var(--schedule-moving);
   --color-cream-soft: var(--cream-soft);
   --color-cream-deeper: var(--cream-deeper);
+  --color-asset-tile: var(--asset-tile);
   --color-beige-deep: var(--beige-deep);
   --color-footer-cream: var(--footer-cream);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -164,6 +165,8 @@
   --cream-soft: #fff8e7;
   --cream-deeper: #f3d997;
   --beige-deep: #dfc99e;
+  /* 흰 짐 그림의 바탕. 어두운 테마에서도 밝게 둔다. */
+  --asset-tile: #f4f1ea;
   --canvas: #fffdf8;
   --surface: #faf7ef;
   --surface-cream: #fff4d5;
@@ -276,6 +279,7 @@
   --cream-soft: #271d16;
   --cream-deeper: #4d3419;
   --beige-deep: #725936;
+  --asset-tile: #d8d2c8;
   --canvas: #14100d;
   --surface: #1f1914;
   --surface-cream: #281b10;

@@ -12,21 +12,65 @@ export async function openCalculator(page: Page) {
   await waitUntilReady(page);
 }
 
-/** 규격이 여럿인 품목은 규격까지 골라 담고 품목 목록으로 돌아온다. */
-export async function addVariant(page: Page, item: string, variant: RegExp) {
-  await page
-    .getByRole('button', { name: `${item} 규격 고르기`, exact: true })
+export const getPicker = (page: Page) =>
+  page.getByRole('region', { name: '짐 고르기' });
+
+/** 검색해 둔 말은 그대로 두고 이름이 같은 카드를 찾는다. */
+export const getCard = (page: Page, item: string) =>
+  getPicker(page).getByRole('button', {
+    name: new RegExp(`^${item}( (미측정 )?\\d+개( 담음)?)?$`),
+  });
+
+/** 종류 칩으로 카드를 펼친 뒤 짐을 고른다. */
+export async function openAsset(page: Page, item: string) {
+  const card = getCard(page, item);
+  if (!(await card.isVisible()))
+    await getPicker(page)
+      .getByRole('searchbox', { name: '짐 검색' })
+      .fill(item);
+  await card.click();
+  await expect(
+    getPicker(page).getByRole('heading', { name: item, exact: true })
+  ).toBeFocused();
+}
+
+/** 규격을 고르지 않으면 처음 골라 둔 크기로 담는다. */
+export async function addVariant(page: Page, item: string, variant?: RegExp) {
+  await openAsset(page, item);
+  const picker = getPicker(page);
+  if (variant) {
+    const option = picker.getByRole('button', { name: variant });
+    const more = picker.getByRole('button', { name: /개 더 보기$/ });
+    if (!(await option.isVisible()) && (await more.isVisible()))
+      await more.click();
+    await option.click();
+  }
+  await picker.getByRole('button', { name: '1개 담기' }).click();
+  await expect(getCard(page, item)).toBeFocused();
+}
+
+/** 크기를 모르거나 무게까지 넣을 짐은 자세한 창을 연다. */
+export async function openDetails(page: Page, item: string) {
+  await openAsset(page, item);
+  await getPicker(page)
+    .getByRole('button', { name: '무게·자세 더 입력하기' })
     .click();
-  await page.getByRole('button', { name: variant }).click();
-  await page.getByRole('button', { name: '품목 목록으로 돌아가기' }).click();
+  return page.getByRole('dialog', { name: `${item} 담기` });
+}
+
+export async function addBox(page: Page, box: RegExp, quantity = 1) {
+  const picker = getPicker(page);
+  await picker.getByRole('button', { name: box }).click();
+  await picker.getByRole('textbox', { name: '수량' }).fill(String(quantity));
+  await picker.getByRole('button', { name: `${quantity}개 담기` }).click();
 }
 
 export const addSofa = (page: Page) =>
-  addVariant(page, '소파', /^3인용 .*KIVIK.* 담기$/);
+  addVariant(page, '소파', /^3인용 .*KIVIK/);
 export const addTvStand = (page: Page) =>
-  addVariant(page, '거실장', /^폭 180cm .* 담기$/);
+  addVariant(page, '거실장', /^폭 180cm/);
 export const addDrawers = (page: Page) =>
-  addVariant(page, '서랍장', /STORKLINTA.* 담기$/);
+  addVariant(page, '서랍장', /STORKLINTA/);
 
 /** 담은 짐의 이름을 눌러 수정·삭제와 운송 버튼을 펼친다. */
 export async function openRow(page: Page, label: string) {

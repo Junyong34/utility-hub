@@ -9,19 +9,18 @@ import {
   findAssets,
   getAssetImage,
   getBoxImage,
-  setKind,
+  listShelves,
   setQuery,
-  setSpace as setSpaceIn,
 } from './asset-catalog.ts';
 
-const setSpace = (filter, spaceId) => setSpaceIn(MOVING_DATA, filter, spaceId);
+const setKind = (filter, kind) => ({ ...filter, kind });
 const find = filter => findAssets(MOVING_DATA, filter);
 const names = filter =>
   find(filter).assets.map(asset => asset.item?.name ?? asset.variant.label);
 
-test('처음에는 품목 76종과 박스 15종을 모두 보여준다', () => {
+test('처음에는 품목 98종과 박스 15종을 모두 보여준다', () => {
   const { assets } = find(INITIAL_FILTER);
-  assert.equal(assets.filter(({ kind }) => kind === 'item').length, 76);
+  assert.equal(assets.filter(({ kind }) => kind === 'item').length, 98);
   assert.equal(assets.filter(({ kind }) => kind === 'box').length, 15);
 });
 
@@ -31,37 +30,46 @@ test('목록에 없는 짐과 규격이 없는 박스에는 다른 짐의 이미
   assert.equal(getBoxImage(null), null);
 });
 
-test('공간과 종류를 함께 고르면 둘 다 맞는 짐만 남는다', () => {
-  const filter = setKind(setSpace(INITIAL_FILTER, 'main-bedroom'), 'climate');
-  assert.deepEqual(names(filter), ['벽걸이 에어컨']);
+test('종류를 고르면 그 종류의 짐만 남는다', () => {
+  assert.deepEqual(names(setKind(INITIAL_FILTER, 'bed')).slice(0, 2), [
+    '침대 프레임',
+    '매트리스',
+  ]);
+  assert.equal(names(setKind(INITIAL_FILTER, 'box')).length, 15);
 });
 
-test('박스는 공간이 없어 박스를 고르면 공간이, 공간을 고르면 박스가 풀린다', () => {
-  const boxes = setKind(setSpace(INITIAL_FILTER, 'kitchen'), 'box');
-  assert.equal(boxes.spaceId, ALL);
-  assert.equal(names(boxes).length, 15);
-  assert.equal(setSpace(boxes, 'kitchen').kind, ALL);
-});
-
-test('공간을 바꿔 고른 종류가 비면 종류를 푼다', () => {
-  const beds = setKind(setSpace(INITIAL_FILTER, 'main-bedroom'), 'bed');
-  const laundry = setSpace(beds, 'laundry');
-  assert.equal(laundry.kind, ALL);
-  assert.ok(names(laundry).includes('세탁기'));
-  assert.equal(setSpace(beds, 'kids-room').kind, 'bed');
+test('종류마다 한 줄씩 나누고 박스를 마지막에 두며 빠지거나 겹치는 짐이 없다', () => {
+  const shelves = listShelves(MOVING_DATA);
+  assert.equal(shelves.length, 11);
+  assert.equal(shelves[0].label, '소파·의자');
+  assert.equal(shelves.at(-1).label, '박스');
+  const keys = shelves.flatMap(({ assets }) => assets.map(({ key }) => key));
+  assert.equal(new Set(keys).size, keys.length);
+  assert.deepEqual(
+    keys.toSorted(),
+    find(INITIAL_FILTER)
+      .assets.map(({ key }) => key)
+      .toSorted()
+  );
 });
 
 test('검색을 시작하면 전체에서 찾고 이어서 고른 종류로 거른다', () => {
-  const kitchen = setSpace(INITIAL_FILTER, 'kitchen');
-  const searched = setQuery(kitchen, '의자');
-  assert.equal(searched.spaceId, ALL);
-  assert.ok(names(searched).includes('사무용 의자'));
-  assert.ok(names(searched).includes('식탁의자'));
+  const searched = setQuery(setKind(INITIAL_FILTER, 'bed'), '선반');
+  assert.equal(searched.kind, ALL);
+  assert.ok(names(searched).includes('벽선반'));
 
-  const narrowed = setSpace(searched, 'kitchen');
-  assert.ok(names(narrowed).includes('식탁의자'));
-  assert.ok(!names(narrowed).includes('사무용 의자'));
-  assert.equal(setQuery(narrowed, '의자 ').spaceId, 'kitchen');
+  const narrowed = setKind(searched, 'storage');
+  assert.equal(setQuery(narrowed, '선반 ').kind, 'storage');
+});
+
+test('공간 이름으로 찾으면 그 공간에 두는 짐이 나온다', () => {
+  assert.ok(names(setQuery(INITIAL_FILTER, '아이방')).includes('유모차'));
+  assert.ok(names(setQuery(INITIAL_FILTER, ' 세탁실 ')).includes('세탁기'));
+  assert.ok(!names(setQuery(INITIAL_FILTER, '거실장')).includes('소파'));
+});
+
+test('공간 이름과 같은 짐이 있으면 그 짐을 먼저 보여준다', () => {
+  assert.equal(names(setQuery(INITIAL_FILTER, '기타'))[0], '악기 케이스');
 });
 
 test('규격 이름으로 찾으면 품목 카드는 한 장이고 맞는 규격을 먼저 고른다', () => {
@@ -113,10 +121,9 @@ test('맞는 품목이 없으면 비슷한 품목을 따로 알려준다', () =>
   );
 });
 
-test('종류별 개수는 고른 공간과 검색어를 따른다', () => {
-  const counts = countKinds(MOVING_DATA, setSpace(INITIAL_FILTER, 'laundry'));
-  assert.equal(counts.get('box') ?? 0, 0);
-  assert.equal(counts.get('laundry-cleaning'), 4);
-  assert.equal(counts.get('kitchen-appliance') ?? 0, 0);
-  assert.equal(countKinds(MOVING_DATA, INITIAL_FILTER).get('box'), 15);
+test('종류별 개수는 검색어를 따른다', () => {
+  const counts = countKinds(MOVING_DATA, '세탁기');
+  assert.ok(counts.get('laundry-cleaning') >= 1);
+  assert.equal(counts.get('bed') ?? 0, 0);
+  assert.equal(countKinds(MOVING_DATA, '').get('box'), 15);
 });

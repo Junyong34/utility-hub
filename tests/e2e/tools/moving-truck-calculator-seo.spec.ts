@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { PATH, openCalculator } from './moving-truck-actions';
+import {
+  PATH,
+  addTvStand,
+  getCard,
+  openCalculator,
+} from './moving-truck-actions';
 
 test.describe('자바스크립트 없이 읽는 첫 방문자', () => {
   test.use({ javaScriptEnabled: false });
@@ -50,14 +55,9 @@ for (const width of [360, 1440]) {
     await expect(
       inventory.getByRole('searchbox', { name: '짐 검색' })
     ).toBeInViewport();
-    await expect(
-      inventory.getByRole('button', { name: '그림 보고 고르기' })
-    ).toBeInViewport();
+    await expect(getCard(page, '소파')).toBeInViewport();
 
-    await page
-      .getByRole('button', { name: '거실장 규격 고르기', exact: true })
-      .click();
-    await page.getByRole('button', { name: /^폭 180cm .* 담기$/ }).click();
+    await addTvStand(page);
     const row = inventory.getByRole('button', {
       name: '거실 거실장 자세히',
       exact: true,
