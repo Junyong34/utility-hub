@@ -1,4 +1,3 @@
-import type { ComponentType } from 'react';
 import type {
   EstimateRequest,
   EstimateResult,
@@ -18,7 +17,7 @@ export interface EstimateRunner {
   cancel: () => void;
 }
 
-/** 05가 구현하고 07이 지연 로드해 04에 넘긴다. */
+/** `SceneHost`가 지연 로드해 넘긴다. 함수는 렌더할 때마다 바뀌지 않아야 한다. */
 export interface TruckSceneProps {
   units: TransportUnit[];
   vehicles: VehicleSpec[];
@@ -29,10 +28,12 @@ export interface TruckSceneProps {
   selectedUnitId: string | null;
   /** 새 결과를 기다리며 직전 배치를 보여 주는 중이다. 짐 꺼내 보기를 잠근다. */
   stale: boolean;
+  /** 화면 밖이면 false. 그리기를 멈추고, 돌아오면 바뀐 내용을 그린다. */
+  visible: boolean;
   onSelectUnit: (unitId: string | null) => void;
   /** 이 차에 실은 짐을 목록으로 연다. */
   onShowList: (slot: number) => void;
-  /** WebGL 미지원, 컨텍스트 손실, 장면 오류 때 한 번 호출한다. */
+  /** WebGL 미지원, 컨텍스트 손실, 장면 오류 때 부른다. 받은 쪽은 장면을 내린다. */
   onUnavailable: () => void;
 }
 
@@ -47,5 +48,4 @@ export interface MovingTruckFormProps {
   parseDraft: ParseInventoryDraft;
   serializeDraft: SerializeInventoryDraft;
   runner: EstimateRunner;
-  Scene: ComponentType<TruckSceneProps>;
 }

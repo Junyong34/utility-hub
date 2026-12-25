@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -67,8 +68,8 @@ import {
   describeExclusionChanges,
   findCommitError,
 } from './form/draft-commit.ts';
-import { INITIAL_FILTER } from './form/asset-catalog.ts';
-import type { BrowseState } from './form/AssetPicker.tsx';
+import { INITIAL_FILTER, type Asset } from './form/asset-catalog.ts';
+import type { AssetPickerHandle } from './form/AssetPicker.tsx';
 import { GettingStarted } from './form/GettingStarted.tsx';
 import { InventoryActions } from './form/InventoryActions.tsx';
 import {
@@ -84,6 +85,7 @@ import {
   RowEditorDialog,
   type RowEditorTarget,
 } from './form/RowEditorDialog.tsx';
+import { preloadScene } from './form/SceneHost.tsx';
 import { StagePanel } from './form/StagePanel.tsx';
 import { useEstimate } from './form/use-estimate.ts';
 import { useFormNavigation } from './form/use-form-navigation.ts';
@@ -96,12 +98,12 @@ import { useIsXl, useWorkspaceHeight } from './form/use-workspace-height.ts';
 /** PC에서는 캔버스를 그대로 둔 채 좌우 메뉴만 스크롤한다. */
 const PANEL_CLASS =
   'panel-scrollbar lg:rounded-xl lg:border lg:border-hairline lg:bg-card lg:p-4 xl:h-0 xl:min-h-full xl:overflow-y-auto xl:overscroll-contain';
-const INITIAL_BROWSE: BrowseState = { filter: INITIAL_FILTER, picked: null };
 
 export function MovingTruckForm(props: MovingTruckFormProps) {
-  const { data, normalizeInventory, runner, Scene, expanded } = props;
+  const { data, normalizeInventory, runner, expanded } = props;
   const inventoryPanelId = useId();
-  const [browse, setBrowse] = useState(INITIAL_BROWSE);
+  /** 카드 대신 크기와 수량을 정하고 있는 짐. */
+  const [picked, setPicked] = useState<Asset | null>(null);
   const [openSpaces, setOpenSpaces] = useState<OpenSpaces>({});
   const [editor, setEditor] = useState<RowEditorTarget | null>(null);
   const [listNotice, setListNotice] = useState<
@@ -120,6 +122,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
   const resultRef = useRef<HTMLElement>(null);
   const resultHeadingRef = useRef<HTMLHeadingElement>(null);
   const mobileResultHeadingRef = useRef<HTMLHeadingElement>(null);
+  const pickerRef = useRef<AssetPickerHandle>(null);
   const undoRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
 
@@ -146,7 +149,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
     ...props,
     onReset: () => {
       runner.cancel();
-      setBrowse(INITIAL_BROWSE);
+      setPicked(null);
       setOpenSpaces({});
       setEditor(null);
       setListNotice(null);
@@ -169,15 +172,17 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
   const view = canEstimate ? navigation.requestedView : 'input';
   // 크기를 정하는 동안에는 같은 자리에 담기 버튼이 있다.
   const showBar =
-    hasEntries &&
-    view === 'input' &&
-    !stickyHold.held &&
-    browse.picked === null;
+    hasEntries && view === 'input' && !stickyHold.held && picked === null;
   const workspaceHeight = useWorkspaceHeight(
     workspaceGridRef,
     [saveFailed, Boolean(restoreNotice), expanded].join()
   );
   useRevealAboveBar(stickyBarRef, inventoryRef, showBar);
+
+  // 짐을 담으면 곧 적재함을 보므로, 휴대폰에서 결과를 열기 전에 3D 코드를 받아 둔다.
+  useEffect(() => {
+    if (canEstimate) preloadScene();
+  }, [canEstimate]);
 
   // ---- 목록 변경 ----
 
@@ -249,11 +254,10 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
     });
 
   /** 창에서 저장하면 검색어나 크기 화면을 닫고 카드로 돌아간다. */
-  const closePicked = (clearSearch: boolean) =>
-    setBrowse(({ filter }) => ({
-      filter: clearSearch ? INITIAL_FILTER : filter,
-      picked: null,
-    }));
+  const closePicked = (clearSearch: boolean) => {
+    setPicked(null);
+    if (clearSearch) pickerRef.current?.setFilter(INITIAL_FILTER);
+  };
 
   const saveRow = (row: InventoryRow): string | null => {
     if (!editor) return null;
@@ -277,8 +281,8 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
     const focusAfterSave =
       shouldClearSearch || isMeasure
         ? selectEditRow(row.id)
-        : adding && browse.picked
-          ? selectAsset(browse.picked.key)
+        : adding && picked
+          ? selectAsset(picked.key)
           : null;
     if (adding) closePicked(shouldClearSearch);
     flushSync(() => setEditor(null));
@@ -449,9 +453,10 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
   };
 
   const enterBoxes = () => {
-    flushSync(() =>
-      setBrowse({ filter: { query: '', kind: 'box' }, picked: null })
-    );
+    flushSync(() => {
+      setPicked(null);
+      pickerRef.current?.setFilter({ query: '', kind: 'box' });
+    });
     goToInput(selectFocusTarget('box-picker'));
   };
   const goToSearch = () => {
@@ -459,7 +464,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
     goToInput(selectFocusTarget('search'));
   };
   const goToAssets = () => {
-    flushSync(() => setBrowse(INITIAL_BROWSE));
+    flushSync(() => closePicked(true));
     goToInput(FIRST_ASSET);
   };
   const applyReduced = () => {
@@ -552,8 +557,9 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
             data={data}
             draft={draft}
             issues={issues}
-            browse={browse}
-            onBrowse={setBrowse}
+            pickerRef={pickerRef}
+            picked={picked}
+            onPick={setPicked}
             onBoxChoice={chooseBoxes}
             openSpaces={openSpaces}
             onOpenSpaces={setOpenSpaces}
@@ -614,7 +620,6 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
             }
             onShowInput={navigation.showInput}
             sectionRef={resultRef}
-            Scene={Scene}
             data={data}
             draft={draft}
             estimate={estimate}

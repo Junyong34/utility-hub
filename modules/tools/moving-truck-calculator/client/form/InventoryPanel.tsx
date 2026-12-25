@@ -20,7 +20,6 @@ import {
   unmeasuredRowTarget,
 } from '../../ui/calculator/screen-targets.ts';
 import { getRowLabel, getSpaceLabel } from '../../ui/calculator/spaces.ts';
-import { getBoxImage } from './asset-catalog.ts';
 import { AssetImage } from './AssetImage.tsx';
 import { AssetPicker, type AssetPickerProps } from './AssetPicker.tsx';
 import { hasPossibleWasherDuplicate } from './draft-editing.ts';
@@ -67,8 +66,9 @@ export function InventoryPanel({
   data,
   draft,
   issues,
-  browse,
-  onBrowse,
+  pickerRef,
+  picked,
+  onPick,
   onBoxChoice,
   openSpaces,
   onOpenSpaces,
@@ -122,8 +122,9 @@ export function InventoryPanel({
       <AssetPicker
         data={data}
         draft={draft}
-        browse={browse}
-        onBrowse={onBrowse}
+        pickerRef={pickerRef}
+        picked={picked}
+        onPick={onPick}
         onAdd={onAdd}
         onEditDetails={onEditDetails}
         onAddCustom={onAddCustom}
@@ -487,7 +488,8 @@ function RowList({
               >
                 {row.kind === 'box' ? (
                   <AssetImage
-                    src={getBoxImage(row.variantId)}
+                    itemId={null}
+                    variantId={row.variantId}
                     className="h-7 w-8 shrink-0 object-contain"
                   />
                 ) : null}

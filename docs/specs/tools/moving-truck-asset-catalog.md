@@ -6,17 +6,18 @@
 
 값의 원본은 코드다. 품목이나 모양을 바꾸면 이 문서의 표도 함께 고친다.
 
-| 관리 대상                    | 원본                                                     |
-| ---------------------------- | -------------------------------------------------------- |
-| 품목, 확인한 규격, 박스 규격 | `domain/items.ts`                                        |
-| 국내 브랜드 제품 규격        | `domain/brand-variants.ts`                               |
-| 확인하지 못한 참고 크기      | `domain/size-presets.ts`                                 |
-| 3D 모양과 품목 연결          | `client/scene/item-shape.ts`                             |
-| 박스 색상                    | `client/scene/box-colors.ts`                             |
-| 품목 이미지                  | `public/images/moving-truck/items/<품목 ID>.webp`        |
-| 규격 이미지                  | `public/images/moving-truck/variants/<규격 ID>.webp`     |
-| 박스 규격 이미지             | `public/images/moving-truck/boxes/<박스 규격 ID>.webp`   |
-| 박스 색상 이미지             | `public/images/moving-truck/boxes/<모양>-<색상 ID>.webp` |
+| 관리 대상                    | 원본                                                          |
+| ---------------------------- | ------------------------------------------------------------- |
+| 품목, 확인한 규격, 박스 규격 | `domain/items.ts`                                             |
+| 국내 브랜드 제품 규격        | `domain/brand-variants.ts`                                    |
+| 확인하지 못한 참고 크기      | `domain/size-presets.ts`                                      |
+| 3D 모양과 품목 연결          | `client/scene/item-shape.ts`                                  |
+| 박스 색상                    | `client/scene/box-colors.ts`                                  |
+| 품목 이미지                  | `public/images/moving-truck/items/<품목 ID>.webp`             |
+| 규격 이미지                  | `public/images/moving-truck/variants/<규격 ID>.webp`          |
+| 박스 규격 이미지             | `public/images/moving-truck/boxes/<박스 규격 ID>.webp`        |
+| 박스 색상 이미지             | `public/images/moving-truck/boxes/<모양>-<색상 ID>.webp`      |
+| 카드용 작은 이미지           | `public/images/moving-truck/small/<위 폴더>/<같은 이름>.webp` |
 
 코드 경로는 `modules/tools/moving-truck-calculator/` 기준이다. 크기 순서는 가로×깊이×높이다.
 
@@ -61,6 +62,7 @@ node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs --
 - 트럭 장면은 바퀴, 세탁기 문, 비스듬한 다리를 작은 상자로 흉내 낸다. 그림에서는 `smooth-parts.mjs`가 이것을 원기둥, 고리, 기울인 막대로 바꿔 계단처럼 보이지 않게 한다.
 - 재질 색은 보기용 예시다. 제품의 실제 색이나 소재가 아니다.
 - 다시 만들 때는 `node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs`를 실행한다. 규격 그림은 `--variants`를, 박스는 `--boxes`를 붙인다. 품목 ID를 적으면 그 품목만 만든다.
+- 그림을 만들면 카드에 쓰는 400×300 파일도 `small` 폴더에 함께 만든다. 큰 그림은 그대로 두고 작은 파일만 다시 만들 때는 `--small`을 붙인다.
 - 박스도 같은 방식으로 그린다. 색은 아래 [박스 색상](#박스-색상)을 쓰고, 종이 상자는 골판지 결과 테이프, 단프라 박스는 세로 골, 바구니와 리빙박스는 플라스틱 광택으로 구별한다. 투명 리빙박스는 안이 비친다.
 - 박스는 규격마다 기본 색으로 한 장씩 그린다. 모양이 같은 박스끼리는 축척이 같아 그림에서도 크기를 견줄 수 있다. 모양이 다른 박스끼리는 축척이 다르다. 짐 고르기에는 규격 이미지를 쓰고 색상 이미지는 아직 쓰지 않는다.
 - 그림의 배경은 투명하다. 화면에서는 `asset-tile` 색을 깔아 어두운 테마에서도 흰 가구가 보이게 한다.

@@ -5,11 +5,13 @@
  * node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs [--out=<폴더>] [품목 ID...]
  * node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs --boxes [--out=<폴더>]
  * node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs --variants [--out=<폴더>] [품목 ID...]
+ * node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs --small
  * 품목 ID를 적지 않으면 전체를 만든다. --boxes는 박스 규격마다 한 장과 모양별 색상 조합을,
  * --variants는 품목의 예시 규격마다 한 장씩 만든다.
+ * 그림마다 카드에 쓰는 작은 파일도 small 폴더에 만든다. --small은 이미 있는 그림의 작은 파일만 다시 만든다.
  * --samples=<짝수>를 줄이면 색을 고르는 동안 빨리 그려 볼 수 있다.
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 
@@ -31,6 +33,7 @@ const THREE_DIR = path.join(process.cwd(), 'node_modules', 'three');
 const DEFAULT_OUT = 'public/images/moving-truck/items';
 const DEFAULT_BOX_OUT = 'public/images/moving-truck/boxes';
 const DEFAULT_VARIANT_OUT = 'public/images/moving-truck/variants';
+const IMAGE_ROOT = 'public/images/moving-truck';
 const ORIGIN = 'http://item-images.test';
 
 /** 대표 그림을 특정 제품에 맞추지 않는 품목의 이미지 전용 크기 [가로, 깊이, 높이]mm. 계산에는 쓰지 않는다. */
@@ -97,6 +100,9 @@ const RENDER = {
   samples: 256,
   quality: 0.85,
 };
+
+/** 카드는 폭 170px 안쪽이라 큰 그림을 다 받지 않아도 된다. */
+const SMALL = { width: 400, height: 300, quality: 0.85 };
 
 /** 박스 모양마다 대표로 그릴 규격. */
 const BOX_IMAGE_PRESETS = {
@@ -269,6 +275,53 @@ async function openPage(browser) {
   return page;
 }
 
+const WEBP_PREFIX = 'data:image/webp;base64,';
+
+function toWebpFile(dataUrl) {
+  if (!dataUrl.startsWith(WEBP_PREFIX))
+    throw new Error('브라우저가 WebP를 만들지 못했습니다.');
+  return Buffer.from(dataUrl.slice(WEBP_PREFIX.length), 'base64');
+}
+
+/** 완성한 그림을 카드 크기로 줄여 같은 폴더 이름의 small 아래에 둔다. */
+async function writeSmall(page, file, dir, name) {
+  const dataUrl = await page.evaluate(
+    async ({ source, width, height, quality }) => {
+      const image = new Image();
+      image.src = source;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext('2d');
+      context.imageSmoothingQuality = 'high';
+      context.drawImage(image, 0, 0, width, height);
+      return canvas.toDataURL('image/webp', quality);
+    },
+    { source: WEBP_PREFIX + file.toString('base64'), ...SMALL }
+  );
+  const small = toWebpFile(dataUrl);
+  const smallDir = path.join(path.dirname(dir), 'small', path.basename(dir));
+  await mkdir(smallDir, { recursive: true });
+  await writeFile(path.join(smallDir, `${name}.webp`), small);
+  return small.length;
+}
+
+async function shrinkExisting(page) {
+  let count = 0;
+  let total = 0;
+  for (const folder of ['items', 'variants', 'boxes']) {
+    const dir = path.resolve(IMAGE_ROOT, folder);
+    for (const fileName of await readdir(dir)) {
+      if (!fileName.endsWith('.webp')) continue;
+      const file = await readFile(path.join(dir, fileName));
+      total += await writeSmall(page, file, dir, path.parse(fileName).name);
+      count += 1;
+    }
+  }
+  console.log(`작은 그림 ${count}장, 합계 ${(total / 1024).toFixed(1)}KB`);
+}
+
 const args = process.argv.slice(2);
 const mode = ['--boxes', '--variants'].find(flag => args.includes(flag));
 const defaultOut =
@@ -298,25 +351,28 @@ const jobs =
       ? targets.flatMap(toVariantJobs)
       : targets.map(toItemJob);
 
-await mkdir(outDir, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
   const page = await openPage(browser);
+  if (args.includes('--small')) await shrinkExisting(page);
+  else await renderJobs(page);
+} finally {
+  await browser.close();
+}
+
+async function renderJobs(page) {
+  await mkdir(outDir, { recursive: true });
   let total = 0;
   for (const { name, parts, ...paint } of jobs) {
     const dataUrl = await page.evaluate(renderItemInBrowser, {
       parts,
       options: { ...RENDER, samples, ...paint },
     });
-    const prefix = 'data:image/webp;base64,';
-    if (!dataUrl.startsWith(prefix))
-      throw new Error('브라우저가 WebP를 만들지 못했습니다.');
-    const file = Buffer.from(dataUrl.slice(prefix.length), 'base64');
+    const file = toWebpFile(dataUrl);
     await writeFile(path.join(outDir, `${name}.webp`), file);
+    await writeSmall(page, file, outDir, name);
     total += file.length;
     console.log(`${name}.webp ${(file.length / 1024).toFixed(1)}KB`);
   }
   console.log(`${jobs.length}장, 합계 ${(total / 1024).toFixed(1)}KB`);
-} finally {
-  await browser.close();
 }

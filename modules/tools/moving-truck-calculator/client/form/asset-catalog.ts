@@ -5,12 +5,10 @@ import {
   getItemKind,
   type ItemKind,
 } from '../../domain/item-kinds.ts';
-import { BOX_PRESETS, ITEMS } from '../../domain/items.ts';
 import type {
   ItemDefinition,
   ItemVariant,
   MovingDataSet,
-  TransportUnit,
 } from '../../domain/types.ts';
 import { SPACES } from '../../ui/calculator/spaces.ts';
 
@@ -56,46 +54,9 @@ export interface AssetShelf {
 
 export const INITIAL_FILTER: AssetFilter = { query: '', kind: ALL };
 
-const IMAGE_ROOT = '/images/moving-truck';
-
-/** 박스는 크기마다 기본 색 그림이 한 장씩 있다. 색은 아직 고르지 않는다. */
-const BOX_IDS = new Set(BOX_PRESETS.map(({ id }) => id));
-
-/** 규격마다 그림이 한 장씩 있다. */
-const VARIANT_IDS = new Map(
-  ITEMS.map(({ id, variants }) => [id, new Set(variants.map(v => v.id))])
-);
-
-/** 규격을 골랐으면 그 제품의 그림, 아니면 품목의 대표 그림이다. */
-export function getAssetImage(
-  itemId: string | null,
-  variantId: string | null = null
-): string | null {
-  if (!itemId || !getItemKind(itemId)) return null;
-  return variantId && VARIANT_IDS.get(itemId)?.has(variantId)
-    ? `${IMAGE_ROOT}/variants/${variantId}.webp`
-    : `${IMAGE_ROOT}/items/${itemId}.webp`;
-}
-
 /** 규격에 나온 순서대로 모은 브랜드. */
 export function getBrands(variants: readonly ItemVariant[]): string[] {
   return [...new Set(variants.flatMap(({ brand }) => brand ?? []))];
-}
-
-export function getBoxImage(variantId: string | null): string | null {
-  return variantId && BOX_IDS.has(variantId)
-    ? `${IMAGE_ROOT}/boxes/${variantId}.webp`
-    : null;
-}
-
-/** 배치된 짐의 그림. 직접 입력한 짐은 그림이 없다. */
-export function getUnitImage({
-  itemId,
-  variantId,
-}: Pick<TransportUnit, 'itemId' | 'variantId'>): string | null {
-  return itemId
-    ? getAssetImage(itemId, variantId)
-    : getBoxImage(variantId ?? null);
 }
 
 function matchesQuery(data: MovingDataSet, query: string): AssetResult {

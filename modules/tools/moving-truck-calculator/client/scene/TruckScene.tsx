@@ -1,8 +1,7 @@
 'use client';
 
 import {
-  Component,
-  useCallback,
+  memo,
   useEffect,
   useMemo,
   useRef,
@@ -49,25 +48,6 @@ const ROTATE_STEP = 30;
 const ZOOM_STEP = 1.25;
 const MAX_NAME_LABELS = 6;
 const LG_QUERY = '(min-width: 1024px)';
-
-class SceneErrorBoundary extends Component<
-  { onError: () => void; children: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  componentDidCatch() {
-    this.props.onError();
-  }
-
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
-}
 
 interface OverlayLabel extends SceneLabel {
   text: string;
@@ -246,7 +226,8 @@ interface OpenedTruck {
   open: boolean;
 }
 
-export function TruckScene({
+/** 줄 값이 그대로면 다시 렌더하지 않는다. 렌더할 때마다 캔버스를 한 번 그리기 때문이다. */
+export const TruckScene = memo(function TruckScene({
   units,
   vehicles,
   plan,
@@ -254,11 +235,11 @@ export function TruckScene({
   activeSlot,
   selectedUnitId,
   stale,
+  visible,
   onSelectUnit,
   onShowList,
   onUnavailable,
 }: TruckSceneProps) {
-  const [failed, setFailed] = useState(false);
   const [showWalls, setShowWalls] = useState(true);
   const [toolbarLayout, setToolbarLayout] = useState<ToolbarLayout>({
     singleRow: false,
@@ -275,23 +256,7 @@ export function TruckScene({
   const toolbarWrapperRef = useRef<HTMLDivElement>(null);
   const camera = useRef<CameraRigHandle>(null);
   const labelElements = useRef(new Map<string, HTMLElement>());
-  const reported = useRef(false);
-  const callbacks = useRef({ onSelectUnit, onUnavailable });
   const theme = useSceneTheme();
-
-  useEffect(() => {
-    callbacks.current = { onSelectUnit, onUnavailable };
-  }, [onSelectUnit, onUnavailable]);
-
-  const handleFailure = useCallback(() => {
-    if (reported.current) return;
-    reported.current = true;
-    setFailed(true);
-    callbacks.current.onUnavailable();
-  }, []);
-  const handleSelect = useCallback((unitId: string | null) => {
-    callbacks.current.onSelectUnit(unitId);
-  }, []);
 
   const model = useMemo(() => {
     if (plan && combinationId) {
@@ -399,7 +364,7 @@ export function TruckScene({
       !selected ||
       entry.placed.includes(selected) ||
       model.outside.includes(selected);
-    if (!isRelated) handleSelect(null);
+    if (!isRelated) onSelectUnit(null);
     setOpenedTruck({ model, slot, open: true });
   };
   const handleSettled = (view: CargoView) => {
@@ -424,7 +389,6 @@ export function TruckScene({
   }, [isOpen]);
 
   useEffect(() => {
-    if (failed) return;
     const viewport = viewportRef.current;
     if (!viewport) return;
 
@@ -489,15 +453,7 @@ export function TruckScene({
       observer.disconnect();
       mq.removeEventListener('change', schedule);
     };
-  }, [failed, isLoad, hasCargoBar]);
-
-  if (failed) {
-    return (
-      <p className="text-muted-foreground grid min-h-[15rem] place-items-center p-6 text-sm break-keep xl:flex-1">
-        이 기기에서 3D 화면을 표시하지 못했어요.
-      </p>
-    );
-  }
+  }, [isLoad, hasCargoBar]);
 
   const description =
     model.kind === 'load'
@@ -548,26 +504,25 @@ export function TruckScene({
         className="relative h-[clamp(15rem,40dvh,24rem)] min-h-[15rem] w-full overflow-hidden lg:h-[clamp(22rem,48dvh,32rem)] xl:h-auto xl:min-h-[15rem] xl:flex-1"
       >
         <div role="img" aria-label={description} className="absolute inset-0">
-          <SceneErrorBoundary onError={handleFailure}>
-            <TruckCanvas
-              model={model}
-              selected={shownSelection}
-              theme={theme}
-              showWalls={showWalls}
-              labels={labels}
-              labelElements={labelElements}
-              cameraRef={camera}
-              topInset={toolbarLayout.topInset}
-              bottomInset={toolbarLayout.bottomInset}
-              cargo={cargo}
-              toggleSlots={toggleSlots}
-              onToggleCargo={handleToggle}
-              onCargoSettled={handleSettled}
-              onHiddenLabels={setHiddenLabels}
-              onSelect={handleSelect}
-              onFailure={handleFailure}
-            />
-          </SceneErrorBoundary>
+          <TruckCanvas
+            visible={visible}
+            model={model}
+            selected={shownSelection}
+            theme={theme}
+            showWalls={showWalls}
+            labels={labels}
+            labelElements={labelElements}
+            cameraRef={camera}
+            topInset={toolbarLayout.topInset}
+            bottomInset={toolbarLayout.bottomInset}
+            cargo={cargo}
+            toggleSlots={toggleSlots}
+            onToggleCargo={handleToggle}
+            onCargoSettled={handleSettled}
+            onHiddenLabels={setHiddenLabels}
+            onSelect={onSelectUnit}
+            onFailure={onUnavailable}
+          />
         </div>
         <div
           aria-hidden="true"
@@ -676,7 +631,7 @@ export function TruckScene({
       </div>
     </div>
   );
-}
+});
 
 function SceneButton({
   label,

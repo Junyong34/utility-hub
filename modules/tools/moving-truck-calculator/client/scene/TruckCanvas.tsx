@@ -751,6 +751,8 @@ function RenderLoop({
 }
 
 export interface TruckCanvasProps {
+  /** 화면 밖이면 그리지 않는다. */
+  visible: boolean;
   model: LoadScene | FloorScene;
   selected: SceneUnit | null;
   theme: SceneTheme;
@@ -773,8 +775,11 @@ export interface TruckCanvasProps {
 
 const RENDERER_OPTIONS = { powerPreference: 'default' } as const;
 const CAMERA_OPTIONS = { fov: 35 };
+/** 누른 자리는 캔버스 안의 좌표로 구하므로 페이지 스크롤마다 위치를 다시 재지 않는다. */
+const RESIZE_OPTIONS = { scroll: false };
 
 export function TruckCanvas({
+  visible,
   model,
   selected,
   theme,
@@ -821,7 +826,8 @@ export function TruckCanvas({
   return (
     <Canvas
       flat
-      frameloop="demand"
+      frameloop={visible ? 'demand' : 'never'}
+      resize={RESIZE_OPTIONS}
       dpr={[1, MAX_PIXEL_RATIO]}
       gl={RENDERER_OPTIONS}
       camera={CAMERA_OPTIONS}

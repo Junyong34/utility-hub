@@ -7,11 +7,10 @@ import {
   INITIAL_FILTER,
   countKinds,
   findAssets,
-  getAssetImage,
-  getBoxImage,
   listShelves,
   setQuery,
 } from './asset-catalog.ts';
+import { getAssetImage } from './asset-image.ts';
 
 const setKind = (filter, kind) => ({ ...filter, kind });
 const find = filter => findAssets(MOVING_DATA, filter);
@@ -25,14 +24,15 @@ test('처음에는 품목 98종과 박스 15종을 모두 보여준다', () => {
 });
 
 test('목록에 없는 짐과 규격이 없는 박스에는 다른 짐의 이미지를 쓰지 않는다', () => {
-  assert.equal(getAssetImage(null), null);
-  assert.equal(getAssetImage('unknown'), null);
-  assert.equal(getBoxImage(null), null);
-  assert.equal(getBoxImage('box-removed'), null);
+  assert.equal(getAssetImage({ itemId: null, variantId: null }), null);
+  assert.equal(getAssetImage({ itemId: 'unknown', variantId: null }), null);
+  assert.equal(getAssetImage({ itemId: null, variantId: 'box-removed' }), null);
 });
 
 test('박스는 크기마다 다른 그림을 쓴다', () => {
-  const images = MOVING_DATA.boxPresets.map(({ id }) => getBoxImage(id));
+  const images = MOVING_DATA.boxPresets.map(
+    ({ id }) => getAssetImage({ itemId: null, variantId: id }).small
+  );
   assert.equal(new Set(images).size, 15);
 });
 
@@ -97,7 +97,7 @@ test('브랜드로 찾으면 그 브랜드의 규격과 그림을 먼저 보여�
     '자코모'
   );
   assert.equal(
-    getAssetImage(item.id, variantId),
+    getAssetImage({ itemId: item.id, variantId }).large,
     `/images/moving-truck/variants/${variantId}.webp`
   );
 });
@@ -109,7 +109,7 @@ test('여러 브랜드가 맞는 검색어는 브랜드를 고정하지 않는�
 
 test('이제 없는 규격이면 품목의 대표 그림을 쓴다', () => {
   assert.equal(
-    getAssetImage('sofa', 'sofa-removed'),
+    getAssetImage({ itemId: 'sofa', variantId: 'sofa-removed' }).large,
     '/images/moving-truck/items/sofa.webp'
   );
 });

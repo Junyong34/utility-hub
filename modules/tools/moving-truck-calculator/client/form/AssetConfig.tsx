@@ -21,12 +21,8 @@ import type {
 import { formatSize } from '../../ui/calculator/format.ts';
 import { SizeComparison } from '../../ui/calculator/SizeComparison.tsx';
 import { SPACES } from '../../ui/calculator/spaces.ts';
-import {
-  getAssetImage,
-  getBoxImage,
-  getBrands,
-  type Asset,
-} from './asset-catalog.ts';
+import { getBrands, type Asset } from './asset-catalog.ts';
+import type { AssetImageKey } from './asset-image.ts';
 import { AssetImage } from './AssetImage.tsx';
 import {
   createBoxRow,
@@ -77,7 +73,7 @@ function OptionButton({
   selected,
   onSelect,
 }: {
-  image?: string | null;
+  image?: AssetImageKey;
   label: string;
   size: ItemSize;
   selected: boolean;
@@ -97,7 +93,7 @@ function OptionButton({
     >
       {image ? (
         <AssetImage
-          src={image}
+          {...image}
           className="aspect-4/3 w-full rounded-md bg-asset-tile object-contain p-1"
         />
       ) : null}
@@ -280,11 +276,10 @@ export function AssetConfig({
         <div className="flex flex-col gap-1.5">
           <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-hairline bg-cream-soft">
             <AssetImage
-              src={
-                item
-                  ? getAssetImage(item.id, variantId)
-                  : getBoxImage(asset.variant.id)
-              }
+              itemId={item?.id ?? null}
+              variantId={item ? variantId : asset.variant.id}
+              enlarged
+              immediate
               className="h-32 w-full bg-asset-tile object-contain p-2"
             />
             <SizeComparison
@@ -337,7 +332,7 @@ export function AssetConfig({
               {shownVariants.map(current => (
                 <OptionButton
                   key={current.id}
-                  image={getAssetImage(item.id, current.id)}
+                  image={{ itemId: item.id, variantId: current.id }}
                   label={current.label}
                   size={current.size}
                   selected={current.id === variantId}

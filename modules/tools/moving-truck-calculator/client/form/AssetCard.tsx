@@ -2,7 +2,7 @@ import { cn } from '@/shared/ui/class-names';
 import { getMoverBoxUse } from '../../domain/box-groups.ts';
 import { formatSize } from '../../ui/calculator/format.ts';
 import { assetTarget } from '../../ui/calculator/screen-targets.ts';
-import { getAssetImage, getBoxImage, type Asset } from './asset-catalog.ts';
+import type { Asset } from './asset-catalog.ts';
 import { AssetImage } from './AssetImage.tsx';
 
 export interface AssetCount {
@@ -24,10 +24,13 @@ function describeAsset(asset: Asset): string | null {
 export function AssetCard({
   asset,
   count,
+  immediate,
   onPick,
 }: {
   asset: Asset;
   count: AssetCount | undefined;
+  /** 첫 화면에 보이는 카드. */
+  immediate?: boolean;
   onPick: () => void;
 }) {
   const detail = describeAsset(asset);
@@ -40,11 +43,9 @@ export function AssetCard({
       className="relative flex h-full w-full cursor-pointer flex-col rounded-xl border border-hairline bg-canvas p-1.5 text-start transition-colors outline-none hover:border-hairline-strong focus:border-primary focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-cream-soft disabled:cursor-not-allowed disabled:opacity-50"
     >
       <AssetImage
-        src={
-          asset.kind === 'item'
-            ? getAssetImage(asset.item.id, asset.variantId)
-            : getBoxImage(asset.variant.id)
-        }
+        itemId={asset.item?.id ?? null}
+        variantId={asset.kind === 'item' ? asset.variantId : asset.variant.id}
+        immediate={immediate}
         className="aspect-4/3 w-full rounded-lg bg-asset-tile object-contain p-1"
       />
       <span className="flex flex-col gap-0.5 px-1 pt-1.5 pb-1">

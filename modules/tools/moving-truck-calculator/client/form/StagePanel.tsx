@@ -21,10 +21,8 @@ import {
   type SelectedUnitView,
 } from '../../ui/calculator/result-view.ts';
 import { SelectionCard } from '../../ui/calculator/SelectionCard.tsx';
-import type { MovingTruckFormProps } from '../contracts.ts';
-import { getUnitImage } from './asset-catalog.ts';
 import { AssetImage } from './AssetImage.tsx';
-import { SceneView } from './SceneView.tsx';
+import { SceneHost } from './SceneHost.tsx';
 import {
   countWrappedRows,
   shouldCollapseSlotsToSelect,
@@ -44,7 +42,8 @@ type ViewMode = (typeof VIEW_OPTIONS)[number]['value'];
 
 const renderUnitImage = (unit: TransportUnit) => (
   <AssetImage
-    src={getUnitImage(unit)}
+    itemId={unit.itemId}
+    variantId={unit.variantId}
     className="h-11 w-14 shrink-0 object-contain"
   />
 );
@@ -53,7 +52,6 @@ interface StagePanelProps {
   data: MovingDataSet;
   draft: InventoryDraft;
   stage: Stage;
-  Scene: MovingTruckFormProps['Scene'];
   inventoryCollapsed: boolean;
   inventoryPanelId: string;
   targetStageHeight?: number | null;
@@ -69,7 +67,6 @@ export function StagePanel({
   data,
   draft,
   stage,
-  Scene,
   inventoryCollapsed,
   inventoryPanelId,
   targetStageHeight = null,
@@ -459,8 +456,7 @@ export function StagePanel({
         </div>
       ) : sceneFailed ? null : (
         <div className="min-w-0 xl:flex xl:min-h-0 xl:flex-1 xl:flex-col">
-          <SceneView
-            Scene={Scene}
+          <SceneHost
             units={units}
             vehicles={data.vehicles}
             plan={hasLoads && shown ? shown.plan : null}

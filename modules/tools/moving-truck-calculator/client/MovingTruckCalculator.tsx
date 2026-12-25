@@ -15,7 +15,6 @@ import {
 import { normalizeInventory } from '../domain/inventory.ts';
 import { MAX_VEHICLES } from '../domain/vehicles.ts';
 import { createEstimateRunner } from './estimate-runner.ts';
-import { LazyTruckScene } from './LazyTruckScene.tsx';
 import { MovingTruckForm } from './MovingTruckForm.tsx';
 
 /** 배치나 추천 순서가 달라지는 변경마다 올린다. */
@@ -122,7 +121,6 @@ export function MovingTruckCalculator() {
         parseDraft={parseInventoryDraft}
         serializeDraft={serializeInventoryDraft}
         runner={runner}
-        Scene={LazyTruckScene}
       />
     </div>
   );

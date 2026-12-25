@@ -1,9 +1,11 @@
 import {
   useId,
+  useImperativeHandle,
   useRef,
   useState,
   type KeyboardEvent,
   type ReactNode,
+  type Ref,
 } from 'react';
 import { Plus } from 'lucide-react';
 import { flushSync } from 'react-dom';
@@ -29,6 +31,7 @@ import {
 import {
   ALL,
   ASSET_KINDS,
+  INITIAL_FILTER,
   countKinds,
   findAssets,
   listShelves,
@@ -43,6 +46,8 @@ import { KindChips } from './KindChips.tsx';
 
 /** 나머지 종류까지 다 펼치면 담은 짐이 너무 아래로 밀린다. */
 const FIRST_SHELVES = 3;
+/** 첫 화면의 한 줄에 보이는 카드 수. */
+const FIRST_CARDS = 3;
 
 const PACKING_HINTS: Record<PackingHint, string> = {
   installed:
@@ -51,17 +56,18 @@ const PACKING_HINTS: Record<PackingHint, string> = {
     '작은 짐은 박스에 담아 박스 수로 계산해요. ‘박스’에서 크기를 골라 주세요.',
 };
 
-export interface BrowseState {
-  filter: AssetFilter;
-  /** 카드 대신 크기와 수량을 정하고 있는 짐. */
-  picked: Asset | null;
+/** 글자마다 결과와 3D까지 다시 렌더하지 않도록 검색 상태는 안에 두고 바꾸는 길만 연다. */
+export interface AssetPickerHandle {
+  setFilter: (filter: AssetFilter) => void;
 }
 
 export interface AssetPickerProps {
   data: MovingDataSet;
   draft: InventoryDraft;
-  browse: BrowseState;
-  onBrowse: (browse: BrowseState) => void;
+  pickerRef: Ref<AssetPickerHandle>;
+  /** 카드 대신 크기와 수량을 정하고 있는 짐. */
+  picked: Asset | null;
+  onPick: (asset: Asset | null) => void;
   /** 담지 못하면 이유를 돌려준다. */
   onAdd: (row: InventoryRow) => string | null;
   /** 무게와 자세까지 입력하는 창을 연다. */
@@ -103,8 +109,9 @@ function countAssets({
 export function AssetPicker({
   data,
   draft,
-  browse,
-  onBrowse,
+  pickerRef,
+  picked,
+  onPick,
   onAdd,
   onEditDetails,
   onAddCustom,
@@ -118,8 +125,9 @@ export function AssetPicker({
   const resultHeadingRef = useRef<HTMLHeadingElement>(null);
   const configHeadingRef = useRef<HTMLHeadingElement>(null);
   const [showAllShelves, setShowAllShelves] = useState(false);
+  const [filter, setFilter] = useState(INITIAL_FILTER);
+  useImperativeHandle(pickerRef, () => ({ setFilter }), []);
 
-  const { filter, picked } = browse;
   const query = filter.query.trim();
   const { assets, similar } = findAssets(data, filter);
   const kindCounts = countKinds(data, query);
@@ -133,17 +141,14 @@ export function AssetPicker({
     ? allShelves
     : allShelves.slice(0, FIRST_SHELVES);
 
-  const setFilter = (next: AssetFilter) =>
-    onBrowse({ filter: next, picked: null });
-
   const pick = (asset: Asset) => {
-    flushSync(() => onBrowse({ ...browse, picked: asset }));
+    flushSync(() => onPick(asset));
     configHeadingRef.current?.focus({ preventScroll: true });
     configHeadingRef.current?.scrollIntoView({ block: 'nearest' });
   };
   const showCards = () => {
     if (!picked) return;
-    flushSync(() => onBrowse({ ...browse, picked: null }));
+    flushSync(() => onPick(null));
     const card = sectionRef.current?.querySelector<HTMLElement>(
       selectAsset(picked.key)
     );
@@ -174,12 +179,17 @@ export function AssetPicker({
     showCards();
   };
 
-  const renderCards = (cards: readonly Asset[], className?: string) =>
-    cards.map(asset => (
+  const renderCards = (
+    cards: readonly Asset[],
+    className?: string,
+    immediateCount = 0
+  ) =>
+    cards.map((asset, index) => (
       <li key={asset.key} className={cn('min-w-0', className)}>
         <AssetCard
           asset={asset}
           count={counts.get(asset.key)}
+          immediate={index < immediateCount}
           onPick={() => pick(asset)}
         />
       </li>
@@ -265,13 +275,17 @@ export function AssetPicker({
         ) : null}
 
         {showShelves
-          ? shelves.map(({ kind, label, assets: cards }) => (
+          ? shelves.map(({ kind, label, assets: cards }, index) => (
               <AssetRail
                 key={kind}
                 label={label}
                 onShowAll={() => showKind(kind)}
               >
-                {renderCards(cards, 'snap-start')}
+                {renderCards(
+                  cards,
+                  'snap-start',
+                  index < FIRST_SHELVES ? FIRST_CARDS : 0
+                )}
               </AssetRail>
             ))
           : null}

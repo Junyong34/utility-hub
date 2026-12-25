@@ -36,7 +36,7 @@
 | 영역(접근성 이름) | 하는 일                                                              | 주요 파일                                                                                                               |
 | ----------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | 우리 집 짐        | 짐 고르기(4.3절), 담은 짐(가구·가전과 잔짐 박스), 미측정 짐          | `client/form/InventoryPanel.tsx`, `inventory-groups.ts`                                                                 |
-| 적재함 보기       | 다른 트럭 아이콘, 부적합 사유 배너, 목록 배지, 3D·목록 전환, 짐 선택 | `client/form/StagePanel.tsx`, `TruckPicker.tsx`, `SceneView.tsx`, `client/scene/**`                                     |
+| 적재함 보기       | 다른 트럭 아이콘, 부적합 사유 배너, 목록 배지, 3D·목록 전환, 짐 선택 | `client/form/StagePanel.tsx`, `TruckPicker.tsx`, `SceneHost.tsx`, `client/scene/**`                                     |
 | 적재 결과         | 모바일 상단 요약, 추천과 이유, 확인할 것, 복사, 줄여 보기, 업체 질문 | `client/form/ResultPanel.tsx`, `ReduceSection.tsx`, `QuoteCopyDialog.tsx`, `ui/calculator/**`                           |
 | 짐 고르기         | 검색, 종류 필터, 좌우로 넘기는 그림 카드, 크기와 수량을 정해 담기    | `client/form/AssetPicker.tsx`, `AssetRail.tsx`, `AssetCard.tsx`, `KindChips.tsx`, `AssetConfig.tsx`, `asset-catalog.ts` |
 | 수정 창           | 크기·무게·자세·분해·나중에 측정 입력. 모바일은 하단 시트             | `client/form/RowEditorDialog.tsx`, `editor-fields.tsx`                                                                  |
@@ -66,7 +66,8 @@
 | 담은 짐, 미측정 짐, 잔짐 상태, 제외 수량 | `useInventoryDraft` | 복원      | 비움                |
 | 직접 고른 차량                           | `useInventoryDraft` | 복원      | 자동 추천으로       |
 | 계산 결과                                | `useEstimate`       | 재계산    | 진행 중 계산도 취소 |
-| 검색어, 종류, 크기를 정하는 짐           | `MovingTruckForm`   | 전체 종류 | 전체 종류           |
+| 검색어, 종류                             | `AssetPicker`       | 전체 종류 | 전체 종류           |
+| 크기를 정하는 짐                         | `MovingTruckForm`   | 버림      | 비움                |
 | 담은 짐에서 직접 펼치거나 접은 공간      | `MovingTruckForm`   | 자동      | 자동                |
 | PC·태블릿 왼쪽 입력 패널 접기 여부       | `MovingTruckForm`   | 펼침      | 펼침                |
 | 모바일의 짐 선택·적재 결과 전환          | `MovingTruckForm`   | 짐 선택   | 짐 선택             |
@@ -78,6 +79,7 @@
 - 저장 위치는 `zento:calculator-session:v1`의 `inventoryJson` 한 필드다. 현재 탭에서만 남는다.
 - **짐 이름·크기·수량은 URL, 분석 이벤트, 오류 로그에 싣지 않는다.**
 - 분석 이벤트는 `client/form/use-truck-analytics.ts`에서 값 없이 이름만 보낸다. `moving_truck_input`은 짐을 직접 추가·수정했을 때, `moving_truck_result_view`는 그 뒤 계산이 끝난 결과 요약이 화면에 절반 이상 보일 때, `moving_truck_compare_view`는 뺄 짐을 바꾼 뒤 비교표가 보일 때다. 화면을 여는 동안 이벤트마다 한 번만 보내고, 복원만 한 목록과 계산 중·오류 상태는 세지 않는다.
+- 검색어와 종류를 `AssetPicker`에 두는 이유는 글자를 칠 때마다 결과와 3D까지 다시 렌더하지 않기 위해서다. 밖에서 바꿀 때는 `AssetPickerHandle`의 `setFilter`를 쓴다.
 - 초기화하면 `epoch`가 올라가 화면이 새로 마운트된다. 새 화면 상태를 `MovingTruckForm`에 두면 `onReset`에서도 비운다.
 
 ## 4. 영역별 동작
@@ -146,7 +148,7 @@
 - 제품에서 읽은 ‘예시 규격’과 확인하지 못한 ‘참고 크기’는 묶음을 나눈다. 예시 규격은 규격마다 그림이 있고, 고르면 위의 그림도 바뀐다. 참고 크기나 직접 넣은 크기에는 품목의 대표 그림을 쓴다. 규격이 여러 브랜드면 브랜드로 거르고 6개까지 먼저 보여 준다. 브랜드로 검색하면 카드도 그 브랜드의 그림으로 바뀌고 그 브랜드가 골라진 채로 열린다. 옆의 비교 그림만 입력한 앞면 크기를 따른다.
 - 입력 검증은 `row-form.ts`, 담기는 `addOrMergeRow`를 쓴다. 통으로 나누는 장롱은 한 통의 크기와 통 수를 고친다(`patchModule`).
 - ‘무게·자세 더 입력하기’는 수정 창을 연다. 취소하면 크기 화면으로, 담으면 카드로 돌아온다. 모니터와 유모차는 여기에서 ‘나중에 측정’으로 보관할 수 있다.
-- 이미지는 화면에 가까워질 때 받는다. 접어 둔 종류의 그림은 받지 않는다. 첫 화면에서 받는 그림은 휴대폰 9장, PC 22장이다(2026-12-25 확인). 그림의 바탕은 `asset-tile` 색으로 어두운 테마에서도 밝게 둔다.
+- 이미지는 화면에 가까워질 때 받는다(`AssetImage.tsx`). 브라우저의 지연 로딩은 너무 일찍 받아서 카드 한 장쯤 앞에서 직접 시작한다. 앞의 세 줄에서 세 장씩은 스크립트를 기다리지 않고 받는다. 접어 둔 종류의 그림은 받지 않는다. 첫 화면에서 받는 그림은 휴대폰과 PC 모두 9장, 약 125KB다(2026-12-26 확인). 카드와 목록은 400×300 그림을 쓰고, 크기 화면의 큰 그림만 화소가 촘촘한 화면에서 640×480을 받는다. 그림의 바탕은 `asset-tile` 색으로 어두운 테마에서도 밝게 둔다.
 
 ### 4.4 적재함 보기
 
@@ -174,7 +176,7 @@
 - 카메라 조작 막대는 1024px 이상에서 한 줄로 들어가고 뷰포트 높이가 충분할 때만 장면 하단 중앙에 띄우고(`bottomInset` 만큼 카메라 프레이밍·라벨 범위를 보정), 그 외에는 장면 아래 일반 문서 흐름에 둔다.
 - 데스크톱에서는 3D 캔버스 위 마우스 휠과 트랙패드 핀치로 확대·축소할 수 있으며(`OrbitControls`), 모바일 한 손가락 세로 스와이프는 페이지 스크롤에 양보한다.
 - 트럭이나 장면 위 ‘실은 짐 보기’를 누르면 그 차의 짐을 옆 바닥에 꺼내 보여 주고, 다시 누르거나 Escape를 누르면 처음 위치와 시점으로 돌아간다(`scene/cargo-layout.ts`, `scene/CargoBar.tsx`). 전체 보기에서는 고른 차만 그린다. 배치가 바뀌거나 다시 계산하는 중이면 바로 실은 상태로 돌아가고, 동작 줄이기 설정에서는 움직임 없이 바꾼다. 꺼낸 상태는 저장하지 않으며 실제 하차 순서를 뜻하지 않는다.
-- 3D 코드는 캔버스가 화면에 들어올 때 받는다. 모바일에서 숨긴 탭은 받지 않는다.
+- 3D 코드는 장면이 화면에 가까워지거나 계산할 짐이 생기면 받는다. 그래서 휴대폰에서는 결과를 열기 전에 미리 받는다. 장면이 화면 밖이면 그리지 않고, 돌아오면 바뀐 짐을 그린다. 페이지 스크롤이나 짐 검색으로는 다시 그리지 않는다. 언제 받고 그릴지와 실패 처리는 `SceneHost.tsx`에서만 정한다.
 - 짐의 모양은 `scene/item-shape.ts`가 품목 ID와 이름으로 고른다. 모양은 표시용이며 계산에 쓰지 않는다.
 - 트럭의 겉모습은 `scene/truck-shape.ts`가 톤수별로 정한다. 차체는 모두 흰색이고 모양과 띠 색으로 등급을 구분한다. 부품은 적재함 안쪽을 침범하지 않으며, ‘외벽’을 끄면 적재함 기둥과 지붕 레일도 숨긴다.
 - 식탁·책상·테이블은 크기가 달라도 상판 40mm, 다리 60mm로 그린다. 작은 짐은 해당 축의 1/3까지만 쓰고, 높이 120mm 이하는 다리 없는 상판으로 그린다.
@@ -294,16 +296,17 @@ node --test $(find modules/tools/moving-truck-calculator -name '*.test.mjs')
 pnpm build && pnpm exec playwright test tests/e2e/tools/moving-truck
 ```
 
-| 바꾼 곳          | 먼저 볼 테스트                                                             |
-| ---------------- | -------------------------------------------------------------------------- |
-| 규격·차량·추정값 | `domain/pipeline.test.mjs`, `domain/catalog-search.test.mjs`               |
-| 계산과 배치      | `domain/estimate.test.mjs`, `packing.test.mjs`, `validate-layout.test.mjs` |
-| 입력과 저장      | `client/form/*.test.mjs`, `domain/inventory*.test.mjs`                     |
-| 결과 문구        | `ui/calculator/result-view.test.mjs`                                       |
-| 3D 좌표          | `client/scene/scene-model.test.mjs`                                        |
-| 트럭 겉모습      | `client/scene/truck-shape.test.mjs`                                        |
-| 짐 이미지 파일   | `tests/integration/tools/moving-truck-asset-images.test.mjs`               |
-| 화면 흐름과 초점 | E2E. 360px와 1280px를 함께 본다                                            |
+| 바꾼 곳                   | 먼저 볼 테스트                                                             |
+| ------------------------- | -------------------------------------------------------------------------- |
+| 규격·차량·추정값          | `domain/pipeline.test.mjs`, `domain/catalog-search.test.mjs`               |
+| 계산과 배치               | `domain/estimate.test.mjs`, `packing.test.mjs`, `validate-layout.test.mjs` |
+| 입력과 저장               | `client/form/*.test.mjs`, `domain/inventory*.test.mjs`                     |
+| 결과 문구                 | `ui/calculator/result-view.test.mjs`                                       |
+| 3D 좌표                   | `client/scene/scene-model.test.mjs`                                        |
+| 트럭 겉모습               | `client/scene/truck-shape.test.mjs`                                        |
+| 짐 이미지 파일            | `tests/integration/tools/moving-truck-asset-images.test.mjs`               |
+| 3D 다시 그리기, 그림 받기 | `tests/e2e/tools/moving-truck-rendering.spec.ts`                           |
+| 화면 흐름과 초점          | E2E. 360px와 1280px를 함께 본다                                            |
 
 E2E는 `data-ready`, `data-testid`(`stage`, `truck-scene`, `recommendation`, `average-vehicle`, `conservative`, `shown-combination`)와 접근성 이름을 쓴다. 이름을 바꾸면 테스트도 고친다. 화면 이동과 노출 기록에 쓰는 속성은 `ui/calculator/screen-targets.ts`에서만 정한다. 운영 코드는 `data-testid`를 조회하지 않는다. 테스트의 공용 동작은 `tests/e2e/tools/moving-truck-actions.ts`에 있다.
 
