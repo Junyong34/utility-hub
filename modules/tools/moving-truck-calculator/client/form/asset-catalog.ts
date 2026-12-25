@@ -1,6 +1,7 @@
 import { groupBoxes } from '../../domain/box-groups.ts';
 import { searchCatalog } from '../../domain/catalog-search.ts';
 import { getItemKind, type ItemKind } from '../../domain/item-kinds.ts';
+import { ITEMS } from '../../domain/items.ts';
 import type {
   ItemDefinition,
   ItemVariant,
@@ -26,6 +27,8 @@ export type Asset =
       item: ItemDefinition;
       /** 검색어에 맞는 규격. 없으면 null. */
       variantId: string | null;
+      /** 검색어에 맞는 규격이 모두 한 브랜드면 그 브랜드. */
+      brand: string | null;
     }
   | { kind: 'box'; key: string; item: null; variant: ItemVariant };
 
@@ -51,10 +54,25 @@ const BOX_IMAGES: readonly [prefix: string, file: string][] = [
   ['living-box-', 'livingBox-clear'],
 ];
 
-export function getAssetImage(itemId: string | null): string | null {
-  return itemId && getItemKind(itemId)
-    ? `${IMAGE_ROOT}/items/${itemId}.webp`
-    : null;
+/** 규격마다 그림이 한 장씩 있다. */
+const VARIANT_IDS = new Map(
+  ITEMS.map(({ id, variants }) => [id, new Set(variants.map(v => v.id))])
+);
+
+/** 규격을 골랐으면 그 제품의 그림, 아니면 품목의 대표 그림이다. */
+export function getAssetImage(
+  itemId: string | null,
+  variantId: string | null = null
+): string | null {
+  if (!itemId || !getItemKind(itemId)) return null;
+  return variantId && VARIANT_IDS.get(itemId)?.has(variantId)
+    ? `${IMAGE_ROOT}/variants/${variantId}.webp`
+    : `${IMAGE_ROOT}/items/${itemId}.webp`;
+}
+
+/** 규격에 나온 순서대로 모은 브랜드. */
+export function getBrands(variants: readonly ItemVariant[]): string[] {
+  return [...new Set(variants.flatMap(({ brand }) => brand ?? []))];
 }
 
 export function getBoxImage(variantId: string | null): string | null {
@@ -66,12 +84,16 @@ function matchesQuery(
   data: MovingDataSet,
   query: string
 ): AssetResult & { searched: boolean } {
-  const toItem = (item: ItemDefinition, variantId: string | null): Asset => ({
-    kind: 'item',
-    key: item.id,
-    item,
-    variantId,
-  });
+  const toItem = (item: ItemDefinition, matched: ItemVariant[] = []): Asset => {
+    const brands = getBrands(matched);
+    return {
+      kind: 'item',
+      key: item.id,
+      item,
+      variantId: matched[0]?.id ?? null,
+      brand: brands.length === 1 ? brands[0] : null,
+    };
+  };
   const toBox = (variant: ItemVariant): Asset => ({
     kind: 'box',
     key: variant.id,
@@ -84,7 +106,7 @@ function matchesQuery(
       searched: false,
       similar: false,
       assets: [
-        ...data.items.map(item => toItem(item, null)),
+        ...data.items.map(item => toItem(item)),
         ...movers.map(({ variant }) => toBox(variant)),
         ...[...paper, ...others].map(toBox),
       ],
@@ -96,19 +118,28 @@ function matchesQuery(
     items.map(item => [
       item.id,
       // 품목 이름만으로 찾았으면 특정 규격을 고른 것이 아니다.
-      toItem(item, null),
+      toItem(item),
     ])
   );
   for (const { item, variant } of variants) {
     if (!item) cards.set(variant.id, toBox(variant));
-    else if (!cards.has(item.id)) cards.set(item.id, toItem(item, variant.id));
+    else if (!cards.has(item.id)) {
+      const matched = variants.filter(match => match.item === item);
+      cards.set(
+        item.id,
+        toItem(
+          item,
+          matched.map(match => match.variant)
+        )
+      );
+    }
   }
   const similar = cards.size === 0 && alternatives.length > 0;
   return {
     searched: true,
     similar,
     assets: similar
-      ? alternatives.map(item => toItem(item, null))
+      ? alternatives.map(item => toItem(item))
       : [...cards.values()],
   };
 }

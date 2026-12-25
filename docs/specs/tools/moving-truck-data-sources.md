@@ -181,6 +181,108 @@
 - **쌓지 않음**: 통 위에 다른 짐을 올려도 되는지 확인하지 못해 바닥에만 놓는다. 실제보다 큰 차량이 나올 수 있다.
 - **몸통을 판으로 분해하는 경우**: 부피가 크게 줄지만 판 크기를 확인하지 못해 계산하지 않는다.
 
+## 브랜드 제품 규격
+
+삼성, LG, 딤채, 자코모, 에싸, 한샘, 일룸, 리바트, 시디즈의 제품 87개다. 2026-12-25에 제조사 페이지(리바트는 매장 안내 사이트)에서 세 치수를 읽었다. 일룸·한샘·시디즈처럼 크기가 그림에만 있는 제품은 그림의 치수를 읽었다. 모델 하나의 본체 외경이고, 기본 자세만 허용하며, 포장 여유와 중량은 비웠다.
+
+| 품목          | 규격                                                            | 외경(mm)          | 출처                                                                                                       |
+| ------------- | --------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------- |
+| 소파          | 4인용 (예시: 자코모 베니)                                       | 2,950×1,100×920   | [페이지](https://www.jakomo.co.kr/goods/goods_view.php?goodsNo=1000947817)                                 |
+| 소파          | 4인용 (예시: 자코모 브로스)                                     | 3,070×1,080×930   | [페이지](https://www.jakomo.co.kr/goods/goods_view.php?goodsNo=945770)                                     |
+| 소파          | 3.5인용 (예시: 자코모 바스토)                                   | 2,650×1,000×920   | [페이지](https://www.jakomo.co.kr/goods/goods_view.php?goodsNo=1000951124)                                 |
+| 소파          | 3인용 (예시: 자코모 플렉스)                                     | 2,040×920×850     | [페이지](https://www.jakomo.co.kr/goods/goods_view.php?goodsNo=1000947355)                                 |
+| 소파          | 4인용, 낮은 등받이 (예시: 에싸 바크)                            | 2,980×980×680     | [페이지](https://www.essasofa.co.kr/goods/goods_view.php?goodsNo=1000010988)                               |
+| 소파          | 4인용 (예시: 에싸 브리드 컴팩트)                                | 2,900×1,150×970   | [페이지](https://www.essasofa.co.kr/goods/goods_view.php?goodsNo=1000009928)                               |
+| 소파          | 4인용 (예시: 에싸 오아후)                                       | 3,280×1,220×970   | [페이지](https://www.essasofa.co.kr/goods/goods_view.php?goodsNo=1000006553)                               |
+| 소파          | 4인용 (예시: 에싸 트리움)                                       | 3,200×1,170×970   | [페이지](https://www.essasofa.co.kr/goods/goods_view.php?goodsNo=1000009944)                               |
+| 소파          | 3.5인용, 낮은 등받이 (예시: 에싸 하바나)                        | 2,700×1,160×670   | [페이지](https://www.essasofa.co.kr/goods/goods_view.php?goodsNo=1000012048)                               |
+| 소파          | 3인용, 낮은 등받이 (예시: 에싸 코르티나)                        | 2,100×980×700     | [페이지](https://www.essasofa.co.kr/goods/goods_view.php?goodsNo=1000010750)                               |
+| 소파          | 4인용 (예시: 한샘 엠마 컴포트)                                  | 2,680×950×890     | [페이지](https://store.hanssem.com/goods/799220)                                                           |
+| 소파          | 3인용 (예시: 한샘 엠마 컴포트)                                  | 2,000×950×890     | [페이지](https://store.hanssem.com/goods/799220)                                                           |
+| 소파          | 4인용 (예시: 일룸 밴쿠버)                                       | 2,880×890×820     | [페이지](https://www.iloom.com/product/detail.do?productCd=HCS884)                                         |
+| 소파          | 3인용 (예시: 일룸 밴쿠버)                                       | 2,140×890×820     | [페이지](https://www.iloom.com/product/detail.do?productCd=HCS883)                                         |
+| 소파          | 4인용 (예시: 리바트 모어시트)                                   | 2,770×1,010×870   | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=11666&ctrefitem=1&mcrefitem=1) |
+| 소파          | 3인용 (예시: 리바트 모어시트)                                   | 2,260×1,010×870   | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=11666&ctrefitem=1&mcrefitem=1) |
+| 소파          | 4인용, 낮은 등받이 (예시: 리바트 플리츠)                        | 3,000×930×700     | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=11649&ctrefitem=1&mcrefitem=1) |
+| 소파          | 3인용 (예시: 리바트 아르베)                                     | 2,140×960×780     | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=11214&ctrefitem=1&mcrefitem=1) |
+| 소파          | 4인용 리클라이너 (예시: 리바트 카모아)                          | 2,950×1,125×760   | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=11539&ctrefitem=1&mcrefitem=1) |
+| TV            | 65형, 스탠드 포함 (예시: LG OLED65C5ENA)                        | 1,441×230×880     | [페이지](https://www.lge.co.kr/product/tvs/oled65c5ena-stand)                                              |
+| TV            | 77형, 스탠드 제외 (예시: LG OLED77B6BNA)                        | 1,719×51×989      | [페이지](https://www.lge.co.kr/product/tvs/oled77b6bna-stand)                                              |
+| TV            | 77형, 스탠드 포함 (예시: LG OLED77B6BNA)                        | 1,719×268×1,057   | [페이지](https://www.lge.co.kr/product/tvs/oled77b6bna-stand)                                              |
+| TV            | 27형, 이동식 스탠드 포함 (예시: 삼성 무빙스타일 KU27LSFM7AXXKR) | 629×409×1,273     | [페이지](https://www.samsung.com/sec/support/model/KU27LSFM7AXXKR/)                                        |
+| 거실장        | 폭 220cm (예시: 일룸 로타)                                      | 2,200×433×338     | [페이지](https://www.iloom.com/product/detail.do?productCd=HP62Y222E)                                      |
+| 거실장        | 폭 211cm (예시: 리바트 포스)                                    | 2,110×398×495     | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=11393&ctrefitem=1&mcrefitem=3) |
+| 거실장        | 폭 209cm (예시: 리바트 엘리시안)                                | 2,087×395×485     | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=93&ctrefitem=1&mcrefitem=3)    |
+| 공기청정기    | 원통형, 높이 110cm (예시: LG 퓨리케어 360˚ M7 AS356NSMAM)       | 377×377×1,100     | [페이지](https://www.lge.co.kr/product/air-purifier/as356nsmam)                                            |
+| 공기청정기    | 원통형, 높이 51cm (예시: LG 퓨리케어 360˚ Hit AS186HWWA)        | 315×315×511       | [페이지](https://www.lge.co.kr/product/air-purifier/as186hwwa)                                             |
+| 공기청정기    | 높이 107cm (예시: 삼성 AP90H10163EDD)                           | 320×320×1,070     | [페이지](https://www.samsung.com/sec/support/model/AP90H10163EDD/)                                         |
+| 공기청정기    | 높이 78cm (예시: 삼성 AP70F06103RVD)                            | 360×318×783       | [페이지](https://www.samsung.com/sec/support/model/AP70F06103RVD/)                                         |
+| 제습기        | 높이 65cm (예시: 삼성 AY18CG7500GGD)                            | 420×220×652       | [페이지](https://www.samsung.com/sec/support/model/AY18CG7500GGD/)                                         |
+| 무선청소기    | 높이 110cm (예시: LG 코드제로 A9 AI958WA)                       | 300×245×1,100     | [페이지](https://www.lge.co.kr/product/vacuum-cleaners/ai958wa)                                            |
+| 무선청소기    | 높이 112cm (예시: LG 코드제로 A7 A720HC)                        | 250×260×1,120     | [페이지](https://www.lge.co.kr/product/vacuum-cleaners/a720hc)                                             |
+| 침대 프레임   | 퀸·킹 겸용, 조립 상태 (예시: 한샘 포엠 호텔침대)                | 1,650×2,147×912   | [페이지](https://store.hanssem.com/goods/724128)                                                           |
+| 침대 프레임   | 슈퍼싱글, 조립 상태 (예시: 한샘 포엠 호텔침대)                  | 1,160×2,147×912   | [페이지](https://store.hanssem.com/goods/724128)                                                           |
+| 침대 프레임   | 퀸, 조립 상태 (예시: 일룸 바젤)                                 | 1,541×2,170×1,101 | [페이지](https://www.iloom.com/product/detail.do?productCd=HBA501501)                                      |
+| 침대 프레임   | 라지킹, 조립 상태 (예시: 리바트 레브)                           | 1,740×2,227×1,050 | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=112&ctrefitem=1&mcrefitem=4)   |
+| 침대 프레임   | 퀸, 조립 상태 (예시: 리바트 레브)                               | 1,540×2,154×1,050 | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=112&ctrefitem=1&mcrefitem=4)   |
+| 침대 프레임   | 슈퍼싱글, 조립 상태 (예시: 리바트 레브)                         | 1,140×2,154×1,050 | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=112&ctrefitem=1&mcrefitem=4)   |
+| 서랍장        | 3단, 폭 80cm (예시: 한샘 포엠)                                  | 800×500×758       | [페이지](https://store.hanssem.com/goods/724128)                                                           |
+| 서랍장        | 5단, 폭 80cm (예시: 한샘 포엠)                                  | 800×500×1,238     | [페이지](https://store.hanssem.com/goods/724128)                                                           |
+| 서랍장        | 4단, 폭 80cm (예시: 일룸 토넷)                                  | 800×516×1,038     | [페이지](https://www.iloom.com/product/detail.do?productCd=IPP80BW01A)                                     |
+| 서랍장        | 3단, 폭 80cm (예시: 리바트 버밀리온)                            | 800×505×747       | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=11455&ctrefitem=1&mcrefitem=6) |
+| 서랍장        | 와이드, 폭 120cm (예시: 리바트 버밀리온)                        | 1,200×505×747     | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=11455&ctrefitem=1&mcrefitem=6) |
+| 서랍장        | 5단, 폭 76cm (예시: 리바트 모뜨)                                | 764×500×1,173     | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=11663&ctrefitem=1&mcrefitem=6) |
+| 화장대        | 거울 포함, 폭 80cm (예시: 한샘 포엠)                            | 796×500×1,358     | [페이지](https://store.hanssem.com/goods/724128)                                                           |
+| 화장대        | 수납형, 폭 80cm (예시: 일룸 미엘)                               | 800×450×1,086     | [페이지](https://www.iloom.com/product/detail.do?productCd=HD910841)                                       |
+| 화장대        | 수납형, 폭 83cm (예시: 리바트 엘로이)                           | 828×495×761       | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=164&ctrefitem=1&mcrefitem=6)   |
+| 책상          | 폭 140cm (예시: 일룸 로이)                                      | 1,400×740×719     | [페이지](https://www.iloom.com/product/detail.do?productCd=HSOD140)                                        |
+| 책상          | 5단 책장 포함, 폭 145cm (예시: 일룸 로이 책상세트)              | 1,447×1,030×1,706 | [페이지](https://www.iloom.com/product/detail.do?productCd=HSO145AN)                                       |
+| 책상          | 6단 책장 포함, 폭 120cm (예시: 일룸 로이 책상세트)              | 1,200×1,030×2,038 | [페이지](https://www.iloom.com/product/detail.do?productCd=HSO126AN)                                       |
+| 책상          | 4단 책장 포함, 폭 120cm (예시: 일룸 링키플러스 책상세트)        | 1,200×770×1,800   | [페이지](https://www.iloom.com/product/detail.do?productCd=HSK124BA)                                       |
+| 책상          | 책장 포함, 폭 120cm (예시: 리바트 뉴 루디 책상세트)             | 1,200×750×1,810   | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=173&ctrefitem=1&mcrefitem=7)   |
+| 책상          | 폭 140cm (예시: 리바트 코이)                                    | 1,400×747×720     | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=172&ctrefitem=1&mcrefitem=7)   |
+| 책상          | 높이 조절, 폭 140cm (예시: 리바트 뉴 듀얼 모션데스크)           | 1,400×750×718     | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=185&ctrefitem=1&mcrefitem=7)   |
+| 책상          | 폭 120cm (예시: 리바트 오브제)                                  | 1,200×700×730     | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=186&ctrefitem=1&mcrefitem=7)   |
+| 사무용 의자   | 머리받침 포함 (예시: 시디즈 T50)                                | 680×640×1,200     | [페이지](https://kr.sidiz.com/products/t50-2)                                                              |
+| 사무용 의자   | 머리받침 포함 (예시: 시디즈 T80)                                | 675×635×1,260     | [페이지](https://kr.sidiz.com/products/t80)                                                                |
+| 사무용 의자   | 머리받침 포함 (예시: 시디즈 T20)                                | 660×605×1,170     | [페이지](https://kr.sidiz.com/products/t20)                                                                |
+| 책장          | 5단, 폭 80cm (예시: 한샘 샘)                                    | 800×285×1,959     | [페이지](https://store.hanssem.com/goods/37963)                                                            |
+| 옷장          | 폭 80cm (예시: 일룸 테일러 기본장)                              | 800×601×2,000     | [페이지](https://www.iloom.com/product/detail.do?productCd=IFW0021B)                                       |
+| 옷장          | 2단 서랍, 폭 80cm (예시: 일룸 테일러 서랍옷장)                  | 800×601×2,000     | [페이지](https://www.iloom.com/product/detail.do?productCd=IFW0024B)                                       |
+| 옷장          | 3단 서랍, 폭 80cm (예시: 일룸 테일러 서랍옷장)                  | 800×601×2,000     | [페이지](https://www.iloom.com/product/detail.do?productCd=IFW0025B)                                       |
+| 창문형 에어컨 | 높이 75cm, 깊이 29cm (예시: 삼성 AW06C7155GWA)                  | 402×288×750       | [페이지](https://www.samsung.com/sec/support/model/AW06C7155GWA/)                                          |
+| 냉장고        | 4도어, 높이 183cm (예시: 삼성 RM70F90M1ZD)                      | 912×922×1,830     | [페이지](https://www.samsung.com/sec/support/model/RM70F90M1ZD/)                                           |
+| 냉장고        | 양문형, 높이 178cm (예시: 삼성 RS84DB5002CW)                    | 912×892×1,780     | [페이지](https://www.samsung.com/sec/support/model/RS84DB5002CW/)                                          |
+| 김치냉장고    | 스탠드형, Fit & Max (예시: LG Z386MEE241)                       | 697×696×1,860     | [페이지](https://www.lge.co.kr/product/kimchi-refrigerators/z386mee241)                                    |
+| 김치냉장고    | 스탠드형, 폭 67cm (예시: LG Z330MEEF11)                         | 666×737×1,787     | [페이지](https://www.lge.co.kr/product/kimchi-refrigerators/z330meef11)                                    |
+| 김치냉장고    | 뚜껑형 221L (예시: 딤채 DDLP22ATWNS2)                           | 1,040×600×910     | [페이지](https://www.winiadimchae.com/product/x/16/)                                                       |
+| 김치냉장고    | 뚜껑형 200L (예시: 딤채 뚜껑형 200L)                            | 1,040×600×850     | [페이지](https://www.winiadimchae.com/product/x/19/)                                                       |
+| 김치냉장고    | 뚜껑형 153L (예시: 딤채 뚜껑형 153L)                            | 940×600×790       | [페이지](https://www.winiadimchae.com/product/x/24/)                                                       |
+| 김치냉장고    | 뚜껑형 120L (예시: 딤채 뚜껑형 120L)                            | 690×580×850       | [페이지](https://www.winiadimchae.com/product/x/26/)                                                       |
+| 식탁          | 폭 170cm (예시: 일룸 모리니)                                    | 1,700×850×740     | [페이지](https://www.iloom.com/product/detail.do?productCd=HT70Y17EL)                                      |
+| 식탁          | 4인용 세라믹 (예시: 리바트 이니스 내추럴)                       | 1,600×900×750     | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=11395&ctrefitem=1&mcrefitem=2) |
+| 식탁          | 6인용 세라믹 (예시: 리바트 이니스 내추럴)                       | 1,800×900×750     | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=11395&ctrefitem=1&mcrefitem=2) |
+| 식탁          | 4인용 (예시: 리바트 레티)                                       | 1,410×810×752     | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=45&ctrefitem=1&mcrefitem=2)    |
+| 식탁          | 6인용 (예시: 리바트 레티)                                       | 1,810×860×752     | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=45&ctrefitem=1&mcrefitem=2)    |
+| 식탁의자      | 1인용 (예시: 리바트 이니스 내추럴)                              | 470×545×790       | [페이지](https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=11395&ctrefitem=1&mcrefitem=2) |
+| 식기세척기    | 14인용, 프리스탠딩 (예시: LG DFE5BGE)                           | 598×600×845       | [페이지](https://www.lge.co.kr/product/dishwashers/dfe5bge)                                                |
+| 정수기        | 냉온정 (예시: LG WD520VCT)                                      | 168×400×398       | [페이지](https://www.lge.co.kr/product/water-purifiers/wd520vct)                                           |
+| 정수기        | 냉온정, 상하좌우 출수 (예시: LG WD525ACB)                       | 170×419×550       | [페이지](https://www.lge.co.kr/product/water-purifiers/wd525acb)                                           |
+| 정수기        | 얼음정수기 (예시: LG WD721RE)                                   | 240×465×497       | [페이지](https://www.lge.co.kr/product/water-purifiers/wd721re)                                            |
+| 세탁기        | 통돌이 (예시: 삼성 통버블 WA19CG6745BV)                         | 637×701×1,093     | [페이지](https://www.samsung.com/sec/support/model/WA19CG6745BV/)                                          |
+| 세탁기        | 드럼, 폭 69cm (예시: 삼성 WF24CB8850BE)                         | 686×850×984       | [페이지](https://www.samsung.com/sec/support/model/WF24CB8850BE/)                                          |
+| 세탁기        | 드럼, 폭 70cm (예시: LG 트롬 FG21ENR)                           | 700×770×990       | [페이지](https://www.lge.co.kr/product/washing-machines/fg21enr)                                           |
+| 세탁기        | 미니 드럼 8kg (예시: LG 꼬망스 F8WVR)                           | 600×475×850       | [페이지](https://www.lge.co.kr/product/washing-machines/f8wvr)                                             |
+| 의류관리기    | 5벌 + 바지 1벌, 스티머 포함 (예시: LG 스타일러 SC5MBR82S)       | 600×620×1,965     | [페이지](https://www.lge.co.kr/product/lg-styler/sc5mbr82s)                                                |
+
+넣지 않은 후보:
+
+- **LG T873MEE111 냉장고**: 문 구성을 페이지에서 확인하지 못했다.
+- **리바트 네르하 3000 슬라이딩장**: 몇 통으로 나뉘는지 확인하지 못했다.
+- **자코모 아그네스·달리아**: 검색 요약으로만 크기를 봤다.
+- **에싸 파비아 코너**: ㄱ자라 좌우 대칭인 모양 규칙으로 그릴 수 없다.
+- **코웨이, 리바트몰**: robots.txt가 자동 수집을 막아 쓰지 않았다. **쿠쿠**는 접근이 거부됐다.
+
 ## 트럭 겉모습
 
 2026-12-24에 확인했다. 3D 표시용이며 추천과 배치 계산에는 쓰지 않는다. 치수는 `client/scene/truck-shape.ts`에 있다.

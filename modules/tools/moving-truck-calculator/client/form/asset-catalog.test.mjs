@@ -71,6 +71,35 @@ test('규격 이름으로 찾으면 품목 카드는 한 장이고 맞는 규격
   assert.match(assets[0].variantId, /75/);
 });
 
+test('브랜드로 찾으면 그 브랜드의 규격과 그림을 먼저 보여준다', () => {
+  const { assets } = find(setQuery(INITIAL_FILTER, '자코모'));
+  assert.deepEqual(
+    assets.map(({ item, brand }) => [item.id, brand]),
+    [['sofa', '자코모']]
+  );
+  const [{ item, variantId }] = assets;
+  assert.equal(
+    item.variants.find(({ id }) => id === variantId).brand,
+    '자코모'
+  );
+  assert.equal(
+    getAssetImage(item.id, variantId),
+    `/images/moving-truck/variants/${variantId}.webp`
+  );
+});
+
+test('여러 브랜드가 맞는 검색어는 브랜드를 고정하지 않는다', () => {
+  const [tv] = find(setQuery(INITIAL_FILTER, '75인치 TV')).assets;
+  assert.equal(tv.brand, null);
+});
+
+test('이제 없는 규격이면 품목의 대표 그림을 쓴다', () => {
+  assert.equal(
+    getAssetImage('sofa', 'sofa-removed'),
+    '/images/moving-truck/items/sofa.webp'
+  );
+});
+
 test('박스 이름으로 찾으면 박스 카드가 나온다', () => {
   assert.ok(names(setQuery(INITIAL_FILTER, '리빙박스')).length >= 2);
 });

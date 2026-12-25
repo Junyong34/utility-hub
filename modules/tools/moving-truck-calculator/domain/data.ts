@@ -4,7 +4,7 @@ import type { MovingDataSet } from './types.ts';
 import { VEHICLE_COMBINATIONS, VEHICLES } from './vehicles.ts';
 
 export const MOVING_DATA: MovingDataSet = {
-  version: '2026-12-24.6',
+  version: '2026-12-25.1',
   items: withEstimatedPoses(ITEMS),
   boxPresets: BOX_PRESETS,
   estimates: ESTIMATES,

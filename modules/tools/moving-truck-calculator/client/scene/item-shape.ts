@@ -77,6 +77,84 @@ function sofa({ widthMm, depthMm, heightMm }: ShapeSize): ShapePart[] {
   ];
 }
 
+interface ModernSofa {
+  armMm: number;
+  armTopMm: number;
+  legMm: number;
+  /** 한 자리의 폭. 이 폭으로 나눠 방석 수를 정한다. */
+  seatMm?: number;
+  /** 등받이 위에 따로 솟은 머리받침이 있다. */
+  headrest?: boolean;
+}
+
+/** 다리가 보이고 팔걸이가 넓은 요즘 소파. 머리받침이 있으면 등받이와 나눈다. */
+function modernSofa({
+  armMm,
+  armTopMm,
+  legMm,
+  seatMm = 800,
+  headrest,
+}: ModernSofa) {
+  return ({ widthMm, depthMm, heightMm }: ShapeSize): ShapePart[] => {
+    const arm = thickness(armMm, widthMm);
+    const back = 1 - thickness(170, depthMm);
+    const cushionFront = back - thickness(170, depthMm) * back;
+    const leg = Math.min(legMm / heightMm, 0.16);
+    const seatTop = Math.min(430 / heightMm, 0.6);
+    const seatBottom = seatTop - Math.min(170 / heightMm, (seatTop - leg) / 2);
+    const armTop = Math.max(
+      Math.min(armTopMm / heightMm, 0.88),
+      seatTop + 0.04
+    );
+    const backTop = headrest ? 0.74 : 0.95;
+    const span = 1 - arm * 2;
+    const count = divide(span * widthMm, seatMm, 4);
+    const seat = span / count;
+    const gap = Math.min(CUSHION_GAP_MM / widthMm, seat * 0.1) / 2;
+    const foot = thickness(45, widthMm);
+    const footDepth = thickness(45, depthMm);
+    return [
+      ...pair(
+        [arm * 0.3, 0.08, 0],
+        [arm * 0.3 + foot, 0.08 + footDepth, leg],
+        'dark'
+      ),
+      ...pair(
+        [arm * 0.3, 0.92 - footDepth, 0],
+        [arm * 0.3 + foot, 0.92, leg],
+        'dark'
+      ),
+      ...pair([0, 0.03, leg], [arm, back, armTop]),
+      part([0, back, leg], [1, 1, backTop]),
+      part([arm, 0.05, leg], [1 - arm, back, seatBottom]),
+      ...(headrest
+        ? [part([arm, back + 0.02, backTop], [1 - arm, 0.97, 0.78], 'dark')]
+        : []),
+      ...Array.from({ length: count }, (_, index) => {
+        const left = arm + seat * index + gap;
+        const right = arm + seat * (index + 1) - gap;
+        return [
+          part([left, 0, seatBottom], [right, back, seatTop], 'light'),
+          part(
+            [left, cushionFront, seatTop],
+            [right, back, headrest ? 0.72 : 1],
+            'light'
+          ),
+          ...(headrest
+            ? [
+                part(
+                  [left, cushionFront + 0.03, 0.77],
+                  [right, 0.99, 1],
+                  'light'
+                ),
+              ]
+            : []),
+        ];
+      }).flat(),
+    ];
+  };
+}
+
 /** 뒷다리가 등받이 기둥으로 이어진다. */
 function chair(legMm: number) {
   return ({ widthMm, depthMm, heightMm }: ShapeSize): ShapePart[] => {
@@ -1760,6 +1838,235 @@ function livingBox({ heightMm }: ShapeSize): ShapePart[] {
   ];
 }
 
+/** 뚜껑을 위로 여는 김치냉장고. 뚜껑 두 짝이 나란히 있다. */
+function kimchiChest(size: ShapeSize): ShapePart[] {
+  return [
+    applianceBody(size, [0, 0.86]),
+    part([0.02, 0.06, 0.86], [0.98, 0.98, 0.885], 'dark'),
+    ...pair([0, 0.01, 0.885], [0.495, 1, 1], 'light'),
+    plate(size, [0.32, 0.68], [0.74, 0.82]),
+    plate(size, [0, 1], [0, 0.05]),
+  ];
+}
+
+/** 위에서 빨래를 넣는 통돌이 세탁기. 조작부는 뒤쪽에 솟아 있다. */
+function topLoadWasher(size: ShapeSize): ShapePart[] {
+  return [
+    applianceBody(size, [0, 0.88]),
+    part([0, 0.76, 0.88], [1, 1, 1]),
+    part([0.08, 0.74, 0.91], [0.92, 0.76, 0.98], 'dark'),
+    part([0.03, 0.05, 0.88], [0.97, 0.72, 0.91], 'light'),
+    part([0.14, 0.14, 0.91], [0.86, 0.64, 0.925], 'dark'),
+    plate(size, [0, 1], [0, 0.05]),
+  ];
+}
+
+/** 사방으로 빨아들이는 원통형 공기청정기. 단마다 흡입구와 토출구가 있다. */
+function roundPurifier(tiers: number) {
+  return (): ShapePart[] => {
+    const headBottom = tiers > 1 ? 0.9 : 0.84;
+    const tier = headBottom / tiers;
+    return [
+      ...Array.from({ length: tiers }, (_, index) => {
+        const bottom = tier * index;
+        return [
+          ...disc(CENTER, [0.5, 0.5], [bottom, bottom + tier * 0.86], 'main'),
+          ...disc(
+            CENTER,
+            [0.42, 0.42],
+            [bottom + tier * 0.86, bottom + tier],
+            'dark'
+          ),
+        ];
+      }).flat(),
+      ...disc(CENTER, [0.48, 0.48], [headBottom, 0.98], 'light'),
+      ...disc(CENTER, [0.3, 0.3], [0.98, 1], 'dark'),
+    ];
+  };
+}
+
+/** 받침대에 세운 TV. */
+function tvOnStand({ widthMm, depthMm, heightMm }: ShapeSize): ShapePart[] {
+  const x = Math.min(TV_FRAME_MM / widthMm, 0.1);
+  const z = Math.min(TV_FRAME_MM / heightMm, 0.05);
+  const back = 0.42 + thickness(45, depthMm);
+  const base = Math.min(20 / heightMm, 0.04);
+  return [
+    part([0.3, 0, 0], [0.7, 1, base]),
+    part([0.42, back, base], [0.58, back + (1 - back) * 0.5, 0.3]),
+    part([0, 0.42, 0.07], [1, back, 1]),
+    part([x, 0.38, 0.07 + z], [1 - x, 0.42, 1 - z], 'dark'),
+  ];
+}
+
+/** 바퀴 달린 받침대에 세워 옮겨 쓰는 화면. */
+function tvOnWheels({ widthMm, heightMm }: ShapeSize): ShapePart[] {
+  const x = Math.min(TV_FRAME_MM / widthMm, 0.1);
+  const z = Math.min(TV_FRAME_MM / heightMm, 0.03);
+  const pole = middle(45, widthMm);
+  return [
+    ...disc(CENTER, [0.32, 0.5], [0.02, 0.045], 'light'),
+    ...disc(CENTER, [0.24, 0.38], [0, 0.02], 'dark'),
+    part([pole[0], 0.46, 0.045], [pole[1], 0.56, 0.85], 'light'),
+    part([0, 0.32, 0.7], [1, 0.44, 1]),
+    part([x, 0.28, 0.7 + z], [1 - x, 0.32, 1 - z], 'dark'),
+  ];
+}
+
+/** 책상 상판 뒤쪽 위로 책장이 이어진 책상세트. */
+function deskWithShelf({ widthMm, depthMm, heightMm }: ShapeSize): ShapePart[] {
+  const side = thickness(25, widthMm);
+  const board = Math.min(25 / heightMm, 0.03);
+  const deskTop = Math.min(735 / heightMm, 0.6);
+  const shelfFront = 1 - Math.min(290 / depthMm, 0.5);
+  const levels = divide((1 - deskTop) * heightMm, 340, 5);
+  const step = (1 - deskTop) / levels;
+  return [
+    ...pair([0, 0.04, 0], [side, 1, deskTop - board]),
+    part([0, 0, deskTop - board], [1, 1, deskTop], 'light'),
+    part(
+      [side, 0.9, deskTop * 0.45],
+      [1 - side, 0.94, deskTop - board],
+      'dark'
+    ),
+    ...pair([0, shelfFront, deskTop], [side, 1, 1]),
+    part([side, 0.97, deskTop], [1 - side, 0.99, 1 - board], 'dark'),
+    ...Array.from({ length: levels }, (_, index) => {
+      const top = deskTop + step * (index + 1);
+      return part(
+        [side, shelfFront + 0.005, top - board],
+        [1 - side, 0.97, top]
+      );
+    }),
+  ];
+}
+
+const CUBE_MM = 390;
+
+/** 칸이 정사각형에 가까운 책장. */
+function cubeShelf({ widthMm, depthMm, heightMm }: ShapeSize): ShapePart[] {
+  const columns = divide(widthMm, CUBE_MM, 6);
+  const rows = divide(heightMm, CUBE_MM, 6);
+  const wallX = Math.min(BOARD_MM / widthMm, 0.2 / columns);
+  const wallZ = Math.min(BOARD_MM / heightMm, 0.2 / rows);
+  const back = 1 - Math.min(12 / depthMm, 0.1);
+  return [
+    ...Array.from({ length: columns + 1 }, (_, index) => {
+      const left = ((1 - wallX) * index) / columns;
+      return part([left, 0, 0], [left + wallX, back, 1]);
+    }),
+    ...Array.from({ length: rows + 1 }, (_, index) => {
+      const bottom = ((1 - wallZ) * index) / rows;
+      return part([0, 0, bottom], [1, back, bottom + wallZ]);
+    }),
+    part([0, back, 0], [1, 1, 1], 'dark'),
+  ];
+}
+
+/** 위는 여닫이 두 짝, 아래는 서랍인 옷장. */
+function closetWithDrawers(rows: number) {
+  return (size: ShapeSize): ShapePart[] => {
+    const { body } = frontDepths(size.depthMm);
+    const base = Math.min(60 / size.heightMm, 0.08);
+    const split = base + Math.min((rows * 230) / size.heightMm, 0.5);
+    return [
+      part([0, body, 0], [1, 1, 1]),
+      ...frontGrid(size, {
+        x: [0, 1],
+        z: [base, split],
+        columns: 1,
+        rows,
+        kind: 'drawer',
+      }),
+      ...frontGrid(size, {
+        x: [0, 1],
+        z: [split, 0.99],
+        columns: 2,
+        rows: 1,
+        kind: 'door',
+        handleAt: 0.2,
+      }),
+    ];
+  };
+}
+
+const HEADREST_FROM = 0.84;
+
+/** 등받이 위에 머리받침이 따로 있는 사무용 의자. */
+function headrestChair(size: ShapeSize): ShapePart[] {
+  const scale = ([x, y, z]: Ratio): Ratio => [x, y, z * HEADREST_FROM];
+  return [
+    ...officeChair({
+      ...size,
+      heightMm: size.heightMm * HEADREST_FROM,
+    }).map(({ min, max, tone }) => part(scale(min), scale(max), tone)),
+    part([0.46, 0.93, HEADREST_FROM], [0.54, 0.98, 0.9], 'dark'),
+    part([0.31, 0.84, 0.875], [0.69, 0.93, 1]),
+  ];
+}
+
+/** 옆에서 보면 다리가 위로 갈수록 모이는 식탁. */
+function slantLegTable(size: ShapeSize): ShapePart[] {
+  const top = 1 - thickness(TABLE_TOP_MM, size.heightMm);
+  const x: Range = [0.08, 0.08 + thickness(TABLE_LEG_MM, size.widthMm)];
+  return [
+    ...mirrored([
+      ...slant(size, x, [0.06, 0], [0.34, top - 0.05], 55, 'dark'),
+      ...slant(size, x, [0.94, 0], [0.66, top - 0.05], 55, 'dark'),
+      part([x[0], 0.2, top - 0.07], [x[1], 0.8, top], 'dark'),
+    ]),
+    part([0, 0, top], [1, 1, 1]),
+  ];
+}
+
+/** 머리판이 두툼하고 아래가 막힌 호텔식 침대. */
+function hotelBed({ widthMm, depthMm, heightMm }: ShapeSize): ShapePart[] {
+  const head = 1 - thickness(120, depthMm);
+  const cushion = head - thickness(40, depthMm);
+  const railWidth = thickness(50, widthMm);
+  const railDepth = thickness(50, depthMm);
+  const railTop = Math.min(330 / heightMm, 0.6);
+  return [
+    part([0, head, 0], [1, 1, 1]),
+    ...pair([0.01, cushion, railTop], [0.495, head, 0.97], 'light'),
+    part([0.02, 0.02, 0], [0.98, head, railTop * 0.2], 'dark'),
+    ...pair([0, 0, railTop * 0.2], [railWidth, head, railTop]),
+    part([railWidth, 0, railTop * 0.2], [1 - railWidth, railDepth, railTop]),
+    part(
+      [railWidth, railDepth, railTop * 0.6],
+      [1 - railWidth, head, railTop * 0.85],
+      'light'
+    ),
+  ];
+}
+
+/** 양옆은 서랍이고 가운데가 트인 낮은 거실장. */
+function openTvStand(size: ShapeSize): ShapePart[] {
+  const { body } = frontDepths(size.depthMm);
+  const board = Math.min(25 / size.heightMm, 0.1);
+  const base = Math.min(40 / size.heightMm, 0.15);
+  const columns: Range[] = [
+    [0, 0.34],
+    [0.66, 1],
+  ];
+  return [
+    part([0.03, 0.08, 0], [0.97, 0.94, base], 'dark'),
+    part([0, 0, 1 - board], [1, 1, 1]),
+    part([0.34, 0.02, base], [0.66, 0.96, base + board]),
+    part([0.34, 0.96, base], [0.66, 0.99, 1 - board], 'dark'),
+    ...pair([0, body, base], [0.34, 1, 1 - board]),
+    ...columns.flatMap(x =>
+      frontGrid(size, {
+        x,
+        z: [base, 1 - board],
+        columns: 1,
+        rows: 1,
+        kind: 'drawer',
+      })
+    ),
+  ];
+}
+
 export const ITEM_SHAPES = {
   crate: [part([0, 0, 0], [1, 1, 1])],
   carton: [
@@ -1856,6 +2163,28 @@ export const ITEM_SHAPES = {
   danplaBox,
   plasticCrate,
   livingBox,
+  sofaLow: modernSofa({ armMm: 260, armTopMm: 560, legMm: 40, seatMm: 950 }),
+  sofaHeadrest: modernSofa({
+    armMm: 200,
+    armTopMm: 610,
+    legMm: 130,
+    headrest: true,
+  }),
+  sofaSlimLeg: modernSofa({ armMm: 230, armTopMm: 540, legMm: 150 }),
+  kimchiChest,
+  topLoadWasher,
+  purifierTower: roundPurifier(2),
+  purifierRound: roundPurifier(1),
+  tvOnStand,
+  tvOnWheels,
+  deskWithShelf,
+  cubeShelf,
+  closetTwoDrawers: closetWithDrawers(2),
+  closetThreeDrawers: closetWithDrawers(3),
+  headrestChair,
+  slantLegTable,
+  hotelBed,
+  openTvStand,
 } satisfies Record<string, ShapeDefinition>;
 
 export type ItemShape = keyof typeof ITEM_SHAPES;
@@ -1956,6 +2285,52 @@ const SHAPE_BY_VARIANT_ID: Record<string, ItemShape> = {
   'refrigerator-samsung-409': 'fridgeOneDoor',
   'refrigerator-smeg-270': 'fridgeOneDoor',
   'kimchi-refrigerator-stand': 'kimchiFridge',
+  'sofa-jakomo-benny': 'sofaHeadrest',
+  'sofa-jakomo-bros': 'sofaHeadrest',
+  'sofa-jakomo-basto': 'sofaHeadrest',
+  'sofa-jakomo-flex': 'sofaHeadrest',
+  'sofa-hanssem-emma-4': 'sofaHeadrest',
+  'sofa-hanssem-emma-3': 'sofaHeadrest',
+  'sofa-livart-moreseat-4': 'sofaHeadrest',
+  'sofa-livart-moreseat-3': 'sofaHeadrest',
+  'sofa-essa-breathe': 'sofaSlimLeg',
+  'sofa-essa-oahu': 'sofaSlimLeg',
+  'sofa-essa-trium': 'sofaSlimLeg',
+  'sofa-iloom-vancouver-4': 'sofaSlimLeg',
+  'sofa-iloom-vancouver-3': 'sofaSlimLeg',
+  'sofa-livart-arbe-3': 'sofaSlimLeg',
+  'sofa-essa-bark': 'sofaLow',
+  'sofa-essa-havana': 'sofaLow',
+  'sofa-essa-cortina': 'sofaLow',
+  'sofa-livart-pleats-4': 'sofaLow',
+  'sofa-livart-camoa-4': 'sofaLow',
+  'tv-65-lg-stand': 'tvOnStand',
+  'tv-77-lg-stand': 'tvOnStand',
+  'tv-27-samsung-moving': 'tvOnWheels',
+  'tv-stand-iloom-rota': 'openTvStand',
+  'air-purifier-lg-360-m7': 'purifierTower',
+  'air-purifier-lg-360-hit': 'purifierRound',
+  'bed-frame-hanssem-poem-qk': 'hotelBed',
+  'bed-frame-hanssem-poem-ss': 'hotelBed',
+  'desk-iloom-roy-set-5': 'deskWithShelf',
+  'desk-iloom-roy-set-6': 'deskWithShelf',
+  'desk-iloom-linkie-set-4': 'deskWithShelf',
+  'desk-livart-rudi-set': 'deskWithShelf',
+  'office-chair-sidiz-t50': 'headrestChair',
+  'office-chair-sidiz-t80': 'headrestChair',
+  'office-chair-sidiz-t20': 'headrestChair',
+  'bookcase-hanssem-sam-5': 'cubeShelf',
+  'closet-iloom-taylor-drawer-2': 'closetTwoDrawers',
+  'closet-iloom-taylor-drawer-3': 'closetThreeDrawers',
+  'refrigerator-samsung-rs84': 'fridgeSideBySide',
+  'kimchi-refrigerator-lg-z386': 'kimchiFridge',
+  'kimchi-refrigerator-lg-z330': 'kimchiFridge',
+  'kimchi-refrigerator-dimchae-221': 'kimchiChest',
+  'kimchi-refrigerator-dimchae-200': 'kimchiChest',
+  'kimchi-refrigerator-dimchae-153': 'kimchiChest',
+  'kimchi-refrigerator-dimchae-120': 'kimchiChest',
+  'dining-table-iloom-morini': 'slantLegTable',
+  'washing-machine-samsung-top-load': 'topLoadWasher',
   'box-small': 'carton',
   'box-medium': 'carton',
   'box-large': 'carton',

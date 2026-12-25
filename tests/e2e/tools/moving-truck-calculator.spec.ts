@@ -34,7 +34,12 @@ async function openRow(page: Page, label: string) {
     .getByRole('button', { name: `${label} 자세히`, exact: true })
     .click();
 }
-const addSofa = (page: Page) => addVariant(page, '소파', /^3인용 .* 담기$/);
+const addSofa = (page: Page) =>
+  addVariant(page, '소파', /^3인용 .*KIVIK.* 담기$/);
+const addTvStand = (page: Page) =>
+  addVariant(page, '거실장', /^폭 180cm .* 담기$/);
+const addDrawers = (page: Page) =>
+  addVariant(page, '서랍장', /STORKLINTA.* 담기$/);
 
 for (const width of [360, 1280]) {
   test(`짐을 담고 일부를 빼 비교한 뒤 새로고침해도 이어서 볼 수 있다 (${width}px)`, async ({
@@ -48,7 +53,7 @@ for (const width of [360, 1280]) {
     };
 
     await addSofa(page);
-    await page.getByRole('button', { name: '거실장 담기' }).click();
+    await addTvStand(page);
     await showResult();
 
     const result = page.getByRole('region', { name: '적재 결과' });
@@ -97,7 +102,7 @@ test('PC에서 짐을 담으면 세 영역이 한 화면에 있고 가운데에 
     .getByRole('group', { name: '우리 집 짐' })
     .evaluate(panel => panel.scrollTo({ top: 0 }));
   expect(await search.boundingBox()).toEqual(before);
-  await addVariant(page, 'TV', /^65형.*LG.* 담기$/);
+  await addVariant(page, 'TV', /^65형, 스탠드 제외 .*LG.* 담기$/);
 
   await expect(
     stage.getByRole('img', { name: /^1톤 탑차 적재 장면. 실은 짐 2개/ })
@@ -121,7 +126,7 @@ test('큰 화면에서는 적재함 폭을 유지하며 짐과 결과 패널이 
   const inventory = page.getByRole('group', { name: '우리 집 짐' });
   const stage = page.getByRole('region', { name: '적재함 보기' });
   const result = page.getByRole('region', { name: '적재 결과' });
-  await page.getByRole('button', { name: '거실장 담기' }).click();
+  await addTvStand(page);
   const widths = () =>
     Promise.all(
       [inventory, stage, result].map(panel =>
@@ -152,7 +157,7 @@ test('제목과 설명은 계산기 양쪽에 맞고 전체 보기를 종료해�
   const expand = page.getByRole('button', { name: '전체 보기', exact: true });
   const close = page.getByRole('button', { name: '전체 보기 종료' });
   const left = (await inventory.boundingBox())!.x;
-  await inventory.getByRole('button', { name: '거실장 담기' }).click();
+  await addTvStand(page);
   const normal = (await stage.boundingBox())!;
   expect((await title.boundingBox())!.x).toBe(left);
   expect((await description.boundingBox())!.x).toBe(left);
@@ -344,7 +349,7 @@ test('잔짐을 모를 때는 결과에서 박스를 추가하고 없음으로 �
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openCalculator(page);
-  await page.getByRole('button', { name: '거실장 담기' }).click();
+  await addTvStand(page);
   const result = page.getByRole('button', { name: /결과 보기$/ });
   await expect(result).toContainText('박스 미정');
   await result.click();
@@ -420,7 +425,7 @@ test('미측정 짐과 별도 운송만 남으면 결과 대신 수정할 목록
     page.getByRole('heading', { name: '나중에 측정할 짐' })
   ).toBeFocused();
   await search.fill('거실장');
-  await page.getByRole('button', { name: '거실장 담기' }).click();
+  await addTvStand(page);
   await expect(result).toContainText('미측정 1개 제외');
   await page.getByRole('button', { name: '담은 짐 보기' }).click();
   await expect(
@@ -493,17 +498,20 @@ test('모바일 터치에서 검색 직후 첫 탭으로 품목이 한 번만 �
     ).toBeVisible();
     await page.getByRole('button', { name: '취소' }).click();
 
-    // 바로 담는 거실장은 첫 탭에 한 개만 담긴다.
-    await search.fill('거실장');
+    // 규격이 하나라 바로 담는 전자레인지는 첫 탭에 한 개만 담긴다.
+    await search.fill('전자레인지');
     await search.focus();
-    const standCard = page.getByRole('button', { name: '거실장 담기' });
-    const standBox = await standCard.boundingBox();
-    expect(standBox).not.toBeNull();
+    const directCard = page.getByRole('button', {
+      name: '전자레인지 담기',
+      exact: true,
+    });
+    const directBox = await directCard.boundingBox();
+    expect(directBox).not.toBeNull();
     await page.touchscreen.tap(
-      standBox!.x + standBox!.width / 2,
-      standBox!.y + standBox!.height - 6
+      directBox!.x + directBox!.width / 2,
+      directBox!.y + directBox!.height - 6
     );
-    await expect(standCard).toContainText('1개 담음');
+    await expect(directCard).toContainText('1개 담음');
     await expect(page.getByRole('region', { name: '적재 결과' })).toBeHidden();
   } finally {
     await context.close();
@@ -536,7 +544,7 @@ test('원룸 모바일 흐름에서 별칭·건조대·박스·모바일 요약�
     pickRegion.getByRole('heading', { name: '비슷한 품목' })
   ).toBeVisible();
   await expect(
-    pickRegion.getByRole('button', { name: '사무용 의자 크기 입력' })
+    pickRegion.getByRole('button', { name: '사무용 의자 규격 고르기' })
   ).toBeVisible();
   await search.fill('옷박스');
   await expect(
@@ -547,9 +555,7 @@ test('원룸 모바일 흐름에서 별칭·건조대·박스·모바일 요약�
   await search.fill('전자렌지');
   await pickRegion.getByRole('button', { name: /23L.*담기$/ }).click();
   await search.fill('책상');
-  await pickRegion
-    .getByRole('button', { name: '책상 담기', exact: true })
-    .click();
+  await addVariant(page, '책상', /MICKE.* 담기$/);
   await search.fill('모니터');
   await pickRegion.getByRole('button', { name: '모니터 크기 입력' }).click();
   const dialog = page.getByRole('dialog', { name: '모니터 담기' });
@@ -558,7 +564,9 @@ test('원룸 모바일 흐름에서 별칭·건조대·박스·모바일 요약�
   await dialog.getByLabel(/^높이 \(/).fill('46');
   await dialog.getByRole('button', { name: '목록에 담기' }).click();
   await search.fill('슈퍼싱글');
-  await pickRegion.getByRole('button', { name: /슈퍼싱글.*담기$/ }).click();
+  await pickRegion
+    .getByRole('button', { name: /^매트리스 슈퍼싱글.*담기$/ })
+    .click();
 
   await page.getByRole('button', { name: '박스 담기', exact: true }).click();
   await page
@@ -589,10 +597,10 @@ test('가족 흐름에서 1톤 선택 사유 배너와 소파 제외 인라인 �
   await openCalculator(page);
 
   await addSofa(page);
-  await page.getByRole('button', { name: '거실장 담기' }).click();
+  await addTvStand(page);
   await page.getByRole('button', { name: '안방' }).click();
   await addVariant(page, '매트리스', /^더블 .* 담기$/);
-  await page.getByRole('button', { name: '서랍장 담기' }).click();
+  await addDrawers(page);
   await page.getByRole('button', { name: '주방' }).click();
   await addVariant(page, '냉장고', /^4도어 871L .* 담기$/);
   await page.getByRole('button', { name: '세탁실' }).click();
@@ -807,7 +815,7 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     await openCalculator(page);
 
-    await page.getByRole('button', { name: '거실장 담기' }).click();
+    await addTvStand(page);
     await page.getByRole('button', { name: /결과 보기$/ }).click();
 
     const stage = page.getByRole('region', { name: '적재함 보기' });
@@ -853,7 +861,7 @@ test('PC에서 입력 패널을 접고 펼치며 휠 확대·축소와 단일 �
 
   const search = page.getByRole('searchbox', { name: '짐 검색' });
   await search.fill('거실장');
-  await page.getByRole('button', { name: '거실장 담기' }).click();
+  await addTvStand(page);
 
   const stage = page.getByRole('region', { name: '적재함 보기' });
   const result = page.getByRole('region', { name: '적재 결과' });
@@ -910,7 +918,7 @@ test('1024px 중간 폭에서 장면 위 요약과 입력 접기가 동작하고
   await page.setViewportSize({ width: 1024, height: 768 });
   await openCalculator(page);
 
-  await page.getByRole('button', { name: '거실장 담기' }).click();
+  await addTvStand(page);
   const summary = page.getByTestId('mobile-result-summary');
   await expect(summary).toBeVisible();
   await expect(summary).toContainText('1톤');
@@ -933,7 +941,7 @@ test('다중 차량 조합에서 전체 보기와 개별 차량(1번·2번) 전�
   await openCalculator(page);
 
   await addSofa(page);
-  await page.getByRole('button', { name: '거실장 담기' }).click();
+  await addTvStand(page);
 
   const stage = page.getByRole('region', { name: '적재함 보기' });
   await pickTruck(page, '5톤+2.5톤');
@@ -1057,7 +1065,7 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     await openCalculator(page);
 
-    await page.getByRole('button', { name: '거실장 담기' }).click();
+    await addTvStand(page);
     const stage = page.getByRole('region', { name: '적재함 보기' });
     await expect(stage.getByRole('img', { name: /적재 장면/ })).toBeVisible();
 
@@ -1227,7 +1235,7 @@ test('폐기 예정·별도 운송 원클릭 토글과 짐 줄여 보기 필터�
   await openCalculator(page);
 
   await addSofa(page);
-  await page.getByRole('button', { name: '거실장 담기' }).click();
+  await addTvStand(page);
 
   // 담은 짐 카드에서 원클릭으로 소파는 폐기 예정, 거실장은 별도 운송으로 표시한다.
   await openRow(page, '거실 소파');
@@ -1300,9 +1308,9 @@ test('담은 짐이 많아지면 마지막 공간만 펼치고 잔짐 박스는 
   await openCalculator(page);
   const spaces = page.getByRole('group', { name: '공간과 박스' });
   await addSofa(page);
-  await page.getByRole('button', { name: '거실장 담기' }).click();
+  await addTvStand(page);
   await spaces.getByRole('button', { name: '안방' }).click();
-  await page.getByRole('button', { name: '서랍장 담기' }).click();
+  await addDrawers(page);
   await addVariant(page, '매트리스', /^퀸 .*VESTERÖY.* 담기$/);
   await addVariant(page, '매트리스', /^더블 .* 담기$/);
   await spaces.getByRole('button', { name: '주방' }).click();

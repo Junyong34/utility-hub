@@ -1,6 +1,6 @@
 # 이삿짐 톤수 계산기 3D 에셋 목록
 
-기준일: 2026-12-24. 품목 76종(기존 50종, 추가 26종)과 박스 규격 15종(기존 8종, 추가 7종)의 3D 모양과 색상을 관리한다.
+기준일: 2026-12-25. 품목 76종(기존 50종, 추가 26종)과 박스 규격 15종(기존 8종, 추가 7종)의 3D 모양과 색상을 관리한다.
 
 ## 관리 방법
 
@@ -9,10 +9,12 @@
 | 관리 대상                    | 원본                                                     |
 | ---------------------------- | -------------------------------------------------------- |
 | 품목, 확인한 규격, 박스 규격 | `domain/items.ts`                                        |
+| 국내 브랜드 제품 규격        | `domain/brand-variants.ts`                               |
 | 확인하지 못한 참고 크기      | `domain/size-presets.ts`                                 |
 | 3D 모양과 품목 연결          | `client/scene/item-shape.ts`                             |
 | 박스 색상                    | `client/scene/box-colors.ts`                             |
 | 품목 이미지                  | `public/images/moving-truck/items/<품목 ID>.webp`        |
+| 규격 이미지                  | `public/images/moving-truck/variants/<규격 ID>.webp`     |
 | 박스 색상 이미지             | `public/images/moving-truck/boxes/<모양>-<색상 ID>.webp` |
 
 코드 경로는 `modules/tools/moving-truck-calculator/` 기준이다. 크기 순서는 가로×깊이×높이다.
@@ -22,21 +24,22 @@
 1. `items.ts`에 품목을 넣는다. 제품이나 판매 페이지에서 크기를 읽었으면 규격으로, 아니면 `size-presets.ts`에 참고 크기로 넣는다.
 2. `item-shape.ts`에 모양을 만들고 품목 ID를 연결한다. 모양은 좌우 대칭이어야 하고 포장 크기 밖으로 나가지 않아야 한다.
 3. `item-kinds.ts`에서 종류를 정한다. 빠뜨리면 그림 고르기에서 이미지와 종류를 찾지 못한다.
-4. 규격이 없는 품목은 이미지 스크립트의 `IMAGE_SIZES`에도 크기를 넣는다.
-5. 아래 명령으로 이미지를 만든다. 박스는 `--boxes`를 붙인다.
+4. 대표 그림을 제품에 맞추지 않을 품목은 이미지 스크립트의 `IMAGE_SIZES`에도 크기를 넣는다.
+5. 아래 명령으로 대표 이미지를 만든다. 규격을 넣거나 바꿨으면 `--variants`로 규격 이미지도 만든다. 박스는 `--boxes`를 붙인다.
 
 ```bash
 node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs <품목 ID>
+node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs --variants <품목 ID>
 ```
 
 ## 추가한 품목 26종
 
 | 공간   | 품목            | ID                       | 모양              | 첫 크기(mm)       | 크기 근거 |
 | ------ | --------------- | ------------------------ | ----------------- | ----------------- | --------- |
-| 거실   | 제습기          | `dehumidifier`           | `dehumidifier`    | 415×296×715       | 확인 1개  |
+| 거실   | 제습기          | `dehumidifier`           | `dehumidifier`    | 415×296×715       | 확인 2개  |
 | 거실   | 선풍기          | `electric-fan`           | `electricFan`     | 420×370×940       | 확인 1개  |
 | 거실   | 로봇청소기      | `robot-vacuum`           | `robotVacuum`     | 411×441×497       | 확인 1개  |
-| 거실   | 무선청소기      | `cordless-vacuum`        | `cordlessVacuum`  | 256×298×1,009     | 확인 1개  |
+| 거실   | 무선청소기      | `cordless-vacuum`        | `cordlessVacuum`  | 256×298×1,009     | 확인 3개  |
 | 거실   | 리클라이너      | `recliner`               | `recliner`        | 890×970×1,030     | 확인 1개  |
 | 거실   | 장식장          | `display-cabinet`        | `displayCabinet`  | 800×370×1,200     | 확인 1개  |
 | 거실   | 스탠드 조명     | `floor-lamp`             | `floorLamp`       | 250×250×1,310     | 확인 1개  |
@@ -45,13 +48,13 @@ node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs <�
 | 안방   | 벽걸이 에어컨   | `wall-air-conditioner`   | `wallAircon`      | 837×189×308       | 확인 1개  |
 | 안방   | 돌침대          | `stone-bed`              | `stoneBed`        | 1,600×2,150×1,000 | 확인 1개  |
 | 안방   | 이불 보따리     | `bedding-bundle`         | `beddingBundle`   | 900×600×500       | 참고 크기 |
-| 작은방 | 창문형 에어컨   | `window-air-conditioner` | `windowAircon`    | 329×259×925       | 확인 1개  |
+| 작은방 | 창문형 에어컨   | `window-air-conditioner` | `windowAircon`    | 329×259×925       | 확인 2개  |
 | 작은방 | 책상 서랍       | `desk-drawer-unit`       | `drawers`         | 360×580×700       | 확인 1개  |
 | 작은방 | 접이식 매트리스 | `folding-mattress`       | `foldingMattress` | 620×480×360       | 확인 1개  |
 | 아이방 | 이층침대        | `bunk-bed`               | `bunkBed`         | 970×2,060×1,570   | 확인 1개  |
 | 주방   | 냉동고          | `freezer`                | `fridgeOneDoor`   | 598×670×1,860     | 확인 1개  |
 | 주방   | 와인셀러        | `wine-cellar`            | `wineCellar`      | 595×585×1,488     | 확인 2개  |
-| 주방   | 정수기          | `water-purifier`         | `waterPurifier`   | 168×400×398       | 참고 크기 |
+| 주방   | 정수기          | `water-purifier`         | `waterPurifier`   | 168×400×398       | 확인 3개  |
 | 주방   | 가스레인지      | `gas-range`              | `gasRange`        | 596×532×250       | 참고 크기 |
 | 주방   | 식탁 벤치       | `dining-bench`           | `table`           | 1,030×360×450     | 확인 1개  |
 | 주방   | 트롤리          | `trolley`                | `trolley`         | 450×350×770       | 확인 1개  |
@@ -68,46 +71,46 @@ node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs <�
 
 | 공간   | 품목                | ID                         | 모양               | 첫 크기(mm)       | 크기 근거 |
 | ------ | ------------------- | -------------------------- | ------------------ | ----------------- | --------- |
-| 거실   | 소파                | `sofa`                     | `sofa`             | 2,280×950×830     | 확인 2개  |
-| 거실   | TV                  | `tv`                       | `tv`               | 1,449×46×832      | 확인 6개  |
-| 거실   | 거실장              | `tv-stand`                 | `tvStand`          | 1,800×420×380     | 확인 1개  |
+| 거실   | 소파                | `sofa`                     | `sofa`             | 2,280×950×830     | 확인 21개 |
+| 거실   | TV                  | `tv`                       | `tv`               | 1,449×46×832      | 확인 10개 |
+| 거실   | 거실장              | `tv-stand`                 | `tvStand`          | 1,800×420×380     | 확인 4개  |
 | 거실   | 소파 테이블         | `coffee-table`             | `table`            | 1,200×600×400     | 참고 크기 |
 | 거실   | 안마의자            | `massage-chair`            | `massageChair`     | 743×1,548×1,134   | 확인 1개  |
-| 거실   | 공기청정기          | `air-purifier`             | `airPurifier`      | 410×410×561       | 확인 1개  |
+| 거실   | 공기청정기          | `air-purifier`             | `airPurifier`      | 410×410×561       | 확인 5개  |
 | 거실   | 스탠드 에어컨       | `standing-air-conditioner` | `standingAircon`   | 350×295×1,840     | 확인 1개  |
-| 안방   | 침대 프레임         | `bed-frame`                | `bed`              | 1,660×2,090×1,000 | 확인 2개  |
+| 안방   | 침대 프레임         | `bed-frame`                | `bed`              | 1,660×2,090×1,000 | 확인 8개  |
 | 안방   | 매트리스            | `mattress`                 | `mattress`         | 1,500×2,000×200   | 확인 7개  |
 | 안방   | 장롱·붙박이장       | `wardrobe`                 | `wardrobe`         | 1,170×500×1,900   | 확인 10개 |
-| 안방   | 서랍장              | `drawer-chest`             | `drawers`          | 1,400×500×750     | 확인 1개  |
-| 안방   | 화장대              | `dressing-table`           | `dressingTable`    | 800×450×750       | 참고 크기 |
+| 안방   | 서랍장              | `drawer-chest`             | `drawers`          | 1,400×500×750     | 확인 7개  |
+| 안방   | 화장대              | `dressing-table`           | `dressingTable`    | 796×500×1,358     | 확인 3개  |
 | 안방   | 협탁                | `nightstand`               | `nightstand`       | 500×400×550       | 참고 크기 |
 | 안방   | 전신거울            | `full-length-mirror`       | `mirror`           | 500×50×1,650      | 참고 크기 |
-| 작은방 | 책상                | `desk`                     | `table`            | 1,050×500×750     | 확인 1개  |
-| 작은방 | 사무용 의자         | `office-chair`             | `officeChair`      | 640×640×1,020     | 참고 크기 |
-| 작은방 | 책장                | `bookcase`                 | `bookshelf`        | 800×280×2,020     | 확인 1개  |
+| 작은방 | 책상                | `desk`                     | `table`            | 1,050×500×750     | 확인 9개  |
+| 작은방 | 사무용 의자         | `office-chair`             | `officeChair`      | 680×640×1,200     | 확인 3개  |
+| 작은방 | 책장                | `bookcase`                 | `bookshelf`        | 800×280×2,020     | 확인 2개  |
 | 작은방 | 컴퓨터 본체         | `desktop-computer`         | `desktop`          | 220×450×470       | 참고 크기 |
 | 작은방 | 모니터              | `monitor`                  | `monitor`          | 615×220×460       | 참고 크기 |
 | 작은방 | 행거                | `clothes-rack`             | `clothesRack`      | 1,200×450×1,650   | 참고 크기 |
-| 작은방 | 옷장                | `closet`                   | `wardrobe`         | 800×580×1,950     | 참고 크기 |
+| 작은방 | 옷장                | `closet`                   | `wardrobe`         | 800×601×2,000     | 확인 3개  |
 | 아이방 | 아기침대            | `crib`                     | `crib`             | 1,250×700×950     | 참고 크기 |
 | 아이방 | 유아책상            | `kids-desk`                | `table`            | 800×550×550       | 참고 크기 |
 | 아이방 | 유아의자            | `kids-chair`               | `kidsChair`        | 350×350×550       | 참고 크기 |
 | 아이방 | 장난감 정리함       | `toy-organizer`            | `toyOrganizer`     | 800×350×850       | 참고 크기 |
 | 아이방 | 놀이매트            | `play-mat`                 | `playMat`          | 1,400×600×200     | 참고 크기 |
 | 아이방 | 유모차              | `stroller`                 | `stroller`         | 550×350×750       | 참고 크기 |
-| 주방   | 냉장고              | `refrigerator`             | `fridge`           | 914×918×1,860     | 확인 10개 |
-| 주방   | 김치냉장고          | `kimchi-refrigerator`      | `kimchiFridge`     | 750×801×1,797     | 확인 3개  |
-| 주방   | 식탁                | `dining-table`             | `table`            | 1,400×780×740     | 확인 2개  |
-| 주방   | 식탁의자            | `dining-chair`             | `chair`            | 460×510×800       | 확인 1개  |
+| 주방   | 냉장고              | `refrigerator`             | `fridge`           | 914×918×1,860     | 확인 12개 |
+| 주방   | 김치냉장고          | `kimchi-refrigerator`      | `kimchiFridge`     | 750×801×1,797     | 확인 9개  |
+| 주방   | 식탁                | `dining-table`             | `table`            | 1,400×780×740     | 확인 7개  |
+| 주방   | 식탁의자            | `dining-chair`             | `chair`            | 460×510×800       | 확인 2개  |
 | 주방   | 전자레인지          | `microwave`                | `microwave`        | 489×374×275       | 확인 1개  |
-| 주방   | 식기세척기          | `dishwasher`               | `dishwasher`       | 598×600×845       | 확인 1개  |
+| 주방   | 식기세척기          | `dishwasher`               | `dishwasher`       | 598×600×845       | 확인 2개  |
 | 주방   | 오븐                | `oven`                     | `oven`             | 540×523×325       | 확인 2개  |
 | 주방   | 주방 수납장         | `kitchen-cabinet`          | `kitchenCabinet`   | 800×500×850       | 참고 크기 |
-| 세탁실 | 세탁기              | `washing-machine`          | `washer`           | 700×830×990       | 확인 3개  |
+| 세탁실 | 세탁기              | `washing-machine`          | `washer`           | 700×830×990       | 확인 7개  |
 | 세탁실 | 건조기              | `dryer`                    | `dryer`            | 700×824×990       | 확인 2개  |
 | 세탁실 | 일체형 세탁건조타워 | `washer-dryer-tower`       | `washerDryerTower` | 700×830×1,890     | 확인 2개  |
 | 세탁실 | 건조대              | `drying-rack`              | `dryingRack`       | 650×120×1,050     | 참고 크기 |
-| 세탁실 | 의류관리기          | `clothing-care-machine`    | `clothingCare`     | 445×600×1,850     | 확인 4개  |
+| 세탁실 | 의류관리기          | `clothing-care-machine`    | `clothingCare`     | 445×600×1,850     | 확인 5개  |
 | 베란다 | 선반                | `shelf`                    | `openShelf`        | 900×400×1,500     | 참고 크기 |
 | 베란다 | 자전거              | `bicycle`                  | `bicycle`          | 1,750×600×1,050   | 참고 크기 |
 | 베란다 | 캠핑 박스           | `camping-box`              | `campingBox`       | 530×370×340       | 참고 크기 |
@@ -120,6 +123,27 @@ node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs <�
 | 기타   | 금고                | `safe`                     | `safe`             | 380×350×420       | 참고 크기 |
 
 냉장고와 김치냉장고는 규격에 따라 다른 문 모양을 쓴다.
+
+## 브랜드 제품 87개
+
+국내에서 많이 찾는 브랜드의 제품을 기존 품목의 규격으로 추가했다(2026-12-25). 새 품목은 만들지 않았다. 원본은 `domain/brand-variants.ts`이고, 품목의 기존 규격 뒤에 붙는다. 규격이 없던 화장대·사무용 의자·옷장·정수기는 첫 브랜드 제품이 기본 크기가 된다. 크기와 출처는 [데이터 출처](moving-truck-data-sources.md#브랜드-제품-규격)에 있다.
+
+| 브랜드 | 제품                                                                                                                                                                                                                                                                                                                                    |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 자코모 | 소파: 베니, 브로스, 바스토, 플렉스                                                                                                                                                                                                                                                                                                      |
+| 에싸   | 소파: 바크, 브리드 컴팩트, 오아후, 트리움, 하바나, 코르티나                                                                                                                                                                                                                                                                             |
+| 한샘   | 소파: 엠마 컴포트<br>침대 프레임: 포엠 호텔침대<br>서랍장: 포엠<br>화장대: 포엠<br>책장: 샘                                                                                                                                                                                                                                             |
+| 일룸   | 소파: 밴쿠버<br>거실장: 로타<br>침대 프레임: 바젤<br>서랍장: 토넷<br>화장대: 미엘<br>책상: 로이, 로이 책상세트, 링키플러스 책상세트<br>옷장: 테일러 기본장, 테일러 서랍옷장<br>식탁: 모리니                                                                                                                                             |
+| 리바트 | 소파: 모어시트, 플리츠, 아르베, 카모아<br>거실장: 포스, 엘리시안<br>침대 프레임: 레브<br>서랍장: 버밀리온, 모뜨<br>화장대: 엘로이<br>책상: 뉴 루디 책상세트, 코이, 뉴 듀얼 모션데스크, 오브제<br>식탁: 이니스 내추럴, 레티<br>식탁의자: 이니스 내추럴                                                                                   |
+| LG     | TV: OLED65C5ENA, OLED77B6BNA<br>공기청정기: 퓨리케어 360˚ M7 AS356NSMAM, 퓨리케어 360˚ Hit AS186HWWA<br>무선청소기: 코드제로 A9 AI958WA, 코드제로 A7 A720HC<br>김치냉장고: Z386MEE241, Z330MEEF11<br>식기세척기: DFE5BGE<br>정수기: WD520VCT, WD525ACB, WD721RE<br>세탁기: 트롬 FG21ENR, 꼬망스 F8WVR<br>의류관리기: 스타일러 SC5MBR82S |
+| 삼성   | TV: 무빙스타일 KU27LSFM7AXXKR<br>공기청정기: AP90H10163EDD, AP70F06103RVD<br>제습기: AY18CG7500GGD<br>창문형 에어컨: AW06C7155GWA<br>냉장고: RM70F90M1ZD, RS84DB5002CW<br>세탁기: 통버블 WA19CG6745BV, WF24CB8850BE                                                                                                                     |
+| 시디즈 | 사무용 의자: T50, T80, T20                                                                                                                                                                                                                                                                                                              |
+| 딤채   | 김치냉장고: DDLP22ATWNS2, 뚜껑형 200L, 뚜껑형 153L, 뚜껑형 120L                                                                                                                                                                                                                                                                         |
+
+- 그림은 제조사 사진이나 로고를 쓰지 않고 직접 만든 도형으로 그린다. 제품을 똑같이 옮긴 것이 아니라 소파의 머리받침, 뚜껑형 문, 책상 위 책장처럼 구별되는 특징만 살렸다.
+- 모양이 다른 제품은 `item-shape.ts`의 `SHAPE_BY_VARIANT_ID`에서 연결한다. 좌우 대칭 규칙 때문에 ㄱ자 소파는 넣지 않았다.
+- `desk`·`tv-stand`처럼 규격이 1개였던 품목은 이제 글자 목록에서도 규격을 고른 뒤 담는다.
+- 소파 테이블은 규격이 1개면 흔한 크기를 고르는 창을 건너뛰므로 규격을 넣지 않았다.
 
 ## 박스 규격 15종
 
@@ -177,7 +201,7 @@ node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs <�
 | 신발관리기                                     | 보급이 적다고 판단했다                      |
 | 밥솥, 에어프라이어, 가습기                     | 잔짐 박스에 들어간다                        |
 
-출처 주소와 확인일은 `items.ts`의 각 규격에 있다. 품목 범위는 [공주시 대형폐기물 품목표](https://www.gongju.go.kr/clean/html/sub02/0202.html)를 참고했다.
+출처 주소와 확인일은 `items.ts`와 `brand-variants.ts`의 각 규격에 있다. 품목 범위는 [공주시 대형폐기물 품목표](https://www.gongju.go.kr/clean/html/sub02/0202.html)를 참고했다.
 
 ## 다음 작업
 

@@ -67,6 +67,35 @@ for (const width of [360, 1280]) {
   });
 }
 
+test('브랜드로 찾은 제품을 그림으로 고르면 그 크기로 담긴다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openCalculator(page);
+  await page.getByRole('button', { name: '그림 보고 고르기' }).first().click();
+  const picker = getPicker(page);
+  await picker.getByRole('searchbox').fill('에쎄');
+  await picker.getByRole('button', { name: /^소파 / }).click();
+
+  const brands = picker.getByRole('group', { name: '브랜드' });
+  await expect(
+    brands.getByRole('button', { name: '에싸', exact: true })
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(picker.getByRole('button', { name: /자코모 베니/ })).toHaveCount(
+    0
+  );
+
+  await brands.getByRole('button', { name: '자코모', exact: true }).click();
+  const benny = picker.getByRole('button', { name: /자코모 베니/ });
+  await benny.click();
+  await expect(benny).toHaveAttribute('aria-pressed', 'true');
+  await expect(picker.getByRole('textbox', { name: /^가로/ })).toHaveValue(
+    '295'
+  );
+  await picker.getByRole('button', { name: '1개 담기' }).click();
+  await expect(picker.getByRole('status')).toHaveText('소파 1개를 담았어요.');
+});
+
 test('휴대폰에서 뒤로 가기와 Esc는 크기 화면에서 고르던 그림으로 돌아온다', async ({
   page,
 }) => {
@@ -116,7 +145,8 @@ test('자동 추천과 직접 고른 차량을 구분하고 보기만 바꾸면 
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openCalculator(page);
-  await page.getByRole('button', { name: '거실장 담기' }).click();
+  await page.getByRole('button', { name: '거실장 규격 고르기' }).click();
+  await page.getByRole('button', { name: /^폭 180cm .* 담기$/ }).click();
 
   const stage = page.getByRole('region', { name: '적재함 보기' });
   const trucks = stage.getByRole('group', { name: '실어 볼 차량' });

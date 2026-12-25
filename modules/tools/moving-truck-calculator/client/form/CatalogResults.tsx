@@ -87,6 +87,9 @@ export function ItemVariantPicker({
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus(), []);
+  const [showAll, setShowAll] = useState(false);
+  const shown = showAll ? item.variants : item.variants.slice(0, FIRST_RESULTS);
+  const hiddenCount = item.variants.length - shown.length;
   const range = formatPresetWidthRange(sizePresets);
 
   return (
@@ -150,7 +153,7 @@ export function ItemVariantPicker({
           </p>
         </div>
         <ul className="divide-y divide-hairline-soft overflow-hidden rounded-lg border border-hairline bg-canvas">
-          {item.variants.map(variant => (
+          {shown.map(variant => (
             <VariantOption
               key={variant.id}
               itemName={null}
@@ -160,6 +163,16 @@ export function ItemVariantPicker({
             />
           ))}
         </ul>
+        {hiddenCount > 0 ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            onClick={() => setShowAll(true)}
+          >
+            {hiddenCount}개 더 보기
+          </Button>
+        ) : null}
       </div>
 
       <Button

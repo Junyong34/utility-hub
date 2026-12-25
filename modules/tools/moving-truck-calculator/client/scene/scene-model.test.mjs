@@ -751,6 +751,7 @@ test('냉장고는 고른 규격의 도어 구성을 따르고 직접 입력하�
     [/^양문형/, 'fridgeSideBySide'],
     [/^4도어/, 'fridge'],
     [/^스탠드형/, 'kimchiFridge'],
+    [/^뚜껑형/, 'kimchiChest'],
   ];
   const itemIds = ['refrigerator', 'kimchi-refrigerator'];
   for (const { id, name, variants } of ITEMS) {

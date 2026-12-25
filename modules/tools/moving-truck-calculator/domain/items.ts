@@ -1,15 +1,16 @@
+import { BRAND_VARIANTS } from './brand-variants.ts';
+import {
+  modelExample as checkedModelExample,
+  UPRIGHT,
+} from './model-example.ts';
 import type {
   ItemDefinition,
   ItemSize,
   ItemVariant,
-  Orientation,
   SpaceId,
 } from './types.ts';
 
 const CHECKED_ON = '2026-12-24';
-
-/** 눕혀도 된다는 근거를 찾은 규격이 없어 모두 세운 자세만 허용한다. */
-const UPRIGHT: Orientation[] = ['wdh', 'dwh'];
 
 const LG = 'https://www.lge.co.kr/product';
 const SAMSUNG = 'https://www.samsung.com/sec/support/model';
@@ -19,40 +20,11 @@ const ACE_MATTRESS =
 const LIVART_WARDROBE =
   'https://livart.bx-smart-kiosk.com/livart_m/productInfo.do?prefitem=160&ctrefitem=1&mcrefitem=5';
 
-/**
- * 제조사 제품 페이지에서 확인한 모델 하나의 본체 외경이다.
- * 포장 여유와 포장 포함 중량은 확인하지 못해 비운다.
- */
-function modelExample(example: {
-  id: string;
-  label: string;
-  model: string;
-  size: ItemSize;
-  url: string;
-  note?: string;
-  keywords?: string[];
-}): ItemVariant {
-  return {
-    id: example.id,
-    label: `${example.label} (예시: ${example.model})`,
-    size: example.size,
-    sizeBasis: 'body',
-    paddingMm: null,
-    weightGrams: null,
-    topLoad: { kind: 'unspecified' },
-    orientations: [...UPRIGHT],
-    parts: null,
-    sources: [
-      {
-        kind: 'manufacturer',
-        title: `${example.model} 제품 페이지`,
-        url: example.url,
-        checkedOn: CHECKED_ON,
-        ...(example.note ? { note: example.note } : {}),
-      },
-    ],
-    ...(example.keywords ? { keywords: example.keywords } : {}),
-  };
+/** 이 파일의 규격은 모두 같은 날 확인했다. */
+function modelExample(
+  example: Omit<Parameters<typeof checkedModelExample>[0], 'checkedOn'>
+): ItemVariant {
+  return checkedModelExample({ ...example, checkedOn: CHECKED_ON });
 }
 
 /**
@@ -131,7 +103,8 @@ function item(
     name,
     spaceId,
     requiresSpecialist: false,
-    variants,
+    // 첫 규격이 기본값이라 브랜드 제품은 뒤에 붙인다.
+    variants: [...variants, ...(BRAND_VARIANTS[id] ?? [])],
     ...(keywords ? { keywords } : {}),
   };
 }

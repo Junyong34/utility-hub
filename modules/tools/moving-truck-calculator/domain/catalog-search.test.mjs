@@ -240,7 +240,10 @@ test('보고서의 검색어 24개와 별칭·대안·건조대 정확도가 의
   // 붙여 쓴 검색, 규격만 찾는 검색 유지
   assert.ok(result('삼성냉장고').variants.length > 0);
   assert.deepEqual(result('슈퍼싱글').items, []);
-  assert.equal(result('슈퍼싱글').variants.length, 1);
+  assert.deepEqual(
+    [...new Set(result('슈퍼싱글').variants.map(({ item }) => item.id))].sort(),
+    ['bed-frame', 'mattress']
+  );
 
   // 보고서의 나머지 검색어 분류 검증
   for (const query of [
@@ -309,4 +312,38 @@ test('통으로 나눠 옮기는 세트는 통 폭의 합이 세트 폭과 같�
       size.widthMm,
       id
     );
+});
+
+test('국내 가구·가전 브랜드는 영문과 흔한 다른 표기로도 찾는다', () => {
+  const brandsOf = query => [
+    ...new Set(
+      searchCatalog(MOVING_DATA, query).variants.map(
+        ({ variant }) => variant.brand
+      )
+    ),
+  ];
+  assert.deepEqual(
+    [
+      '에쎄 소파',
+      '에사소파',
+      'ESSA',
+      'jakomo',
+      '한샘 침대',
+      'iloom 책상',
+      'LIVART 식탁',
+      'sidiz',
+      '딤채',
+    ].map(brandsOf),
+    [
+      ['에싸'],
+      ['에싸'],
+      ['에싸'],
+      ['자코모'],
+      ['한샘'],
+      ['일룸'],
+      ['리바트'],
+      ['시디즈'],
+      ['딤채'],
+    ]
+  );
 });

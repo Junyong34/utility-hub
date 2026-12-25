@@ -20,7 +20,12 @@ import type {
 import { formatSize } from '../../ui/calculator/format.ts';
 import { SizeComparison } from '../../ui/calculator/SizeComparison.tsx';
 import { SPACES } from '../../ui/calculator/spaces.ts';
-import { getAssetImage, getBoxImage, type Asset } from './asset-catalog.ts';
+import {
+  getAssetImage,
+  getBoxImage,
+  getBrands,
+  type Asset,
+} from './asset-catalog.ts';
 import { AssetImage } from './AssetImage.tsx';
 import { SourceLink } from './CatalogResults.tsx';
 import {
@@ -49,6 +54,9 @@ import { parseLength, parseQuantity } from './units.ts';
 /** 목록에 담을 때 실제 ID로 바꾼다. */
 const NEW_ROW_ID = 'new';
 
+/** 규격이 많으면 앞의 몇 개만 먼저 보여준다. */
+const FIRST_VARIANTS = 6;
+
 function createInitialRow(asset: Asset): InventoryRow {
   if (asset.kind === 'box') return createBoxRow(NEW_ROW_ID, asset.variant);
   const { item, variantId } = asset;
@@ -64,11 +72,13 @@ function createInitialRow(asset: Asset): InventoryRow {
 }
 
 function OptionButton({
+  image,
   label,
   size,
   selected,
   onSelect,
 }: {
+  image?: string | null;
   label: string;
   size: ItemSize;
   selected: boolean;
@@ -86,6 +96,12 @@ function OptionButton({
           : 'border-hairline bg-canvas hover:border-hairline-strong'
       )}
     >
+      {image ? (
+        <AssetImage
+          src={image}
+          className="aspect-4/3 w-full rounded-md bg-cream-soft object-contain p-1"
+        />
+      ) : null}
       <span className="text-caption font-semibold break-keep wrap-anywhere">
         {label}{' '}
       </span>
@@ -123,10 +139,24 @@ export function AssetConfig({
 
   const { item } = asset;
   const variants: ItemVariant[] = item ? item.variants : data.boxPresets;
+  const brands = item ? getBrands(variants) : [];
+  const [brand, setBrand] = useState<string | null>(() =>
+    asset.kind === 'item' ? asset.brand : null
+  );
+  const [showAll, setShowAll] = useState(false);
   const presets = item ? getSizePresets(item.id) : [];
   const variantId = getMatchingVariantId(form, variants);
   const variant = variants.find(current => current.id === variantId);
   const presetId = variant ? null : getMatchingPresetId(form, presets);
+  const brandVariants = variants.filter(
+    current => brand === null || current.brand === brand
+  );
+  // 고른 규격은 접힌 목록에서도 보이게 남긴다.
+  const shownVariants = brandVariants.filter(
+    (current, index) =>
+      showAll || index < FIRST_VARIANTS || current.id === variantId
+  );
+  const hiddenCount = brandVariants.length - shownVariants.length;
   const part = form.parts?.[0] ?? null;
   const name = item ? item.name : asset.variant.label;
   const quantity = parseQuantity(form.quantity, {
@@ -252,7 +282,9 @@ export function AssetConfig({
           <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-hairline bg-cream-soft">
             <AssetImage
               src={
-                item ? getAssetImage(item.id) : getBoxImage(asset.variant.id)
+                item
+                  ? getAssetImage(item.id, variantId)
+                  : getBoxImage(asset.variant.id)
               }
               className="h-32 w-full object-contain p-2"
             />
@@ -265,8 +297,8 @@ export function AssetConfig({
             />
           </div>
           <p className="text-xs leading-relaxed text-muted-foreground break-keep">
-            그림은 대표 모양이에요. 오른쪽은 키 170cm인 사람과 비교한 앞면
-            크기예요.
+            그림은 제품을 단순하게 그린 모양이에요. 오른쪽은 키 170cm인 사람과
+            비교한 앞면 크기예요.
           </p>
         </div>
 
@@ -275,10 +307,38 @@ export function AssetConfig({
             <p className="-mt-2 text-xs text-muted-foreground break-keep">
               실제 제품 하나를 예로 든 크기예요.
             </p>
+            {brands.length > 1 ? (
+              <div
+                role="group"
+                aria-label="브랜드"
+                className="flex flex-wrap gap-1.5"
+              >
+                {[null, ...brands].map(option => (
+                  <button
+                    key={option ?? 'all'}
+                    type="button"
+                    aria-pressed={option === brand}
+                    onClick={() => {
+                      setBrand(option);
+                      setShowAll(false);
+                    }}
+                    className={cn(
+                      'min-h-11 cursor-pointer rounded-full border px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                      option === brand
+                        ? 'border-primary bg-cream font-semibold text-primary-deep dark:bg-primary/15 dark:text-primary'
+                        : 'border-hairline bg-canvas'
+                    )}
+                  >
+                    {option ?? '전체'}
+                  </button>
+                ))}
+              </div>
+            ) : null}
             <div className="grid grid-cols-2 gap-1.5">
-              {variants.map(current => (
+              {shownVariants.map(current => (
                 <OptionButton
                   key={current.id}
+                  image={getAssetImage(item.id, current.id)}
                   label={current.label}
                   size={current.size}
                   selected={current.id === variantId}
@@ -286,6 +346,16 @@ export function AssetConfig({
                 />
               ))}
             </div>
+            {hiddenCount > 0 ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                onClick={() => setShowAll(true)}
+              >
+                {hiddenCount}개 더 보기
+              </Button>
+            ) : null}
             {variant?.sources[0] ? (
               <SourceLink source={variant.sources[0]} />
             ) : null}

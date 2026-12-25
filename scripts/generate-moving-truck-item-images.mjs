@@ -3,7 +3,9 @@
  *
  * node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs [--out=<폴더>] [품목 ID...]
  * node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs --boxes [--out=<폴더>]
- * 품목 ID를 적지 않으면 전체를 만든다. --boxes는 박스 모양과 색상 조합을 만든다.
+ * node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs --variants [--out=<폴더>] [품목 ID...]
+ * 품목 ID를 적지 않으면 전체를 만든다. --boxes는 박스 모양과 색상 조합을,
+ * --variants는 품목의 예시 규격마다 한 장씩 만든다.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -19,9 +21,10 @@ import {
 const THREE_DIR = path.join(process.cwd(), 'node_modules', 'three');
 const DEFAULT_OUT = 'public/images/moving-truck/items';
 const DEFAULT_BOX_OUT = 'public/images/moving-truck/boxes';
+const DEFAULT_VARIANT_OUT = 'public/images/moving-truck/variants';
 const ORIGIN = 'http://item-images.test';
 
-/** 규격이 없는 품목의 이미지 전용 크기 [가로, 깊이, 높이]mm. 계산에는 쓰지 않는다. */
+/** 대표 그림을 특정 제품에 맞추지 않는 품목의 이미지 전용 크기 [가로, 깊이, 높이]mm. 계산에는 쓰지 않는다. */
 const IMAGE_SIZES = {
   'coffee-table': [1000, 550, 420],
   'dressing-table': [1000, 450, 1400],
@@ -93,9 +96,8 @@ function buildParts(id, itemId, variantId, label, packedSize) {
 
 function toItemJob(item) {
   const [widthMm, depthMm, heightMm] = IMAGE_SIZES[item.id] ?? [];
-  const [variant] = item.variants;
-  const size =
-    variant?.size ?? (widthMm ? { widthMm, depthMm, heightMm } : null);
+  const variant = widthMm ? null : item.variants[0];
+  const size = widthMm ? { widthMm, depthMm, heightMm } : variant?.size;
   if (!size) throw new Error(`이미지 기준 크기가 없습니다: ${item.id}`);
   return {
     name: item.id,
@@ -103,6 +105,15 @@ function toItemJob(item) {
     toneLightness: RENDER.toneLightness,
     parts: buildParts(item.id, item.id, variant?.id, item.name, size),
   };
+}
+
+function toVariantJobs(item) {
+  return item.variants.map(({ id, size }) => ({
+    name: id,
+    color: RENDER.color,
+    toneLightness: RENDER.toneLightness,
+    parts: buildParts(id, item.id, id, item.name, size),
+  }));
 }
 
 function toBoxJobs() {
@@ -245,9 +256,13 @@ async function openPage(browser) {
 }
 
 const args = process.argv.slice(2);
+const mode = ['--boxes', '--variants'].find(flag => args.includes(flag));
+const defaultOut =
+  { '--boxes': DEFAULT_BOX_OUT, '--variants': DEFAULT_VARIANT_OUT }[mode] ??
+  DEFAULT_OUT;
 const outDir = path.resolve(
   args.find(arg => arg.startsWith('--out='))?.slice('--out='.length) ??
-    (args.includes('--boxes') ? DEFAULT_BOX_OUT : DEFAULT_OUT)
+    defaultOut
 );
 const ids = args.filter(arg => !arg.startsWith('--'));
 const unknown = ids.filter(id => !ITEMS.some(item => item.id === id));
@@ -256,7 +271,12 @@ if (unknown.length > 0)
 const targets = ids.length
   ? ITEMS.filter(item => ids.includes(item.id))
   : ITEMS;
-const jobs = args.includes('--boxes') ? toBoxJobs() : targets.map(toItemJob);
+const jobs =
+  mode === '--boxes'
+    ? toBoxJobs()
+    : mode === '--variants'
+      ? targets.flatMap(toVariantJobs)
+      : targets.map(toItemJob);
 
 await mkdir(outDir, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome' });

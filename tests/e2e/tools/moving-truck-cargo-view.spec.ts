@@ -28,12 +28,21 @@ async function loadThreeItems(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openCalculator(page);
   const search = page.getByRole('searchbox', { name: '짐 검색' });
-  for (const name of ['거실장', '공기청정기', '안마의자']) {
+  for (const [name, variant] of [
+    ['거실장', /^폭 180cm .* 담기$/],
+    ['공기청정기', /AS065PWHA.* 담기$/],
+  ] as const) {
     await search.fill(name);
     await page
-      .getByRole('button', { name: `${name} 담기`, exact: true })
+      .getByRole('button', { name: `${name} 규격 고르기`, exact: true })
       .click();
+    await page.getByRole('button', { name: variant }).click();
+    await page.getByRole('button', { name: '품목 목록으로 돌아가기' }).click();
   }
+  await search.fill('안마의자');
+  await page
+    .getByRole('button', { name: '안마의자 담기', exact: true })
+    .click();
   await search.fill('');
   await expect(
     stageOf(page).getByRole('img', { name: /실은 짐 3개/ })
@@ -197,7 +206,7 @@ test('여러 대를 함께 볼 때 한 대를 골라 꺼내고 다시 실으면 
   await page.setViewportSize({ width: 1280, height: 800 });
   await openCalculator(page);
   await page.getByRole('button', { name: '소파 규격 고르기' }).click();
-  await page.getByRole('button', { name: /^3인용 .* 담기$/ }).click();
+  await page.getByRole('button', { name: /^3인용 .*KIVIK.* 담기$/ }).click();
   const quantity = page.getByRole('textbox', { name: '거실 소파 수량' });
   await quantity.fill('10');
   await quantity.press('Enter');
@@ -223,7 +232,8 @@ test('작은 화면에서도 장면 높이를 지키며 버튼으로 꺼내 본�
 }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await openCalculator(page);
-  await page.getByRole('button', { name: '거실장 담기' }).click();
+  await page.getByRole('button', { name: '거실장 규격 고르기' }).click();
+  await page.getByRole('button', { name: /^폭 180cm .* 담기$/ }).click();
   await page.getByRole('button', { name: /결과 보기$/ }).click();
 
   const stage = stageOf(page);

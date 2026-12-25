@@ -58,6 +58,8 @@ export interface ItemPart {
 export interface ItemVariant {
   id: string;
   label: string;
+  /** 실제 제품을 예로 든 규격의 브랜드. */
+  brand?: string;
   size: ItemSize;
   sizeBasis: 'body' | 'packed';
   paddingMm: ItemSize | null;

@@ -1,7 +1,7 @@
 import { Package } from 'lucide-react';
 import { cn } from '@/shared/ui/class-names';
 
-/** 짐의 대표 그림. 이름은 옆의 글자가 알려준다. */
+/** 짐의 그림. 이름은 옆의 글자가 알려준다. */
 export function AssetImage({
   src,
   className,

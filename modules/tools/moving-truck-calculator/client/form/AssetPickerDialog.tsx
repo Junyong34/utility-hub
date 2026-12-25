@@ -63,6 +63,10 @@ function describeAsset(asset: Asset): string {
   if (asset.kind === 'box')
     return `${formatSize(asset.variant.size)}${isMoverBox(asset.variant.id) ? ' · 이사업체에서 많이 써요' : ''}`;
   const { variants, id } = asset.item;
+  if (asset.brand) {
+    const count = variants.filter(({ brand }) => brand === asset.brand).length;
+    return `${asset.brand} 예시 ${count}개`;
+  }
   if (variants.length > 0) return `예시 규격 ${variants.length}개`;
   return getSizePresets(id).length > 0 ? '참고 크기' : '크기 직접 입력';
 }
@@ -253,7 +257,7 @@ export default function AssetPickerDialog({
               type="search"
               autoComplete="off"
               aria-label="그림에서 짐 찾기"
-              placeholder="예: 소파, 75인치 TV, 리빙박스"
+              placeholder="예: 소파, 자코모, 75인치 TV"
               value={filter.query}
               onChange={event =>
                 changeFilter(setQuery(filter, event.target.value))
@@ -336,7 +340,7 @@ export default function AssetPickerDialog({
                         <AssetImage
                           src={
                             asset.kind === 'item'
-                              ? getAssetImage(asset.item.id)
+                              ? getAssetImage(asset.item.id, asset.variantId)
                               : getBoxImage(asset.variant.id)
                           }
                           className="aspect-4/3 w-full rounded-lg bg-cream-soft object-contain p-1"
@@ -431,7 +435,7 @@ export default function AssetPickerDialog({
                     <AssetImage
                       src={
                         row.kind === 'item'
-                          ? getAssetImage(row.itemId)
+                          ? getAssetImage(row.itemId, row.variantId)
                           : getBoxImage(row.variantId)
                       }
                       className="h-10 w-13 shrink-0 object-contain"
