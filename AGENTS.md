@@ -139,6 +139,10 @@ Zento는 집을 사고 옮기는 사람이 필요한 현금·대출·이사 비�
 - 파일시스템·외부 경계: `pnpm test:integration`
 - 순수 계산 로직: 파일 옆 `*.test.mjs`를 `node --test <path>`로 실행
 - UI 흐름: `tests/e2e/<domain>/*.spec.ts` Playwright. 계산기·URL state·폼처럼 상호작용이 많은 기능을 먼저 검증합니다.
+  - 작업 중과 커밋 전: `pnpm test:e2e:changed`. 커밋하지 않은 변경과 연결된 화면의 테스트만 빌드 후 실행합니다. `--dry-run`은 고른 목록만 보여 주고, `--base=main`은 브랜치에서 커밋한 변경까지 포함합니다.
+  - PR 전: `pnpm test:e2e`로 전체를 한 번 실행합니다. 변경 파일 추적은 정적 분석이라 전체 실행을 대신하지 않습니다.
+  - 처음 실행하거나 Playwright 버전을 올린 뒤: `pnpm exec playwright install chromium`으로 전용 브라우저를 설치합니다.
+  - 실패를 고칠 때: `pnpm test:e2e <spec 경로>`로 해당 파일만 다시 실행합니다.
 - 실제 외부 네트워크 검증은 `tests/live/<domain>`에 두고 명시적 환경 플래그와 별도 명령으로만 실행합니다.
 
 ## Before Committing
@@ -148,8 +152,12 @@ Zento는 집을 사고 옮기는 사람이 필요한 현금·대출·이사 비�
 3. `pnpm lint:check`
 4. `pnpm test:architecture`, `pnpm test:contracts`, `pnpm test:integration`
 5. 관련 `node --test ...`
-6. UI·상호작용 변경: `pnpm test:e2e`
+6. UI·상호작용 변경: `pnpm test:e2e:changed`(전체 `pnpm test:e2e`는 커밋마다 돌리지 않습니다)
 7. 배포 영향이 있는 변경: `pnpm build`
+
+## Before Opening a PR
+
+- UI·상호작용 변경이 있으면 전체 `pnpm test:e2e`를 한 번 실행합니다.
 
 ## Maintenance
 

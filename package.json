@@ -21,6 +21,7 @@
     "test:e2e": "pnpm test:e2e:build && pnpm test:e2e:run",
     "test:e2e:public": "playwright test",
     "test:e2e:run": "playwright test",
+    "test:e2e:changed": "node scripts/e2e/changed.mjs",
     "test:e2e:dev": "E2E_SERVER_MODE=dev playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

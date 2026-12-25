@@ -4,6 +4,12 @@
 
 ## 2026-12-25
 
+### 바뀐 화면만 검사하는 e2e 명령 추가
+
+- `pnpm test:e2e:changed`가 바뀐 파일의 import 관계를 따라 영향받는 화면을 찾고, 그 화면을 쓰는 테스트만 실행한다(`scripts/e2e`). 패키지나 Next.js 설정이 바뀌면 전체를 실행한다.
+- 커밋 전에는 관련 화면만, 전체 `pnpm test:e2e`는 PR 전에 한 번 실행하도록 `AGENTS.md` 규칙을 바꿨다.
+- e2e 브라우저를 설치된 Chrome에서 Playwright 전용 Chromium으로 바꿨다. Chrome의 자동 업데이트 프로세스가 남아 테스트가 끝난 뒤에도 명령이 종료되지 않던 문제를 없앴다. 처음 한 번 `pnpm exec playwright install chromium`이 필요하다.
+
 ### 지역을 바꾼 뒤 지도 위치가 사라지던 문제 수정
 
 - 선택창이 닫히며 뒤로 가기가 끝나기 전에 저장된 화면 상태를 옛 값으로 덮어쓰던 문제를 고쳤다(`shared/ui/dismiss-on-back.ts`). 아파트 지도에서 지역을 바꾸면 새 지도 위치가 방문 기록에 남는다.
