@@ -8,6 +8,7 @@ import {
 } from '@/shared/ui/accordion';
 import { StepList } from '@/shared/ui/step-list';
 import { MOVING_TRUCK_CALCULATOR_MANIFEST } from '../domain/manifest.ts';
+import { TruckExample, TruckSizeComparison } from './TruckExample.tsx';
 
 const HOW_TO_STEPS = MOVING_TRUCK_CALCULATOR_MANIFEST.howTo.map(step => ({
   id: step.name,
@@ -18,6 +19,9 @@ const HOW_TO_STEPS = MOVING_TRUCK_CALCULATOR_MANIFEST.howTo.map(step => ({
 export function MovingTruckGuide() {
   return (
     <div className="flex min-w-0 flex-col gap-10 break-keep">
+      <TruckExample />
+      <TruckSizeComparison />
+
       <section
         aria-labelledby="moving-truck-how-to"
         className="flex flex-col gap-4"
@@ -68,15 +72,23 @@ export function MovingTruckGuide() {
           이사 준비 이어가기
         </h2>
         <p className="leading-relaxed text-muted-foreground">
-          차량을 살펴봤다면 견적 받기와 입주 준비처럼 남은 할 일을 정리해
-          보세요.
+          잔금일부터 입주까지의 순서는 이사 준비 가이드에서 읽고, 우리 집 할
+          일은 체크리스트에 적어 보세요.
         </p>
-        <Link
-          href="/tools/move-in-planner/todo"
-          className="inline-flex min-h-11 items-center self-start font-medium underline underline-offset-4"
-        >
-          이사 체크리스트 보기
-        </Link>
+        <div className="flex flex-wrap gap-x-6">
+          <Link
+            href="/moving"
+            className="inline-flex min-h-11 items-center font-medium underline underline-offset-4"
+          >
+            이사 준비 가이드 보기
+          </Link>
+          <Link
+            href="/tools/move-in-planner/todo"
+            className="inline-flex min-h-11 items-center font-medium underline underline-offset-4"
+          >
+            이사 체크리스트 보기
+          </Link>
+        </div>
       </section>
 
       <section

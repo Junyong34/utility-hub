@@ -62,6 +62,7 @@
 - [Zento Google 파비콘과 아파트 매매 계산기 검색 개선 계획](./plans/2026-12-23-zento-google-favicon-and-purchase-calculator-plan.md)
 - [첫 아파트 매매를 위한 대출 한도 안내와 정책 관리 계획](./plans/2026-12-25-home-buying-loan-guidance-plan.md)
 - [3D 이삿짐 톤수 계산기 개발 계획](./plans/2026-12-24-moving-truck-calculator-plan.md)
+  - [이삿짐 톤수 계산기 SEO·연관 검색어별 노출 개선 계획](./plans/2026-12-25-moving-truck-calculator-seo-plan.md)
   - [세 사용자 검증에 따른 사용성 개선 계획](./plans/2026-12-24-moving-truck-usability-plan.md)
   - [첫 사용 안내와 화면 재배치 계획](./plans/2026-12-25-moving-truck-first-use-ux-plan.md)
   - [트럭 아이콘 선택과 3D 짐 고르기 계획](./plans/2026-12-25-moving-truck-visual-pickers-plan.md)

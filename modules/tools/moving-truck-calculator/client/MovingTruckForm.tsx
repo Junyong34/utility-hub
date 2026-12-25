@@ -88,6 +88,7 @@ import {
   type RestoreNotice,
 } from './form/use-inventory-draft.ts';
 import { useStage } from './form/use-stage.ts';
+import { useTruckAnalytics } from './form/use-truck-analytics.ts';
 
 // 이미지 카드와 크기 입력은 창을 열 때 받는다.
 const AssetPickerDialog = lazy(() => import('./form/AssetPickerDialog.tsx'));
@@ -257,6 +258,11 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
     }
   };
   const estimate = useEstimate(draft, props);
+  const { trackEdit, trackReduce } = useTruckAnalytics({
+    rootRef,
+    estimate,
+    covered: assetsOpen || editor !== null,
+  });
   const issues = estimate.input.kind === 'invalid' ? estimate.input.issues : [];
   const hasEntries = draft.rows.length > 0 || draft.unmeasured.length > 0;
   const canEstimate = estimate.input.kind === 'ready';
@@ -347,6 +353,8 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
       setListNotice({ text: error, tone: 'error' });
       return error;
     }
+    if (next.rows !== draft.rows || next.boxState !== draft.boxState)
+      trackEdit();
     const changes = listExclusionChanges(draft, next);
     const changeText =
       changes.length > 0
@@ -602,8 +610,11 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
   const chooseBoxes = (choice: BoxChoice) =>
     commitRows(chooseBoxState(draft, choice).draft, null);
 
-  const changeExclusions = (next: InventoryDraft, notice: string | null) =>
-    setReduceNotice(commit(next) ?? notice);
+  const changeExclusions = (next: InventoryDraft, notice: string | null) => {
+    const error = commit(next);
+    if (!error) trackReduce();
+    setReduceNotice(error ?? notice);
+  };
 
   const toggleDisposal = (rowId: string) => {
     const row = draft.rows.find(current => current.id === rowId);

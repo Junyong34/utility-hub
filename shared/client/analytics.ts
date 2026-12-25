@@ -2,6 +2,9 @@ export type GaEventName =
   | 'home_hero_calculate'
   | 'home_hero_cta_click'
   | 'home_stage_select'
+  | 'moving_truck_compare_view'
+  | 'moving_truck_input'
+  | 'moving_truck_result_view'
   | 'tool_calculation_complete'
   | 'tool_handoff_click';
 

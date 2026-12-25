@@ -150,7 +150,7 @@ test('제목과 설명은 계산기 양쪽에 맞고 전체 보기를 종료해�
   await page.setViewportSize({ width: 2048, height: 1000 });
   await openCalculator(page);
   const title = page.getByRole('heading', { level: 1 });
-  const description = page.getByText(/^옮길 짐을 담아/);
+  const description = page.getByText(/^큰 짐부터 골라 보세요/);
   const inventory = page.getByRole('group', { name: '우리 집 짐' });
   const result = page.getByRole('region', { name: '적재 결과' });
   const stage = page.getByRole('region', { name: '적재함 보기' });
@@ -400,7 +400,7 @@ test('박스만 옮길 때는 바로 박스를 담고 수량을 다시 수정할
   await boxes.getByRole('button', { name: /수량 늘리기$/ }).click();
   await expect(result).toHaveAccessibleName('박스 2개 결과 보기');
   await result.click();
-  await expect(page.getByText(/^옮길 짐을 담아/)).not.toBeInViewport();
+  await expect(page.getByText(/^큰 짐부터 골라 보세요/)).not.toBeInViewport();
   await expect(page.getByTestId('mobile-result-summary')).toContainText('톤');
   await expect(page.getByTestId('mobile-result-summary')).not.toContainText(
     '큰 짐만'

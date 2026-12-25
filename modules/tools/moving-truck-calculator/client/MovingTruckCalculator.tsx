@@ -3,6 +3,8 @@
 import { Maximize2, Minimize2 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '@/shared/ui/button';
+import { cn } from '@/shared/ui/class-names';
+import { JumpLink } from '@/shared/client/jump-link';
 import { pageContainerClassName } from '@/shared/ui/page-container';
 import { useDismissOnBack } from '@/shared/ui/use-dismiss-on-back';
 import { MOVING_DATA } from '../domain/data.ts';
@@ -71,18 +73,25 @@ export function MovingTruckCalculator() {
         }
       >
         <h1
-          className={
-            expanded
-              ? 'text-base font-bold break-keep'
-              : 'text-lg font-bold break-keep min-[22.5rem]:text-xl sm:text-2xl'
-          }
+          id="moving-truck-title"
+          tabIndex={-1}
+          className={cn(
+            'scroll-mt-24 font-bold break-keep outline-none',
+            expanded ? 'text-base' : 'text-lg min-[22.5rem]:text-xl sm:text-2xl'
+          )}
         >
           3D 이삿짐 톤수 계산기
         </h1>
         {!expanded && (
           <p className="col-span-2 text-body-sm break-keep text-pretty text-muted-foreground sm:col-span-1 sm:col-start-1">
-            옮길 짐을 담아 보세요. <br className="sm:hidden" />
-            박스 수를 몰라도 트럭 후보를 볼 수 있어요.
+            큰 짐부터 골라 보세요. 박스 수를 몰라도 1톤·2.5톤·5톤 트럭을 비교할
+            수 있어요.{' '}
+            <JumpLink
+              targetId="truck-example"
+              className="font-medium whitespace-nowrap text-foreground underline underline-offset-4"
+            >
+              1톤과 2.5톤 비교 예시
+            </JumpLink>
           </p>
         )}
         <Button

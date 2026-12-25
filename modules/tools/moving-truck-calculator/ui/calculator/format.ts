@@ -53,7 +53,7 @@ export function formatExcess(mm: number): string {
   return `${formatNumber(mm / 10, 1)}cm`;
 }
 
-function formatDimensions(...mm: number[]): string {
+export function formatDimensions(...mm: number[]): string {
   return `${mm.map(value => formatNumber(value / 10, 1)).join(' × ')}cm`;
 }
 
