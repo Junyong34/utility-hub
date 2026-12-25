@@ -298,7 +298,8 @@ export async function renderItemInBrowser({ parts, options }) {
   const usable = 1 - options.margin * 2;
   const unitsPerPixel = Math.max(
     viewSize.x / (width * usable),
-    viewSize.y / (height * usable)
+    viewSize.y / (height * usable),
+    options.minUnitsPerPixel ?? 0
   );
   camera.left = viewCenter.x - (width * unitsPerPixel) / 2;
   camera.right = viewCenter.x + (width * unitsPerPixel) / 2;

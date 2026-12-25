@@ -28,6 +28,12 @@ test('목록에 없는 짐과 규격이 없는 박스에는 다른 짐의 이미
   assert.equal(getAssetImage(null), null);
   assert.equal(getAssetImage('unknown'), null);
   assert.equal(getBoxImage(null), null);
+  assert.equal(getBoxImage('box-removed'), null);
+});
+
+test('박스는 크기마다 다른 그림을 쓴다', () => {
+  const images = MOVING_DATA.boxPresets.map(({ id }) => getBoxImage(id));
+  assert.equal(new Set(images).size, 15);
 });
 
 test('종류를 고르면 그 종류의 짐만 남는다', () => {

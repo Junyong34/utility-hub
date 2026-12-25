@@ -5,7 +5,7 @@
  * node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs [--out=<폴더>] [품목 ID...]
  * node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs --boxes [--out=<폴더>]
  * node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs --variants [--out=<폴더>] [품목 ID...]
- * 품목 ID를 적지 않으면 전체를 만든다. --boxes는 박스 모양과 색상 조합을,
+ * 품목 ID를 적지 않으면 전체를 만든다. --boxes는 박스 규격마다 한 장과 모양별 색상 조합을,
  * --variants는 품목의 예시 규격마다 한 장씩 만든다.
  * --samples=<짝수>를 줄이면 색을 고르는 동안 빨리 그려 볼 수 있다.
  */
@@ -168,7 +168,8 @@ function wrapTape(parts) {
   const top = body.center[1] + (body.size[1] - RENDER.inset) / 2;
   const front = body.center[2] + (body.size[2] - RENDER.inset) / 2;
   const [x] = tape.center;
-  const [width] = tape.size;
+  // 테이프 폭은 상자 크기와 상관없이 같아 상자의 크기를 짐작하게 한다.
+  const width = 0.05 + RENDER.inset;
   return [
     body,
     {
@@ -184,18 +185,63 @@ function wrapTape(parts) {
   ];
 }
 
-function toBoxJobs() {
+/** 짐이 여백 안에 꽉 찰 때 한 픽셀이 나타내는 길이(m). */
+function getUnitsPerPixel({ widthMm, depthMm, heightMm }) {
+  const yaw = (RENDER.yawDegrees * Math.PI) / 180;
+  const pitch = (RENDER.pitchDegrees * Math.PI) / 180;
+  const across = widthMm * Math.cos(yaw) + depthMm * Math.sin(yaw);
+  const up =
+    heightMm * Math.cos(pitch) +
+    (widthMm * Math.sin(yaw) + depthMm * Math.cos(yaw)) * Math.sin(pitch);
+  const usable = 1 - RENDER.margin * 2;
+  return Math.max(across / RENDER.width, up / RENDER.height) / usable / 1000;
+}
+
+function toBoxPaint(shape, color, preset) {
+  const parts = buildParts(
+    preset.id,
+    null,
+    preset.id,
+    preset.label,
+    preset.size
+  );
+  return {
+    materials: getBoxMaterials(shape, color),
+    parts: shape === 'carton' ? wrapTape(parts) : parts,
+    // 바구니는 얇은 벽과 테두리 사이로 바닥이 비치지 않게 조금 겹친다.
+    ...(shape === 'plasticCrate' ? { inset: -0.004 } : {}),
+  };
+}
+
+/** 규격마다 기본 색으로 그린다. 모양이 같은 박스끼리는 축척이 같아 크기를 견줄 수 있다. */
+function toBoxPresetJobs() {
+  const boxes = BOX_PRESETS.map(preset => ({
+    preset,
+    shape: pickItemShape({
+      itemId: null,
+      variantId: preset.id,
+      label: preset.label,
+    }),
+  }));
+  return boxes.map(({ preset, shape }) => ({
+    name: preset.id,
+    ...toBoxPaint(shape, BOX_COLORS[shape][0], preset),
+    minUnitsPerPixel: Math.max(
+      ...boxes
+        .filter(box => box.shape === shape)
+        .map(box => getUnitsPerPixel(box.preset.size))
+    ),
+  }));
+}
+
+function toBoxColorJobs() {
   return Object.entries(BOX_COLORS).flatMap(([shape, colors]) => {
     const preset = BOX_PRESETS.find(
       ({ id }) => id === BOX_IMAGE_PRESETS[shape]
     );
-    const parts = buildParts(shape, null, preset.id, preset.label, preset.size);
     return colors.map(color => ({
       name: `${shape}-${color.id}`,
-      materials: getBoxMaterials(shape, color),
-      parts: shape === 'carton' ? wrapTape(parts) : parts,
-      // 바구니는 얇은 벽과 테두리 사이로 바닥이 비치지 않게 조금 겹친다.
-      ...(shape === 'plasticCrate' ? { inset: -0.004 } : {}),
+      ...toBoxPaint(shape, color, preset),
     }));
   });
 }
@@ -247,7 +293,7 @@ const targets = ids.length
   : ITEMS;
 const jobs =
   mode === '--boxes'
-    ? toBoxJobs()
+    ? [...toBoxPresetJobs(), ...toBoxColorJobs()]
     : mode === '--variants'
       ? targets.flatMap(toVariantJobs)
       : targets.map(toItemJob);

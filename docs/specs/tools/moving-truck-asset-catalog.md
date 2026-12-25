@@ -15,6 +15,7 @@
 | 박스 색상                    | `client/scene/box-colors.ts`                             |
 | 품목 이미지                  | `public/images/moving-truck/items/<품목 ID>.webp`        |
 | 규격 이미지                  | `public/images/moving-truck/variants/<규격 ID>.webp`     |
+| 박스 규격 이미지             | `public/images/moving-truck/boxes/<박스 규격 ID>.webp`   |
 | 박스 색상 이미지             | `public/images/moving-truck/boxes/<모양>-<색상 ID>.webp` |
 
 코드 경로는 `modules/tools/moving-truck-calculator/` 기준이다. 크기 순서는 가로×깊이×높이다.
@@ -61,6 +62,7 @@ node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs --
 - 재질 색은 보기용 예시다. 제품의 실제 색이나 소재가 아니다.
 - 다시 만들 때는 `node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs`를 실행한다. 규격 그림은 `--variants`를, 박스는 `--boxes`를 붙인다. 품목 ID를 적으면 그 품목만 만든다.
 - 박스도 같은 방식으로 그린다. 색은 아래 [박스 색상](#박스-색상)을 쓰고, 종이 상자는 골판지 결과 테이프, 단프라 박스는 세로 골, 바구니와 리빙박스는 플라스틱 광택으로 구별한다. 투명 리빙박스는 안이 비친다.
+- 박스는 규격마다 기본 색으로 한 장씩 그린다. 모양이 같은 박스끼리는 축척이 같아 그림에서도 크기를 견줄 수 있다. 모양이 다른 박스끼리는 축척이 다르다. 짐 고르기에는 규격 이미지를 쓰고 색상 이미지는 아직 쓰지 않는다.
 - 그림의 배경은 투명하다. 화면에서는 `asset-tile` 색을 깔아 어두운 테마에서도 흰 가구가 보이게 한다.
 - 제조사나 콜라보스페이스의 사진과 3D 모델은 쓰지 않는다.
 

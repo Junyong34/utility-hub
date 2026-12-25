@@ -5,7 +5,7 @@ import {
   getItemKind,
   type ItemKind,
 } from '../../domain/item-kinds.ts';
-import { ITEMS } from '../../domain/items.ts';
+import { BOX_PRESETS, ITEMS } from '../../domain/items.ts';
 import type {
   ItemDefinition,
   ItemVariant,
@@ -58,13 +58,8 @@ export const INITIAL_FILTER: AssetFilter = { query: '', kind: ALL };
 
 const IMAGE_ROOT = '/images/moving-truck';
 
-/** 박스는 기본 색 이미지만 쓴다. 색은 아직 트럭 장면에 반영되지 않는다. */
-const BOX_IMAGES: readonly [prefix: string, file: string][] = [
-  ['box-', 'carton-brown'],
-  ['danpla-', 'danplaBox-gray'],
-  ['crate-', 'plasticCrate-green'],
-  ['living-box-', 'livingBox-clear'],
-];
+/** 박스는 크기마다 기본 색 그림이 한 장씩 있다. 색은 아직 고르지 않는다. */
+const BOX_IDS = new Set(BOX_PRESETS.map(({ id }) => id));
 
 /** 규격마다 그림이 한 장씩 있다. */
 const VARIANT_IDS = new Map(
@@ -88,8 +83,9 @@ export function getBrands(variants: readonly ItemVariant[]): string[] {
 }
 
 export function getBoxImage(variantId: string | null): string | null {
-  const file = BOX_IMAGES.find(([prefix]) => variantId?.startsWith(prefix));
-  return file ? `${IMAGE_ROOT}/boxes/${file[1]}.webp` : null;
+  return variantId && BOX_IDS.has(variantId)
+    ? `${IMAGE_ROOT}/boxes/${variantId}.webp`
+    : null;
 }
 
 /** 배치된 짐의 그림. 직접 입력한 짐은 그림이 없다. */
