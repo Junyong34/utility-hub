@@ -1,21 +1,16 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-  type RefObject,
-} from 'react';
+import { useState, type ReactNode, type Ref, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { Copy } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { SegmentedControl } from '@/shared/ui/segmented-control';
 import { StatusBadge } from '@/shared/ui/status-badge';
+import { MAX_TOTAL_UNITS } from '../../domain/limits.ts';
 import type {
   CombinationResult,
   InventoryDraft,
   InventoryIssue,
   MovingDataSet,
-  PlanId,
   PlanResult,
   TransportUnit,
   UnmeasuredItem,
@@ -26,7 +21,10 @@ import {
 } from '../../ui/calculator/CombinationIssues.tsx';
 import { CombinationTable } from '../../ui/calculator/CombinationTable.tsx';
 import { ComparisonTable } from '../../ui/calculator/ComparisonTable.tsx';
-import { ConditionList } from '../../ui/calculator/ConditionList.tsx';
+import {
+  AssumptionList,
+  ConditionList,
+} from '../../ui/calculator/ConditionList.tsx';
 import { Disclosure } from '../../ui/calculator/Disclosure.tsx';
 import {
   LoadUsage,
@@ -43,12 +41,18 @@ import {
   listConditions,
   type SelectedUnitView,
 } from '../../ui/calculator/result-view.ts';
+import {
+  focusTarget,
+  selectFocusTarget,
+  type FocusTarget,
+} from '../../ui/calculator/screen-targets.ts';
 import { SelectionCard } from '../../ui/calculator/SelectionCard.tsx';
 import { getRowLabel, getSpaceLabel } from '../../ui/calculator/spaces.ts';
-import { countUnmeasured, hasExclusions } from './draft-editing.ts';
+import { countUnmeasured } from './draft-editing.ts';
 import { QuoteCopyDialog } from './QuoteCopyDialog.tsx';
 import { ReduceSection } from './ReduceSection.tsx';
 import type { EstimateState } from './use-estimate.ts';
+import { useInView } from './use-in-view.ts';
 import type { Stage } from './use-stage.ts';
 
 const CHECKLIST_PATH = '/tools/move-in-planner/todo';
@@ -72,6 +76,8 @@ interface ResultPanelProps {
   onMeasureUnmeasured: (id: string) => void;
   onEnterBoxes: () => void;
   onExclude: (rowId: string, quantity: number) => void;
+  /** 원래 목록은 두고 이 짐들을 모두 뺀 비교안을 만든다. */
+  onExcludeRows: (rowIds: string[]) => void;
   onExcludeDisposal: () => void;
   onIncludeSeparate: (rowId: string) => void;
   onRestoreExclusions: () => void;
@@ -82,46 +88,49 @@ export function ResultPanel(props: ResultPanelProps) {
   const { data, draft, estimate, headingRef, selection, scrollContainerRef } =
     props;
   const [quoteOpen, setQuoteOpen] = useState(false);
-  const [selectionVisible, setSelectionVisible] = useState(true);
-  const selectionRef = useRef<HTMLDivElement>(null);
+  // 다시 계산하는 동안 결과가 사라져도 펼친 상태를 지킨다.
+  const [rowsOpen, setRowsOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [card, setCard] = useState<HTMLElement | null>(null);
+  const [selectionBox, setSelectionBox] = useState<HTMLElement | null>(null);
+  const cardVisible = useInView(card, scrollContainerRef);
+  const selectionVisible = useInView(selectionBox, scrollContainerRef);
   const { input, status, result } = estimate;
   const unmeasuredCount = countUnmeasured(draft);
   const original = result?.plans.find(plan => plan.id === 'original');
   const reduced = result?.plans.find(plan => plan.id === 'reduced');
   const activePlan =
     props.stage.planId === 'reduced' && reduced ? reduced : original;
-  const planIsEmpty =
-    original !== undefined &&
-    activePlan !== undefined &&
-    activePlan.recommendation.kind === 'none' &&
-    activePlan.recommendation.reason === 'empty';
   const selectionInPlan =
-    input.kind === 'ready' && original !== undefined && !planIsEmpty;
+    input.kind === 'ready' &&
+    activePlan !== undefined &&
+    !isEmptyPlan(activePlan);
 
-  useEffect(() => {
-    const target = selectionRef.current;
-    if (!selection || !target) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setSelectionVisible(entry.isIntersecting),
-      { root: scrollContainerRef.current, threshold: 0.1 }
+  const goTo = (target: FocusTarget) => {
+    const heading = scrollContainerRef.current?.querySelector<HTMLElement>(
+      selectFocusTarget(target)
     );
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [scrollContainerRef, selection, selectionInPlan]);
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: 'start' });
+  };
 
   const scrollToSelection = () => {
     const reducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
     ).matches;
-    selectionRef.current?.scrollIntoView({
+    selectionBox?.scrollIntoView({
       behavior: reducedMotion ? 'auto' : 'smooth',
       block: 'nearest',
     });
-    selectionRef.current?.focus({ preventScroll: true });
+    selectionBox?.focus({ preventScroll: true });
   };
 
   const selectionNode = selection ? (
-    <div ref={selectionRef} tabIndex={-1} className="scroll-mt-16 outline-none">
+    <div
+      ref={setSelectionBox}
+      tabIndex={-1}
+      className="scroll-mt-16 outline-none"
+    >
       <SelectionCard
         selection={selection}
         onEdit={() => props.onEditRow(selection.rowId)}
@@ -132,6 +141,14 @@ export function ResultPanel(props: ResultPanelProps) {
     input.kind === 'ready' && activePlan
       ? (input.plans.find(plan => plan.id === activePlan.id)?.units ?? [])
       : [];
+  const conditions = activePlan
+    ? listConditions(activePlan, activeUnits, draft.rows).filter(
+        condition => !props.compact || condition.key !== 'boxes-unknown'
+      )
+    : [];
+  const showsSelectionBar = selection !== null && !selectionVisible;
+  // 좁은 화면은 아래쪽 요약 막대가 같은 일을 한다.
+  const showsSummaryBar = !props.compact && activePlan && !cardVisible;
   const canCopyQuote =
     input.kind === 'ready' &&
     activePlan !== undefined &&
@@ -167,19 +184,30 @@ export function ResultPanel(props: ResultPanelProps) {
         적재 결과
       </h2>
 
-      {selection && !selectionVisible ? (
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-2 rounded-lg border border-hairline-strong bg-card/95 px-3 py-2 shadow-card backdrop-blur-sm">
-          <p className="min-w-0 truncate text-sm font-medium">
-            선택한 짐: {selection.label}
-          </p>
-          <Button
-            type="button"
-            variant="cream"
-            className="h-11 shrink-0"
-            onClick={scrollToSelection}
-          >
-            선택한 짐 보기
-          </Button>
+      {showsSelectionBar || showsSummaryBar ? (
+        // 높이를 차지하지 않아 나타날 때 아래 내용이 밀리지 않는다.
+        <div className="sticky top-0 z-10 -mb-4 h-0">
+          <div className="divide-y divide-hairline-soft rounded-lg border border-hairline-strong bg-card/95 px-3 shadow-card backdrop-blur-sm">
+            {showsSummaryBar ? (
+              <PinnedLine
+                testId="result-summary-bar"
+                text={summarizeInOneLine(
+                  activePlan,
+                  data,
+                  conditions.filter(({ important }) => important).length
+                )}
+                action="추천 보기"
+                onAction={() => goTo('recommendation')}
+              />
+            ) : null}
+            {showsSelectionBar ? (
+              <PinnedLine
+                text={`선택한 짐: ${selection.label}`}
+                action="선택한 짐 보기"
+                onAction={scrollToSelection}
+              />
+            ) : null}
+          </div>
         </div>
       ) : null}
 
@@ -227,43 +255,41 @@ export function ResultPanel(props: ResultPanelProps) {
           </Button>
         </Message>
       ) : null}
-      {input.kind === 'ready' && original ? (
-        <PlanDetails
+      {input.kind === 'ready' && activePlan ? (
+        <PlanSummary
           {...props}
+          cardRef={setCard}
+          plan={activePlan}
+          units={activeUnits}
+          comparing={reduced !== undefined}
+          conditionList={
+            <ConditionList
+              conditions={conditions}
+              rows={draft.rows}
+              rowsOpen={rowsOpen}
+              onRowsOpenChange={setRowsOpen}
+              onEditRow={props.onEditRow}
+              onEnterBoxes={props.onEnterBoxes}
+            />
+          }
+          quoteButton={
+            <Button
+              type="button"
+              variant="cream"
+              className="h-11 self-start px-3"
+              disabled={!canCopyQuote}
+              onClick={() => setQuoteOpen(true)}
+            >
+              <Copy aria-hidden="true" />
+              견적 문의용 목록 복사
+            </Button>
+          }
           selectionNode={selectionInPlan ? selectionNode : null}
-          actions={
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                className="h-11 px-3"
-                variant="outline"
-                onClick={() => {
-                  const heading = document.getElementById(
-                    'moving-truck-reduce'
-                  );
-                  heading?.focus({ preventScroll: true });
-                  heading?.scrollIntoView({ block: 'start' });
-                }}
-              >
-                짐 줄여 보기
-              </Button>
-              <Button
-                type="button"
-                variant="cream"
-                className="h-11 px-3"
-                disabled={!canCopyQuote}
-                onClick={() => setQuoteOpen(true)}
-              >
-                <Copy aria-hidden="true" />
-                견적 문의용 목록 복사
-              </Button>
-            </div>
-          }
-          original={original}
-          reduced={reduced ?? null}
-          unitsByPlan={
-            new Map(input.plans.map(plan => [plan.id, plan.units] as const))
-          }
+          onCompareWithout={rowIds => {
+            // 비교 결과가 제목 아래에 나온 뒤에 옮긴다.
+            flushSync(() => props.onExcludeRows(rowIds));
+            goTo('reduce');
+          }}
         />
       ) : null}
 
@@ -277,10 +303,6 @@ export function ResultPanel(props: ResultPanelProps) {
           comparison={
             comparisonData ? (
               <ComparisonTable comparison={comparisonData} />
-            ) : hasExclusions(draft) && status === 'calculating' ? (
-              <p className="text-sm text-muted-foreground">
-                줄인 목록을 다시 계산하고 있어요.
-              </p>
             ) : null
           }
           onSelectPlan={props.stage.selectPlan}
@@ -289,6 +311,25 @@ export function ResultPanel(props: ResultPanelProps) {
           onIncludeSeparate={props.onIncludeSeparate}
           onRestore={props.onRestoreExclusions}
           onApply={props.onApplyExclusions}
+        />
+      ) : null}
+
+      {input.kind === 'ready' && activePlan ? (
+        <PlanCalculation
+          data={data}
+          stage={props.stage}
+          plan={activePlan}
+          units={activeUnits}
+          assumptions={
+            <AssumptionList
+              conditions={conditions}
+              rows={draft.rows}
+              onEditRow={props.onEditRow}
+            />
+          }
+          open={detailsOpen}
+          onOpenChange={setDetailsOpen}
+          onPin={props.onPin}
         />
       ) : null}
 
@@ -326,6 +367,52 @@ export function ResultPanel(props: ResultPanelProps) {
           이사 체크리스트 보기
         </Link>
       ) : null}
+    </div>
+  );
+}
+
+/** 추천 카드가 화면 밖일 때 보여 줄 한 줄. */
+function summarizeInOneLine(
+  plan: PlanResult,
+  { combinations }: MovingDataSet,
+  conditionCount: number
+): string {
+  const { combinationId, title } = describeRecommendation(plan, combinations);
+  return [
+    combinationId ? getCombinationLabel(combinationId, combinations) : title,
+    conditionCount > 0 ? `확인할 것 ${conditionCount}가지` : null,
+  ]
+    .filter(text => text !== null)
+    .join(' · ');
+}
+
+function PinnedLine({
+  testId,
+  text,
+  action,
+  onAction,
+}: {
+  testId?: string;
+  text: string;
+  action: string;
+  onAction: () => void;
+}) {
+  return (
+    <div
+      data-testid={testId}
+      className="flex items-center justify-between gap-2 py-1"
+    >
+      <p className="min-w-0 truncate text-sm font-semibold tabular-nums">
+        {text}
+      </p>
+      <Button
+        type="button"
+        variant="ghost"
+        className="h-11 shrink-0 px-2"
+        onClick={onAction}
+      >
+        {action}
+      </Button>
     </div>
   );
 }
@@ -416,7 +503,7 @@ function InvalidResult({
       title="확인이 필요한 짐이 있어요"
       text={
         overLimit
-          ? '분해한 부품까지 더해 500개를 넘었어요. 수량을 줄이면 다시 계산해요.'
+          ? `분해한 부품까지 더해 ${MAX_TOTAL_UNITS}개를 넘었어요. 수량을 줄이면 다시 계산해요.`
           : '값을 고치면 바로 다시 계산해요. 그 전에는 차량을 추천하지 않아요.'
       }
     >
@@ -437,38 +524,37 @@ function InvalidResult({
   );
 }
 
-function PlanDetails({
+/** 추천과 이유, 확인할 것, 다음 행동을 이 순서로 보여준다. */
+function PlanSummary({
   data,
-  draft,
   estimate,
   stage,
+  cardRef,
+  plan,
+  units,
+  comparing,
+  conditionList,
+  quoteButton,
   selectionNode,
-  actions,
-  compact,
-  original,
-  reduced,
-  unitsByPlan,
-  onPin,
   onEditRow,
-  onEnterBoxes,
+  onCompareWithout,
 }: ResultPanelProps & {
+  cardRef: Ref<HTMLDivElement>;
+  plan: PlanResult;
+  units: TransportUnit[];
+  /** 줄인 목록이 있어 두 결과를 오갈 수 있다. */
+  comparing: boolean;
+  conditionList: ReactNode;
+  quoteButton: ReactNode;
   selectionNode: ReactNode;
-  actions: ReactNode;
-  original: PlanResult;
-  reduced: PlanResult | null;
-  unitsByPlan: Map<PlanId, TransportUnit[]>;
+  onCompareWithout: (rowIds: string[]) => void;
 }) {
-  const plan = (stage.planId === 'reduced' && reduced) || original;
-  const units = unitsByPlan.get(plan.id) ?? [];
   const { shown } = stage;
   const failed = plan.combinations.some(({ status }) => status === 'error');
-  const isEmpty =
-    plan.recommendation.kind === 'none' &&
-    plan.recommendation.reason === 'empty';
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      {reduced ? (
+      {comparing ? (
         <SegmentedControl
           label="볼 목록"
           value={plan.id}
@@ -477,19 +563,16 @@ function PlanDetails({
         />
       ) : null}
       <RecommendationCard
+        ref={cardRef}
         plan={plan}
+        units={units}
         combinations={data.combinations}
         vehicles={data.vehicles}
-      />
-      <ConditionList
-        conditions={listConditions(plan, units, draft.rows).filter(
-          condition => !compact || condition.key !== 'boxes-unknown'
-        )}
-        rows={draft.rows}
         onEditRow={onEditRow}
-        onEnterBoxes={onEnterBoxes}
+        onCompareWithout={onCompareWithout}
       />
-      {actions}
+      {conditionList}
+      {quoteButton}
       {selectionNode}
       {failed ? (
         <Button
@@ -502,7 +585,8 @@ function PlanDetails({
           다시 계산
         </Button>
       ) : null}
-      {shown && !isEmpty ? (
+      {/* 싣지 못한 이유와 남은 짐은 접지 않는다. */}
+      {shown && !isEmptyPlan(plan) && shown.result.status !== 'fit' ? (
         <CombinationDetails
           data={data}
           units={units}
@@ -511,7 +595,7 @@ function PlanDetails({
           stage={stage}
         />
       ) : null}
-      {!shown && !isEmpty ? (
+      {!shown && !isEmptyPlan(plan) ? (
         <AllRejectedIssues
           plan={plan}
           units={units}
@@ -519,30 +603,83 @@ function PlanDetails({
           combinations={data.combinations}
         />
       ) : null}
-      <div className="border-b border-hairline-soft">
-        {isEmpty ? null : (
-          <Disclosure title="차량 조합별 결과">
-            <CombinationTable
-              plan={plan}
-              combinations={data.combinations}
-              shownCombinationId={shown?.combinationId ?? null}
-              onSelect={onPin}
-            />
-          </Disclosure>
-        )}
-        <Disclosure title="차량 규격 보기">
-          <VehicleSpecList vehicles={data.vehicles} />
-        </Disclosure>
-        <Disclosure title="어떻게 계산했나요?">
-          <p className="text-sm leading-relaxed break-keep">
-            짐을 포장한 크기의 상자로 보고 정해진 순서로 배치해 봐요. 아래 짐
-            하나가 바닥 전체를 받칠 때만 쌓아서 실제보다 차량이 크게 나올 수
-            있어요. 계단, 승강기, 고정 작업은 계산하지 않아요.
-          </p>
-        </Disclosure>
-      </div>
     </div>
   );
+}
+
+/** 추천을 이해하는 데 꼭 필요하지 않은 계산 과정. */
+function PlanCalculation({
+  data,
+  stage,
+  plan,
+  units,
+  assumptions,
+  open,
+  onOpenChange,
+  onPin,
+}: Pick<ResultPanelProps, 'data' | 'stage' | 'onPin'> & {
+  plan: PlanResult;
+  units: TransportUnit[];
+  assumptions: ReactNode;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { shown } = stage;
+  return (
+    <Disclosure
+      title="자세한 계산"
+      open={open}
+      onOpenChange={onOpenChange}
+      className="border-b"
+    >
+      <div className="flex flex-col gap-4">
+        {isEmptyPlan(plan) ? null : (
+          <>
+            {shown?.result.status === 'fit' ? (
+              <CombinationDetails
+                data={data}
+                units={units}
+                result={shown.result}
+                source={shown.source}
+                stage={stage}
+              />
+            ) : null}
+            <section aria-labelledby="moving-truck-combinations">
+              <h3
+                id="moving-truck-combinations"
+                className="text-sm font-semibold"
+              >
+                차량 조합별 결과
+              </h3>
+              <CombinationTable
+                plan={plan}
+                combinations={data.combinations}
+                shownCombinationId={shown?.combinationId ?? null}
+                onSelect={onPin}
+              />
+            </section>
+          </>
+        )}
+        {assumptions}
+        <div>
+          <Disclosure title="차량 규격 보기">
+            <VehicleSpecList vehicles={data.vehicles} />
+          </Disclosure>
+          <Disclosure title="어떻게 계산했나요?">
+            <p className="text-sm leading-relaxed break-keep">
+              짐을 포장한 크기의 상자로 보고 정해진 순서로 배치해 봐요. 아래 짐
+              하나가 바닥 전체를 받칠 때만 쌓아서 실제보다 차량이 크게 나올 수
+              있어요. 계단, 승강기, 고정 작업은 계산하지 않아요.
+            </p>
+          </Disclosure>
+        </div>
+      </div>
+    </Disclosure>
+  );
+}
+
+function isEmptyPlan({ recommendation }: PlanResult): boolean {
+  return recommendation.kind === 'none' && recommendation.reason === 'empty';
 }
 
 const SOURCE_LABELS = {
@@ -575,6 +712,7 @@ function CombinationDetails({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h3
           id="moving-truck-shown"
+          {...focusTarget('shown-combination')}
           tabIndex={-1}
           className="flex scroll-mt-24 flex-col outline-none"
         >

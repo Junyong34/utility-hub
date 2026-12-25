@@ -6,6 +6,7 @@ import {
   TRUCK_EXAMPLE,
 } from '../domain/truck-example.ts';
 import type { SourceRef, VehicleSpec } from '../domain/types.ts';
+import { TRUCK_1T, TRUCK_2_5T } from '../domain/vehicles.ts';
 import {
   formatDimension,
   formatDimensions,
@@ -16,12 +17,19 @@ import { getCombinationLabel } from './calculator/result-view.ts';
 
 const { vehicles, combinations } = MOVING_DATA;
 const { withRefrigerator, withoutRefrigerator } = TRUCK_EXAMPLE;
-const [ONE_TON, TWO_AND_HALF_TON] = vehicles;
+const ONE_TON = findVehicle(TRUCK_1T);
+const TWO_AND_HALF_TON = findVehicle(TRUCK_2_5T);
 const REFRIGERATOR_HEIGHT = formatDimension(
   EXAMPLE_REFRIGERATOR.variant.size.heightMm
 );
 /** 데이터 버전은 `날짜.순번`이다. */
 const CALCULATED_ON = MOVING_DATA.version.split('.')[0];
+
+function findVehicle(vehicleId: string): VehicleSpec {
+  const vehicle = vehicles.find(({ id }) => id === vehicleId);
+  if (!vehicle) throw new Error(`비교 예시의 차량이 없습니다: ${vehicleId}`);
+  return vehicle;
+}
 
 const HEADER_CELL = 'py-2 pr-3 align-bottom font-semibold last:pr-0';
 const BODY_CELL = 'py-3 pr-3 tabular-nums last:pr-0';

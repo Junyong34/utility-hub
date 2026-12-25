@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-
-const PATH = '/tools/moving-truck-calculator';
+import {
+  PATH,
+  addSofa,
+  addTvStand,
+  waitUntilReady,
+} from './moving-truck-actions';
 
 /** 외부 스크립트 대신 분석 도구로 보낸 호출을 모은다. */
 async function collectEvents(page: Page) {
@@ -19,18 +23,6 @@ async function collectEvents(page: Page) {
     );
 }
 
-async function waitUntilReady(page: Page) {
-  await expect(page.locator('[data-ready="true"]')).toBeVisible();
-}
-
-async function addVariant(page: Page, item: string, variant: RegExp) {
-  await page
-    .getByRole('button', { name: `${item} 규격 고르기`, exact: true })
-    .click();
-  await page.getByRole('button', { name: variant }).click();
-  await page.getByRole('button', { name: '품목 목록으로 돌아가기' }).click();
-}
-
 test('휴대폰에서는 결과 화면을 열었을 때만 결과 확인을 한 번 기록한다', async ({
   page,
 }) => {
@@ -39,8 +31,8 @@ test('휴대폰에서는 결과 화면을 열었을 때만 결과 확인을 한 
   await page.goto(PATH);
   await waitUntilReady(page);
 
-  await addVariant(page, '소파', /^3인용 .*KIVIK.* 담기$/);
-  await addVariant(page, '거실장', /^폭 180cm .* 담기$/);
+  await addSofa(page);
+  await addTvStand(page);
   const showResult = page.getByRole('button', { name: /결과 보기$/ });
   await expect(showResult).toBeEnabled();
   await expect(page.getByTestId('recommendation')).toBeAttached();
@@ -72,7 +64,7 @@ test('저장한 목록이 복원되기만 하면 아무것도 기록하지 않�
   const events = await collectEvents(page);
   await page.goto(PATH);
   await waitUntilReady(page);
-  await addVariant(page, '거실장', /^폭 180cm .* 담기$/);
+  await addTvStand(page);
   await expect.poll(events).toEqual([
     ['event', 'moving_truck_input'],
     ['event', 'moving_truck_result_view'],

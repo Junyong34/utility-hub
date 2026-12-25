@@ -1,11 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-
-const PATH = '/tools/moving-truck-calculator';
-
-async function openCalculator(page: Page) {
-  await page.goto(PATH);
-  await expect(page.locator('[data-ready="true"]')).toBeVisible();
-}
+import { expect, test } from '@playwright/test';
+import { PATH, openCalculator } from './moving-truck-actions';
 
 test.describe('자바스크립트 없이 읽는 첫 방문자', () => {
   test.use({ javaScriptEnabled: false });

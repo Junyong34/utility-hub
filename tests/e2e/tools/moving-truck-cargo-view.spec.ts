@@ -1,10 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-
-const PATH = '/tools/moving-truck-calculator';
+import { addTvStand, addVariant, openCalculator } from './moving-truck-actions';
 
 /** 장면에 뜨는 라벨을 기준으로 누를 곳을 찾는다(px). 라벨은 대상의 윗면 바로 위에 있다. */
 const CAB = { label: '운전석', dx: 0, dy: 45 };
-const EMPTY_BED = { label: '후문', dx: -50, dy: 90 };
+const EMPTY_BED = { label: '뒷문', dx: -50, dy: 90 };
 const TV_STAND = { label: '거실장', dx: 0, dy: 20 };
 const AIR_PURIFIER = { label: '공기청정기', dx: 0, dy: 30 };
 
@@ -18,27 +17,15 @@ const unloadedScene = (page: Page) =>
   });
 const card = (page: Page) => page.getByTestId('selected-unit-card');
 
-async function openCalculator(page: Page) {
-  await page.goto(PATH);
-  await expect(page.locator('[data-ready="true"]')).toBeVisible();
-}
-
 /** 거실장 뒤에 공기청정기가 가려지는 세 가지 짐. */
 async function loadThreeItems(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openCalculator(page);
   const search = page.getByRole('searchbox', { name: '짐 검색' });
-  for (const [name, variant] of [
-    ['거실장', /^폭 180cm .* 담기$/],
-    ['공기청정기', /AS065PWHA.* 담기$/],
-  ] as const) {
-    await search.fill(name);
-    await page
-      .getByRole('button', { name: `${name} 규격 고르기`, exact: true })
-      .click();
-    await page.getByRole('button', { name: variant }).click();
-    await page.getByRole('button', { name: '품목 목록으로 돌아가기' }).click();
-  }
+  await search.fill('거실장');
+  await addTvStand(page);
+  await search.fill('공기청정기');
+  await addVariant(page, '공기청정기', /AS065PWHA.* 담기$/);
   await search.fill('안마의자');
   await page
     .getByRole('button', { name: '안마의자 담기', exact: true })

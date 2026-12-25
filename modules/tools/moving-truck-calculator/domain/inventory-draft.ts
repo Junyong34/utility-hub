@@ -1,4 +1,9 @@
 import { collectInventoryIssues, ORIENTATION_ORDER } from './inventory.ts';
+import {
+  MAX_NAME_LENGTH,
+  MAX_ROW_QUANTITY,
+  MIN_ROW_QUANTITY,
+} from './limits.ts';
 import type {
   InventoryDraft,
   InventoryRow,
@@ -14,8 +19,6 @@ import type {
 
 const DRAFT_VERSION = 2;
 const LEGACY_DRAFT_VERSION = 1;
-const MAX_NAME_LENGTH = 40;
-const MAX_QUANTITY = 200;
 
 const SPACE_IDS: readonly SpaceId[] = [
   'living',
@@ -47,7 +50,7 @@ export const parseInventoryDraft: ParseInventoryDraft = raw => {
     }
 
     const draft = readDraft(stored, version);
-    // 전체 500개 초과는 사용자가 고칠 수 있도록 여기서 거부하지 않는다.
+    // 전체 개수 초과는 사용자가 고칠 수 있도록 여기서 거부하지 않는다.
     return collectInventoryIssues(draft, 'reduced').length === 0
       ? { ok: true, draft }
       : { ok: false, reason: 'corrupt' };
@@ -89,7 +92,11 @@ function readUnmeasuredItem(
   const { length } = [...name];
   if (length === 0 || length > MAX_NAME_LENGTH) throw new InvalidDraftError();
   const quantity = readNumber(item.quantity);
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
+  if (
+    !Number.isInteger(quantity) ||
+    quantity < MIN_ROW_QUANTITY ||
+    quantity > MAX_ROW_QUANTITY
+  ) {
     throw new InvalidDraftError();
   }
   return {

@@ -1,3 +1,11 @@
+import {
+  MAX_NAME_LENGTH,
+  MAX_ROW_QUANTITY,
+  MAX_SIDE_MM,
+  MAX_TOTAL_UNITS,
+  MAX_WEIGHT_GRAMS,
+  MIN_ROW_QUANTITY,
+} from './limits.ts';
 import type {
   BundleWeightFloor,
   EstimateRule,
@@ -41,12 +49,6 @@ interface RowReference {
   isBoxPreset: boolean;
   requiresSpecialist: boolean;
 }
-
-const MAX_NAME_LENGTH = 40;
-const MAX_SIDE_MM = 10_000;
-const MAX_WEIGHT_GRAMS = 10_000_000;
-const MAX_ROW_QUANTITY = 200;
-const MAX_TOTAL_UNITS = 500;
 
 const SIZE_FIELDS = ['widthMm', 'depthMm', 'heightMm'] as const;
 
@@ -120,7 +122,7 @@ export const normalizeInventory: NormalizeInventory = (draft, data, planId) => {
   };
 };
 
-/** 행 ID, 입력 범위, 제외 수량의 오류. 전체 500개 한도는 포함하지 않는다. */
+/** 행 ID, 입력 범위, 제외 수량의 오류. 전체 개수 한도는 포함하지 않는다. */
 export function collectInventoryIssues(
   draft: InventoryDraft,
   planId: PlanId
@@ -183,7 +185,12 @@ function checkMeasurable(value: Measurable, prefix: string): FieldIssue[] {
     );
   }
   issues.push(
-    ...checkNumber(value.quantity, `${prefix}quantity`, 1, MAX_ROW_QUANTITY)
+    ...checkNumber(
+      value.quantity,
+      `${prefix}quantity`,
+      MIN_ROW_QUANTITY,
+      MAX_ROW_QUANTITY
+    )
   );
   if (value.weightGrams !== null) {
     issues.push(
@@ -245,7 +252,9 @@ function findNumberProblem(
 }
 
 function isValidQuantity(quantity: number): boolean {
-  return findNumberProblem(quantity, 1, MAX_ROW_QUANTITY) === null;
+  return (
+    findNumberProblem(quantity, MIN_ROW_QUANTITY, MAX_ROW_QUANTITY) === null
+  );
 }
 
 function findTotalLimitIssue(

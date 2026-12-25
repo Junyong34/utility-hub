@@ -1,8 +1,8 @@
 import type { SourceRef, VehicleCombination, VehicleSpec } from './types.ts';
 
 /** 규격을 바꿔도 유지하는 등급별 ID다. */
-const TRUCK_1T = 'box-truck-1t';
-const TRUCK_2_5T = 'box-truck-2-5t';
+export const TRUCK_1T = 'box-truck-1t';
+export const TRUCK_2_5T = 'box-truck-2-5t';
 const TRUCK_5T = 'box-truck-5t';
 
 const CHECKED_ON = '2026-12-24';

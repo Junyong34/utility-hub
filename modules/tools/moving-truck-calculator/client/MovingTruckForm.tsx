@@ -1,16 +1,12 @@
 'use client';
 
-import { Package } from 'lucide-react';
 import {
   Suspense,
   lazy,
-  useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type CSSProperties,
   type ComponentProps,
   type RefObject,
@@ -20,7 +16,6 @@ import { CalculatorResetMenu } from '@/modules/calculator-session/client';
 import { CALCULATOR_TOOL_LABELS } from '@/modules/calculator-session/public';
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/class-names';
-import { StatusBadge } from '@/shared/ui/status-badge';
 import { getSizePresets, type ItemSizePreset } from '../domain/size-presets.ts';
 import type {
   InventoryDraft,
@@ -36,6 +31,11 @@ import {
   describeMobileSummary,
   describeSelectedUnit,
 } from '../ui/calculator/result-view.ts';
+import {
+  selectEditRow,
+  selectFocusTarget,
+  selectUnmeasuredRow,
+} from '../ui/calculator/screen-targets.ts';
 import type { MovingTruckFormProps } from './contracts.ts';
 import {
   addOrMergeRow,
@@ -49,8 +49,9 @@ import {
   createBoxRow,
   createCustomRow,
   createOwnSizeRow,
+  createRowId,
   excludeDisposalPlanned,
-  listExclusionChanges,
+  excludeRows,
   promoteUnmeasuredToRow,
   removeRow,
   removeUnmeasured,
@@ -66,6 +67,10 @@ import {
   type RemovedUnmeasured,
 } from './form/draft-editing.ts';
 import { TOOL_ID } from './form/draft-persistence.ts';
+import {
+  describeExclusionChanges,
+  findCommitError,
+} from './form/draft-commit.ts';
 import { GettingStarted } from './form/GettingStarted.tsx';
 import { InventoryActions } from './form/InventoryActions.tsx';
 import {
@@ -76,6 +81,8 @@ import {
   type ListNotice,
 } from './form/InventoryPanel.tsx';
 import type { OpenSpaces } from './form/inventory-groups.ts';
+import { MobileResultSummary } from './form/MobileResultSummary.tsx';
+import { RestoreMessage } from './form/RestoreMessage.tsx';
 import { ResultPanel } from './form/ResultPanel.tsx';
 import {
   RowEditorDialog,
@@ -83,17 +90,15 @@ import {
 } from './form/RowEditorDialog.tsx';
 import { StagePanel } from './form/StagePanel.tsx';
 import { useEstimate } from './form/use-estimate.ts';
-import {
-  useInventoryDraft,
-  type RestoreNotice,
-} from './form/use-inventory-draft.ts';
+import { useFormNavigation } from './form/use-form-navigation.ts';
+import { useInventoryDraft } from './form/use-inventory-draft.ts';
 import { useStage } from './form/use-stage.ts';
+import { useRevealAboveBar, useStickyBarHold } from './form/use-sticky-bar.ts';
 import { useTruckAnalytics } from './form/use-truck-analytics.ts';
+import { useIsXl, useWorkspaceHeight } from './form/use-workspace-height.ts';
 
 // 이미지 카드와 크기 입력은 창을 열 때 받는다.
 const AssetPickerDialog = lazy(() => import('./form/AssetPickerDialog.tsx'));
-
-type View = 'input' | 'result';
 
 /** PC에서는 캔버스를 그대로 둔 채 좌우 메뉴만 스크롤한다. */
 const PANEL_CLASS =
@@ -103,42 +108,10 @@ const INITIAL_BROWSE: BrowseState = {
   query: '',
   itemId: null,
 };
-const LIMIT_MESSAGE =
-  '분해한 부품까지 더해 500개까지 계산할 수 있어요. 수량을 줄여 주세요.';
-
-function createRowId(
-  rows: InventoryRow[],
-  unmeasured: UnmeasuredItem[]
-): string {
-  const base = `row-${Date.now().toString(36)}`;
-  const isUsed = (id: string) =>
-    rows.some(row => row.id === id) || unmeasured.some(item => item.id === id);
-  let id = base;
-  for (let index = 2; isUsed(id); index += 1) id = `${base}-${index}`;
-  return id;
-}
-
-const XL_QUERY = '(min-width: 1280px)';
-
-function subscribeXl(callback: () => void) {
-  const mq = window.matchMedia(XL_QUERY);
-  mq.addEventListener('change', callback);
-  return () => mq.removeEventListener('change', callback);
-}
-
-function getXlSnapshot() {
-  return window.matchMedia(XL_QUERY).matches;
-}
-
-function useIsXl(): boolean {
-  return useSyncExternalStore(subscribeXl, getXlSnapshot, () => false);
-}
 
 export function MovingTruckForm(props: MovingTruckFormProps) {
   const { data, normalizeInventory, runner, Scene, expanded } = props;
   const inventoryPanelId = useId();
-  const [requestedView, setView] = useState<View>('input');
-  const [collapsed, setInventoryCollapsed] = useState(false);
   const [browse, setBrowse] = useState(INITIAL_BROWSE);
   const [openSpaces, setOpenSpaces] = useState<OpenSpaces>({});
   const [assetsOpen, setAssetsOpen] = useState(false);
@@ -151,32 +124,27 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
     | null
   >(null);
   const [reduceNotice, setReduceNotice] = useState<string | null>(null);
-  const [holdStickyHidden, setHoldStickyHidden] = useState(false);
-  const [workspaceHeight, setWorkspaceHeight] = useState<number | null>(null);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const workspaceGridRef = useRef<HTMLDivElement>(null);
   const inventoryRef = useRef<HTMLFieldSetElement>(null);
-  const inventoryScrollTopRef = useRef(0);
   const stickyBarRef = useRef<HTMLDivElement>(null);
-  const holdingStickyRef = useRef(false);
   const resultRef = useRef<HTMLElement>(null);
   const resultHeadingRef = useRef<HTMLHeadingElement>(null);
   const mobileResultHeadingRef = useRef<HTMLHeadingElement>(null);
   const undoRef = useRef<HTMLButtonElement>(null);
   const assetsOpenerRef = useRef<HTMLElement | null>(null);
   const openerRef = useRef<HTMLElement | null>(null);
-  /** 결과를 보고 돌아올 때 복구할 입력 화면의 위치. */
-  const inputPlaceRef = useRef<{ focus: HTMLElement | null; scrollY: number }>({
-    focus: null,
-    scrollY: 0,
-  });
 
-  const getVisibleResultHeading = () =>
-    mobileResultHeadingRef.current &&
-    mobileResultHeadingRef.current.offsetParent !== null
-      ? mobileResultHeadingRef.current
-      : resultHeadingRef.current;
+  const stickyHold = useStickyBarHold(rootRef, stickyBarRef);
+  const navigation = useFormNavigation({
+    rootRef,
+    inventoryRef,
+    resultRef,
+    headingRef: resultHeadingRef,
+    mobileHeadingRef: mobileResultHeadingRef,
+  });
+  const { goToInput, getVisibleResultHeading } = navigation;
 
   const {
     ready,
@@ -197,66 +165,11 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
       setEditor(null);
       setListNotice(null);
       setReduceNotice(null);
-      setView('input');
-      setInventoryCollapsed(false);
-      inventoryScrollTopRef.current = 0;
-      holdingStickyRef.current = false;
-      setHoldStickyHidden(false);
-      inputPlaceRef.current = { focus: null, scrollY: 0 };
+      navigation.reset();
+      stickyHold.release();
     },
   });
 
-  useEffect(() => {
-    if (!holdStickyHidden) return;
-    let rafId: number | null = null;
-    const release = () => {
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
-      }
-      holdingStickyRef.current = false;
-      setHoldStickyHidden(false);
-    };
-    const releaseNextFrame = () => {
-      if (rafId !== null) return;
-      rafId = requestAnimationFrame(release);
-    };
-    window.addEventListener('click', release);
-    window.addEventListener('mouseup', releaseNextFrame);
-    window.addEventListener('pointercancel', release);
-    window.addEventListener('touchcancel', release);
-    window.addEventListener('scroll', release, {
-      passive: true,
-      capture: true,
-    });
-    window.addEventListener('keydown', release);
-    return () => {
-      if (rafId !== null) cancelAnimationFrame(rafId);
-      window.removeEventListener('click', release);
-      window.removeEventListener('mouseup', releaseNextFrame);
-      window.removeEventListener('pointercancel', release);
-      window.removeEventListener('touchcancel', release);
-      window.removeEventListener('scroll', release, { capture: true });
-      window.removeEventListener('keydown', release);
-    };
-  }, [holdStickyHidden]);
-
-  const holdStickyForTap = (eventTarget: EventTarget | null) => {
-    if (holdingStickyRef.current) return;
-    const active = document.activeElement;
-    if (
-      active instanceof HTMLInputElement &&
-      rootRef.current?.contains(active) &&
-      eventTarget !== active &&
-      !(
-        eventTarget instanceof Node &&
-        stickyBarRef.current?.contains(eventTarget)
-      )
-    ) {
-      holdingStickyRef.current = true;
-      flushSync(() => setHoldStickyHidden(true));
-    }
-  };
   const estimate = useEstimate(draft, props);
   const { trackEdit, trackReduce } = useTruckAnalytics({
     rootRef,
@@ -266,77 +179,22 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
   const issues = estimate.input.kind === 'invalid' ? estimate.input.issues : [];
   const hasEntries = draft.rows.length > 0 || draft.unmeasured.length > 0;
   const canEstimate = estimate.input.kind === 'ready';
-  const inventoryCollapsed = canEstimate && collapsed;
-  const view = canEstimate ? requestedView : 'input';
-  const showBar = hasEntries && view === 'input' && !holdStickyHidden;
-  const hasSaveFailed = Boolean(saveFailed);
-  const hasRestoreNotice = Boolean(restoreNotice);
-
-  useEffect(() => {
-    const grid = workspaceGridRef.current;
-    if (!grid) return;
-    const mq = window.matchMedia(XL_QUERY);
-    let rafId: number | null = null;
-    let active = true;
-
-    const measure = () => {
-      rafId = null;
-      if (!active) return;
-      if (!mq.matches) {
-        setWorkspaceHeight(null);
-        return;
-      }
-      const docTop = grid.getBoundingClientRect().top + window.scrollY;
-      const next = Math.max(240, Math.floor(window.innerHeight - docTop - 16));
-      setWorkspaceHeight(prev => (prev === next ? prev : next));
-    };
-
-    const schedule = () => {
-      if (rafId !== null) return;
-      rafId = requestAnimationFrame(measure);
-    };
-
-    measure();
-    window.addEventListener('resize', schedule);
-    mq.addEventListener('change', schedule);
-    document.fonts?.ready?.then(() => {
-      if (active) schedule();
-    });
-
-    return () => {
-      active = false;
-      if (rafId !== null) cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', schedule);
-      mq.removeEventListener('change', schedule);
-    };
-  }, [hasSaveFailed, hasRestoreNotice, expanded]);
-
-  // 첫 담기나 키보드 닫기 직후 하단 막대가 누른 행을 가릴 때만 움직인다.
-  useLayoutEffect(() => {
-    const bar = stickyBarRef.current;
-    const target = document.activeElement;
-    if (
-      !showBar ||
-      !bar?.offsetHeight ||
-      !target ||
-      !inventoryRef.current?.contains(target)
-    )
-      return;
-    const overlap =
-      target.getBoundingClientRect().bottom - bar.getBoundingClientRect().top;
-    if (overlap > 0) window.scrollBy({ top: overlap + 8, behavior: 'instant' });
-  }, [showBar]);
+  const inventoryCollapsed = canEstimate && navigation.collapsed;
+  const view = canEstimate ? navigation.requestedView : 'input';
+  const showBar = hasEntries && view === 'input' && !stickyHold.held;
+  const workspaceHeight = useWorkspaceHeight(
+    workspaceGridRef,
+    [saveFailed, Boolean(restoreNotice), expanded].join()
+  );
+  useRevealAboveBar(stickyBarRef, inventoryRef, showBar);
 
   // ---- 목록 변경 ----
 
   /** 유효한 목록만 확정하고 저장한다. 거절하면 이유를 돌려준다. */
   const commit = (next: InventoryDraft): string | null => {
     const checked = normalizeInventory(next, data, 'original');
-    // 이미 고칠 값이 있는 목록은 문제를 늘리지 않는 수정만 받는다.
-    if (!checked.ok && checked.issues.length > issues.length)
-      return checked.issues.some(({ reason }) => reason === 'quantity-limit')
-        ? LIMIT_MESSAGE
-        : '확인이 필요한 값이 있어 담지 못했어요. 입력한 값을 확인해 주세요.';
+    const error = findCommitError(checked, issues.length);
+    if (error) return error;
     updateDraft(next, checked.ok);
     if (restoreNotice) dismissRestoreNotice();
     return null;
@@ -355,13 +213,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
     }
     if (next.rows !== draft.rows || next.boxState !== draft.boxState)
       trackEdit();
-    const changes = listExclusionChanges(draft, next);
-    const changeText =
-      changes.length > 0
-        ? `짐 줄여 보기의 제외 수량도 맞췄어요: ${changes
-            .map(({ name, from, to }) => `${name} ${from}개 → ${to}개`)
-            .join(', ')}`
-        : null;
+    const changeText = describeExclusionChanges(draft, next);
     const message = [text, changeText].filter(Boolean).join(' ');
     setListNotice(
       message
@@ -483,7 +335,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
     if (editor.mode !== 'edit') releaseSpace(row.spaceId);
     const shouldClearSearch = editor.clearSearchOnSave === true;
     const focusAfterSave =
-      shouldClearSearch || isMeasure ? `[data-edit-row="${row.id}"]` : null;
+      shouldClearSearch || isMeasure ? selectEditRow(row.id) : null;
     if (shouldClearSearch) {
       setBrowse(current => ({ ...current, query: '', itemId: null }));
     }
@@ -522,7 +374,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
     flushSync(() => setEditor(null));
     if (assetsOpen) return;
     const target = rootRef.current?.querySelector<HTMLElement>(
-      `[data-unmeasured-row="${item.id}"]`
+      selectUnmeasuredRow(item.id)
     );
     if (target) {
       openerRef.current = target;
@@ -570,7 +422,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
       );
     });
     rootRef.current
-      ?.querySelector<HTMLElement>(`[data-unmeasured-row="${removed.item.id}"]`)
+      ?.querySelector<HTMLElement>(selectUnmeasuredRow(removed.item.id))
       ?.focus();
   };
 
@@ -600,11 +452,11 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
       if (restored)
         setOpenSpaces(current => ({ ...current, [restored.spaceId]: true }));
     });
-    rootRef.current
-      ?.querySelector<HTMLElement>(
-        `[data-edit-row="${removed.entries[0]?.row.id}"]`
-      )
-      ?.focus();
+    const [restored] = removed.entries;
+    if (restored)
+      rootRef.current
+        ?.querySelector<HTMLElement>(selectEditRow(restored.row.id))
+        ?.focus();
   };
 
   const chooseBoxes = (choice: BoxChoice) =>
@@ -659,82 +511,17 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
     if (row) openEditor({ mode: 'edit', row });
   };
 
-  const showResult = () => {
-    inputPlaceRef.current.scrollY = window.scrollY;
-    flushSync(() => setView('result'));
-    getVisibleResultHeading()?.focus({ preventScroll: true });
-    rootRef.current?.scrollIntoView({ block: 'start' });
-  };
-
-  const toggleInventory = () => {
-    if (!inventoryCollapsed) {
-      inventoryScrollTopRef.current = inventoryRef.current?.scrollTop ?? 0;
-      setInventoryCollapsed(true);
-      return;
-    }
-    flushSync(() => setInventoryCollapsed(false));
-    if (inventoryRef.current) {
-      inventoryRef.current.scrollTop = inventoryScrollTopRef.current;
-    }
-  };
-
-  const viewConditions = () => {
-    const target =
-      resultRef.current?.querySelector<HTMLElement>(
-        '[data-testid="recommendation"]'
-      ) ?? resultRef.current;
-    target?.scrollIntoView({ block: 'start' });
-    resultRef.current
-      ?.querySelector<HTMLElement>('#moving-truck-shown, h3, button')
-      ?.focus({ preventScroll: true });
-  };
-
-  const viewShownReason = () => {
-    const target =
-      resultRef.current?.querySelector<HTMLElement>('#moving-truck-shown') ??
-      resultRef.current;
-    target?.scrollIntoView({ block: 'start' });
-    target?.focus({ preventScroll: true });
-  };
-
-  const showInput = () => {
-    flushSync(() => setView('input'));
-    const { focus, scrollY } = inputPlaceRef.current;
-    if (focus?.isConnected) focus.focus({ preventScroll: true });
-    window.scrollTo({ top: scrollY });
-  };
-
-  /** 결과의 안내에서 입력 화면의 특정 위치로 바로 간다. */
-  const goToInput = (selector: string) => {
-    flushSync(() => {
-      setView('input');
-      setInventoryCollapsed(false);
-    });
-    if (inventoryRef.current) {
-      inventoryRef.current.scrollTop = inventoryScrollTopRef.current;
-    }
-    const target = rootRef.current?.querySelector<HTMLElement>(selector);
-    target?.focus({ preventScroll: true });
-    target?.scrollIntoView({ block: 'center' });
-  };
-
-  const viewItems = () => {
-    if (draft.rows.some(row => row.kind === 'item'))
-      goToInput('[data-focus="items"]');
-    else if (draft.rows.length) goToInput('[data-focus="boxes"]');
-    else goToInput('[data-focus="unmeasured"]');
-  };
   const enterBoxes = () => {
     flushSync(() =>
       setBrowse({ category: BOX_CATEGORY, query: '', itemId: null })
     );
-    goToInput('[data-focus="box-picker"]');
+    goToInput(selectFocusTarget('box-picker'));
   };
   const applyReduced = () => {
     const next = applyExclusions(draft);
     changeExclusions(next, '제외한 짐을 목록에서 뺐어요.');
     if (!next.rows.some(row => !row.separateTransport)) {
-      goToInput('[data-focus="search"]');
+      goToInput(selectFocusTarget('search'));
     }
   };
 
@@ -748,9 +535,9 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
     <div
       ref={rootRef}
       data-ready={ready}
-      onTouchStartCapture={event => holdStickyForTap(event.target)}
+      onTouchStartCapture={event => stickyHold.holdForTap(event.target)}
       onPointerDownCapture={event => {
-        if (event.pointerType === 'touch') holdStickyForTap(event.target);
+        if (event.pointerType === 'touch') stickyHold.holdForTap(event.target);
       }}
       className={cn(
         'group/form flex min-w-0 flex-col gap-6',
@@ -797,7 +584,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
           aria-label="우리 집 짐"
           disabled={!ready}
           onFocus={event => {
-            inputPlaceRef.current.focus = event.target;
+            navigation.rememberInputFocus(event.target);
           }}
           className={cn(
             'flex min-w-0 flex-col gap-4 lg:row-span-3 xl:row-span-1',
@@ -808,15 +595,6 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
         >
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="me-auto text-heading-5 font-semibold">우리 집 짐</h2>
-            <Button
-              type="button"
-              variant="onCream"
-              className="h-11 px-2 text-caption"
-              onClick={enterBoxes}
-            >
-              <Package aria-hidden="true" />
-              잔짐 박스
-            </Button>
             <CalculatorResetMenu
               scopeLabel={CALCULATOR_TOOL_LABELS[TOOL_ID]}
               disabled={!ready}
@@ -853,7 +631,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
             onAddFromQuery={addFromQuery}
             onAddBox={addBox}
             onEnterBoxes={enterBoxes}
-            onViewItems={viewItems}
+            onViewItems={() => navigation.viewItems(draft)}
             onEditRow={editRow}
             onRemoveRow={removeOne}
             onQuantity={(rowId, quantity) =>
@@ -872,7 +650,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
         {!hasEntries ? (
           ready ? (
             <GettingStarted
-              onSearch={() => goToInput('[data-focus="search"]')}
+              onSearch={() => goToInput(selectFocusTarget('search'))}
               onOpenAssets={openAssets}
             />
           ) : null
@@ -883,8 +661,12 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
             inventoryCollapsed={inventoryCollapsed}
             inventoryPanelId={inventoryPanelId}
             targetStageHeight={workspaceHeight}
-            onToggleInventory={toggleInventory}
-            onShowInput={showInput}
+            onToggleInventory={
+              inventoryCollapsed
+                ? navigation.expandInventory
+                : navigation.collapseInventory
+            }
+            onShowInput={navigation.showInput}
             sectionRef={resultRef}
             Scene={Scene}
             data={data}
@@ -898,11 +680,14 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
             }
             onEditRow={editRow}
             onMeasureUnmeasured={measureUnmeasured}
-            onViewConditions={viewConditions}
-            onViewReason={viewShownReason}
+            onViewConditions={navigation.viewRecommendation}
+            onViewReason={navigation.viewShownReason}
             onEnterBoxes={enterBoxes}
             onExclude={(rowId, quantity) =>
               changeExclusions(setExcluded(draft, rowId, quantity), null)
+            }
+            onExcludeRows={rowIds =>
+              changeExclusions(excludeRows(draft, rowIds), null)
             }
             onExcludeDisposal={() =>
               changeExclusions(
@@ -935,12 +720,10 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
           <InventoryActions
             draft={draft}
             input={estimate.input}
-            onViewItems={viewItems}
-            onViewUnmeasured={() => goToInput('[data-focus="unmeasured"]')}
-            onViewIssue={rowId =>
-              goToInput(`[data-edit-row="${CSS.escape(rowId)}"]`)
-            }
-            onShowResult={showResult}
+            onViewItems={() => navigation.viewItems(draft)}
+            onViewUnmeasured={() => goToInput(selectFocusTarget('unmeasured'))}
+            onViewIssue={rowId => goToInput(selectEditRow(rowId))}
+            onShowResult={navigation.showResult}
           />
         </div>
       ) : null}
@@ -983,7 +766,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
               (opener?.isConnected
                 ? opener
                 : rootRef.current?.querySelector<HTMLElement>(
-                    '[data-open-assets]'
+                    selectFocusTarget('open-assets')
                   )
               )?.focus();
             }}
@@ -1087,106 +870,17 @@ function Workspace({
     <>
       {showStage ? (
         <>
-          <div
-            data-testid="mobile-result-summary"
-            className={cn(
-              'flex min-w-0 flex-col gap-3 xl:hidden',
-              hidden && 'max-lg:hidden'
-            )}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 lg:hidden">
-              <h2
-                ref={mobileHeadingRef}
-                tabIndex={-1}
-                className="scroll-mt-24 text-heading-5 font-semibold outline-none"
-              >
-                적재 결과
-              </h2>
-              <Button
-                type="button"
-                variant="outline"
-                className="h-11 px-3"
-                onClick={onShowInput}
-              >
-                짐 선택으로 돌아가기
-              </Button>
-            </div>
-            <div className="flex flex-col gap-2 rounded-lg border border-beige-deep bg-cream-soft p-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-4 lg:gap-y-2">
-              {summary ? (
-                <>
-                  <div className="flex min-w-0 flex-1 flex-col gap-1 tabular-nums">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <StatusBadge tone={summary.tone}>
-                        {summary.badge}
-                      </StatusBadge>
-                      {stage.stale ? (
-                        <span className="text-xs font-medium text-muted-foreground">
-                          직전 계산 결과예요
-                        </span>
-                      ) : null}
-                    </div>
-                    <p className="text-lg font-semibold leading-snug break-keep">
-                      {summary.headline}
-                    </p>
-                    {summary.boxLine ? (
-                      <p className="text-body-sm break-keep">
-                        {summary.boxLine}
-                      </p>
-                    ) : null}
-                    {summary.conservativeLine ? (
-                      <p className="text-sm font-medium break-keep">
-                        {summary.conservativeLine}
-                      </p>
-                    ) : null}
-                    {summary.unmeasuredLine ? (
-                      <p className="text-sm text-muted-foreground break-keep">
-                        {summary.unmeasuredLine}
-                      </p>
-                    ) : null}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {summary.boxLine && !stage.stale ? (
-                      <Button
-                        type="button"
-                        variant="cream"
-                        className="h-11 px-3"
-                        onClick={props.onEnterBoxes}
-                      >
-                        잔짐 박스 입력
-                      </Button>
-                    ) : null}
-                    <Button
-                      type="button"
-                      variant="onCream"
-                      disabled={status !== 'done'}
-                      className="h-11 px-3"
-                      onClick={onViewConditions}
-                    >
-                      조건 보기
-                    </Button>
-                  </div>
-                </>
-              ) : status === 'calculating' ? (
-                <p className="text-sm font-medium break-keep">
-                  차량을 비교하고 있어요. 잠시만 기다려 주세요.
-                </p>
-              ) : status === 'error' ? (
-                <>
-                  <p className="text-sm font-medium break-keep">
-                    계산을 마치지 못했어요. 담은 짐은 그대로예요.
-                  </p>
-                  <Button
-                    type="button"
-                    size="lg"
-                    variant="onCream"
-                    onClick={props.estimate.retry}
-                  >
-                    다시 계산
-                  </Button>
-                </>
-              ) : null}
-            </div>
-          </div>
+          <MobileResultSummary
+            hidden={hidden}
+            headingRef={mobileHeadingRef}
+            summary={summary}
+            stale={stage.stale}
+            status={status}
+            onShowInput={onShowInput}
+            onEnterBoxes={props.onEnterBoxes}
+            onViewConditions={onViewConditions}
+            onRetry={props.estimate.retry}
+          />
           <section
             aria-label="적재함 보기"
             data-testid="stage"
@@ -1239,48 +933,5 @@ function Workspace({
         </div>
       </section>
     </>
-  );
-}
-
-function RestoreMessage({
-  notice,
-  rows,
-  onDismiss,
-}: {
-  notice: RestoreNotice;
-  rows: InventoryRow[];
-  onDismiss: () => void;
-}) {
-  const names =
-    notice.kind === 'data-changed'
-      ? rows
-          .filter(row => notice.rowIds.includes(row.id))
-          .map(row => row.name)
-          .join(', ')
-      : '';
-  const text = {
-    corrupt:
-      '이 탭에 저장한 짐 목록을 읽지 못해 빈 목록으로 시작했어요. 다른 계산기 입력은 그대로예요.',
-    'unsupported-version':
-      '저장한 짐 목록의 형식이 달라 불러오지 못했어요. 다른 계산기 입력은 그대로예요.',
-    'data-changed': `예시 규격이 바뀌었어요. 저장한 크기는 그대로 두었으니 확인해 주세요: ${names}`,
-  }[notice.kind];
-  return (
-    <div
-      role="status"
-      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline-strong bg-surface px-4 py-3 text-sm"
-    >
-      <p className="min-w-0 flex-1 basis-60 leading-relaxed break-keep">
-        {text}
-      </p>
-      <Button
-        type="button"
-        variant="ghost"
-        className="h-11"
-        onClick={onDismiss}
-      >
-        확인했어요
-      </Button>
-    </div>
   );
 }

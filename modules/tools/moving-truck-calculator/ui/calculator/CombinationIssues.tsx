@@ -23,7 +23,9 @@ function RejectionList({
       {reasons.map(({ title, detail }) => (
         <li key={`${title}${detail}`}>
           <p className="font-semibold break-keep">{title}</p>
-          <p className="text-sm text-muted-foreground tabular-nums">{detail}</p>
+          <p className="text-sm text-muted-foreground break-keep tabular-nums">
+            {detail}
+          </p>
         </li>
       ))}
     </ul>
@@ -57,7 +59,7 @@ export function AllRejectedIssues({
       className="flex flex-col gap-3 rounded-lg border border-hairline-strong bg-surface p-4"
     >
       <h3 id="moving-truck-rejected" className="text-sm font-semibold">
-        배치 전 검사에서 걸린 이유
+        실을 수 없는 이유
       </h3>
       <RejectionList reasons={reasons} />
       <p className="text-sm leading-relaxed text-muted-foreground break-keep">
@@ -108,7 +110,7 @@ export function CombinationIssues({
         <div className="flex flex-col gap-2">
           <h4 className="font-semibold">
             {rejected
-              ? `배치 전 검사에서 제외된 짐 ${result.unplaced.length}개`
+              ? `아직 배치하지 않은 짐 ${result.unplaced.length}개`
               : `이번 배치에서 짐 ${result.unplaced.length}개가 남았어요`}
           </h4>
           {rejected ? null : (

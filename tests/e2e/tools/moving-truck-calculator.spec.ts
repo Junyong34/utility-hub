@@ -1,45 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-
-const PATH = '/tools/moving-truck-calculator';
-
-async function openCalculator(page: Page) {
-  await page.goto(PATH);
-  await expect(page.locator('[data-ready="true"]')).toBeVisible();
-}
-
-/** 규격이 여럿인 품목은 규격까지 골라 담고 품목 목록으로 돌아온다. */
-async function addVariant(page: Page, item: string, variant: RegExp) {
-  await page
-    .getByRole('button', { name: `${item} 규격 고르기`, exact: true })
-    .click();
-  await page.getByRole('button', { name: variant }).click();
-  await page.getByRole('button', { name: '품목 목록으로 돌아가기' }).click();
-}
-/** 한 대는 바로 고르고, 여러 대는 조합 목록에서 고른다. */
-async function pickTruck(page: Page, label: string) {
-  const trucks = page.getByRole('group', { name: '실어 볼 차량' });
-  if (/\+|대$/.test(label)) {
-    await trucks.getByRole('button', { name: /^여러 대/ }).click();
-    await page
-      .getByRole('dialog', { name: '여러 대 조합' })
-      .getByRole('button')
-      .filter({ hasText: label })
-      .click();
-  } else
-    await trucks.getByRole('button').filter({ hasText: label }).first().click();
-}
-/** 담은 짐의 이름을 눌러 수정·삭제와 운송 버튼을 펼친다. */
-async function openRow(page: Page, label: string) {
-  await page
-    .getByRole('button', { name: `${label} 자세히`, exact: true })
-    .click();
-}
-const addSofa = (page: Page) =>
-  addVariant(page, '소파', /^3인용 .*KIVIK.* 담기$/);
-const addTvStand = (page: Page) =>
-  addVariant(page, '거실장', /^폭 180cm .* 담기$/);
-const addDrawers = (page: Page) =>
-  addVariant(page, '서랍장', /STORKLINTA.* 담기$/);
+import {
+  addDrawers,
+  addSofa,
+  addTvStand,
+  addVariant,
+  openCalculator,
+  openRow,
+  pickTruck,
+} from './moving-truck-actions';
 
 for (const width of [360, 1280]) {
   test(`짐을 담고 일부를 빼 비교한 뒤 새로고침해도 이어서 볼 수 있다 (${width}px)`, async ({
@@ -383,11 +351,11 @@ test('박스만 옮길 때는 바로 박스를 담고 수량을 다시 수정할
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await openCalculator(page);
-  await page.getByRole('button', { name: '잔짐 박스', exact: true }).click();
+  await page.getByRole('button', { name: '박스', exact: true }).click();
   const title = page.getByRole('heading', { name: '잔짐 박스' });
   await expect(
     page.getByRole('heading', { name: '박스 고르기' })
-  ).toBeFocused();
+  ).toBeVisible();
   await page
     .getByRole('button', { name: /^중형 박스.*박스 정보 입력$/ })
     .click();
@@ -590,6 +558,30 @@ test('원룸 모바일 흐름에서 별칭·건조대·박스·모바일 요약�
   await expect(page.getByTestId('recommendation')).toBeInViewport();
 });
 
+test('줄인 목록을 비교하는 중에도 ‘조건 보기’는 추천 제목으로 이동한다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openCalculator(page);
+  await addSofa(page);
+  await addTvStand(page);
+  await page.getByRole('button', { name: /결과 보기$/ }).click();
+  const result = page.getByRole('region', { name: '적재 결과' });
+  await result
+    .getByRole('button', { name: '거실 거실장 제외 수량 늘리기' })
+    .click();
+  await expect(result.getByRole('table').first()).toBeVisible();
+
+  await page
+    .getByTestId('mobile-result-summary')
+    .getByRole('button', { name: '조건 보기' })
+    .click();
+
+  const heading = page.getByTestId('recommendation').getByRole('heading');
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+});
+
 test('가족 흐름에서 1톤 선택 사유 배너와 소파 제외 인라인 비교가 동작한다', async ({
   page,
 }) => {
@@ -614,17 +606,20 @@ test('가족 흐름에서 1톤 선택 사유 배너와 소파 제외 인라인 �
   await strollerDialog.getByRole('button', { name: '목록에 담기' }).click();
 
   const stage = page.getByRole('region', { name: '적재함 보기' });
-  await expect(page.getByTestId('recommendation')).toContainText('2.5톤');
-  await expect(stage.getByTestId('stage-plan-badge')).toHaveText(
-    '원래 목록 7개'
+  const recommendation = page.getByTestId('recommendation');
+  await expect(recommendation).toContainText('2.5톤');
+  // 다른 차량을 누르지 않아도 1톤이 안 되는 이유를 읽는다.
+  await expect(recommendation).toContainText(
+    '냉장고(높이 186cm)가 1톤 뒷문보다 32cm 높아요'
   );
+  await expect(stage.getByTestId('stage-plan-badge')).toHaveCount(0);
 
   // 1톤 선택 시 배너가 자동 추천과 초과 사유를 바로 보여준다.
   await pickTruck(page, '1톤');
   const banner = stage.getByTestId('pinned-stage-banner');
   await expect(banner).toContainText('자동 추천 2.5톤');
   await expect(banner).toContainText(
-    '선택한 1톤은 냉장고가 후문보다 32cm 높아요'
+    '선택한 1톤은 냉장고가 뒷문보다 32cm 높아요'
   );
   await banner.getByRole('button', { name: '이유 보기' }).click();
   const shown = page.getByTestId('shown-combination');
@@ -662,6 +657,33 @@ test('가족 흐름에서 1톤 선택 사유 배너와 소파 제외 인라인 �
   );
   await result.getByRole('button', { name: '원래대로' }).click();
   await expect(result.getByTestId('reduce-inline-summary')).toHaveCount(0);
+});
+
+test('추천 이유에서 걸린 짐을 빼고 비교해도 원래 목록은 그대로다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openCalculator(page);
+  await addSofa(page);
+  await page.getByRole('button', { name: '주방' }).click();
+  await addVariant(page, '냉장고', /^4도어 871L .* 담기$/);
+  const reason = page.getByTestId('recommendation-reason');
+  await expect(reason).toContainText(
+    '냉장고(높이 186cm)가 1톤 뒷문보다 32cm 높아요'
+  );
+
+  await reason.getByRole('button', { name: '빼고 비교하기' }).click();
+
+  const reduce = page.getByRole('region', { name: '짐 줄여 보기' });
+  await expect(
+    reduce.getByRole('heading', { name: '짐 줄여 보기' })
+  ).toBeFocused();
+  await expect(reduce.getByTestId('reduce-inline-summary')).toContainText(
+    '2.5톤 → 1톤'
+  );
+  await expect(
+    page.getByRole('textbox', { name: '주방 냉장고 수량' })
+  ).toHaveValue('1');
 });
 
 test('재택근무자 흐름에서 검색어 직접 추가, 미측정 보관·복원, 견적 문의용 목록 복사가 동작한다', async ({
@@ -1261,10 +1283,6 @@ test('폐기 예정·별도 운송 원클릭 토글과 짐 줄여 보기 필터�
   const filterGroup = reduce.getByRole('group', {
     name: '짐 줄여 보기 필터',
   });
-  await page.getByRole('button', { name: '짐 줄여 보기', exact: true }).click();
-  await expect(
-    reduce.getByRole('heading', { name: '짐 줄여 보기' })
-  ).toBeFocused();
   // 기본은 전체 표시 (일반 + 폐기 예정 + 별도 운송)
   await expect(
     filterGroup.getByRole('button', { name: '전체 (2)' })

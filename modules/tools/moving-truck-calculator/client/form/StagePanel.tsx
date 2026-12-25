@@ -31,6 +31,7 @@ import {
 } from './slot-selector-layout.ts';
 import { TruckPicker } from './TruckPicker.tsx';
 import { describeTruckOptions } from './truck-options.ts';
+import { hasExclusions } from './draft-editing.ts';
 import type { Stage } from './use-stage.ts';
 
 const ALL_TRUCKS = 'all';
@@ -234,15 +235,17 @@ export function StagePanel({
           />
         ) : null}
 
-        <span
-          data-testid="stage-plan-badge"
-          className="col-start-2 row-start-1 inline-flex min-h-8 items-center justify-self-end rounded-full border border-hairline bg-canvas px-3 text-xs font-semibold tabular-nums lg:col-start-3 lg:row-start-1"
-        >
-          {planLabel} {units.length}개
-        </span>
+        {hasExclusions(draft) ? (
+          <span
+            data-testid="stage-plan-badge"
+            className="col-start-2 row-start-1 inline-flex min-h-8 items-center justify-self-end rounded-full border border-hairline bg-canvas px-3 text-xs font-semibold tabular-nums lg:col-start-3 lg:row-start-1"
+          >
+            {planLabel} {units.length}개
+          </span>
+        ) : null}
 
         <p className="col-start-1 row-start-1 text-caption font-semibold lg:hidden">
-          실어 볼 차량
+          다른 트럭과 비교
         </p>
 
         <div className="contents lg:col-span-3 lg:row-start-2 lg:flex lg:flex-col lg:gap-2">
@@ -251,7 +254,7 @@ export function StagePanel({
               aria-hidden="true"
               className="hidden w-12 shrink-0 text-caption leading-tight font-semibold break-keep lg:block"
             >
-              실어 볼 차량
+              다른 트럭과 비교
             </span>
             <TruckPicker
               options={truckOptions}

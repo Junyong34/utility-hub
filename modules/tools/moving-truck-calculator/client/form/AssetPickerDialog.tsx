@@ -14,6 +14,7 @@ import { useDismissOnBack } from '@/shared/ui/use-dismiss-on-back';
 import { isMoverBox } from '../../domain/box-groups.ts';
 import { findPackingHint } from '../../domain/catalog-search.ts';
 import { ITEM_KINDS } from '../../domain/item-kinds.ts';
+import { MAX_ROW_QUANTITY, MIN_ROW_QUANTITY } from '../../domain/limits.ts';
 import { getSizePresets } from '../../domain/size-presets.ts';
 import type {
   InventoryDraft,
@@ -41,11 +42,7 @@ import {
 } from './asset-catalog.ts';
 import { AssetConfig } from './AssetConfig.tsx';
 import { AssetImage } from './AssetImage.tsx';
-import {
-  MAX_ROW_QUANTITY,
-  MIN_ROW_QUANTITY,
-  createCustomRow,
-} from './draft-editing.ts';
+import { createCustomRow } from './draft-editing.ts';
 import { PACKING_HINTS, type ListNotice } from './InventoryPanel.tsx';
 import { QuantityInput } from './QuantityInput.tsx';
 

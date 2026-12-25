@@ -67,8 +67,16 @@ export function withParticle(
   afterFinal: string,
   afterVowel: string
 ): string {
+  return `${text}${getParticle(text, afterFinal, afterVowel)}`;
+}
+
+/** 이름과 조사 사이에 괄호를 넣을 때 조사만 고른다. */
+export function getParticle(
+  text: string,
+  afterFinal: string,
+  afterVowel: string
+): string {
   const code = text.charCodeAt(text.length - 1) - 0xac00;
-  if (!(code >= 0 && code <= 11_171))
-    return `${text}${afterFinal}(${afterVowel})`;
-  return `${text}${code % 28 === 0 ? afterVowel : afterFinal}`;
+  if (!(code >= 0 && code <= 11_171)) return `${afterFinal}(${afterVowel})`;
+  return code % 28 === 0 ? afterVowel : afterFinal;
 }

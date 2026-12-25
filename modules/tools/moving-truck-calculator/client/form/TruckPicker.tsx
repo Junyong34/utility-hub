@@ -120,7 +120,7 @@ export function TruckPicker({
     <div className="@container/trucks min-w-0 flex-1">
       <div
         role="group"
-        aria-label="실어 볼 차량"
+        aria-label="다른 트럭과 비교"
         className="grid grid-cols-5 gap-1.5"
       >
         <button

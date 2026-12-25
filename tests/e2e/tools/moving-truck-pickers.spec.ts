@@ -1,9 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openCalculator } from './moving-truck-actions';
 
-async function openCalculator(page: Page) {
-  await page.goto('/tools/moving-truck-calculator');
-  await expect(page.locator('[data-ready="true"]')).toBeVisible();
-}
 const getPicker = (page: Page) =>
   page.getByRole('dialog', { name: '그림 보고 짐 고르기' });
 const getTray = (page: Page) =>
@@ -199,7 +196,7 @@ test('자동 추천과 직접 고른 차량을 구분하고 보기만 바꾸면 
   await page.getByRole('button', { name: /^폭 180cm .* 담기$/ }).click();
 
   const stage = page.getByRole('region', { name: '적재함 보기' });
-  const trucks = stage.getByRole('group', { name: '실어 볼 차량' });
+  const trucks = stage.getByRole('group', { name: '다른 트럭과 비교' });
   const auto = trucks.getByRole('button', { name: /^자동 추천/ });
   const oneTon = trucks.getByRole('button', { name: /^1톤 모두 배치.*추천/ });
   await expect(auto).toHaveAttribute('aria-pressed', 'true');

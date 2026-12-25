@@ -1,3 +1,5 @@
+import { MAX_SIDE_MM, MAX_WEIGHT_GRAMS } from '../../domain/limits.ts';
+
 /** 화면의 cm·mm·kg 글자와 저장하는 정수 mm·g를 여기서만 바꾼다. */
 export type LengthUnit = 'cm' | 'mm';
 
@@ -5,9 +7,6 @@ export type ParseFailure = 'required' | 'invalid-number' | 'out-of-range';
 export type Parsed<T> =
   | { ok: true; value: T }
   | { ok: false; reason: ParseFailure };
-
-export const MAX_LENGTH_MM = 10_000;
-export const MAX_WEIGHT_GRAMS = 10_000_000;
 
 const FRACTION_DIGITS: Record<LengthUnit, number> = { cm: 1, mm: 0 };
 
@@ -53,7 +52,7 @@ export function parseLength(
   unit: LengthUnit,
   min = 1
 ): Parsed<number> {
-  return parseInRange(text, FRACTION_DIGITS[unit], min, MAX_LENGTH_MM);
+  return parseInRange(text, FRACTION_DIGITS[unit], min, MAX_SIDE_MM);
 }
 
 export function formatLengthInput(mm: number, unit: LengthUnit): string {

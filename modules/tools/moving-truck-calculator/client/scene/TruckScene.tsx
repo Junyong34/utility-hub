@@ -144,7 +144,7 @@ function buildLabels(
       labels.push(
         {
           id: 'door',
-          text: '후문',
+          text: '뒷문',
           tone: 'guide',
           position: above(model.truck.door),
         },

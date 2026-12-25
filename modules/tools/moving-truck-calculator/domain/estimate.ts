@@ -1,3 +1,4 @@
+import { sortCombinations } from './combination-order.ts';
 import {
   getOrientedExtents,
   getUnitVolume,
@@ -237,23 +238,6 @@ function evaluateCombination(
     vehicles,
     packUnits(plan.units, vehicles, checkBudget)
   );
-}
-
-/** 등급 합, 차량 수, ID 순. 근거가 없는 차량이 있는 조합은 뺀다. */
-function sortCombinations(
-  combinations: VehicleCombination[],
-  vehiclesById: Map<string, VehicleSpec>
-): VehicleCombination[] {
-  const rankOf = ({ vehicleIds }: VehicleCombination) =>
-    sum(vehicleIds.map(id => vehiclesById.get(id)?.classRank ?? 0));
-  return combinations
-    .filter(({ vehicleIds }) => vehicleIds.every(id => vehiclesById.has(id)))
-    .sort(
-      (left, right) =>
-        rankOf(left) - rankOf(right) ||
-        left.vehicleIds.length - right.vehicleIds.length ||
-        (left.id < right.id ? -1 : 1)
-    );
 }
 
 function getWarnings({ units, boxesUnknown }: PlanInput): PlanWarning[] {

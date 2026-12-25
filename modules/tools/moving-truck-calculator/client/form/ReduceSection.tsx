@@ -13,6 +13,7 @@ import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/class-names';
 import type { InventoryDraft, PlanId } from '../../domain/types.ts';
 import type { PlanComparison } from '../../ui/calculator/result-view.ts';
+import { focusTarget } from '../../ui/calculator/screen-targets.ts';
 import { getRowLabel } from '../../ui/calculator/spaces.ts';
 import {
   countReduceFilterRows,
@@ -84,6 +85,7 @@ export function ReduceSection({
       <div className="flex flex-col gap-1">
         <h3
           id="moving-truck-reduce"
+          {...focusTarget('reduce')}
           ref={headingRef}
           tabIndex={-1}
           className="scroll-mt-24 text-base font-semibold outline-none"
@@ -91,8 +93,8 @@ export function ReduceSection({
           짐 줄여 보기
         </h3>
         <p className="text-sm leading-relaxed text-muted-foreground break-keep">
-          처분할 수량을 고르거나 폐기 예정·별도 운송 표시로 걸러 비교해요. 원래
-          목록은 그대로 남아요.
+          뺄 수량을 고르면 차량이 달라지는지 비교해요. 원래 목록은 그대로
+          남아요.
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -158,16 +160,45 @@ export function ReduceSection({
               지금 줄인 목록을 보고 있어요.
             </p>
           ) : null}
-          <Button
-            type="button"
-            variant="onCream"
-            className="h-11 self-start"
-            onClick={() =>
-              onSelectPlan(activePlanId === 'reduced' ? 'original' : 'reduced')
-            }
-          >
-            {activePlanId === 'reduced' ? '원래 목록 보기' : '줄인 목록 보기'}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="onCream"
+              className="h-11 px-3"
+              onClick={() =>
+                onSelectPlan(
+                  activePlanId === 'reduced' ? 'original' : 'reduced'
+                )
+              }
+            >
+              {activePlanId === 'reduced' ? '원래 목록 보기' : '줄인 목록 보기'}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 px-3"
+              onClick={() => {
+                onSelectPlan('original');
+                onRestore();
+                headingRef.current?.focus();
+              }}
+            >
+              원래대로
+            </Button>
+            <Button
+              ref={applyRef}
+              type="button"
+              variant="cream"
+              className="h-11 px-3"
+              onClick={() => {
+                appliedRef.current = false;
+                setConfirming(true);
+              }}
+            >
+              제외 적용
+            </Button>
+          </div>
+          {comparison}
         </div>
       ) : null}
       {visibleRows.length === 0 ? (
@@ -183,9 +214,9 @@ export function ReduceSection({
           {visibleRows.map(row => (
             <li
               key={row.id}
-              className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-1.5"
+              className="flex min-h-14 items-center justify-between gap-x-2 py-1"
             >
-              <span className="min-w-0 flex-1 basis-32 text-sm wrap-anywhere">
+              <span className="min-w-0 flex-1 text-sm leading-snug wrap-anywhere">
                 <span className="font-medium">{getRowLabel(row)}</span>{' '}
                 <span className="whitespace-nowrap text-muted-foreground">
                   전체 {row.quantity}개
@@ -202,26 +233,22 @@ export function ReduceSection({
                 ) : null}
               </span>
               {row.separateTransport ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-caption text-muted-foreground">
-                    트럭 계산에서 빠짐
-                  </span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-11"
-                    aria-label={`${getRowLabel(row)} 트럭에 포함`}
-                    onClick={() => onIncludeSeparate(row.id)}
-                  >
-                    트럭에 포함
-                  </Button>
-                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-11 shrink-0 px-3"
+                  aria-label={`${getRowLabel(row)} 트럭에 포함`}
+                  onClick={() => onIncludeSeparate(row.id)}
+                >
+                  트럭에 포함
+                </Button>
               ) : (
                 <QuantityInput
                   label={`${getRowLabel(row)} 제외 수량`}
                   value={draft.excludedByRowId[row.id] ?? 0}
                   min={0}
                   max={row.quantity}
+                  compact
                   onCommit={quantity => onExclude(row.id, quantity)}
                 />
               )}
@@ -229,35 +256,6 @@ export function ReduceSection({
           ))}
         </ul>
       )}
-      {comparison}
-      {active ? (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            onClick={() => {
-              onSelectPlan('original');
-              onRestore();
-              headingRef.current?.focus();
-            }}
-          >
-            원래대로
-          </Button>
-          <Button
-            ref={applyRef}
-            type="button"
-            variant="cream"
-            size="lg"
-            onClick={() => {
-              appliedRef.current = false;
-              setConfirming(true);
-            }}
-          >
-            제외 적용
-          </Button>
-        </div>
-      ) : null}
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent

@@ -6,6 +6,7 @@ import { cn } from '@/shared/ui/class-names';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { FormSelect } from '@/shared/ui/select';
+import { MAX_ROW_QUANTITY, MIN_ROW_QUANTITY } from '../../domain/limits.ts';
 import {
   getSizePresets,
   type ItemSizePreset,
@@ -29,8 +30,6 @@ import {
 import { AssetImage } from './AssetImage.tsx';
 import { SourceLink } from './CatalogResults.tsx';
 import {
-  MAX_ROW_QUANTITY,
-  MIN_ROW_QUANTITY,
   createBoxRow,
   createCustomRow,
   createOwnSizeRow,

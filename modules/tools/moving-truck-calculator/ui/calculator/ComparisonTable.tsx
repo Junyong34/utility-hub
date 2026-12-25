@@ -1,4 +1,5 @@
 import type { PlanComparison } from './result-view.ts';
+import { viewedArea } from './screen-targets.ts';
 
 export function ComparisonTable({
   comparison,
@@ -6,8 +7,11 @@ export function ComparisonTable({
   comparison: PlanComparison;
 }) {
   return (
-    <div data-testid="comparison" className="flex flex-col gap-3">
-      <p className="font-semibold break-keep">{comparison.summary}</p>
+    <div
+      {...viewedArea('comparison')}
+      data-testid="comparison"
+      className="min-w-0"
+    >
       <table className="w-full table-fixed text-left text-sm">
         <caption className="sr-only">원래 목록과 줄인 목록 비교</caption>
         <thead>

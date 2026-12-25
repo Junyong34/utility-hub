@@ -1,4 +1,5 @@
 import { getDefaultParts } from '../../domain/inventory.ts';
+import { MAX_ROW_QUANTITY, MIN_ROW_QUANTITY } from '../../domain/limits.ts';
 import { getDefaultSizePreset } from '../../domain/size-presets.ts';
 import type {
   InventoryDraft,
@@ -11,8 +12,6 @@ import type {
   UnmeasuredItem,
 } from '../../domain/types.ts';
 
-export const MIN_ROW_QUANTITY = 1;
-export const MAX_ROW_QUANTITY = 200;
 export const DEFAULT_ORIENTATIONS: Orientation[] = ['wdh', 'dwh'];
 
 export type ReduceFilter = 'all' | 'disposal' | 'separate';
@@ -48,6 +47,19 @@ export interface ExclusionChange {
 export interface RemovedUnmeasured {
   item: UnmeasuredItem;
   index: number;
+}
+
+/** 같은 순간에 담아도 겹치지 않는 행 ID. 미측정 짐과도 나눠 쓴다. */
+export function createRowId(
+  rows: InventoryRow[],
+  unmeasured: UnmeasuredItem[]
+): string {
+  const base = `row-${Date.now().toString(36)}`;
+  const isUsed = (id: string) =>
+    rows.some(row => row.id === id) || unmeasured.some(item => item.id === id);
+  let id = base;
+  for (let index = 2; isUsed(id); index += 1) id = `${base}-${index}`;
+  return id;
 }
 
 export function createEmptyDraft(dataVersion: string): InventoryDraft {
@@ -309,9 +321,20 @@ export function setSeparateTransport(
 }
 
 export function excludeDisposalPlanned(draft: InventoryDraft): InventoryDraft {
+  return excludeRows(
+    draft,
+    draft.rows.filter(row => row.disposalPlanned).map(({ id }) => id)
+  );
+}
+
+/** 줄인 목록에서 이 짐들을 수량까지 모두 뺀다. 원래 목록은 그대로다. */
+export function excludeRows(
+  draft: InventoryDraft,
+  rowIds: readonly string[]
+): InventoryDraft {
   let excludedByRowId = draft.excludedByRowId;
   for (const row of draft.rows) {
-    if (row.disposalPlanned && !row.separateTransport) {
+    if (rowIds.includes(row.id) && !row.separateTransport) {
       excludedByRowId = withExcluded(excludedByRowId, row.id, row.quantity);
     }
   }

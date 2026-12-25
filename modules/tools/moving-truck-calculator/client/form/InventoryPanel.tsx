@@ -20,7 +20,11 @@ import {
   type PackingHint,
 } from '../../domain/catalog-search.ts';
 import {
-  formatPresetWidthRange,
+  MAX_ROW_QUANTITY,
+  MAX_TOTAL_UNITS,
+  MIN_ROW_QUANTITY,
+} from '../../domain/limits.ts';
+import {
   getSizePresets,
   type ItemSizePreset,
 } from '../../domain/size-presets.ts';
@@ -34,6 +38,12 @@ import type {
   SpaceId,
 } from '../../domain/types.ts';
 import { formatKg, formatSize } from '../../ui/calculator/format.ts';
+import { describeItemHint } from '../../ui/calculator/item-hint.ts';
+import {
+  editRowTarget,
+  focusTarget,
+  unmeasuredRowTarget,
+} from '../../ui/calculator/screen-targets.ts';
 import {
   SPACES,
   getRowLabel,
@@ -43,11 +53,7 @@ import { getBoxImage } from './asset-catalog.ts';
 import { AssetImage } from './AssetImage.tsx';
 import { BoxCatalog } from './BoxCatalog.tsx';
 import { ItemVariantPicker, VariantResults } from './CatalogResults.tsx';
-import {
-  MAX_ROW_QUANTITY,
-  MIN_ROW_QUANTITY,
-  hasPossibleWasherDuplicate,
-} from './draft-editing.ts';
+import { hasPossibleWasherDuplicate } from './draft-editing.ts';
 import {
   groupRowsBySpace,
   type OpenSpaces,
@@ -274,7 +280,7 @@ export function InventoryPanel({
           <Input
             ref={searchInputRef}
             id={`${id}search`}
-            data-focus="search"
+            {...focusTarget('search')}
             type="search"
             autoComplete="off"
             placeholder="예: 삼성 냉장고, 75인치 TV"
@@ -291,7 +297,7 @@ export function InventoryPanel({
         <Button
           type="button"
           variant="cream"
-          data-open-assets
+          {...focusTarget('open-assets')}
           aria-haspopup="dialog"
           className="h-11 w-full"
           onClick={onOpenAssets}
@@ -320,7 +326,7 @@ export function InventoryPanel({
                     onBrowse({ category, query: '', itemId: null })
                   }
                   className={cn(
-                    'flex min-h-11 min-w-0 cursor-pointer flex-wrap items-center justify-center gap-1 rounded-lg px-1 py-1 text-[13px] leading-tight transition-colors outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50',
+                    'relative flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-lg px-1 py-1 text-[13px] leading-tight transition-colors outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50',
                     isBox && 'col-span-2',
                     active
                       ? 'bg-canvas font-semibold text-foreground shadow-2xs ring-1 ring-inset ring-primary/60'
@@ -334,7 +340,11 @@ export function InventoryPanel({
                   {count > 0 ? (
                     <span
                       aria-hidden="true"
-                      className="rounded-full bg-cream px-1.5 text-micro font-semibold text-primary-deep tabular-nums dark:bg-primary/20 dark:text-primary"
+                      className={cn(
+                        'rounded-full bg-cream px-1.5 text-micro font-semibold text-primary-deep tabular-nums dark:bg-primary/20 dark:text-primary',
+                        // 좁은 칸에서 이름과 두 줄로 밀리지 않게 모서리에 얹는다.
+                        !isBox && 'absolute end-0.5 top-0.5 leading-none'
+                      )}
                     >
                       {count}
                     </span>
@@ -364,7 +374,7 @@ export function InventoryPanel({
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline-soft bg-canvas px-3 py-1.5">
                 {showBoxes ? (
                   <h3
-                    data-focus="box-picker"
+                    {...focusTarget('box-picker')}
                     tabIndex={-1}
                     className="scroll-mt-24 text-sm font-semibold outline-none"
                   >
@@ -501,7 +511,7 @@ export function InventoryPanel({
           <div className="flex items-center gap-2">
             <h3
               id={`${id}list`}
-              data-focus="items"
+              {...focusTarget('items')}
               tabIndex={-1}
               className="text-base font-semibold outline-none"
             >
@@ -607,7 +617,7 @@ export function InventoryPanel({
               <Package aria-hidden="true" className="size-4" />
               <h4
                 id={`${id}boxes`}
-                data-focus="boxes"
+                {...focusTarget('boxes')}
                 tabIndex={-1}
                 className="scroll-mt-24 text-sm font-semibold outline-none"
               >
@@ -654,7 +664,7 @@ export function InventoryPanel({
           <div className="flex flex-col gap-1">
             <h3
               id={`${id}unmeasured`}
-              data-focus="unmeasured"
+              {...focusTarget('unmeasured')}
               tabIndex={-1}
               className="text-base font-semibold outline-none"
             >
@@ -695,7 +705,7 @@ export function InventoryPanel({
                       type="button"
                       variant="cream"
                       className="min-h-11"
-                      data-unmeasured-row={item.id}
+                      {...unmeasuredRowTarget(item.id)}
                       onClick={() => onMeasureUnmeasured(item.id)}
                     >
                       크기 입력
@@ -754,20 +764,8 @@ function ItemRow({
   onAdd: () => void;
 }) {
   const id = useId();
-  const [variant] = item.variants;
   const hasChoice = item.variants.length > 1;
-  const presets = getSizePresets(item.id);
-  const range = formatPresetWidthRange(presets);
-
-  const hint = hasChoice
-    ? `${range ? `${range} · ` : ''}예시 규격 ${item.variants.length}개`
-    : variant
-      ? `예시 ${formatSize(variant.size)}`
-      : presets.length > 0
-        ? `${range ? `${range} ` : ''}선택 · 수정`
-        : '크기 직접 입력';
-
-  const isDirectAdd = !hasChoice && Boolean(variant);
+  const isDirectAdd = item.variants.length === 1;
   const action = hasChoice ? '규격 고르기' : isDirectAdd ? '담기' : '크기 입력';
 
   return (
@@ -800,7 +798,7 @@ function ItemRow({
           className="text-caption text-muted-foreground tabular-nums break-keep wrap-break-word"
         >
           {showSpace ? `${getSpaceLabel(item.spaceId)} · ` : ''}
-          {hint}
+          {describeItemHint(item)}
           {item.requiresSpecialist ? ' · 전문 운송 확인' : ''}
         </span>
       </span>
@@ -918,7 +916,7 @@ function RowList({
             <div className="flex items-center gap-1 pe-1">
               <button
                 type="button"
-                data-edit-row={row.id}
+                {...editRowTarget(row.id)}
                 aria-label={`${label} 자세히`}
                 aria-expanded={open}
                 aria-controls={`${id}${row.id}`}
@@ -949,9 +947,9 @@ function RowList({
                       open ? 'break-keep wrap-break-word' : 'truncate'
                     )}
                   >
-                    {row.kind === 'box' && !open
-                      ? formatRowSize(row)
-                      : describeRow(row, variantLabels)}
+                    {open
+                      ? describeRow(row, variantLabels)
+                      : formatRowSize(row)}
                   </span>
                   {row.disposalPlanned || row.separateTransport ? (
                     <span className="text-caption font-medium text-primary-deep dark:text-primary">
@@ -984,7 +982,7 @@ function RowList({
               {invalid ? (
                 <p className="text-sm text-destructive">
                   {invalid.reason === 'quantity-limit'
-                    ? '분해한 부품까지 500개를 넘었어요. 수량을 줄여 주세요.'
+                    ? `분해한 부품까지 ${MAX_TOTAL_UNITS}개를 넘었어요. 수량을 줄여 주세요.`
                     : '확인이 필요해요. 수정에서 값을 고쳐 주세요.'}
                 </p>
               ) : null}

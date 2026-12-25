@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { trackGaEvent, type GaEventName } from '@/shared/client/analytics';
+import { selectViewedArea } from '../../ui/calculator/screen-targets.ts';
 import type { EstimateState } from './use-estimate.ts';
 
 /** 요약이나 표가 절반 넘게 보여야 본 것으로 친다. */
 const VISIBLE_RATIO = 0.5;
 
-const RESULT_SELECTOR =
-  '[data-testid="mobile-result-summary"], [data-testid="recommendation"]';
-const COMPARISON_SELECTOR = '[data-testid="comparison"]';
+const RESULT_SELECTOR = selectViewedArea('result');
+const COMPARISON_SELECTOR = selectViewedArea('comparison');
 
 /**
  * 직접 고친 목록의 결과를 실제로 봤는지 기록한다. 화면을 여는 동안 이벤트마다

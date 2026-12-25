@@ -24,9 +24,11 @@ import {
   describeMobileSummary,
   describePinnedStageBanner,
   describeRecommendation,
+  describeRecommendationReason,
   describeRejection,
   describeSelectedUnit,
   describeStatus,
+  groupConditionRows,
   groupPlacements,
   groupUnplaced,
   listConditions,
@@ -117,7 +119,7 @@ test('추천의 확신 정도에 따라 다른 제목을 쓴다', () => {
     [
       'B 1대에 배치해 봤어요',
       '추정값으로 계산한 추천이에요',
-      '공간 기준 후보예요',
+      '크기로는 모두 들어가요. 확인할 것이 남아 있어요',
       '확인된 배치 예시예요',
     ]
   );
@@ -267,7 +269,7 @@ test('조합 상태는 탈락, 미배치, 탐색 미완료를 구분한다', () 
     ].map(result => describeStatus(result).label),
     [
       '모두 배치',
-      '배치 전 검사 탈락',
+      '짐 부피가 더 커요',
       '1개 남음',
       '탐색 미완료',
       '차량 규격 미확인',
@@ -363,6 +365,23 @@ const LIGHT_BOX_ROW = {
   weightGrams: null,
 };
 
+function makeBigRow(size) {
+  return {
+    ...T01_DRAFT.rows[0],
+    id: 'big',
+    itemId: null,
+    variantId: null,
+    name: '옷장',
+    quantity: 1,
+    size,
+    sizeBasis: 'packed',
+    paddingMm: null,
+    weightGrams: null,
+    topLoad: { kind: 'forbidden' },
+    orientations: ['wdh', 'dwh'],
+  };
+}
+
 function estimateRows(rows) {
   const { ok, units, bundleWeightFloors, boxesUnknown } = normalizeInventory(
     { ...T13_DRAFT, dataVersion: MOVING_DATA.version, rows },
@@ -452,7 +471,7 @@ test('원래 목록과 줄인 목록의 차량, 부피, 중량, 남은 짐을 �
     { label: '자동 추천', original: 'B 1대', reduced: 'A 1대' },
     {
       label: '직접 고른 A 1대',
-      original: '배치 전 검사 탈락',
+      original: '짐 부피가 더 커요',
       reduced: '모두 배치',
     },
     { label: '포장 부피', original: '3㎥', reduced: '2㎥' },
@@ -589,7 +608,7 @@ test('직접 선택한 차량 배너는 가족 사례에서 냉장고 문 초과
   );
 
   assert.equal(banner.recommendedText, '자동 추천 2.5톤');
-  assert.equal(banner.summary, '선택한 1톤은 냉장고가 후문보다 32cm 높아요');
+  assert.equal(banner.summary, '선택한 1톤은 냉장고가 뒷문보다 32cm 높아요');
   assert.equal(banner.showReasonLink, true);
   assert.deepEqual(
     describeRejection(oneTon.rejections[0], units, MOVING_DATA.vehicles),
@@ -814,7 +833,7 @@ test('선택한 짐 요약은 현재 차량·다른 차량·미배치·바닥 �
   };
   assert.equal(
     describeSelectedUnit(unplacedUnit, rejectedPlan, 'a-b', 0).locationText,
-    '배치 전 검사에서 제외'
+    '아직 배치하지 않음'
   );
 
   assert.deepEqual(describeSelectedUnit(unit, null, null, null), {
@@ -842,5 +861,88 @@ test('collectPlanCombinations는 기본 조합과 동적 추가 조합을 중복
   assert.deepEqual(
     merged.slice(-2).map(combo => combo.id),
     ['5t-x3', '5t-x4']
+  );
+});
+
+test('추천 이유는 걸린 짐의 치수와 작은 차량의 문을 한 문장으로 쓴다', () => {
+  const { plan, units } = estimateRows([
+    makeBigRow({ widthMm: 1000, depthMm: 600, heightMm: 2000 }),
+    LIGHT_BOX_ROW,
+  ]);
+  const reason = describeRecommendationReason(
+    plan,
+    units,
+    MOVING_DATA.vehicles,
+    MOVING_DATA.combinations
+  );
+
+  assert.deepEqual(reason, {
+    title: '왜 5톤인가요?',
+    text: '옷장(높이 200cm)이 2.5톤 뒷문보다 10cm 높아요',
+    note: '2.5톤 뒷문 높이를 190cm로 가정했어요. 실제 차량은 업체에 확인해 주세요.',
+    rowIds: ['big'],
+    canCompare: true,
+  });
+});
+
+test('걸린 짐을 빼면 남는 짐이 없을 때는 빼고 비교하기를 권하지 않는다', () => {
+  const { plan, units } = estimateRows([
+    makeBigRow({ widthMm: 1000, depthMm: 600, heightMm: 2000 }),
+  ]);
+
+  assert.equal(
+    describeRecommendationReason(
+      plan,
+      units,
+      MOVING_DATA.vehicles,
+      MOVING_DATA.combinations
+    ).canCompare,
+    false
+  );
+});
+
+test('부피가 이유이면 짐 하나를 원인으로 지목하지 않는다', () => {
+  const reason = describeRecommendationReason(
+    ORIGINAL,
+    T01_ORIGINAL_UNITS,
+    FIXTURE_DATA.vehicles,
+    COMBINATIONS
+  );
+
+  assert.equal(reason.text, '짐 부피가 A 1대 적재함보다 1㎥ 커요');
+  assert.deepEqual(reason.rowIds, []);
+});
+
+test('탐색을 끝내지 못한 작은 차량은 안 되는 이유로 쓰지 않는다', () => {
+  const plan = {
+    ...ORIGINAL,
+    combinations: ORIGINAL.combinations.map(result =>
+      result.combinationId === 'a'
+        ? { ...result, status: 'search-limit', rejections: [] }
+        : result
+    ),
+  };
+
+  assert.equal(
+    describeRecommendationReason(
+      plan,
+      T01_ORIGINAL_UNITS,
+      FIXTURE_DATA.vehicles,
+      COMBINATIONS
+    ),
+    null
+  );
+});
+
+test('여러 조건에 걸린 짐은 한 줄에 확인할 값을 모은다', () => {
+  assert.deepEqual(
+    groupConditionRows([
+      { label: '무게', rowIds: ['sofa', 'tv'] },
+      { label: '포장 여유', rowIds: ['tv'] },
+    ]),
+    [
+      { rowId: 'sofa', labels: ['무게'] },
+      { rowId: 'tv', labels: ['무게', '포장 여유'] },
+    ]
   );
 });

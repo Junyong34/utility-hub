@@ -1,4 +1,11 @@
 import { getDefaultParts } from '../../domain/inventory.ts';
+import {
+  MAX_NAME_LENGTH,
+  MAX_ROW_QUANTITY,
+  MAX_SIDE_MM,
+  MAX_WEIGHT_GRAMS,
+  MIN_ROW_QUANTITY,
+} from '../../domain/limits.ts';
 import type { ItemSizePreset } from '../../domain/size-presets.ts';
 import type {
   InventoryRow,
@@ -9,11 +16,7 @@ import type {
   SpaceId,
   TopLoad,
 } from '../../domain/types.ts';
-import {
-  DEFAULT_ORIENTATIONS,
-  MAX_ROW_QUANTITY,
-  MIN_ROW_QUANTITY,
-} from './draft-editing.ts';
+import { DEFAULT_ORIENTATIONS } from './draft-editing.ts';
 import {
   convertLengthText,
   formatLengthInput,
@@ -89,7 +92,6 @@ export const BOX_NAMES = [
   '기타 박스',
 ];
 
-const NAME_LIMIT = 40;
 const LENGTH_FIELDS = [
   'width',
   'depth',
@@ -382,20 +384,23 @@ export function setTurnAllowed(poses: Poses, allowed: boolean): Poses {
 
 // ---- 확정 ----
 
+const MAX_LENGTH_TEXT = `${(MAX_SIDE_MM / 10).toLocaleString('ko-KR')}cm`;
+const WEIGHT_RANGE_MESSAGE = `0보다 크고 ${(MAX_WEIGHT_GRAMS / 1000).toLocaleString('ko-KR')}kg 이하여야 해요.`;
+
 const LENGTH_MESSAGES: Record<ParseFailure, string> = {
   required: '크기를 입력해 주세요.',
   'invalid-number': 'cm는 소수 첫째 자리, mm는 정수로 입력해 주세요.',
-  'out-of-range': '0.1cm(1mm)부터 1,000cm까지 입력할 수 있어요.',
+  'out-of-range': `0.1cm(1mm)부터 ${MAX_LENGTH_TEXT}까지 입력할 수 있어요.`,
 };
 const PADDING_MESSAGES: Record<ParseFailure, string> = {
   required: '세 방향을 모두 입력하거나 모두 비워 주세요.',
   'invalid-number': LENGTH_MESSAGES['invalid-number'],
-  'out-of-range': '0부터 1,000cm까지 입력할 수 있어요.',
+  'out-of-range': `0부터 ${MAX_LENGTH_TEXT}까지 입력할 수 있어요.`,
 };
 const WEIGHT_MESSAGES: Record<ParseFailure, string> = {
   required: '무게를 입력해 주세요.',
   'invalid-number': 'kg 숫자를 소수 셋째 자리까지 입력해 주세요.',
-  'out-of-range': '0보다 크고 10,000kg 이하여야 해요. 모르면 비워 두세요.',
+  'out-of-range': `${WEIGHT_RANGE_MESSAGE} 모르면 비워 두세요.`,
 };
 const QUANTITY_MESSAGE = `수량은 ${MIN_ROW_QUANTITY}~${MAX_ROW_QUANTITY}개의 정수로 입력해 주세요.`;
 
@@ -424,8 +429,8 @@ function createCollector(): Collector {
     read,
     name(key, text) {
       const name = text.trim();
-      if (name === '' || [...name].length > NAME_LIMIT)
-        errors[key] = `이름을 1~${NAME_LIMIT}자로 입력해 주세요.`;
+      if (name === '' || [...name].length > MAX_NAME_LENGTH)
+        errors[key] = `이름을 1~${MAX_NAME_LENGTH}자로 입력해 주세요.`;
       return name;
     },
     quantity(text, key) {
@@ -520,7 +525,7 @@ function parseTopLoad(
       : parsed,
     {
       ...WEIGHT_MESSAGES,
-      'out-of-range': '0보다 크고 10,000kg 이하여야 해요.',
+      'out-of-range': WEIGHT_RANGE_MESSAGE,
     },
     null
   );

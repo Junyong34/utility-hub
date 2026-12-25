@@ -1,3 +1,8 @@
+import {
+  findCombinationReason,
+  findRecommendationReason,
+  type SizeRejection,
+} from '../../domain/recommendation-reason.ts';
 import type {
   CombinationResult,
   InventoryRow,
@@ -21,6 +26,7 @@ import {
   formatVolume,
   formatVolumeDifference,
   formatWeight,
+  getParticle,
   withParticle,
 } from './format.ts';
 
@@ -40,8 +46,22 @@ export interface ShownCombination {
   source: 'pinned' | 'recommended' | 'closest';
 }
 
+/** 추천보다 작은 차량으로 안 되는 이유. */
+export interface RecommendationReasonView {
+  title: string;
+  text: string;
+  /** 이유가 가정값이나 평균값에 기대고 있으면 알린다. */
+  note: string | null;
+  /** 차량보다 커서 이유가 된 짐. 크기가 이유가 아니면 비어 있다. */
+  rowIds: string[];
+  /** 그 짐을 빼도 비교할 짐이 남는다. */
+  canCompare: boolean;
+}
+
 export interface ConditionView {
   key: string;
+  /** 짐마다 무엇을 확인할지 한 단어로 보여 줄 이름. */
+  label: string;
   text: string;
   /** 추천을 바꿀 수 있는 미확인 항목이면 true. */
   important: boolean;
@@ -141,7 +161,7 @@ export function describeSelectedUnit(
       if (location.kind === 'unplaced') {
         locationText =
           location.reason === 'rejected'
-            ? '배치 전 검사에서 제외'
+            ? '아직 배치하지 않음'
             : '차량 밖에 남음';
       } else {
         const pose = location.lying ? '자세를 바꿔 실음' : '기본 자세로 실음';
@@ -240,7 +260,7 @@ export function describeRecommendation(
       ...view,
       tone: 'warning',
       badge: '미확인 조건 있음',
-      title: '공간 기준 후보예요',
+      title: describeSpaceOnly(plan),
     };
   if (recommendation.confidence === 'estimated')
     return {
@@ -262,6 +282,18 @@ export function describeRecommendation(
     badge: '입력한 조건으로 확인',
     title: `${label}에 배치해 봤어요`,
   };
+}
+
+/** 크기로만 확인한 추천. 무엇을 확인하지 못했는지 함께 쓴다. */
+function describeSpaceOnly({ warnings }: PlanResult): string {
+  const missing = warnings.includes('weight-unknown')
+    ? '무게는 아직 확인하지 못했어요'
+    : warnings.includes('padding-missing')
+      ? '포장 여유는 아직 넣지 못했어요'
+      : warnings.includes('boxes-unknown')
+        ? '박스는 아직 빠져 있어요'
+        : '확인할 것이 남아 있어요';
+  return `크기로는 모두 들어가요. ${missing}`;
 }
 
 function describeMissingRecommendation(
@@ -334,7 +366,12 @@ export function resolveShownCombination(
 export function describeConservative(
   plan: PlanResult,
   combinations: VehicleCombination[]
-): { changed: boolean; text: string } | null {
+): {
+  changed: boolean;
+  /** 차량이 같아 접어 둘 때 보여 줄 한 줄. */
+  headline: string | null;
+  text: string;
+} | null {
   const { conservative, recommendation, warnings } = plan;
   if (!conservative || recommendation.kind !== 'recommended') return null;
   const conditions = [
@@ -348,18 +385,25 @@ export function describeConservative(
   ].filter(Boolean);
   if (conditions.length === 0) return null;
   const condition = `${conditions.join(', ')} 다시 계산`;
+  const label = getCombinationLabel(recommendation.combinationId, combinations);
 
   const other = conservative.recommendation;
   if (other.kind === 'recommended') {
     return other.combinationId === recommendation.combinationId
-      ? { changed: false, text: `${condition}해도 같은 차량이에요.` }
+      ? {
+          changed: false,
+          headline: `조건을 엄격하게 잡아도 ${withParticle(label, '이에요', '예요')}`,
+          text: `${condition}해도 같은 차량이에요.`,
+        }
       : {
           changed: true,
+          headline: null,
           text: `${condition}하면 ${withParticle(getCombinationLabel(other.combinationId, combinations), '이에요', '예요')}. 추정한 값을 실제 값으로 바꿔 확인해 보세요.`,
         };
   }
   return {
     changed: true,
+    headline: null,
     text:
       other.reason === 'incomplete'
         ? `${condition}한 결과는 끝까지 확인하지 못했어요. 추정한 값을 실제 값으로 바꿔 확인해 보세요.`
@@ -448,55 +492,181 @@ export function describePinnedStageBanner(
       ? '자동 추천 확인 미완료'
       : '자동 추천 없음';
 
-  const { result } = shown;
-  let summary = '';
-  let showReasonLink = true;
-
-  if (result.status === 'fit') {
-    summary = `선택한 ${pinnedLabel}에 모두 배치했어요.`;
-    showReasonLink = false;
-  } else if (result.status === 'search-limit' || result.status === 'error') {
-    summary = `선택한 ${withParticle(pinnedLabel, '은', '는')} 계산을 끝내지 못했어요. 들어가지 않는다는 뜻은 아니에요.`;
-  } else if (result.status === 'not-fit') {
-    summary = `선택한 ${pinnedLabel}에 짐 ${result.unplaced.length}개가 남았어요. 싣는 순서나 방향을 바꾸면 달라질 수 있어요.`;
-  } else {
-    const primary =
-      result.rejections.find(r => r.kind === 'door' || r.kind === 'inner') ??
-      result.rejections[0];
-    if (!primary) {
-      summary = `선택한 ${withParticle(pinnedLabel, '은', '는')} 상세 사유를 확인하지 못했어요.`;
-    } else if (primary.kind === 'door' || primary.kind === 'inner') {
-      const unitLabel =
-        units.find(({ id }) => id === primary.unitId)?.label ?? '짐';
-      const target = primary.kind === 'door' ? '후문' : '적재함';
-      const excess = formatExcess(primary.actualMm - primary.limitMm);
-      const comparison =
-        primary.side === 'height'
-          ? `${target}보다 ${excess} 높음`
-          : primary.side === 'width'
-            ? `${target} 폭보다 ${excess} 넓음`
-            : `${target} 길이보다 ${excess} 김`;
-      const particle = comparison.endsWith('높음')
-        ? '높아요'
-        : comparison.endsWith('넓음')
-          ? '넓어요'
-          : '길어요';
-      const spoken = comparison.replace(/(?:높음|넓음|김)$/, particle);
-      summary = `선택한 ${withParticle(pinnedLabel, '은', '는')} ${withParticle(unitLabel, '이', '가')} ${spoken}`;
-    } else {
-      const rejected = describeRejection(primary, units, vehicles);
-      summary = `선택한 ${withParticle(pinnedLabel, '은', '는')} ${rejected.title}`;
-    }
-  }
-
   return {
     recommendedText,
     statusLabel: status.label,
     statusTone: status.tone,
-    summary,
-    showReasonLink,
+    summary: describePinnedResult(shown.result, pinnedLabel, units, vehicles),
+    showReasonLink: shown.result.status !== 'fit',
   };
 }
+
+function describePinnedResult(
+  result: CombinationResult,
+  label: string,
+  units: TransportUnit[],
+  vehicles: VehicleSpec[]
+): string {
+  if (result.status === 'fit') return `선택한 ${label}에 모두 배치했어요.`;
+  const topic = `선택한 ${withParticle(label, '은', '는')}`;
+  const reason = findCombinationReason(result);
+  switch (reason?.kind) {
+    case undefined:
+      return `${topic} 상세 사유를 확인하지 못했어요.`;
+    case 'unchecked':
+      return `${topic} 계산을 끝내지 못했어요. 들어가지 않는다는 뜻은 아니에요.`;
+    case 'leftover':
+      return `선택한 ${label}에 짐 ${reason.count}개가 남았어요. 싣는 순서나 방향을 바꾸면 달라질 수 있어요.`;
+    case 'oversize':
+      return `${topic} ${withParticle(getUnitLabel(reason.rejection.unitId, units), '이', '가')} ${describeOversize(reason.rejection)}`;
+    case 'rejected':
+      return `${topic} ${describeRejection(reason.rejection, units, vehicles).title}`;
+  }
+}
+
+const OVERSIZE_PLACES = { door: '뒷문', inner: '적재함' } as const;
+const OVERSIZE_WORDS = {
+  height: { side: '', excess: '높아요' },
+  width: { side: ' 폭', excess: '넓어요' },
+  length: { side: ' 길이', excess: '길어요' },
+} as const;
+
+/** “뒷문보다 10cm 높아요”처럼 넘친 변과 길이를 쓴다. */
+function describeOversize({
+  kind,
+  side,
+  actualMm,
+  limitMm,
+}: SizeRejection): string {
+  const words = OVERSIZE_WORDS[side];
+  return `${OVERSIZE_PLACES[kind]}${words.side}보다 ${formatExcess(actualMm - limitMm)} ${words.excess}`;
+}
+
+function getUnitLabel(unitId: string, units: TransportUnit[]): string {
+  return units.find(({ id }) => id === unitId)?.label ?? '짐';
+}
+
+/** 넘친 변이 짐의 어느 변인지. 눕힌 짐은 높이가 아닐 수 있다. */
+function describeUnitSide(
+  { unitId, actualMm }: SizeRejection,
+  units: TransportUnit[]
+): string {
+  const size = units.find(({ id }) => id === unitId)?.packedSize;
+  const name =
+    size?.heightMm === actualMm
+      ? '높이 '
+      : size?.widthMm === actualMm
+        ? '가로 '
+        : size?.depthMm === actualMm
+          ? '깊이 '
+          : '';
+  return `${name}${formatDimension(actualMm)}`;
+}
+
+/** 여러 대 조합이어도 짐이 걸린 그 차량의 이름과 규격으로 설명한다. */
+function findLimitingVehicle(
+  { kind, side, limitMm }: SizeRejection,
+  combination: VehicleCombination,
+  combinations: VehicleCombination[],
+  vehicles: VehicleSpec[]
+): { label: string; isAverage: boolean } {
+  const vehicle = vehicles.find(
+    ({ id, doorMm, innerMm }) =>
+      combination.vehicleIds.includes(id) &&
+      (kind === 'door' && side !== 'length' ? doorMm[side] : innerMm[side]) ===
+        limitMm
+  );
+  if (!vehicle) return { label: combination.label, isAverage: false };
+  const single = combinations.find(
+    ({ vehicleIds }) => vehicleIds.length === 1 && vehicleIds[0] === vehicle.id
+  );
+  return {
+    label: single?.label ?? vehicle.label,
+    isAverage: Boolean(vehicle.isAverage),
+  };
+}
+
+/** 더 작은 차량으로 안 되는 이유. 탐색을 끝내지 못한 차량은 추천 설명에서 알린다. */
+export function describeRecommendationReason(
+  plan: PlanResult,
+  units: TransportUnit[],
+  vehicles: VehicleSpec[],
+  combinations: VehicleCombination[]
+): RecommendationReasonView | null {
+  const { recommendation } = plan;
+  const found = findRecommendationReason(plan, combinations, vehicles);
+  if (
+    !found ||
+    recommendation.kind !== 'recommended' ||
+    found.reason.kind === 'unchecked'
+  )
+    return null;
+
+  const { combination, reason } = found;
+  const title = `왜 ${getCombinationLabel(recommendation.combinationId, combinations)}인가요?`;
+  const view = { title, note: null, rowIds: [], canCompare: false };
+  if (reason.kind === 'leftover')
+    return {
+      ...view,
+      text: `${combination.label}에는 짐 ${reason.count}개가 남았어요`,
+      note: '정해진 순서로 배치해 본 결과예요. 싣는 순서를 바꾸면 달라질 수 있어요.',
+    };
+  if (reason.kind === 'rejected') {
+    const { rejection } = reason;
+    if (rejection.kind === 'missing-vehicle') return null;
+    return {
+      ...view,
+      text:
+        rejection.kind === 'volume'
+          ? `짐 부피가 ${combination.label} 적재함보다 ${formatVolume(rejection.actualMm3 - rejection.limitMm3)} 커요`
+          : `짐 무게가 ${combination.label} 한도보다 ${formatKg(rejection.actualGrams - rejection.limitGrams)} 무거워요`,
+      note:
+        rejection.kind === 'weight' && rejection.causedByEstimate
+          ? '추정한 무게까지 더한 결과예요. 실제 무게를 넣으면 달라질 수 있어요.'
+          : null,
+    };
+  }
+
+  const { rejection, unitIds } = reason;
+  const vehicle = findLimitingVehicle(
+    rejection,
+    combination,
+    combinations,
+    vehicles
+  );
+  const label = getUnitLabel(rejection.unitId, units);
+  const rowIdOf = (unitId: string) =>
+    units.find(({ id }) => id === unitId)?.rowId;
+  const primaryRowId = rowIdOf(rejection.unitId);
+  // 대표로 쓴 짐을 앞에 둔다.
+  const rowIds = [
+    ...new Set(
+      [primaryRowId, ...unitIds.map(rowIdOf)].filter(id => id !== undefined)
+    ),
+  ];
+  const place = `${vehicle.label} ${OVERSIZE_PLACES[rejection.kind]}`;
+  const limit = `${withParticle(SIDE_LABELS[rejection.side], '을', '를')} ${formatDimension(rejection.limitMm)}`;
+  return {
+    title,
+    text: `${label}(${describeUnitSide(rejection, units)})${getParticle(label, '이', '가')} ${vehicle.label} ${describeOversize(rejection)}`,
+    note:
+      [
+        rowIds.length > 1
+          ? `이 차량보다 큰 짐이 ${rowIds.length - 1}가지 더 있어요.`
+          : '',
+        vehicle.isAverage
+          ? rejection.kind === 'door'
+            ? `${place} ${limit}로 가정했어요. 실제 차량은 업체에 확인해 주세요.`
+            : `${place} ${limit} 평균값으로 계산했어요. 실제 차량은 업체에 확인해 주세요.`
+          : '',
+      ]
+        .filter(Boolean)
+        .join(' ') || null,
+    rowIds,
+    canCompare: units.some(({ rowId }) => !rowIds.includes(rowId)),
+  };
+}
+
 export function describeStatus(result: CombinationResult): {
   label: string;
   tone: Tone;
@@ -510,12 +680,25 @@ export function describeStatus(result: CombinationResult): {
       return { label: '탐색 미완료', tone: 'missing' };
     case 'error':
       return { label: '계산 오류', tone: 'missing' };
-    case 'rejected':
-      return result.rejections.some(({ kind }) => kind === 'missing-vehicle')
-        ? { label: '차량 규격 미확인', tone: 'missing' }
-        : { label: '배치 전 검사 탈락', tone: 'warning' };
+    case 'rejected': {
+      const reason = findCombinationReason(result);
+      return reason?.kind === 'oversize' || reason?.kind === 'rejected'
+        ? REJECTION_STATUS[reason.rejection.kind]
+        : { label: '사유 미확인', tone: 'missing' };
+    }
   }
 }
+
+const REJECTION_STATUS: Record<
+  Rejection['kind'],
+  { label: string; tone: Tone }
+> = {
+  'missing-vehicle': { label: '차량 규격 미확인', tone: 'missing' },
+  door: { label: '문을 지나지 못해요', tone: 'warning' },
+  inner: { label: '적재함보다 커요', tone: 'warning' },
+  volume: { label: '짐 부피가 더 커요', tone: 'warning' },
+  weight: { label: '무게 한도를 넘어요', tone: 'warning' },
+};
 
 const SIDE_LABELS = { length: '길이', width: '폭', height: '높이' } as const;
 
@@ -680,6 +863,31 @@ export function groupUnplaced(
   return [...groups.values()];
 }
 
+const CONDITION_LABELS: Record<string, string> = {
+  'boxes-unknown': '박스 수',
+  'stacking-unknown-box': '쌓는 단수',
+  'stacking-unknown': '위에 쌓을 무게',
+  'weight-unknown': '무게',
+  'padding-missing': '포장 여유',
+  'specialist-required': '전문 운송',
+  'box-estimated': '박스 무게와 단수',
+  'weight-estimated': '무게',
+  'stacking-estimated': '쌓는 단수',
+  'padding-estimated': '포장 여유',
+  'orientation-estimated': '싣는 자세',
+};
+
+/** 조건마다 되풀이되는 짐을 한 번만 쓰고, 그 짐에서 확인할 값을 모은다. */
+export function groupConditionRows(
+  conditions: ConditionView[]
+): { rowId: string; labels: string[] }[] {
+  const labelsByRow = new Map<string, string[]>();
+  for (const { rowIds, label } of conditions)
+    for (const rowId of rowIds)
+      labelsByRow.set(rowId, [...(labelsByRow.get(rowId) ?? []), label]);
+  return [...labelsByRow].map(([rowId, labels]) => ({ rowId, labels }));
+}
+
 /** 추천을 바꿀 수 있는 미확인 항목을 앞에 둔다. */
 export function listConditions(
   plan: PlanResult,
@@ -706,7 +914,14 @@ export function listConditions(
     important: boolean,
     text: string,
     rowIds: string[] = []
-  ) => conditions.push({ key, important, text, rowIds });
+  ) =>
+    conditions.push({
+      key,
+      label: CONDITION_LABELS[key] ?? '',
+      important,
+      text,
+      rowIds,
+    });
 
   if (has('boxes-unknown'))
     add(
