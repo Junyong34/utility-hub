@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
+import { cn } from '@/shared/ui/class-names';
 import { Input } from '@/shared/ui/input';
 import { parseQuantity } from './units.ts';
 
@@ -10,12 +11,15 @@ export function QuantityInput({
   value,
   min,
   max,
+  compact = false,
   onCommit,
 }: {
   label: string;
   value: number;
   min: number;
   max: number;
+  /** 좁은 목록에서 이름 자리를 넓힌다. */
+  compact?: boolean;
   onCommit: (value: number) => void;
 }) {
   const errorId = useId();
@@ -67,7 +71,10 @@ export function QuantityInput({
             }
             if (event.key === 'Escape') change(value);
           }}
-          className="h-11 w-14 px-1 text-center tabular-nums"
+          className={cn(
+            'h-11 px-1 text-center tabular-nums',
+            compact ? 'w-10' : 'w-14'
+          )}
         />
         <Button
           type="button"

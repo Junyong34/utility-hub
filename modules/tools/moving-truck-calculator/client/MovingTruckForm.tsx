@@ -27,6 +27,7 @@ import type {
   InventoryRow,
   ItemDefinition,
   ItemVariant,
+  SpaceId,
   UnmeasuredItem,
 } from '../domain/types.ts';
 import { withParticle } from '../ui/calculator/format.ts';
@@ -68,11 +69,13 @@ import { TOOL_ID } from './form/draft-persistence.ts';
 import { GettingStarted } from './form/GettingStarted.tsx';
 import { InventoryActions } from './form/InventoryActions.tsx';
 import {
+  BOX_CATEGORY,
   InventoryPanel,
   type BoxChoice,
   type BrowseState,
   type ListNotice,
 } from './form/InventoryPanel.tsx';
+import type { OpenSpaces } from './form/inventory-groups.ts';
 import { ResultPanel } from './form/ResultPanel.tsx';
 import {
   RowEditorDialog,
@@ -95,7 +98,7 @@ type View = 'input' | 'result';
 const PANEL_CLASS =
   'panel-scrollbar lg:rounded-xl lg:border lg:border-hairline lg:bg-card lg:p-4 xl:h-0 xl:min-h-full xl:overflow-y-auto xl:overscroll-contain';
 const INITIAL_BROWSE: BrowseState = {
-  spaceId: 'living',
+  category: 'living',
   query: '',
   itemId: null,
 };
@@ -136,7 +139,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
   const [requestedView, setView] = useState<View>('input');
   const [collapsed, setInventoryCollapsed] = useState(false);
   const [browse, setBrowse] = useState(INITIAL_BROWSE);
-  const [enteringBoxes, setEnteringBoxes] = useState(false);
+  const [openSpaces, setOpenSpaces] = useState<OpenSpaces>({});
   const [assetsOpen, setAssetsOpen] = useState(false);
   const [editor, setEditor] = useState<RowEditorTarget | null>(null);
   const [listNotice, setListNotice] = useState<
@@ -188,7 +191,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
     onReset: () => {
       runner.cancel();
       setBrowse(INITIAL_BROWSE);
-      setEnteringBoxes(false);
+      setOpenSpaces({});
       setAssetsOpen(false);
       setEditor(null);
       setListNotice(null);
@@ -361,6 +364,10 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
     return null;
   };
 
+  /** 접어 둔 공간에 새로 담으면 다시 자동으로 펼친다. */
+  const releaseSpace = (spaceId: SpaceId) =>
+    setOpenSpaces(current => ({ ...current, [spaceId]: undefined }));
+
   const addVariant = (item: ItemDefinition, variant: ItemVariant) => {
     const added = addVariantRow(
       draft,
@@ -368,6 +375,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
       variant,
       createRowId(draft.rows, draft.unmeasured)
     );
+    releaseSpace(item.spaceId);
     commitRows(added.draft, `${withParticle(item.name, '을', '를')} 담았어요.`);
   };
 
@@ -390,13 +398,16 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
       },
     });
 
+  const customSpaceId =
+    browse.category === BOX_CATEGORY ? 'etc' : browse.category;
+
   const addCustom = () =>
     openEditor({
       mode: 'add',
       row: createCustomRow(createRowId(draft.rows, draft.unmeasured), 'item', {
         itemId: null,
         name: '',
-        spaceId: browse.spaceId,
+        spaceId: customSpaceId,
       }),
     });
 
@@ -407,7 +418,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
       row: createCustomRow(createRowId(draft.rows, draft.unmeasured), 'item', {
         itemId: null,
         name: query,
-        spaceId: browse.spaceId,
+        spaceId: customSpaceId,
       }),
     });
 
@@ -461,6 +472,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
         : `${withParticle(row.name, '을', '를')} 고쳤어요.`;
     const error = commitRows(nextDraft, message);
     if (error) return error;
+    if (editor.mode !== 'edit') releaseSpace(row.spaceId);
     const shouldClearSearch = editor.clearSearchOnSave === true;
     const focusAfterSave =
       shouldClearSearch || isMeasure ? `[data-edit-row="${row.id}"]` : null;
@@ -567,7 +579,6 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
   const removeOne = (rowId: string) => {
     const row = draft.rows.find(current => current.id === rowId);
     if (!row) return;
-    if (row.kind === 'box') setEnteringBoxes(true);
     removeRows(
       removeRow(draft, rowId),
       `${withParticle(row.name, '을', '를')} 지웠어요.`
@@ -577,6 +588,9 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
   const undoRemoval = (removed: RemovedRows) => {
     flushSync(() => {
       commitRows(restoreRows(draft, removed), '지운 짐을 되돌렸어요.');
+      const restored = removed.entries[0]?.row;
+      if (restored)
+        setOpenSpaces(current => ({ ...current, [restored.spaceId]: true }));
     });
     rootRef.current
       ?.querySelector<HTMLElement>(
@@ -585,22 +599,8 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
       ?.focus();
   };
 
-  const chooseBoxes = (choice: BoxChoice) => {
-    setEnteringBoxes(choice === 'entered');
-    if (choice === 'entered') {
-      // 박스를 담기 전까지는 ‘없음’으로 계산하지 않는다.
-      if (draft.boxState === 'none')
-        commitRows({ ...draft, boxState: 'unknown' }, null);
-      return;
-    }
-    const result = chooseBoxState(draft, choice);
-    if (result.removed.entries.length > 0)
-      removeRows(
-        result,
-        `담은 박스 ${result.removed.entries.length}종을 목록에서 뺐어요.`
-      );
-    else commitRows(result.draft, null);
-  };
+  const chooseBoxes = (choice: BoxChoice) =>
+    commitRows(chooseBoxState(draft, choice).draft, null);
 
   const changeExclusions = (next: InventoryDraft, notice: string | null) =>
     setReduceNotice(commit(next) ?? notice);
@@ -714,8 +714,10 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
     else goToInput('[data-focus="unmeasured"]');
   };
   const enterBoxes = () => {
-    setEnteringBoxes(true);
-    goToInput('[data-focus="boxes"]');
+    flushSync(() =>
+      setBrowse({ category: BOX_CATEGORY, query: '', itemId: null })
+    );
+    goToInput('[data-focus="box-picker"]');
   };
   const applyReduced = () => {
     const next = applyExclusions(draft);
@@ -799,7 +801,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
               type="button"
               variant="onCream"
               className="h-11 px-2 text-caption"
-              onClick={() => goToInput('[data-focus="boxes"]')}
+              onClick={enterBoxes}
             >
               <Package aria-hidden="true" />
               잔짐 박스
@@ -818,8 +820,9 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
             issues={issues}
             browse={browse}
             onBrowse={setBrowse}
-            boxChoice={enteringBoxes ? 'entered' : draft.boxState}
             onBoxChoice={chooseBoxes}
+            openSpaces={openSpaces}
+            onOpenSpaces={setOpenSpaces}
             notice={
               listNotice && {
                 ...listNotice,

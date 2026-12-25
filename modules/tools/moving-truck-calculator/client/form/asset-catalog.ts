@@ -1,3 +1,4 @@
+import { groupBoxes } from '../../domain/box-groups.ts';
 import { searchCatalog } from '../../domain/catalog-search.ts';
 import { getItemKind, type ItemKind } from '../../domain/item-kinds.ts';
 import type {
@@ -77,15 +78,18 @@ function matchesQuery(
     item: null,
     variant,
   });
-  if (query.trim() === '')
+  if (query.trim() === '') {
+    const { movers, paper, others } = groupBoxes(data.boxPresets);
     return {
       searched: false,
       similar: false,
       assets: [
         ...data.items.map(item => toItem(item, null)),
-        ...data.boxPresets.map(toBox),
+        ...movers.map(({ variant }) => toBox(variant)),
+        ...[...paper, ...others].map(toBox),
       ],
     };
+  }
 
   const { items, variants, alternatives } = searchCatalog(data, query);
   const cards = new Map(

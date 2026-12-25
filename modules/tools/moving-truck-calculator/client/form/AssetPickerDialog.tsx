@@ -11,6 +11,7 @@ import {
 } from '@/shared/ui/dialog';
 import { Input } from '@/shared/ui/input';
 import { useDismissOnBack } from '@/shared/ui/use-dismiss-on-back';
+import { isMoverBox } from '../../domain/box-groups.ts';
 import { findPackingHint } from '../../domain/catalog-search.ts';
 import { ITEM_KINDS } from '../../domain/item-kinds.ts';
 import { getSizePresets } from '../../domain/size-presets.ts';
@@ -59,7 +60,8 @@ const KIND_OPTIONS = [
 const WIDE_QUERY = '(min-width: 1024px)';
 
 function describeAsset(asset: Asset): string {
-  if (asset.kind === 'box') return formatSize(asset.variant.size);
+  if (asset.kind === 'box')
+    return `${formatSize(asset.variant.size)}${isMoverBox(asset.variant.id) ? ' · 이사업체에서 많이 써요' : ''}`;
   const { variants, id } = asset.item;
   if (variants.length > 0) return `예시 규격 ${variants.length}개`;
   return getSizePresets(id).length > 0 ? '참고 크기' : '크기 직접 입력';
@@ -198,6 +200,12 @@ export default function AssetPickerDialog({
         spaceId: filter.spaceId === ALL ? 'living' : filter.spaceId,
       })
     );
+
+  // 잔짐 박스는 가구 뒤에 모아 보여준다.
+  const trayRows = [
+    ...draft.rows.filter(row => row.kind === 'item'),
+    ...draft.rows.filter(row => row.kind === 'box'),
+  ];
 
   return (
     <Dialog
@@ -416,7 +424,7 @@ export default function AssetPickerDialog({
               aria-label="담은 짐"
               className="panel-scrollbar max-h-[40dvh] divide-y divide-hairline-soft overflow-y-auto overscroll-contain border-b border-hairline bg-canvas px-4 lg:px-5"
             >
-              {draft.rows.map(row => {
+              {trayRows.map(row => {
                 const label = getRowLabel(row);
                 return (
                   <li key={row.id} className="flex items-center gap-2 py-1.5">
