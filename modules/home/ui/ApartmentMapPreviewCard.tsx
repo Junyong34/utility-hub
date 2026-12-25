@@ -225,10 +225,18 @@ export function ApartmentMapPreviewCard({
               ? '예시 단지 둘러보고 매수 자금 계산하기'
               : '살고 싶은 지역을 고르고 예산에 맞는 아파트 찾기'}
           </h2>
-          <p className="hidden text-sm leading-relaxed text-muted-foreground lg:block">
+          <p
+            className={
+              mobileSecondaryAction
+                ? 'text-xs leading-relaxed text-muted-foreground break-keep sm:text-sm'
+                : 'hidden text-sm leading-relaxed text-muted-foreground lg:block'
+            }
+          >
             {isSample
               ? '실제 수집 자료가 아닌 예시 데이터입니다. 단지를 고르고 매수가와 대출 조건에 맞춘 필요 자금을 확인하세요.'
-              : '지역을 고른 뒤 가진 현금과 연소득을 넣으면 취득세·중개보수·대출 한도까지 따져 살 수 있는 집값과 단지를 보여드려요.'}
+              : mobileSecondaryAction
+                ? '현금이 같아도 소득과 기존 대출에 따라 살 수 있는 집값이 달라져요.'
+                : '지역을 고른 뒤 가진 현금과 연소득을 넣으면 취득세·중개보수·대출 한도까지 따져 살 수 있는 집값과 단지를 보여드려요.'}
           </p>
         </div>
 

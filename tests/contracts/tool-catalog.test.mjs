@@ -55,7 +55,7 @@ const EXPECTED_MANIFEST_DIGESTS = {
   'loan-calculator':
     '0bc623ffdf71ba5762fdb72b384b44c717b35ea261c9e7e7759e4385a6bc8071',
   'dsr-calculator':
-    'c94b3d1277515d00fe6c8679924081737887881d541a1a73a5d49da58ab4f718',
+    '003900a6d66c12028bb787d3887f0eeece95530d1456c6648cee74994c8daf84',
   'savings-calculator':
     '11fae35081f8be3935c5b1fa4f3e3ef359928e0ea38f9005575fc755a41d476b',
   lotto: 'd90054ddd39965f4ef306b66fc95cb640d7c786411bae198e6f5794e76ac314a',
@@ -68,7 +68,7 @@ const EXPECTED_MANIFEST_DIGESTS = {
   'rent-conversion-calculator':
     '14ebed5359f944e4c084033d061238c3faf3d7ceb4c88426a1283b215577f004',
   'mortgage-limit-calculator':
-    '973b27b48fb89ae73bcf86a829cb69b93c7b91d7e555dbc0bc02aba3da2e17ae',
+    'dab26e07572941868b977619dd3748722b8886297ddee1cdbe8a010d706d037f',
   'acquisition-tax-calculator':
     'd8f1a02dfa1ebbfeb1077ddb1572488c64ad2c4451f1196fa5bf750ba95dd61b',
   'brokerage-fee-calculator':

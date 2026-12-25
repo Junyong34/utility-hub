@@ -110,7 +110,14 @@ export interface ApartmentPriceHandoffPayload {
   maxPriceWon: number;
 }
 
+export interface AffordableBudgetHandoff {
+  regionCode: string;
+  buyer: 'no-house' | 'first-time' | 'owner';
+  heldCashWon?: number;
+  annualIncomeWon?: number;
+}
 export interface HandoffValues {
+  'zento:affordable-budget-handoff:v1': AffordableBudgetHandoff;
   'zento:loan-handoff:v1': LoanHandoff;
   'zento:planner-handoff:v1': PlannerHandoffPayload;
   'zento:funds-handoff:v1': FundsHandoffPayload;
@@ -129,6 +136,10 @@ type HandoffSchemas = {
 };
 
 const SCHEMAS: HandoffSchemas = {
+  'zento:affordable-budget-handoff:v1': {
+    version: 1,
+    parse: parseAffordableBudget,
+  },
   'zento:loan-handoff:v1': { version: 1, parse: parseLoanHandoff },
   'zento:planner-handoff:v1': { version: 1, parse: parsePlannerHandoff },
   'zento:funds-handoff:v1': { version: 1, parse: parseFundsHandoff },
@@ -424,6 +435,32 @@ function parseRentalYieldHandoff(
     acquisitionCosts,
     ...(typeof regionCode === 'string' &&
       /^\d{5}$/.test(regionCode) && { regionCode }),
+  };
+}
+
+function parseAffordableBudget(value: unknown): AffordableBudgetHandoff | null {
+  if (!isRecord(value)) return null;
+  const { regionCode, buyer, heldCashWon, annualIncomeWon } = value;
+  if (
+    typeof regionCode !== 'string' ||
+    !/^\d{5}$/.test(regionCode) ||
+    (buyer !== 'no-house' && buyer !== 'first-time' && buyer !== 'owner')
+  )
+    return null;
+  for (const amount of [heldCashWon, annualIncomeWon]) {
+    if (
+      amount !== undefined &&
+      (!isAmount(amount) ||
+        !Number.isSafeInteger(amount) ||
+        amount > 999_999_999_999)
+    )
+      return null;
+  }
+  return {
+    regionCode,
+    buyer,
+    ...(isAmount(heldCashWon) ? { heldCashWon } : {}),
+    ...(isAmount(annualIncomeWon) ? { annualIncomeWon } : {}),
   };
 }
 

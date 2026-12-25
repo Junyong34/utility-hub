@@ -4,9 +4,12 @@ import Link from 'next/link';
 import * as React from 'react';
 import dynamic from 'next/dynamic';
 import { ArrowLeft, ChevronDown, Edit3, RotateCcw, Search } from 'lucide-react';
+import { parseWonAmount } from '@/shared/domain/money-formatting';
+import { useKstDate } from '@/shared/client/use-kst-date';
 import { getKstIsoDate } from '@/modules/tools/mortgage-limit-calculator/public';
 import {
   consumeHandoff,
+  writeHandoff,
   type ApartmentPriceHandoffPayload,
 } from '@/shared/client/session-handoff';
 import { useHydrated } from '@/shared/client/use-hydrated';
@@ -161,16 +164,17 @@ function resolveRegionHomeView(
   };
 }
 
-function solveBudget(budget: ApartmentBudget | null, regionCode: string) {
-  return (
-    budget &&
-    solveApartmentBudget({ budget, regionCode, asOfDate: getKstIsoDate() })
-  );
+function solveBudget(
+  budget: ApartmentBudget | null,
+  regionCode: string,
+  asOfDate = getKstIsoDate()
+) {
+  return budget && solveApartmentBudget({ budget, regionCode, asOfDate });
 }
 
-/** 예산으로 정한 가격 상한. 예산이 없거나 살 수 있는 가격이 없으면 null */
+/** 예산으로 정한 가격 상한. 예산이 없거나 심사 기준 미확인 시 null, 현금 부족은 0 */
 function budgetPriceCap(budget: ApartmentBudget | null, regionCode: string) {
-  return solveBudget(budget, regionCode)?.maxPriceWon || null;
+  return solveBudget(budget, regionCode)?.maxPriceWon ?? null;
 }
 
 export function ApartmentExploreWorkspace({
@@ -179,6 +183,9 @@ export function ApartmentExploreWorkspace({
   districts = [],
 }: ApartmentExploreWorkspaceProps) {
   const hydrated = useHydrated();
+  const asOfDate = useKstDate();
+  const [manualPrice, setManualPrice] = React.useState(false);
+
   const preferSampleData = initialSearch.mode === 'sample';
   const [searchResponse, setSearchResponse] =
     React.useState<ApartmentSearchResponse>(initialSearch);
@@ -583,9 +590,7 @@ export function ApartmentExploreWorkspace({
     queryRef.current = '';
     const current = filterStateRef.current;
     // 가격 상한을 따로 고치지 않았다면 새 지역의 대출 기준으로 예산을 다시 맞춘다.
-    const followsBudget =
-      budget !== null &&
-      current.maxPriceWon === budgetPriceCap(budget, districtCode);
+    const followsBudget = budget !== null && !manualPrice;
     const filters = {
       ...current,
       dong,
@@ -650,7 +655,7 @@ export function ApartmentExploreWorkspace({
       areaFilter: saved.areaFilter,
       minPriceWon: mount ? null : filterStateRef.current.minPriceWon,
       maxPriceWon:
-        mount || switchedDistrict
+        mount || (switchedDistrict && !manualPrice)
           ? budgetPriceCap(storedBudget, code)
           : filterStateRef.current.maxPriceWon,
       minHouseholds: saved.minHouseholds,
@@ -932,16 +937,18 @@ export function ApartmentExploreWorkspace({
     mobileView === 'detail' && (directInputMode || selectedComplexId !== null);
 
   const budgetResult = React.useMemo(
-    () => solveBudget(budget, confirmedRegionCode),
-    [budget, confirmedRegionCode]
+    () =>
+      asOfDate ? solveBudget(budget, confirmedRegionCode, asOfDate) : null,
+    [budget, confirmedRegionCode, asOfDate]
   );
   // 필터 초기화는 예산으로 정한 가격 상한까지 지우지 않는다.
   const baseFilters: ExploreFilterState = {
     ...DEFAULT_EXPLORE_FILTER_STATE,
-    maxPriceWon: budgetResult?.maxPriceWon || null,
+    maxPriceWon: budgetResult?.maxPriceWon ?? null,
   };
 
   const changeBudget = (nextBudget: ApartmentBudget | null) => {
+    setManualPrice(false);
     setBudget(nextBudget);
     storeBudget(nextBudget);
     applyFilterUpdate(prev => ({
@@ -951,7 +958,24 @@ export function ApartmentExploreWorkspace({
     }));
   };
 
+  const refreshBudget = React.useEffectEvent(() => {
+    if (
+      manualPrice ||
+      !budget ||
+      filterState.maxPriceWon === baseFilters.maxPriceWon
+    )
+      return;
+    applyFilterUpdate(prev => ({
+      ...prev,
+      maxPriceWon: baseFilters.maxPriceWon,
+    }));
+  });
+  React.useEffect(() => {
+    if (asOfDate) refreshBudget();
+  }, [asOfDate]);
+
   const hasActiveFilters =
+    (manualPrice && budget !== null) ||
     filterState.dong !== 'all' ||
     filterState.areaFilter !== 'all' ||
     filterState.minPriceWon !== null ||
@@ -1010,8 +1034,10 @@ export function ApartmentExploreWorkspace({
       filterState.minHouseholds,
       filterState.maxAgeYears,
     ],
-    onChangePriceRange: (minPriceWon, maxPriceWon) =>
-      applyFilterUpdate(prev => ({ ...prev, minPriceWon, maxPriceWon })),
+    onChangePriceRange: (minPriceWon, maxPriceWon) => {
+      setManualPrice(true);
+      applyFilterUpdate(prev => ({ ...prev, minPriceWon, maxPriceWon }));
+    },
   });
 
   function resetSearchAndFilters() {
@@ -1022,6 +1048,7 @@ export function ApartmentExploreWorkspace({
   }
 
   const handleResetFilters = () => {
+    setManualPrice(false);
     filterBar.resetRailAndPriceDraft();
     applyFilterUpdate(() => baseFilters);
   };
@@ -1438,6 +1465,23 @@ export function ApartmentExploreWorkspace({
           ) : null}
           {searchResponse.mode !== 'unavailable' ? (
             <ApartmentBudgetForm
+              asOfDate={asOfDate}
+              manualPrice={manualPrice}
+              onDirectInput={handleEnterDirectInputMode}
+              onDetail={data => {
+                const buyer = data.get('buyer');
+                const cash = parseWonAmount(String(data.get('cash') ?? ''));
+                const income = parseWonAmount(String(data.get('income') ?? ''));
+                writeHandoff('zento:affordable-budget-handoff:v1', {
+                  regionCode: confirmedRegionCode,
+                  buyer:
+                    buyer === 'first-time' || buyer === 'owner'
+                      ? buyer
+                      : 'no-house',
+                  ...(cash ? { heldCashWon: cash } : {}),
+                  ...(income ? { annualIncomeWon: income } : {}),
+                });
+              }}
               disabled={!hydrated}
               regionName={region.search.regionLabel}
               budget={budget}

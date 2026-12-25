@@ -107,3 +107,45 @@ test('초기화하면 입력값과 결과가 사라진다', async ({ page }) => 
     ''
   );
 });
+
+test('확인 기간 밖에서는 대출 포함 집값을 넘기지 않고 현금으로 다시 계산한다', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2027-01-01T01:00:00Z'));
+  await page.goto(PATH);
+  await fillHousehold(page, '서울특별시 강서구');
+  const submit = page.getByRole('button', { name: '살 수 있는 집값 계산' });
+  await submit.click();
+  await expect(page.getByText(/대출 기준을 확인 중이라/)).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /이하 단지 보기/ })
+  ).toHaveCount(0);
+  await page.getByLabel('연소득, 세전 (원)').fill('0');
+  await submit.click();
+  await expect(page.getByTestId('affordable-safe-price')).toContainText('억');
+});
+
+test('지도에서 입력한 예산을 적용하기 전에는 상세 계산기의 초안을 보존한다', async ({
+  page,
+}) => {
+  await page.goto(PATH);
+  await fillHousehold(page, '서울특별시 강서구');
+  await page.goto('/home-buying/apartments');
+  await page.getByLabel('가진 현금 (원)').fill('300000000');
+  await page.getByLabel('연소득 (세전, 원)').fill('60000000');
+  await page.getByRole('link', { name: '기존 대출까지 넣고 계산하기' }).click();
+  const income = page.getByLabel('연소득, 세전 (원)');
+  const apply = page.getByRole('button', { name: '지도 예산 적용' });
+  await expect(apply).toBeVisible();
+  await expect(income).toHaveValue('120,000,000');
+  await apply.click();
+  await expect(income).toHaveValue('60,000,000');
+  await expect(page.getByLabel('집 사는 데 쓸 수 있는 돈 (원)')).toHaveValue(
+    '300,000,000'
+  );
+  await expect(page.getByLabel('가구 월 실수령액 (원)')).toHaveValue(
+    '8,000,000'
+  );
+  await expect(page.getByLabel('남은 대출 잔액 (원)')).toBeVisible();
+  expect(page.url()).not.toMatch(/\d{6,}/);
+});

@@ -11,6 +11,7 @@ import {
 import { calculateLoan } from '../../loan-calculator/public.ts';
 import {
   calculateMortgageLimit,
+  getMortgagePolicyFor,
   resolveLtvRatio,
   resolvePriceCapLimit,
   type BlockingReason,
@@ -61,7 +62,10 @@ export interface AffordablePriceTier {
   loanLimitedBy: LoanLimitReason;
 }
 
-export interface AffordableHomePriceResult {
+export type AffordableHomePriceResult =
+  | CalculatedHomePrice
+  | { loanRulesCheckedUntil: string; safe: null; tight: null; max: null };
+interface CalculatedHomePrice {
   usableCashWon: number;
   /** 금리·소득·생활비가 나빠져도 매달 적자가 나지 않는 집값 */
   safe: AffordablePriceTier;
@@ -73,7 +77,7 @@ export interface AffordableHomePriceResult {
   /** 수도권 유주택자는 대출 기준을 따로 확인해야 해 대출 없이 계산했는지 */
   loanHeldForOwner: boolean;
   /** 대출 기준 확인 기간이 지났으면 마지막 확인일, 아니면 null */
-  loanRulesCheckedUntil: string | null;
+  loanRulesCheckedUntil: null;
 }
 
 function getPreset(id: 'base' | 'conservative') {
@@ -146,7 +150,9 @@ function solveTier(
         repaymentMethod: 'equal-payment',
         asOfDate: input.asOfDate,
       }).dsrLimit ?? 0);
+  const policy = getMortgagePolicyFor(input.asOfDate) ?? undefined;
   const ltvRatio = resolveLtvRatio({
+    policy,
     region,
     ownedHouseCount,
     isFirstTime,
@@ -160,6 +166,7 @@ function solveTier(
       { loanLimitedBy: 'dsr', loanWon: incomeLimitWon },
     ];
     const priceCapWon = resolvePriceCapLimit({
+      policy,
       region,
       collateralValue: priceWon,
     });
@@ -245,8 +252,20 @@ export function calculateAffordableHomePrice(
   const region = resolveHousingRegion(input.regionCode);
   if (!region) return null;
 
-  const safe = solveTier(input, CONSERVATIVE, true);
   const dsrPolicy = getDsrPolicyFor(input.asOfDate);
+  if (
+    (dsrPolicy.isOutdated || !getMortgagePolicyFor(input.asOfDate)) &&
+    input.annualIncomeWon > 0 &&
+    !(input.buyerType === 'owner' && region.isCapitalArea)
+  ) {
+    return {
+      safe: null,
+      tight: null,
+      max: null,
+      loanRulesCheckedUntil: dsrPolicy.effectiveTo,
+    };
+  }
+  const safe = solveTier(input, CONSERVATIVE, true);
   return {
     usableCashWon: Math.max(0, input.cashWon - input.reserveWon),
     safe,
@@ -257,6 +276,6 @@ export function calculateAffordableHomePrice(
         safe.priceWon
       : 0,
     loanHeldForOwner: input.buyerType === 'owner' && region.isCapitalArea,
-    loanRulesCheckedUntil: dsrPolicy.isOutdated ? dsrPolicy.effectiveTo : null,
+    loanRulesCheckedUntil: null,
   };
 }

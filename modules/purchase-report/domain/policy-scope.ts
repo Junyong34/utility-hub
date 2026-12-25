@@ -1,6 +1,17 @@
 import { resolveHousingRegion } from '../../housing-region/public.ts';
-import { getDsrPolicyFor } from '../../tools/dsr-calculator/public.ts';
-import { MORTGAGE_LIMIT_POLICY } from '../../tools/mortgage-limit-calculator/public.ts';
+import {
+  getDsrPolicyFor,
+  LATEST_DSR_POLICY,
+  describeDsrPolicy,
+  type DsrPolicyPreset,
+} from '../../tools/dsr-calculator/public.ts';
+import {
+  MORTGAGE_LIMIT_POLICY,
+  getMortgagePolicyFor,
+  type MortgagePolicy,
+  describeLtvRatios,
+  describePriceCaps,
+} from '../../tools/mortgage-limit-calculator/public.ts';
 
 export type PolicyDomainId = 'dsr' | 'ltv' | 'price-cap' | 'acquisition-tax';
 export type DisposalPlan = 'none' | 'dispose-within-deadline' | 'keep';
@@ -22,52 +33,45 @@ export interface PolicyRegistryEntry {
   nextReviewDate: string;
 }
 
-export const PURCHASE_POLICY_REGISTRY: readonly PolicyRegistryEntry[] = [
-  {
+function dsrEntry(policy: DsrPolicyPreset): PolicyRegistryEntry {
+  return {
     id: 'dsr',
     name: '스트레스 DSR 적용 기준',
-    summary:
-      '은행권 DSR 40% 및 수도권 3.0%·지방 1.5%(2단계) 스트레스 금리 기준',
-    sources: [
-      {
-        label: '금융위원회 스트레스 DSR 운영방향',
-        url: 'https://www.fsc.go.kr/no010101/88341',
-      },
-      {
-        label: '금융위원회 2026년 8월 가계부채 종합대책',
-        url: 'https://www.fsc.go.kr/no010101/87517',
-      },
-    ],
-    effectiveFrom: '2026-07-01',
-    explicitEndDate: '2026-12-31',
-    verifiedAt: '2026-12-11',
-    nextReviewDate: '2026-12-31',
-  },
-  {
-    id: 'ltv',
-    name: '은행업감독규정 LTV 및 생애최초 기준',
-    summary: '무주택·생애최초 70%, 규제지역 무주택 40%, 비규제 유주택 60%',
-    sources: [...MORTGAGE_LIMIT_POLICY.sources],
-    effectiveFrom: '2025-10-15',
-    explicitEndDate: null,
-    verifiedAt: '2026-12-11',
-    nextReviewDate: '2026-12-31',
-  },
-  {
-    id: 'price-cap',
-    name: '수도권·규제지역 주담대 총액 상한',
-    summary: '담보가 15억 이하 6억·25억 이하 4억·25억 초과 2억 상한',
-    sources: [
-      {
-        label: '금융위원회 「대출수요 관리 방안 FAQ」(2025.10.15)',
-        url: 'https://www.fsc.go.kr/po020201/85518',
-      },
-    ],
-    effectiveFrom: '2025-10-15',
-    explicitEndDate: null,
-    verifiedAt: '2026-12-11',
-    nextReviewDate: '2026-12-31',
-  },
+    summary: describeDsrPolicy(policy),
+    sources: policy.sources,
+    effectiveFrom: policy.effectiveFrom,
+    explicitEndDate: policy.effectiveTo,
+    verifiedAt: policy.checkedAt,
+    nextReviewDate: policy.effectiveTo,
+  };
+}
+function mortgageEntries(policy: MortgagePolicy): PolicyRegistryEntry[] {
+  return [
+    {
+      id: 'ltv',
+      name: '은행업감독규정 LTV 및 생애최초 기준',
+      summary: describeLtvRatios(policy),
+      sources: policy.sources,
+      effectiveFrom: policy.effectiveFrom,
+      explicitEndDate: null,
+      verifiedAt: policy.checkedAt,
+      nextReviewDate: policy.reviewBy,
+    },
+    {
+      id: 'price-cap',
+      name: '수도권·규제지역 주담대 총액 상한',
+      summary: describePriceCaps(policy),
+      sources: [policy.sources[0]],
+      effectiveFrom: policy.effectiveFrom,
+      explicitEndDate: null,
+      verifiedAt: policy.checkedAt,
+      nextReviewDate: policy.reviewBy,
+    },
+  ];
+}
+export const PURCHASE_POLICY_REGISTRY: readonly PolicyRegistryEntry[] = [
+  dsrEntry(LATEST_DSR_POLICY),
+  ...mortgageEntries(MORTGAGE_LIMIT_POLICY),
   {
     id: 'acquisition-tax',
     name: '주택 취득세 및 생애최초·출산가구 감면',
@@ -137,7 +141,7 @@ export function evaluatePolicyScope({
     return {
       applicationDate,
       dsrStatus: 'needs-verification',
-      dsrEffectiveTo: '2026-12-31',
+      dsrEffectiveTo: LATEST_DSR_POLICY.effectiveTo,
       dsrNotice:
         '신청 예정일 형식을 확인해 주세요. 날짜를 확인하기 전에는 입력한 대출액의 월 상환액만 계산해 보여드려요.',
       regionSupported,
@@ -151,6 +155,12 @@ export function evaluatePolicyScope({
 
   const dsrSelection = getDsrPolicyFor(applicationDate);
 
+  const mortgagePolicy = getMortgagePolicyFor(applicationDate);
+  const registry = [
+    dsrEntry(dsrSelection.preset),
+    ...mortgageEntries(mortgagePolicy ?? MORTGAGE_LIMIT_POLICY),
+    ...PURCHASE_POLICY_REGISTRY.filter(item => item.id === 'acquisition-tax'),
+  ];
   if (dsrSelection.isOutdated) {
     return {
       applicationDate,
@@ -162,11 +172,11 @@ export function evaluatePolicyScope({
       canJudgeMortgageLimit: false,
       canShowManualRepayment: true,
       mortgageLimitHoldReason: `현재 DSR 정책표는 ${dsrSelection.effectiveTo}까지 확인되어 ${applicationDate} 기준 한도와 충족 판정을 보류했어요.`,
-      registry: PURCHASE_POLICY_REGISTRY,
+      registry,
     };
   }
 
-  if (!region) {
+  if (!region || !mortgagePolicy) {
     return {
       applicationDate,
       dsrStatus: 'verified',
@@ -175,9 +185,10 @@ export function evaluatePolicyScope({
       regionSupported: false,
       canJudgeMortgageLimit: false,
       canShowManualRepayment: true,
-      mortgageLimitHoldReason:
-        '선택한 지역 코드의 규제·방공제 기준을 확인할 수 없어 한도 판정을 보류했어요.',
-      registry: PURCHASE_POLICY_REGISTRY,
+      mortgageLimitHoldReason: !mortgagePolicy
+        ? '신청일의 담보 기준 확인이 필요해요.'
+        : '선택한 지역 코드의 규제·방공제 기준을 확인할 수 없어 한도 판정을 보류했어요.',
+      registry,
     };
   }
 
@@ -196,7 +207,7 @@ export function evaluatePolicyScope({
       canJudgeMortgageLimit: false,
       canShowManualRepayment: true,
       mortgageLimitHoldReason,
-      registry: PURCHASE_POLICY_REGISTRY,
+      registry,
     };
   }
 
@@ -209,6 +220,6 @@ export function evaluatePolicyScope({
     canJudgeMortgageLimit: true,
     canShowManualRepayment: true,
     mortgageLimitHoldReason: null,
-    registry: PURCHASE_POLICY_REGISTRY,
+    registry,
   };
 }

@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { listRegionOptions } from '@/modules/housing-region/public';
 import type { RepaymentMethod } from '@/modules/tools/loan-calculator/public';
-import { getKstIsoDate } from '@/modules/tools/mortgage-limit-calculator/public';
+import { useKstDate } from '@/shared/client/use-kst-date';
 import { writeHandoff } from '@/shared/client/session-handoff';
 import {
   formatNumberWithCommas,
@@ -125,9 +125,10 @@ export function useApartmentQuickCalc({
     !directInputMode && selectedDetail
       ? selectedDetail.districtCode
       : manualRegionCode;
-  const defaultLoanWon = React.useMemo(
+  const asOfDate = useKstDate();
+  const estimate = React.useMemo(
     () =>
-      budget && purchasePriceWon > 0
+      budget && asOfDate && purchasePriceWon > 0
         ? calculateBudgetLoanWon({
             regionCode,
             priceWon: purchasePriceWon,
@@ -139,13 +140,14 @@ export function useApartmentQuickCalc({
               termYears,
               repaymentMethod,
             },
-            asOfDate: getKstIsoDate(),
+            asOfDate,
           })
         : budget
           ? 0
           : DEFAULT_QUICK_CALC_CONDITIONS.desiredLoanWon,
     [
       budget,
+      asOfDate,
       purchasePriceWon,
       regionCode,
       ownedHouseCount,
@@ -155,11 +157,22 @@ export function useApartmentQuickCalc({
       repaymentMethod,
     ]
   );
-  // 기본 대출액이 바뀌면 이전 기본값에서 고친 금액은 더 이상 쓰지 않는다.
-  const desiredLoanWon =
-    loanEdit?.defaultLoanWon === defaultLoanWon
-      ? loanEdit.loanWon
-      : defaultLoanWon;
+  const defaultLoanWon = estimate ?? 0;
+  const edited =
+    loanEdit !== null &&
+    (estimate === null || loanEdit.defaultLoanWon === defaultLoanWon);
+  const desiredLoanWon = edited ? loanEdit.loanWon : defaultLoanWon;
+  const loanSource = edited
+    ? '직접 입력'
+    : estimate === null
+      ? '대출 기준 확인 중 · 원금을 직접 입력하세요'
+      : !budget
+        ? '예시 금액'
+        : !budget.annualIncomeWon || !purchasePriceWon
+          ? '현금 기준'
+          : ownedHouseCount > 0 && !estimate
+            ? '보유 주택 조건 확인 필요'
+            : '연소득으로 추정한 한도';
 
   const conditions = React.useMemo(
     () => ({
@@ -256,6 +269,7 @@ export function useApartmentQuickCalc({
     reliefType,
     setReliefType,
     defaultLoanWon,
+    loanSource,
     desiredLoanWon,
     annualRateText,
     setAnnualRateText,

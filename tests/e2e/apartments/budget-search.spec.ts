@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { openMoreInputs } from './report-sections';
 import { mockApartmentLiveData } from './live-data';
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-25T01:00:00Z'));
+});
 
 const RESULT = 'apartment-budget-result';
 
@@ -18,7 +23,7 @@ for (const width of [390, 1280]) {
     await page.getByRole('button', { name: '살 수 있는 집 보기' }).click();
 
     const result = page.getByTestId(RESULT);
-    await expect(result).toContainText(/서울 강서구에서 .+ 이하 집을 살 수/);
+    await expect(result).toContainText(/서울 강서구에서 검색할 집값\s*.+ 이하/);
     const card = page.locator('[data-complex-id="kapt-A15721006"]');
     await page.getByRole('searchbox').fill('마곡엠밸리6단지');
     await expect(card).toHaveCount(0);
@@ -118,4 +123,37 @@ test('고른 동에 예산에 맞는 단지가 없으면 지역 전체 결과로
   await expect(page.getByText('염창동에는 맞는 단지가 없어요')).toBeVisible();
   await page.getByRole('button', { name: /^서울.* 전체 \d+곳 보기$/ }).click();
   await expect(page.locator('[data-complex-id]').first()).toBeVisible();
+});
+
+test('예산을 넣기 전에 가정을 읽고 계산한 뒤 담보 한도를 확인한다', async ({
+  page,
+}) => {
+  await mockApartmentLiveData(page);
+  await page.goto('/home-buying/apartments');
+  const form = page.getByTestId('apartment-budget-form');
+  await expect(form).toContainText('다른 대출이 없다고 가정');
+  await form.getByText('대출 종류별 한도 기준').click();
+  await expect(form).toContainText('2,400만');
+  await page.getByLabel('가진 현금 (원)').fill('300000000');
+  await page.getByLabel('연소득 (세전, 원)').fill('60000000');
+  await form.getByRole('button', { name: '살 수 있는 집 보기' }).click();
+  const result = page.getByTestId(RESULT);
+  await expect(result).toContainText('담보 기준');
+  await result.getByText('이 가격이 나온 이유').click();
+  await expect(result).toContainText('1억 5,600만원');
+  await expect(result).toContainText('1억 100만원');
+  await page.clock.setFixedTime(new Date('2027-01-01T01:00:00Z'));
+  await page.reload();
+  await expect(result).toContainText('대출 기준을 확인');
+  await expect(result).not.toContainText('3억 9,000만원');
+  await result.getByRole('button', { name: '현금만으로 찾기' }).click();
+  await expect(result).toContainText('현금만');
+});
+
+test('새 리포트의 기본 신청일은 현재 한국 날짜다', async ({ page }) => {
+  await page.goto('/home-buying/apartments/report');
+  await openMoreInputs(page);
+  await expect(page.locator('#report-application-date')).toHaveValue(
+    '2026-12-25'
+  );
 });

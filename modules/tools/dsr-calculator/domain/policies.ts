@@ -16,9 +16,20 @@ import type {
  *   은행권 DSR 40% 유지는 2026-08-13 금융 종합대책 https://www.fsc.go.kr/no010101/87517
  * - 2027년 상반기는 지방 2단계 유지만 발표됐고 스트레스 금리는 2026년 12월 말 고시 예정이라 넣지 않았습니다.
  */
-export const DSR_POLICY_PRESETS: Record<DsrPolicyVersion, DsrPolicyPreset> = {
+export const DSR_POLICY_PRESETS = {
   '2025-h2': {
     version: '2025-h2',
+    checkedAt: '2026-12-11',
+    sources: [
+      {
+        label: '금융위 3단계 시행방안',
+        url: 'https://www.fsc.go.kr/no010101/84617',
+      },
+      {
+        label: '금융위 대출수요 관리',
+        url: 'https://www.fsc.go.kr/no010101/85432',
+      },
+    ],
     label: '2025년 하반기 정책',
     effectiveFrom: '2025-10-16',
     effectiveTo: '2025-12-31',
@@ -33,6 +44,13 @@ export const DSR_POLICY_PRESETS: Record<DsrPolicyVersion, DsrPolicyPreset> = {
   },
   '2026-h1': {
     version: '2026-h1',
+    checkedAt: '2026-12-11',
+    sources: [
+      {
+        label: '금융위 상반기 운영방향',
+        url: 'https://www.fsc.go.kr/no010101/85824',
+      },
+    ],
     label: '2026년 상반기 정책',
     effectiveFrom: '2026-01-01',
     effectiveTo: '2026-06-30',
@@ -47,6 +65,21 @@ export const DSR_POLICY_PRESETS: Record<DsrPolicyVersion, DsrPolicyPreset> = {
   },
   '2026-h2': {
     version: '2026-h2',
+    checkedAt: '2026-12-11',
+    sources: [
+      {
+        label: '금융위 행정지도 변경시행',
+        url: 'https://better.fsc.go.kr/fsc_new/status/adminMap/OpertnDetail.do?muNo=145&postNo=4215&stNo=11',
+      },
+      {
+        label: '금융위 스트레스 DSR 운영방향',
+        url: 'https://www.fsc.go.kr/no010101/88341',
+      },
+      {
+        label: '금융위 차주단위 DSR',
+        url: 'https://www.fsc.go.kr/po040200/78432',
+      },
+    ],
     label: '2026년 하반기 정책',
     effectiveFrom: '2026-07-01',
     effectiveTo: '2026-12-31',
@@ -59,7 +92,20 @@ export const DSR_POLICY_PRESETS: Record<DsrPolicyVersion, DsrPolicyPreset> = {
     localMortgageNote:
       '지방 주담대는 2026년 하반기에도 2단계 수준을 유지합니다.',
   },
-};
+} as const satisfies Record<
+  string,
+  Omit<DsrPolicyPreset, 'version'> & { version: string }
+>;
+
+export const DSR_POLICY_PERIODS: readonly DsrPolicyPreset[] = Object.values(
+  DSR_POLICY_PRESETS
+).sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+export const LATEST_DSR_POLICY =
+  DSR_POLICY_PERIODS[DSR_POLICY_PERIODS.length - 1];
+
+export function describeDsrPolicy(preset: DsrPolicyPreset): string {
+  return `은행권 DSR ${preset.regulatoryLimit}% 가정 · 변동형 주택담보대출 심사 시 수도권·규제지역 ${preset.capitalMortgageStressRateFloor * preset.defaultStageFactor}%p, 그 외 지역 ${preset.generalStressRateFloor * preset.localMortgageStageFactor}%p 가산`;
+}
 
 export function getDsrPolicyPreset(version: DsrPolicyVersion): DsrPolicyPreset {
   return DSR_POLICY_PRESETS[version];
@@ -94,9 +140,7 @@ export function getKstIsoDate(now: Date = new Date()): string {
 export function getDsrPolicyFor(date: string): DsrPolicySelection {
   assertIsoDate(date);
 
-  const presets = Object.values(DSR_POLICY_PRESETS).sort((a, b) =>
-    a.effectiveFrom.localeCompare(b.effectiveFrom)
-  );
+  const presets = DSR_POLICY_PERIODS;
   const preset =
     presets.findLast(({ effectiveFrom }) => effectiveFrom <= date) ??
     presets[0];

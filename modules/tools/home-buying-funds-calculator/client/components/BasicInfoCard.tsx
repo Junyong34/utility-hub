@@ -683,6 +683,25 @@ export function BasicInfoCard({
 
         {/* 대출금 + 방공제 (보유 현금 바로 위) */}
         <div className="space-y-2">
+          {hasMortgageLimitCalculator ? (
+            <div className="flex items-center justify-between gap-2 rounded-md border border-hairline-soft bg-surface/65 px-3 py-2 text-xs">
+              <span className="text-muted-foreground">
+                이 집에 얼마까지 빌릴 수 있을까요?
+              </span>
+              <Link
+                href="/tools/mortgage-limit-calculator"
+                onClick={() =>
+                  trackGaEvent('tool_handoff_click', {
+                    from_tool: 'home-buying-funds-calculator',
+                    to_tool: 'mortgage-limit-calculator',
+                  })
+                }
+                className="shrink-0 font-semibold text-primary-deep underline underline-offset-4 hover:text-primary"
+              >
+                주담대 한도 계산해 보기
+              </Link>
+            </div>
+          ) : null}
           <AmountInputField
             id="loanAmount"
             label={FIELD_LABELS.loanAmount}
@@ -698,25 +717,6 @@ export function BasicInfoCard({
                 onChange({ loanAmount: input.loanAmount + action.amount }),
             }))}
           />
-          {hasMortgageLimitCalculator ? (
-            <div className="flex items-center justify-between gap-2 rounded-md border border-hairline-soft bg-surface/65 px-3 py-2 text-xs">
-              <span className="text-muted-foreground">
-                대출 가능 금액을 아직 모른다면
-              </span>
-              <Link
-                href="/tools/mortgage-limit-calculator"
-                onClick={() =>
-                  trackGaEvent('tool_handoff_click', {
-                    from_tool: 'home-buying-funds-calculator',
-                    to_tool: 'mortgage-limit-calculator',
-                  })
-                }
-                className="font-semibold text-primary-deep underline underline-offset-4 hover:text-primary"
-              >
-                한도 계산해 보기
-              </Link>
-            </div>
-          ) : null}
           <p className="text-xs text-muted-foreground">
             * 대출 인지세는 은행과 절반씩 냅니다 (5천만원 이하 비과세, 1억 이하
             7만원, 10억 이하 15만원, 10억 초과 35만원의 절반)

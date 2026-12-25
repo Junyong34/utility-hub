@@ -588,3 +588,18 @@ test('허가 전 완납을 표시하면 주택 구입 비용에 날짜와 예외
     false
   );
 });
+
+test('아파트 예산은 같은 탭에서 한 번만 읽으며 부채 유무를 추정하지 않는다', t => {
+  setupBrowser(t);
+  const key = 'zento:affordable-budget-handoff:v1';
+  const value = {
+    regionCode: '11500',
+    heldCashWon: 300_000_000,
+    annualIncomeWon: 60_000_000,
+    buyer: 'no-house',
+  };
+  assert.equal(writeHandoff(key, { ...value, debt: 'none' }), true);
+  assert.deepEqual(consumeHandoff(key), value);
+  assert.equal(consumeHandoff(key), null);
+  assert.equal(writeHandoff(key, { ...value, annualIncomeWon: -1 }), false);
+});

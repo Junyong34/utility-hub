@@ -1,0 +1,32 @@
+name: Check housing loan policies
+
+on:
+  schedule:
+    - cron: '15 0 * * 1-5'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'modules/tools/dsr-calculator/domain/**'
+      - 'modules/tools/mortgage-limit-calculator/domain/**'
+      - '.github/workflows/check-loan-policies.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Check policy periods and loan limits
+        run: node --experimental-strip-types --test modules/tools/dsr-calculator/domain/policies.test.mjs modules/tools/mortgage-limit-calculator/domain/calculation.test.mjs
+      - name: Warn 14 days before review or expiry
+        run: node --experimental-strip-types scripts/check-loan-review.mjs

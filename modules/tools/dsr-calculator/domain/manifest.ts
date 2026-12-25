@@ -1,6 +1,7 @@
 import type { ToolManifest } from '../../../../shared/contracts/tool-manifest.ts';
 import { formatCurrencyToKoreanUnits } from '../../../../shared/domain/money-formatting.ts';
 import { estimateMaxNewLoanAmount } from './calculation.ts';
+import { LATEST_DSR_POLICY as examplePolicy } from './policies.ts';
 import { createEmptyLoan } from './loan-input.ts';
 
 const baseNewMortgage = createEmptyLoan('new-loan', '신규 대출', {
@@ -16,7 +17,7 @@ const baseNewMortgage = createEmptyLoan('new-loan', '신규 대출', {
 const income60mBaseExample = estimateMaxNewLoanAmount({
   annualIncome: 60_000_000,
   policyContext: {
-    policyVersion: '2026-h2',
+    policyVersion: examplePolicy.version,
     lenderGroup: 'bank',
     existingLoans: [],
     newLoan: baseNewMortgage,
@@ -38,7 +39,7 @@ const overdraftLoan50m = createEmptyLoan('existing-1', '마이너스통장', {
 const income60mOverdraftExample = estimateMaxNewLoanAmount({
   annualIncome: 60_000_000,
   policyContext: {
-    policyVersion: '2026-h2',
+    policyVersion: examplePolicy.version,
     lenderGroup: 'bank',
     existingLoans: [overdraftLoan50m],
     newLoan: baseNewMortgage,
@@ -58,7 +59,7 @@ const mortgage40y = createEmptyLoan('new-loan', '신규 대출', {
 const income60mTerm40yExample = estimateMaxNewLoanAmount({
   annualIncome: 60_000_000,
   policyContext: {
-    policyVersion: '2026-h2',
+    policyVersion: examplePolicy.version,
     lenderGroup: 'bank',
     existingLoans: [],
     newLoan: mortgage40y,
@@ -115,12 +116,12 @@ export const DSR_CALCULATOR_MANIFEST = {
     '신용대출 추가 가능 여부 확인',
     '스트레스 DSR 적용 전후 비교',
     '보유 대출이 DSR에 미치는 영향 확인',
-    '은행권 40% 한도 기준 자기진단',
+    `은행권 ${examplePolicy.regulatoryLimit}% 한도 기준 자기진단`,
   ],
   faq: [
     {
       question: '연소득 6천만 원이면 주택담보대출을 얼마까지 빌릴 수 있나요?',
-      answer: `2026년 하반기 은행권 DSR 40% · 수도권 주담대(변동형, 스트레스 금리 +3.0%p) · 연 4.2% · 30년(360개월) 원리금균등 · 보유 대출 없음 조건에서는 약 ${formatCurrencyToKoreanUnits(income60mBaseExample.maxLoanAmount)}까지 가능합니다. 이 값은 소득(DSR)만 본 최대 한도이므로 실제 집값·지역별 LTV와 총액 상한은 주담대 한도 계산기에서 함께 확인해야 합니다.`,
+      answer: `${examplePolicy.label} 은행권 DSR ${examplePolicy.regulatoryLimit}% · 수도권 주담대(변동형, 스트레스 금리 +${(examplePolicy.capitalMortgageStressRateFloor * examplePolicy.defaultStageFactor).toFixed(1)}%p) · 연 4.2% · 30년(360개월) 원리금균등 · 보유 대출 없음 조건에서는 약 ${formatCurrencyToKoreanUnits(income60mBaseExample.maxLoanAmount)}까지 가능합니다. 이 값은 소득(DSR)만 본 최대 한도이므로 실제 집값·지역별 LTV와 총액 상한은 주담대 한도 계산기에서 함께 확인해야 합니다.`,
     },
     {
       question:

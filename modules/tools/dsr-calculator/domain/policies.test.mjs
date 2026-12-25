@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getDsrPolicyFor, getKstIsoDate, resolveDsrPolicy } from '../public.ts';
+import {
+  DSR_POLICY_PERIODS,
+  getDsrPolicyFor,
+  getKstIsoDate,
+  resolveDsrPolicy,
+} from '../public.ts';
 
 function selectPolicy(date) {
   const { preset, ...selection } = getDsrPolicyFor(date);
@@ -114,4 +119,23 @@ test('2026년 하반기에도 수도권 3.0%와 지방 0.75% 스트레스 금리
       notes: ['지방 주담대는 2026년 하반기에도 2단계 수준을 유지합니다.'],
     },
   ]);
+});
+
+test('policy_periods_are_contiguous_and_linked_to_official_sources', () => {
+  let nextDate;
+  for (const { effectiveFrom, effectiveTo, version } of DSR_POLICY_PERIODS) {
+    assert.ok(effectiveFrom <= effectiveTo);
+    if (nextDate) assert.equal(effectiveFrom, nextDate);
+    nextDate = new Date(Date.parse(effectiveTo) + 86400000)
+      .toISOString()
+      .slice(0, 10);
+    assert.equal(getDsrPolicyFor(effectiveTo).preset.version, version);
+
+    const { preset } = getDsrPolicyFor(effectiveFrom);
+    assert.equal(preset.version, version);
+    assert.ok(preset.checkedAt && preset.sources.length > 0);
+    assert.ok(
+      preset.sources?.some(source => source.url.startsWith('https://'))
+    );
+  }
 });

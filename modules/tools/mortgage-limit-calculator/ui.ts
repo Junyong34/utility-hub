@@ -9,3 +9,4 @@ export {
   REPAYMENT_METHOD_OPTIONS,
   currencyFormatter,
 } from './ui/display-metadata.ts';
+export { LoanCriteria } from './ui/LoanCriteria.tsx';

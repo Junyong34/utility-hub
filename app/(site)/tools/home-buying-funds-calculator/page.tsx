@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { JsonLdMultiple } from '@/components/seo';
@@ -62,6 +63,17 @@ export default function HomeBuyingFundsCalculatorPage() {
                 집 살 때 필요한 돈과 아파트 매매 부대비용을 한 번에 계산하고,
                 취득세·중개보수·등기비용·국민주택채권까지 자동으로 확인하세요.
               </p>
+              {isValidToolId('affordable-home-price-calculator') ? (
+                <p className="mt-2 text-sm break-keep">
+                  아직 집값을 정하기 전이라면{' '}
+                  <Link
+                    className="font-semibold text-primary-deep underline underline-offset-4"
+                    href="/tools/affordable-home-price-calculator"
+                  >
+                    내 소득으로 살 수 있는 집값 보기
+                  </Link>
+                </p>
+              ) : null}
             </section>
 
             <Suspense

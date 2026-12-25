@@ -159,3 +159,9 @@ test('loan_rules_are_marked_outdated_after_the_checked_period', () => {
 test('unknown_region_has_no_result', () => {
   assert.equal(calculate({ regionCode: '00000' }), null);
 });
+
+test('unverified_loan_policy_withholds_home_prices', () => {
+  const result = calculate({ asOfDate: '2027-01-01' });
+  assert.equal(result.max, null);
+  assert.equal(result.safe, null);
+});

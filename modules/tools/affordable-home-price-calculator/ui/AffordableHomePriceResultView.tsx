@@ -7,13 +7,11 @@ import type {
 } from '../public.ts';
 
 const LIMIT_REASONS: Record<LoanLimitReason, string> = {
-  ltv: '집값 대비 대출 비율(LTV) 한도까지 빌렸어요. 가진 현금이 늘어야 더 비싼 집을 살 수 있어요.',
-  'price-cap':
-    '이 지역의 주택담보대출 총액 상한까지 빌렸어요. 가진 현금이 늘어야 더 비싼 집을 살 수 있어요.',
-  dsr: '소득 대비 상환 한도(DSR)까지 빌렸어요. 기존 대출을 줄이거나 소득이 늘면 더 빌릴 수 있어요.',
-  dti: '소득 대비 상환 한도(DTI)까지 빌렸어요. 기존 대출을 줄이거나 소득이 늘면 더 빌릴 수 있어요.',
-  'monthly-budget':
-    '매달 갚을 수 있는 돈에 맞춰 대출을 줄였어요. 생활비나 기존 상환액이 줄면 금액이 올라가요.',
+  ltv: '담보로 인정되는 집값의 비율(LTV)이 대출 한도를 정해요.',
+  'price-cap': '이 지역과 집값에 적용되는 대출 총액 상한에 닿았어요.',
+  dsr: '연소득과 기존 대출로 계산한 상환 한도(DSR)에 닿았어요.',
+  dti: '소득 대비 상환 한도(DTI)에 닿았어요.',
+  'monthly-budget': '생활비와 기존 대출을 내고 남는 돈에 맞춰 대출을 줄였어요.',
   owner: '대출 없이 가진 현금으로만 계산했어요.',
 };
 
@@ -51,7 +49,18 @@ export function AffordableHomePriceResultView({
       <h2 id="affordable-price-result" className="text-xl font-semibold">
         살 수 있는 집값
       </h2>
-      {result ? (
+      {result && !result.safe ? (
+        <p className="text-sm">
+          대출 기준을 확인 중이라 예상 집값을 표시할 수 없어요. 연소득을 0원으로
+          바꾸면 현금만으로 계산할 수 있어요.{' '}
+          <a
+            href="/tools/loan-calculator"
+            className="underline text-primary-deep"
+          >
+            대출액을 직접 입력해 월 상환액 보기
+          </a>
+        </p>
+      ) : result ? (
         <ResultBody
           result={result}
           regionLabel={regionLabel}
@@ -72,7 +81,9 @@ function ResultBody({
   regionLabel,
   hasDebt,
   action,
-}: AffordableHomePriceResultViewProps & { result: AffordableHomePriceResult }) {
+}: AffordableHomePriceResultViewProps & {
+  result: Extract<AffordableHomePriceResult, { safe: AffordablePriceTier }>;
+}) {
   const { safe, tight, max } = result;
   const samePrice =
     safe.priceWon === max.priceWon && tight.priceWon === max.priceWon;
@@ -108,7 +119,9 @@ function ResultBody({
           {price(safe)}
         </p>
         <p className="text-sm leading-relaxed break-keep">
-          {LIMIT_REASONS[safe.loanLimitedBy]}
+          {safe.loanWon > 0
+            ? LIMIT_REASONS[safe.loanLimitedBy]
+            : '대출 없이 쓸 수 있는 현금으로 계산했어요.'}
         </p>
         {samePrice ? (
           <p className="text-sm leading-relaxed text-muted-foreground break-keep">
@@ -149,6 +162,13 @@ function ResultBody({
             </p>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground break-keep md:min-h-10">
               {hint}
+              <span className="mt-1 block text-foreground">
+                {tier.priceWon === 0
+                  ? '조건에 맞는 가격 없음'
+                  : tier.loanWon === 0
+                    ? '현금만 사용'
+                    : LIMIT_REASONS[tier.loanLimitedBy]}
+              </span>
             </p>
             <dl className="mt-3 space-y-1.5 border-t border-hairline-soft pt-3 text-sm">
               {[
@@ -204,12 +224,6 @@ function ResultBody({
         {result.loanHeldForOwner ? (
           <li>
             수도권에서 집이 있으면 대출 조건이 달라져 대출 없이 계산했어요.
-          </li>
-        ) : null}
-        {result.loanRulesCheckedUntil ? (
-          <li>
-            대출 기준은 {result.loanRulesCheckedUntil}까지 확인한 내용이에요.
-            지금 기준과 다를 수 있어요.
           </li>
         ) : null}
       </ul>

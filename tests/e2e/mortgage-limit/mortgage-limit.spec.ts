@@ -78,9 +78,7 @@ test.describe('/tools/mortgage-limit-calculator', () => {
       waitUntil: 'domcontentloaded',
     });
 
-    await page
-      .getByRole('radio', { name: '정책대출 (LTV 80% · DTI 60%)' })
-      .click();
+    await page.getByRole('radio', { name: '정책대출 가정' }).click();
 
     await expect(page.getByTestId('applied-ltv-badge')).toContainText(
       '직접 설정 80%'
@@ -117,9 +115,7 @@ test.describe('/tools/mortgage-limit-calculator', () => {
       waitUntil: 'domcontentloaded',
     });
 
-    await page
-      .getByRole('radio', { name: '정책대출 (LTV 80% · DTI 60%)' })
-      .click();
+    await page.getByRole('radio', { name: '정책대출 가정' }).click();
 
     await page.getByRole('button', { name: 'LTV 60%', exact: true }).click();
     await page.getByRole('button', { name: 'DTI 40%', exact: true }).click();
@@ -158,4 +154,24 @@ test.describe('/tools/mortgage-limit-calculator', () => {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('applied-ltv-badge')).toContainText('자동:');
   });
+});
+
+test('정책 확인 기간이 지나면 은행 한도 전달을 막고 DTI 가정은 비교할 수 있다', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2027-01-01T01:00:00Z'));
+  await page.goto('/tools/mortgage-limit-calculator');
+  await page.getByLabel('매매가', { exact: true }).fill('500000000');
+  await page
+    .getByLabel('연소득 (세전 · 부부 합산 시 합산액)', { exact: true })
+    .fill('70000000');
+  await expect(
+    page.getByText('대출 기준 확인 필요', { exact: true })
+  ).toBeVisible();
+  await expect(page.getByTestId('commitment-amount')).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: '이 한도로 필요한 현금 계산하기' })
+  ).toHaveCount(0);
+  await page.getByRole('radio', { name: '정책대출 가정' }).click();
+  await expect(page.getByTestId('commitment-amount')).toContainText('4억원');
 });

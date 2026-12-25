@@ -1,7 +1,11 @@
 import { formatCurrencyToKoreanUnits } from '../../../shared/domain/money-formatting.ts';
 import { resolveHousingRegion } from '../../housing-region/public.ts';
 import { getDsrPolicyFor } from '../../tools/dsr-calculator/public.ts';
-import { calculateMortgageLimit } from '../../tools/mortgage-limit-calculator/public.ts';
+import {
+  calculateMortgageLimit,
+  getMortgagePolicyFor,
+  type MortgageLimitResult,
+} from '../../tools/mortgage-limit-calculator/public.ts';
 import { TEN_MILLION_WON, MAX_TEN_MILLION_UNITS } from './explore-filters.ts';
 import {
   DEFAULT_QUICK_CALC_CONDITIONS,
@@ -21,7 +25,8 @@ export interface ApartmentBudget {
 
 export interface ApartmentBudgetResult {
   /** 보유 현금으로 감당할 수 있는 가장 높은 집값(1,000만 원 단위). 없으면 0 */
-  maxPriceWon: number;
+  maxPriceWon: number | null;
+  mortgage: MortgageLimitResult | null;
   /** 그 가격에서 받을 수 있는 대출 약정액 */
   loanWon: number;
   requiredCashWon: number;
@@ -47,14 +52,20 @@ function isLoanHeldForOwner(regionCode: string, ownedHouseCount: number) {
 }
 
 /** 이 가격의 집을 살 때 소득과 지역 규제로 받을 수 있는 대출 약정액 */
-export function calculateBudgetLoanWon({
+function budgetMortgage({
   regionCode,
   priceWon,
   annualIncomeWon,
   conditions,
   asOfDate,
-}: CalculateBudgetLoanInput): number {
-  if (isLoanHeldForOwner(regionCode, conditions.ownedHouseCount)) return 0;
+}: CalculateBudgetLoanInput): MortgageLimitResult | null {
+  if (
+    !annualIncomeWon ||
+    isLoanHeldForOwner(regionCode, conditions.ownedHouseCount) ||
+    !getMortgagePolicyFor(asOfDate) ||
+    getDsrPolicyFor(asOfDate).isOutdated
+  )
+    return null;
 
   return calculateMortgageLimit({
     salePrice: priceWon,
@@ -72,7 +83,18 @@ export function calculateBudgetLoanWon({
         ? 'equal-payment'
         : conditions.repaymentMethod,
     asOfDate,
-  }).commitmentAmount;
+  });
+}
+
+export function calculateBudgetLoanWon(
+  input: CalculateBudgetLoanInput
+): number | null {
+  if (
+    !input.annualIncomeWon ||
+    isLoanHeldForOwner(input.regionCode, input.conditions.ownedHouseCount)
+  )
+    return 0;
+  return budgetMortgage(input)?.commitmentAmount ?? null;
 }
 
 export function solveApartmentBudget({
@@ -86,6 +108,25 @@ export function solveApartmentBudget({
 }): ApartmentBudgetResult | null {
   if (!resolveHousingRegion(regionCode)) return null;
 
+  const loanHeldForOwner = isLoanHeldForOwner(
+    regionCode,
+    budget.ownedHouseCount
+  );
+  const policy = getDsrPolicyFor(asOfDate);
+  if (
+    budget.annualIncomeWon &&
+    !loanHeldForOwner &&
+    (policy.isOutdated || !getMortgagePolicyFor(asOfDate))
+  ) {
+    return {
+      maxPriceWon: null,
+      mortgage: null,
+      loanWon: 0,
+      requiredCashWon: 0,
+      loanHeldForOwner,
+      loanRulesCheckedUntil: policy.effectiveTo,
+    };
+  }
   const conditions = {
     ...DEFAULT_QUICK_CALC_CONDITIONS,
     ownedHouseCount: budget.ownedHouseCount,
@@ -93,14 +134,16 @@ export function solveApartmentBudget({
   };
   const at = (units: number) => {
     const priceWon = units * TEN_MILLION_WON;
-    const loanWon = calculateBudgetLoanWon({
+    const mortgage = budgetMortgage({
       regionCode,
       priceWon,
       annualIncomeWon: budget.annualIncomeWon,
       conditions,
       asOfDate,
     });
+    const loanWon = mortgage?.commitmentAmount ?? 0;
     return {
+      mortgage,
       priceWon,
       loanWon,
       requiredCashWon: calculateApartmentFunds({
@@ -124,13 +167,14 @@ export function solveApartmentBudget({
   }
 
   const best = affordable > 0 ? at(affordable) : null;
-  const dsrPolicy = getDsrPolicyFor(asOfDate);
+
   return {
     maxPriceWon: best?.priceWon ?? 0,
     loanWon: best?.loanWon ?? 0,
     requiredCashWon: best?.requiredCashWon ?? 0,
-    loanHeldForOwner: isLoanHeldForOwner(regionCode, budget.ownedHouseCount),
-    loanRulesCheckedUntil: dsrPolicy.isOutdated ? dsrPolicy.effectiveTo : null,
+    loanHeldForOwner,
+    mortgage: best?.mortgage ?? null,
+    loanRulesCheckedUntil: null,
   };
 }
 

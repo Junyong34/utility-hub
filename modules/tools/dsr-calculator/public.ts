@@ -8,6 +8,9 @@ export {
 } from './domain/calculation.ts';
 export {
   DSR_POLICY_PRESETS,
+  DSR_POLICY_PERIODS,
+  LATEST_DSR_POLICY,
+  describeDsrPolicy,
   getDsrPolicyFor,
   getDsrPolicyPreset,
   getDsrPolicyVersions,
