@@ -19,6 +19,8 @@ const BUDGET_AREA_M2 = 84;
 export interface ApartmentBudget {
   heldCashWon: number;
   annualIncomeWon: number;
+  /** 대출을 제외해도 예산 수정과 리포트에 쓸 연소득은 보존한다. */
+  cashOnly?: true;
   ownedHouseCount: number;
   reliefType: 'none' | 'first-time';
 }
@@ -112,9 +114,10 @@ export function solveApartmentBudget({
     regionCode,
     budget.ownedHouseCount
   );
+  const annualIncomeWon = budget.cashOnly ? 0 : budget.annualIncomeWon;
   const policy = getDsrPolicyFor(asOfDate);
   if (
-    budget.annualIncomeWon &&
+    annualIncomeWon &&
     !loanHeldForOwner &&
     (policy.isOutdated || !getMortgagePolicyFor(asOfDate))
   ) {
@@ -137,7 +140,7 @@ export function solveApartmentBudget({
     const mortgage = budgetMortgage({
       regionCode,
       priceWon,
-      annualIncomeWon: budget.annualIncomeWon,
+      annualIncomeWon,
       conditions,
       asOfDate,
     });
@@ -192,14 +195,26 @@ function isWonAmount(value: unknown): value is number {
 /** 브라우저에 남은 값을 읽을 때 형식이 맞는 예산만 돌려준다. */
 export function parseApartmentBudget(value: unknown): ApartmentBudget | null {
   if (typeof value !== 'object' || value === null) return null;
-  const { heldCashWon, annualIncomeWon, ownedHouseCount, reliefType } =
-    value as Record<string, unknown>;
+  const {
+    heldCashWon,
+    annualIncomeWon,
+    ownedHouseCount,
+    reliefType,
+    cashOnly,
+  } = value as Record<string, unknown>;
   if (
     !isWonAmount(heldCashWon) ||
     !isWonAmount(annualIncomeWon) ||
+    (cashOnly !== undefined && cashOnly !== true) ||
     !isWonAmount(ownedHouseCount) ||
     (reliefType !== 'none' && reliefType !== 'first-time')
   )
     return null;
-  return { heldCashWon, annualIncomeWon, ownedHouseCount, reliefType };
+  return {
+    heldCashWon,
+    annualIncomeWon,
+    ownedHouseCount,
+    reliefType,
+    ...(cashOnly && { cashOnly }),
+  };
 }

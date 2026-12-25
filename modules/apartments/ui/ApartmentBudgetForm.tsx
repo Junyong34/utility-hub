@@ -103,7 +103,7 @@ export function ApartmentBudgetForm({
                 type="button"
                 size="xs"
                 variant="outline"
-                onClick={() => onApply({ ...budget, annualIncomeWon: 0 })}
+                onClick={() => onApply({ ...budget, cashOnly: true })}
               >
                 현금만으로 찾기
               </Button>
@@ -127,9 +127,11 @@ export function ApartmentBudgetForm({
           />
         ) : (
           <p className="text-xs leading-relaxed">
-            {result.loanHeldForOwner
-              ? '기존 집 처분 조건을 확인해야 해서 현금만 계산했어요.'
-              : '연소득이 없어 현금만 계산했어요.'}{' '}
+            {budget.cashOnly
+              ? '입력한 연소득은 그대로 두고 현금만 계산했어요.'
+              : result.loanHeldForOwner
+                ? '기존 집 처분 조건을 확인해야 해서 현금만 계산했어요.'
+                : '연소득이 없어 현금만 계산했어요.'}{' '}
             필요한 현금 {formatCurrencyToKoreanUnits(result.requiredCashWon)}
           </p>
         )}

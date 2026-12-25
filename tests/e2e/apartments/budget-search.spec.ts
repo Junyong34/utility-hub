@@ -148,6 +148,10 @@ test('예산을 넣기 전에 가정을 읽고 계산한 뒤 담보 한도를 �
   await expect(result).not.toContainText('3억 9,000만원');
   await result.getByRole('button', { name: '현금만으로 찾기' }).click();
   await expect(result).toContainText('현금만');
+  await page.reload();
+  await expect(result).toContainText('현금만');
+  await result.getByRole('button', { name: '예산 바꾸기' }).click();
+  await expect(page.getByLabel('연소득 (세전, 원)')).toHaveValue('60,000,000');
 });
 
 test('새 리포트의 기본 신청일은 현재 한국 날짜다', async ({ page }) => {

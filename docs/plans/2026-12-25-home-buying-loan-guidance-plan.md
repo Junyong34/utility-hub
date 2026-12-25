@@ -4,6 +4,7 @@
 
 ## 구현 현황과 운영 방법
 
+- 지도에서 대출 기준을 확인할 수 없는 날짜에 ‘현금만으로 찾기’를 선택하면 같은 탭에 `cashOnly`만 추가하고 연소득을 보존한다. 새로고침 후에도 현금만으로 검색한다. ‘예산 바꾸기’에서 기존 소득을 확인하고 다시 제출하면 그날의 대출 기준을 재확인한다.
 - 지도에서 ‘기존 대출까지 넣고 계산하기’를 선택하면 [입력값 연결표](../specs/tools/calculator-input-sharing/field-mapping.md)에 따라 이전 초안과 지도 값을 구분한다. 새 탭과 URL로 개인 금액을 전달하지 않는다.
 - [DSR 정책표](../../modules/tools/dsr-calculator/domain/policies.ts)의 `DSR_POLICY_PRESETS`에는 기간을 양 끝 포함으로 넣는다. [담보 정책표](../../modules/tools/mortgage-limit-calculator/domain/policies.ts)의 `MORTGAGE_POLICY_PERIODS`는 새 시행일 순서로 추가한다. 앞선 항목은 다음 시행일 전날까지 적용한다. `reviewBy`는 내부 점검일이다.
 - [정책 점검 작업](../../.github/workflows/check-loan-policies.yml)은 평일 09:15 KST, 정책 관련 PR과 수동 실행 시 기간과 한도 테스트를 돌린다. [경고 스크립트](../../scripts/check-loan-review.mjs)는 14일 전부터 Actions 실행 내역에 경고를 기록한다. 직접 실행할 때는 `node --experimental-strip-types scripts/check-loan-review.mjs`를 쓴다. 자동으로 정책을 게시하거나 외부로 메시지를 보내지 않는다.
@@ -124,7 +125,7 @@
 - [x] **1차 B · 지도와 구입 비용 진입.** `solveApartmentBudget`은 마지막에 선택된 가격의 한도 근거를 남긴다. 탐색 중 매번 화면용 문구를 만들지 않는다. `ApartmentExploreWorkspace.tsx`의 자동 필터와 `use-apartment-quick-calc.ts`의 대출 초깃값에도 같은 보류 판정을 적용한다. 비용 계산은 기존 약정액과 방공제 설정을 함께 전달해 한 번만 차감한다. 미검증 추정액은 넘기지 않는다.
 - [x] **1차 C · 설명 일치.** 입력 전 안내, 한도 선택, 결과와 펼침 내역을 연결한다. `mortgage-limit-calculator/ui.ts`를 통해 공통 설명을 제공하고 상호작용과 탭 저장은 각 `client`에서 맡는다. 금액·소득은 URL·분석 이벤트에 싣지 않는다. [입력값 공유 스펙](../specs/tools/calculator-input-sharing/README.md)에 따라 같은 탭에서만 이어 쓰고, 기존 수동 입력 또는 개인·부부 합산 구분이 모호하면 적용 전에 제안한다. 지도 기본 가정을 실제 ‘부채 없음’ 응답으로 저장하지 않는다.
 - [x] **2차 · 상세 화면 연결.** 매매 진입, 집값 3단계, 단지 상세와 리포트 안내를 맞춘다. 집값 역산은 기존 소득 한도 1회 계산 최적화를 유지하되 동일한 정책 선택과 한도 비교 규칙을 사용한다. 상세 계산기에서 단지 보기를 직접 선택할 때만 해당 가격을 지도로 넘긴다.
-- [ ] **회귀 검증.** [기존 지도 여정](../../tests/e2e/apartments/budget-search.spec.ts)을 390px·1280px에서 확장한다. 설명을 열지 않아도 계산할 수 있고, 지역 변경·필터 직접 수정·새로고침·만료 후에도 개인 입력이 보존되어야 한다. 상세 계산기에서 대출 유형 전환, 한도에서 구입 비용으로 이동, 리포트와 인쇄의 만료 표시를 점검한다. 외부 실거래는 기존 HTTP 경계 대역을 쓴다. 관련 `node --test`, `pnpm type-check`, `pnpm test:architecture`, `pnpm test:contracts`, `pnpm test:integration`, `pnpm test:e2e:changed`와 빌드를 실행한다.
+- [x] **회귀 검증.** 2026-12-25 기준 [지도 예산 입력부터 리포트까지](../../tests/e2e/apartments/budget-search.spec.ts)와 [상세 계산기 초안 보호](../../tests/e2e/tools/affordable-home-price-calculator.spec.ts)를 확인했다. 한국 날짜가 2027-01-01로 넘어갈 때 사용자가 설정한 12억 원 필터는 유지됐고, 현금만으로 검색한 뒤 새로고침해도 초기 연소득 6천만 원이 복원됐다. 전용 Chromium으로 별도 작업 폴더에서 전체 E2E 253개와 운영 빌드가 통과했다. 외부 실거래는 테스트 자료로 대체했다.
 - [ ] **초보자 검증.** 첫 매수 준비자 5명에게 ‘기존 대출이 있는 내 예산 찾기’, ‘소득을 올려도 집값이 그대로인 이유 설명하기’, ‘정책대출 자격 확인하기’를 도움 없이 요청한다. 각 과제에서 4명 이상 성공을 목표로 제안한다. 대출 승인으로 받아들이는 사례가 있으면 문구를 다시 확인한다. 아직 사용자 검증은 하지 않았다.
 
 ## 6. 정책 근거와 검증 범위

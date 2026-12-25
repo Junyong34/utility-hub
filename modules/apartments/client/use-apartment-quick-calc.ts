@@ -132,7 +132,7 @@ export function useApartmentQuickCalc({
         ? calculateBudgetLoanWon({
             regionCode,
             priceWon: purchasePriceWon,
-            annualIncomeWon: budget.annualIncomeWon,
+            annualIncomeWon: budget.cashOnly ? 0 : budget.annualIncomeWon,
             conditions: {
               ownedHouseCount,
               reliefType,
@@ -168,7 +168,7 @@ export function useApartmentQuickCalc({
       ? '대출 기준 확인 중 · 원금을 직접 입력하세요'
       : !budget
         ? '예시 금액'
-        : !budget.annualIncomeWon || !purchasePriceWon
+        : budget.cashOnly || !budget.annualIncomeWon || !purchasePriceWon
           ? '현금 기준'
           : ownedHouseCount > 0 && !estimate
             ? '보유 주택 조건 확인 필요'

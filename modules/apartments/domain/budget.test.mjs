@@ -93,6 +93,18 @@ test('budget_without_income_uses_cash_only', () => {
   assert.equal(result.loanHeldForOwner, false);
 });
 
+test('cash_only_search_restores_the_entered_income_without_borrowing', () => {
+  const saved = { ...NO_HOUSE, cashOnly: true };
+  const budget = parseApartmentBudget(saved);
+  const result = solveApartmentBudget({
+    budget,
+    regionCode: GANGSEO,
+    asOfDate: '2027-01-01',
+  });
+  assert.deepEqual(budget, saved);
+  assert.deepEqual(result, solve({ ...NO_HOUSE, annualIncomeWon: 0 }));
+});
+
 test('budget_price_is_zero_when_cash_cannot_cover_any_home', () => {
   assert.equal(
     solve({ ...NO_HOUSE, heldCashWon: 0, annualIncomeWon: 0 }).maxPriceWon,
