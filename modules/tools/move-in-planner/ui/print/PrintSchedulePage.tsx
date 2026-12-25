@@ -157,11 +157,17 @@ export function PrintSchedulePage({
 
       <div data-print-block>
         <PrintSectionTitle>메모</PrintSectionTitle>
-        <div className="flex flex-col gap-6 pt-2" aria-hidden="true">
-          <div className="border-b border-hairline-strong" />
-          <div className="border-b border-hairline-strong" />
-          <div className="border-b border-hairline-strong" />
-        </div>
+        {data.checklistMemo.trim() ? (
+          <p className="whitespace-pre-wrap wrap-anywhere">
+            {data.checklistMemo}
+          </p>
+        ) : (
+          <div className="flex flex-col gap-6 pt-2" aria-hidden="true">
+            <div className="border-b border-hairline-strong" />
+            <div className="border-b border-hairline-strong" />
+            <div className="border-b border-hairline-strong" />
+          </div>
+        )}
       </div>
     </PrintPageFrame>
   );

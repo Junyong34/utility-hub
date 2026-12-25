@@ -63,6 +63,7 @@ export type {
 } from './domain/planner-types.ts';
 export {
   BALANCE_GROUP_IDS,
+  CHECKLIST_MEMO_MAX_LENGTH,
   PLANNER_EXPORT_FORMAT,
   PLANNER_STORAGE_KEY,
   createBalanceItem,
@@ -70,6 +71,7 @@ export {
   createEmptyPlannerState,
   createPlannerExport,
   hasBalanceInput,
+  hasTransferDetails,
   isPlannerStateEmpty,
   normalizeAmount,
   parsePlannerJson,

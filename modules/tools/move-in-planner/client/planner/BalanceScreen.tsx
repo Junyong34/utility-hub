@@ -35,6 +35,14 @@ import { PlannerScreenIntro } from './PlannerScreenIntro';
 import { usePlanner } from './PlannerProvider';
 
 const BALANCE_VIEWS = ['calc', 'payments'] as const;
+const TRANSFER_NAME_FIELDS = [
+  { key: 'accountHolder', label: '예금주', placeholder: '받는 분' },
+  {
+    key: 'depositorName',
+    label: '입금자명',
+    placeholder: '표시할 이름',
+  },
+] as const;
 
 function BalanceGroupSection({
   groupId,
@@ -48,7 +56,6 @@ function BalanceGroupSection({
   const groupIndex = BALANCE_GROUPS.findIndex(entry => entry.id === groupId);
   const group = BALANCE_GROUPS[groupIndex];
   const total = items.reduce((sum, item) => sum + item.amount, 0);
-  // 앞으로 돈을 보낼 곳만 은행·계좌번호가 필요하다.
   const hasAccountFields = groupId === 'upcoming';
 
   return (
@@ -120,7 +127,7 @@ function BalanceGroupSection({
               />
             </div>
             {hasAccountFields ? (
-              <div className="grid w-full grid-cols-[2fr_3fr] gap-2">
+              <div className="grid w-full gap-2 sm:grid-cols-[2fr_3fr]">
                 <BankField
                   ariaLabel={`${group.title} ${item.label || '항목'} 은행`}
                   value={item.bank}
@@ -143,6 +150,31 @@ function BalanceGroupSection({
                     )
                   }
                 />
+                <div className="grid grid-cols-2 gap-2 sm:contents">
+                  {TRANSFER_NAME_FIELDS.map(({ key, label, placeholder }) => (
+                    <label
+                      key={key}
+                      className="flex min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground"
+                    >
+                      {label}
+                      <Input
+                        aria-label={`${group.title} ${item.label || '항목'} ${label}`}
+                        placeholder={placeholder}
+                        autoComplete="off"
+                        className="px-3 font-normal text-foreground sm:px-4"
+                        maxLength={60}
+                        value={item[key]}
+                        onChange={event =>
+                          onChange(
+                            patchById(items, item.id, {
+                              [key]: event.target.value,
+                            })
+                          )
+                        }
+                      />
+                    </label>
+                  ))}
+                </div>
               </div>
             ) : null}
           </li>
@@ -163,8 +195,8 @@ function BalanceGroupSection({
       {hasAccountFields ? (
         <div className="mt-2 flex flex-col gap-2 border-t border-hairline-soft pt-3">
           <p className="text-xs text-muted-foreground">
-            계좌번호는 이 기기에만 저장돼요. 대출 실행일에 여러 곳으로 나눠
-            낸다면 건별로 은행·계좌·상환 확인을 관리할 수 있어요.
+            송금 정보는 이 기기에만 저장돼요. 예금주와 입금자명은 보고서에
+            그대로 인쇄돼요.
           </p>
           <Button asChild variant="outline" size="sm" className="self-start">
             <Link href={`${PLANNER_BASE_PATH}/balance?view=payments`}>
@@ -200,7 +232,7 @@ function BalanceCalculator() {
       ...current,
       balance: {
         purchaseType,
-        // 금액·계좌를 아직 넣지 않았으면 구입 유형에 맞는 기본 항목으로 바꾼다.
+        // 금액·송금 정보를 아직 넣지 않았으면 구입 유형에 맞는 기본 항목으로 바꾼다.
         groups: hasBalanceInput(current.balance.groups)
           ? current.balance.groups
           : createBalanceTemplate(purchaseType),
@@ -256,7 +288,7 @@ function BalanceCalculator() {
             className="w-64 rounded-lg border-hairline-strong bg-popover px-3.5 py-2.5 text-[0.8125rem] leading-[1.5] text-pretty text-muted-foreground shadow-card"
           >
             {hasBalanceInput(state.balance.groups)
-              ? '이미 입력한 금액·계좌가 있으면 구입 유형을 바꿔도 기존 항목은 그대로 유지돼요.'
+              ? '금액이나 송금 정보를 입력하면 구입 유형을 바꿔도 기존 항목은 그대로 유지돼요.'
               : '구입 유형을 고르면 기본 항목 이름이 분양권 입주·일반 매매에 맞게 바뀌어요.'}
           </PopoverContent>
         </Popover>

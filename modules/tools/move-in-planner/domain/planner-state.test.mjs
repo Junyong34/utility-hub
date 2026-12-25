@@ -20,6 +20,8 @@ function filledState() {
   state.balance.groups.total[0].amount = 600_000_000;
   state.balance.groups.upcoming[0].bank = '신한';
   state.balance.groups.upcoming[0].accountNumber = '110-222-333444';
+  state.balance.groups.upcoming[0].accountHolder = '한빛건설';
+  state.balance.groups.upcoming[0].depositorName = '101동홍길동';
   state.payments = [
     {
       id: 'p1',
@@ -57,6 +59,7 @@ function filledState() {
     },
   ];
   state.checklist = {
+    memo: '관리사무소에 연락\n엘리베이터 예약 확인',
     completedIds: ['registry-check'],
     customItems: [],
     hiddenIds: ['mover-quote'],
@@ -74,6 +77,12 @@ test('빈 플래너는 현재 버전과 분양 기본 항목으로 시작한다'
     ['분양가', '옵션']
   );
   assert.equal(isPlannerStateEmpty(state), true);
+});
+
+test('할 일 메모만 입력해도 기존 데이터가 있는 플래너로 판단한다', () => {
+  const state = createEmptyPlannerState();
+  state.checklist.memo = '이삿짐 차량 진입로 확인';
+  assert.equal(isPlannerStateEmpty(state), false);
 });
 
 test('JSON 내보내기 파일을 다시 불러오면 같은 상태로 복원된다', () => {
@@ -130,6 +139,7 @@ test('잘못된 값은 버리거나 안전한 기본값으로 바꿔 읽는다',
     ],
     costs: [{ label: '취득세', estimated: '6600000', actual: Number.NaN }],
     checklist: {
+      memo: 123,
       completedIds: ['a', 'a', 3],
       customItems: [{ stageId: 'nope', label: 'x' }],
     },
@@ -161,13 +171,14 @@ test('잘못된 값은 버리거나 안전한 기본값으로 바꿔 읽는다',
     [[6_600_000, 0]]
   );
   assert.deepEqual(state.checklist, {
+    memo: '',
     completedIds: ['a'],
     customItems: [],
     hiddenIds: [],
   });
 });
 
-test('계좌번호와 삭제 항목이 없던 때의 저장 데이터는 빈 값으로 채워 읽는다', () => {
+test('기존 저장 데이터에 없는 계좌 정보와 삭제 항목, 메모는 빈 값으로 채워 읽는다', () => {
   const result = parsePlannerState({
     version: 1,
     balance: {
@@ -179,9 +190,30 @@ test('계좌번호와 삭제 항목이 없던 때의 저장 데이터는 빈 값
 
   assert.equal(result.ok, true);
   assert.deepEqual(result.state.balance.groups.upcoming, [
-    { id: 'u1', label: '잔금', amount: 1_000, bank: '', accountNumber: '' },
+    {
+      id: 'u1',
+      label: '잔금',
+      amount: 1_000,
+      bank: '',
+      accountNumber: '',
+      accountHolder: '',
+      depositorName: '',
+    },
   ]);
-  assert.deepEqual(result.state.checklist.hiddenIds, []);
+  assert.deepEqual(result.state.checklist, {
+    completedIds: ['registry-check'],
+    customItems: [],
+    hiddenIds: [],
+    memo: '',
+  });
+});
+
+test('예금주나 입금자명만 입력해도 빈 플래너로 보지 않는다', () => {
+  for (const field of ['accountHolder', 'depositorName']) {
+    const state = createEmptyPlannerState();
+    state.balance.groups.upcoming[0][field] = '홍길동';
+    assert.equal(isPlannerStateEmpty(state), false, field);
+  }
 });
 
 test('계좌번호만 입력하거나 기본 할 일만 삭제해도 빈 플래너로 보지 않는다', () => {

@@ -15,6 +15,7 @@ import {
 
 export const PLANNER_STORAGE_KEY = 'zento:move-in-planner';
 export const PLANNER_EXPORT_FORMAT = 'zento.move-in-planner';
+export const CHECKLIST_MEMO_MAX_LENGTH = 2_000;
 
 export const BALANCE_GROUP_IDS: readonly BalanceGroupId[] = [
   'total',
@@ -42,7 +43,15 @@ const BALANCE_TEMPLATE_LABELS: Record<
 };
 
 export function createBalanceItem(id: string, label = ''): BalanceItem {
-  return { id, label, amount: 0, bank: '', accountNumber: '' };
+  return {
+    id,
+    label,
+    amount: 0,
+    bank: '',
+    accountNumber: '',
+    accountHolder: '',
+    depositorName: '',
+  };
 }
 
 export function createBalanceTemplate(
@@ -74,19 +83,26 @@ export function createEmptyPlannerState(): PlannerState {
     payments: [],
     events: [],
     costs: [],
-    checklist: { completedIds: [], customItems: [], hiddenIds: [] },
+    checklist: { memo: '', completedIds: [], customItems: [], hiddenIds: [] },
     meta: { legacyImportedAt: '' },
   };
 }
 
-/** 잔금 항목에 금액·은행·계좌번호 중 하나라도 입력했는지 */
+export function hasTransferDetails(item: BalanceItem): boolean {
+  return Boolean(
+    item.bank ||
+    item.accountNumber ||
+    item.accountHolder.trim() ||
+    item.depositorName.trim()
+  );
+}
+
+/** 잔금 항목에 금액이나 송금 정보를 입력했는지 */
 export function hasBalanceInput(
   groups: PlannerState['balance']['groups']
 ): boolean {
   return BALANCE_GROUP_IDS.some(groupId =>
-    groups[groupId].some(
-      item => item.amount > 0 || item.bank !== '' || item.accountNumber !== ''
-    )
+    groups[groupId].some(item => item.amount > 0 || hasTransferDetails(item))
   );
 }
 
@@ -100,6 +116,7 @@ export function isPlannerStateEmpty(state: PlannerState): boolean {
     state.payments.length === 0 &&
     state.events.length === 0 &&
     state.costs.length === 0 &&
+    !state.checklist.memo.trim() &&
     state.checklist.completedIds.length === 0 &&
     state.checklist.customItems.length === 0 &&
     state.checklist.hiddenIds.length === 0
@@ -170,6 +187,8 @@ function normalizeBalanceItems(value: unknown, prefix: string): BalanceItem[] {
       amount: normalizeAmount(item.amount),
       bank: toText(item.bank, 60),
       accountNumber: toText(item.accountNumber, 40),
+      accountHolder: toText(item.accountHolder, 60),
+      depositorName: toText(item.depositorName, 60),
     }));
 }
 
@@ -282,6 +301,7 @@ function normalizeV1(raw: UnknownRecord): PlannerState {
       .filter((event): event is ScheduleEvent => event !== null),
     costs: toArray(raw.costs).filter(isRecord).map(normalizeCost),
     checklist: {
+      memo: toText(checklist.memo, CHECKLIST_MEMO_MAX_LENGTH),
       completedIds: toUniqueIds(checklist.completedIds),
       customItems: toArray(checklist.customItems)
         .filter(isRecord)

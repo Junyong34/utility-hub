@@ -35,4 +35,5 @@ export interface PrintReportData {
   remainingTimelineCount: number;
   overlapDays: OverlapDay[];
   checklist: ChecklistProgress;
+  checklistMemo: string;
 }

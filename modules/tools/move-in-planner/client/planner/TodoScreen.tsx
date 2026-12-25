@@ -9,7 +9,9 @@ import { Checkbox } from '@/shared/ui/checkbox';
 import { cn } from '@/shared/ui/class-names';
 import { Input } from '@/shared/ui/input';
 import { StatusBadge } from '@/shared/ui/status-badge';
+import { Textarea } from '@/shared/ui/textarea';
 import {
+  CHECKLIST_MEMO_MAX_LENGTH,
   calculateChecklistProgress,
   removeChecklistItem,
   restoreChecklistItems,
@@ -199,6 +201,46 @@ function StageCard({ stage }: { stage: StageProgress }) {
   );
 }
 
+function ChecklistMemo() {
+  const { state, update } = usePlanner();
+  const { memo } = state.checklist;
+
+  return (
+    <section
+      aria-labelledby="todo-memo-title"
+      className="min-w-0 rounded-lg border border-hairline-soft bg-card p-4 lg:sticky lg:top-24 lg:order-last lg:self-start xl:top-28"
+    >
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 id="todo-memo-title" className="font-semibold">
+          <label htmlFor="todo-memo">메모</label>
+        </h2>
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {memo.length.toLocaleString('ko-KR')} /{' '}
+          {CHECKLIST_MEMO_MAX_LENGTH.toLocaleString('ko-KR')}자
+        </span>
+      </div>
+      <Textarea
+        id="todo-memo"
+        aria-describedby="todo-memo-hint"
+        className="max-h-[45dvh] resize-y lg:min-h-56"
+        placeholder="업체 연락처나 준비물을 적어 두세요."
+        maxLength={CHECKLIST_MEMO_MAX_LENGTH}
+        value={memo}
+        onChange={event => {
+          const value = event.target.value;
+          update(current => ({
+            ...current,
+            checklist: { ...current.checklist, memo: value },
+          }));
+        }}
+      />
+      <p id="todo-memo-hint" className="mt-2 text-xs text-muted-foreground">
+        보고서에 할 일과 함께 인쇄돼요.
+      </p>
+    </section>
+  );
+}
+
 /** 할 일: 계약 전 → 잔금·입주 준비 → 이사 당일 → 이사 후 */
 export function TodoScreen() {
   const { state } = usePlanner();
@@ -236,9 +278,14 @@ export function TodoScreen() {
           className="mt-2"
         />
       </div>
-      {progress.stages.map(stage => (
-        <StageCard key={stage.stageId} stage={stage} />
-      ))}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <ChecklistMemo />
+        <div className="flex min-w-0 flex-col gap-4">
+          {progress.stages.map(stage => (
+            <StageCard key={stage.stageId} stage={stage} />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
