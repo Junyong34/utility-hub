@@ -462,6 +462,24 @@ test('원래 목록과 줄인 목록의 차량, 부피, 중량, 남은 짐을 �
   assert.equal(comparison.summary, 'B 1대 → A 1대 · 부피 1㎥ 줄어요');
 });
 
+test('무게와 잔짐을 모두 모르면 트럭 후보에 박스가 빠졌다고 함께 알린다', () => {
+  const plan = withRecommendation(
+    { confidence: 'space-only' },
+    {
+      warnings: ['weight-unknown', 'boxes-unknown'],
+      weight: { ...ORIGINAL.weight, unknownCount: 1 },
+    }
+  );
+  const { headline, boxLine } = describeMobileSummary(plan, COMBINATIONS);
+  assert.deepEqual(
+    { headline, boxLine },
+    {
+      headline: 'B 1대 후보 · 무게 미확인 1개',
+      boxLine: '박스 수를 몰라 큰 짐만 계산했어요.',
+    }
+  );
+});
+
 test('모바일 요약은 원룸 사례에서 후보 차량과 보수 조건, 미확인 개수를 함께 보여준다', () => {
   const item = id => MOVING_DATA.items.find(entry => entry.id === id);
   const makeRow = (id, itemId, variantId, custom = {}) => {
@@ -517,6 +535,7 @@ test('모바일 요약은 원룸 사례에서 후보 차량과 보수 조건, �
   ]);
 
   const summary = describeMobileSummary(plan, MOVING_DATA.combinations, 2);
+  assert.equal(summary.boxLine, null);
   assert.equal(summary.headline, '1톤 후보 · 무게 미확인 4개');
   assert.equal(summary.conservativeLine, '보수적으로 계산하면 1톤 2대');
   assert.equal(summary.unmeasuredLine, '미측정 2개는 계산에서 빠졌어요');

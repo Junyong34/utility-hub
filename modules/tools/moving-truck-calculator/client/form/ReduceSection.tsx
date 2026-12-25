@@ -86,7 +86,7 @@ export function ReduceSection({
           id="moving-truck-reduce"
           ref={headingRef}
           tabIndex={-1}
-          className="text-base font-semibold outline-none"
+          className="scroll-mt-24 text-base font-semibold outline-none"
         >
           짐 줄여 보기
         </h3>

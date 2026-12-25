@@ -40,14 +40,13 @@ export function VariantResults({
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <h3 className="text-sm font-semibold">
-        바로 담을 수 있는 규격 {matches.length}개
-      </h3>
+      <h3 className="text-sm font-semibold">검색한 규격 {matches.length}개</h3>
       <ul className="divide-y divide-hairline-soft overflow-hidden rounded-lg border border-hairline bg-canvas">
         {shown.map(match => (
           <VariantOption
             key={match.variant.id}
             itemName={match.item?.name ?? null}
+            isBox={!match.item}
             variant={match.variant}
             count={counts.get(match.variant.id) ?? 0}
             onAdd={() => onAdd(match)}
@@ -131,10 +130,10 @@ export function ItemVariantPicker({
                 onClick={() => onPickPreset(preset)}
                 className="flex min-h-11 min-w-0 cursor-pointer flex-col items-start justify-center gap-0.5 rounded-lg border border-hairline bg-canvas px-2.5 py-2 text-start transition-colors outline-none hover:bg-cream-soft/70 focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-cream-soft"
               >
-                <span className="w-full text-xs leading-tight font-semibold break-keep wrap-anywhere">
+                <span className="w-full text-caption font-semibold break-keep wrap-anywhere">
                   {preset.label}
                 </span>
-                <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                <span className="text-caption text-muted-foreground tabular-nums">
                   {formatCompactSize(preset.size)}
                 </span>
               </button>
@@ -178,11 +177,13 @@ export function ItemVariantPicker({
 
 function VariantOption({
   itemName,
+  isBox = false,
   variant,
   count,
   onAdd,
 }: {
   itemName: string | null;
+  isBox?: boolean;
   variant: ItemVariant;
   count: number;
   onAdd: () => void;
@@ -208,14 +209,21 @@ function VariantOption({
       <Button
         type="button"
         variant="ghost"
-        size="icon-lg"
-        aria-label={`${name} 담기`}
+        className="h-11 px-2 text-caption"
+        aria-label={`${name} ${isBox ? '박스 정보 입력' : '담기'}`}
         onClick={onAdd}
       >
-        <Plus
-          aria-hidden="true"
-          className="text-primary-deep dark:text-primary"
-        />
+        {isBox ? (
+          '박스 정보 입력'
+        ) : (
+          <>
+            <Plus
+              aria-hidden="true"
+              className="text-primary-deep dark:text-primary"
+            />
+            담기
+          </>
+        )}
       </Button>
     </li>
   );

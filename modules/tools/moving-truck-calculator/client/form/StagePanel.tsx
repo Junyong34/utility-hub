@@ -47,8 +47,6 @@ interface StagePanelProps {
   onPin: (combinationId: string | null) => void;
   onEditRow: (rowId: string) => void;
   onViewReason: () => void;
-  onAddLiving: () => void;
-  onAddCustom: () => void;
 }
 
 /** 가운데 캔버스. 배치가 있으면 적재함을, 없으면 담은 짐을 바닥에 펼쳐 보여준다. */
@@ -65,8 +63,6 @@ export function StagePanel({
   onPin,
   onEditRow,
   onViewReason,
-  onAddLiving,
-  onAddCustom,
 }: StagePanelProps) {
   const [viewMode, setViewMode] = useState<ViewMode>('3d');
   const [sceneFailed, setSceneFailed] = useState(false);
@@ -192,42 +188,9 @@ export function StagePanel({
     return (
       <div className="flex min-h-[18rem] flex-col lg:min-h-[24rem] xl:flex-1">
         {inventoryCollapsed ? <div className="p-3">{toggleButton}</div> : null}
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
-          <p className="max-w-80 text-lg font-semibold break-keep">
-            {draft.rows.length === 0 && draft.unmeasured.length === 0
-              ? '짐을 고르면 여기에 3D로 보여드려요'
-              : draft.rows.length === 0
-                ? '미측정 짐만 있어요'
-                : '지금 보여드릴 짐이 없어요'}
-          </p>
-          <p className="max-w-80 text-sm leading-relaxed text-muted-foreground break-keep">
-            {draft.rows.length === 0 && draft.unmeasured.length === 0
-              ? '소파나 침대처럼 큰 가구부터 담아 보세요.'
-              : draft.rows.length === 0
-                ? '나중에 측정할 짐의 크기를 입력하면 3D와 차량 추천에 반영해요.'
-                : '짐 목록의 값과 별도 운송 표시를 확인해 주세요.'}
-          </p>
-          {draft.rows.length === 0 ? (
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button
-                type="button"
-                size="lg"
-                className="bg-primary-deep"
-                onClick={onAddLiving}
-              >
-                거실 짐 추가
-              </Button>
-              <Button
-                type="button"
-                size="lg"
-                variant="onCream"
-                onClick={onAddCustom}
-              >
-                직접 입력
-              </Button>
-            </div>
-          ) : null}
-        </div>
+        <p className="m-auto max-w-80 p-6 text-center text-body-sm break-keep text-muted-foreground">
+          이 목록에는 트럭에 실을 짐이 없어요.
+        </p>
       </div>
     );
 

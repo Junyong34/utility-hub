@@ -27,7 +27,7 @@ async function openCalculator(page: Page) {
 async function loadThreeItems(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openCalculator(page);
-  const search = page.getByLabel('전체 검색');
+  const search = page.getByRole('searchbox', { name: '짐 검색' });
   for (const name of ['거실장', '공기청정기', '안마의자']) {
     await search.fill(name);
     await page

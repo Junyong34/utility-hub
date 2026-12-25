@@ -71,6 +71,7 @@ interface InventoryPanelProps {
   onAddFromQuery: (query: string) => void;
   onAddBox: (preset: ItemVariant | null) => void;
   onEnterBoxes: () => void;
+  onViewItems: () => void;
   onEditRow: (rowId: string) => void;
   onRemoveRow: (rowId: string) => void;
   onQuantity: (rowId: string, quantity: number) => void;
@@ -111,6 +112,7 @@ export function InventoryPanel({
   onAddFromQuery,
   onAddBox,
   onEnterBoxes,
+  onViewItems,
   onMeasureUnmeasured,
   onRemoveUnmeasured,
   onUnmeasuredQuantity,
@@ -204,7 +206,7 @@ export function InventoryPanel({
     query === ''
       ? ''
       : items.length === 0 && found.variants.length > 0
-        ? `바로 담을 수 있는 규격 ${found.variants.length}개를 찾았어요.`
+        ? `검색한 규격 ${found.variants.length}개를 찾았어요.`
         : alternatives.length > 0 && items.length + found.variants.length === 0
           ? `일치하는 품목은 없지만 비슷한 품목 ${alternatives.length}개를 찾았어요.`
           : `품목 ${items.length}개, 규격 ${found.variants.length}개를 찾았어요.`;
@@ -212,8 +214,20 @@ export function InventoryPanel({
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <section aria-label="짐 고르기" className="flex min-w-0 flex-col gap-3">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${id}search`}>전체 검색</Label>
+        <div className="flex flex-col gap-1.5 lg:gap-0">
+          <div className="flex items-center justify-between lg:-mt-2 lg:min-h-11">
+            <Label htmlFor={`${id}search`}>짐 검색</Label>
+            {draft.rows.length > 0 || draft.unmeasured.length > 0 ? (
+              <Button
+                type="button"
+                className="hidden h-11 px-2 underline underline-offset-4 lg:inline-flex"
+                variant="ghost"
+                onClick={onViewItems}
+              >
+                {draft.rows.length ? '담은 짐 보기' : '미측정 짐 보기'}
+              </Button>
+            ) : null}
+          </div>
           <Input
             ref={searchInputRef}
             id={`${id}search`}
@@ -266,7 +280,7 @@ export function InventoryPanel({
                   {spaceCount > 0 ? (
                     <span
                       aria-hidden="true"
-                      className="rounded-full bg-cream px-1.5 text-[11px] font-semibold text-primary-deep tabular-nums dark:bg-primary/20 dark:text-primary"
+                      className="rounded-full bg-cream px-1.5 text-micro font-semibold text-primary-deep tabular-nums dark:bg-primary/20 dark:text-primary"
                     >
                       {spaceCount}
                     </span>
@@ -413,6 +427,7 @@ export function InventoryPanel({
           <div className="flex items-center gap-2">
             <h3
               id={`${id}list`}
+              data-focus="items"
               tabIndex={-1}
               className="text-base font-semibold outline-none"
             >
@@ -481,12 +496,15 @@ export function InventoryPanel({
       {draft.unmeasured.length > 0 ? (
         <section
           aria-labelledby={`${id}unmeasured`}
-          data-focus="unmeasured"
-          tabIndex={-1}
           className="flex min-w-0 scroll-mt-24 flex-col gap-2.5 outline-none"
         >
           <div className="flex flex-col gap-1">
-            <h3 id={`${id}unmeasured`} className="text-base font-semibold">
+            <h3
+              id={`${id}unmeasured`}
+              data-focus="unmeasured"
+              tabIndex={-1}
+              className="text-base font-semibold outline-none"
+            >
               나중에 측정할 짐
             </h3>
             <p className="text-xs leading-relaxed text-muted-foreground break-keep">
@@ -595,15 +613,15 @@ export function InventoryPanel({
                   key={preset.id}
                   type="button"
                   variant="cream"
-                  aria-label={`${preset.label} 담기`}
+                  aria-label={`${preset.label} 박스 정보 입력`}
                   className="flex h-auto min-h-11 min-w-0 flex-col items-start justify-center gap-0.5 px-3 py-2 text-start whitespace-normal"
                   onClick={() => onAddBox(preset)}
                 >
-                  <span className="flex w-full items-center gap-1 text-xs leading-tight font-semibold">
+                  <span className="flex w-full items-center gap-1 text-caption font-semibold">
                     <Plus aria-hidden="true" className="size-3.5 shrink-0" />
                     <span className="min-w-0 break-keep">{preset.label}</span>
                   </span>
-                  <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                  <span className="text-caption text-muted-foreground tabular-nums">
                     {formatSize(preset.size)}
                   </span>
                 </Button>
@@ -638,11 +656,11 @@ export function InventoryPanel({
                         key={preset.id}
                         type="button"
                         variant="cream"
-                        aria-label={`${preset.label} 담기`}
+                        aria-label={`${preset.label} 박스 정보 입력`}
                         className="flex h-auto min-h-11 min-w-0 flex-col items-start justify-center gap-0.5 px-3 py-2 text-start whitespace-normal"
                         onClick={() => onAddBox(preset)}
                       >
-                        <span className="flex w-full items-center gap-1 text-xs leading-tight font-semibold">
+                        <span className="flex w-full items-center gap-1 text-caption font-semibold">
                           <Plus
                             aria-hidden="true"
                             className="size-3.5 shrink-0"
@@ -651,7 +669,7 @@ export function InventoryPanel({
                             {preset.label}
                           </span>
                         </span>
-                        <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                        <span className="text-caption text-muted-foreground tabular-nums">
                           {formatSize(preset.size)}
                         </span>
                       </Button>
@@ -710,12 +728,13 @@ function ItemRow({
         : '크기 직접 입력';
 
   const isDirectAdd = !hasChoice && Boolean(variant);
+  const action = hasChoice ? '규격 고르기' : isDirectAdd ? '담기' : '크기 입력';
 
   return (
     <button
       type="button"
       data-item={item.id}
-      aria-label={`${item.name} ${hasChoice ? '규격 고르기' : '담기'}`}
+      aria-label={`${item.name} ${action}`}
       aria-describedby={id}
       onClick={onAdd}
       className="flex min-h-13 w-full cursor-pointer items-center justify-between gap-2 px-3 py-2.5 text-start transition-colors outline-none hover:bg-cream-soft/60 focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50 active:bg-cream-soft disabled:cursor-not-allowed disabled:opacity-50 @[28rem]/catalog:rounded-lg @[28rem]/catalog:border @[28rem]/catalog:border-hairline"
@@ -726,12 +745,12 @@ function ItemRow({
             {item.name}
           </span>
           {count > 0 ? (
-            <span className="rounded-full bg-cream px-2 py-0.5 text-[11px] font-semibold text-primary-deep tabular-nums dark:bg-primary/20 dark:text-primary">
+            <span className="rounded-full bg-cream px-2 py-0.5 text-micro font-semibold text-primary-deep tabular-nums dark:bg-primary/20 dark:text-primary">
               {count}개 담음
             </span>
           ) : null}
           {unmeasuredCount > 0 ? (
-            <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
+            <span className="rounded-full bg-surface px-2 py-0.5 text-micro font-medium text-muted-foreground tabular-nums">
               미측정 {unmeasuredCount}개
             </span>
           ) : null}
@@ -748,28 +767,17 @@ function ItemRow({
       <span
         aria-hidden="true"
         className={cn(
-          'inline-flex shrink-0 items-center gap-0.5 rounded-full border px-2.5 py-1 text-xs font-medium',
+          'inline-flex shrink-0 items-center gap-0.5 rounded-full border px-2 py-1 text-caption font-medium whitespace-nowrap',
           isDirectAdd
             ? 'border-primary/30 bg-cream-soft text-primary-deep dark:bg-primary/15 dark:text-primary'
             : 'border-hairline bg-surface text-foreground'
         )}
       >
-        {hasChoice ? (
-          <>
-            선택
-            <ChevronRight className="size-3.5" />
-          </>
-        ) : variant ? (
-          <>
-            <Plus className="size-3.5" />
-            담기
-          </>
-        ) : (
-          <>
-            크기
-            <ChevronRight className="size-3.5" />
-          </>
-        )}
+        {isDirectAdd ? <Plus aria-hidden="true" className="size-3.5" /> : null}
+        {action}
+        {!isDirectAdd ? (
+          <ChevronRight aria-hidden="true" className="size-3.5" />
+        ) : null}
       </span>
     </button>
   );
@@ -800,9 +808,7 @@ function RowList({
     <ul className="divide-y divide-hairline-soft overflow-hidden rounded-xl border border-hairline bg-canvas">
       {rows.map(row => {
         const label = getRowLabel(row);
-        const invalid = issues.some(
-          issue => issue.rowId === row.id && issue.reason !== 'quantity-limit'
-        );
+        const invalid = issues.find(issue => issue.rowId === row.id);
         return (
           <li
             key={row.id}
@@ -830,7 +836,9 @@ function RowList({
               ) : null}
               {invalid ? (
                 <p className="text-sm text-destructive">
-                  확인이 필요해요. 수정에서 값을 고쳐 주세요.
+                  {invalid.reason === 'quantity-limit'
+                    ? '분해한 부품까지 500개를 넘었어요. 수량을 줄여 주세요.'
+                    : '확인이 필요해요. 수정에서 값을 고쳐 주세요.'}
                 </p>
               ) : null}
             </div>

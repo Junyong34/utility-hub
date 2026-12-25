@@ -66,6 +66,7 @@ interface ResultPanelProps {
   scrollContainerRef: RefObject<HTMLElement | null>;
   headingRef: RefObject<HTMLHeadingElement | null>;
   reduceNotice: string | null;
+  compact: boolean;
   onPin: (combinationId: string | null) => void;
   onEditRow: (rowId: string) => void;
   onMeasureUnmeasured: (id: string) => void;
@@ -189,15 +190,13 @@ export function ResultPanel(props: ResultPanelProps) {
 
       {!selectionInPlan ? selectionNode : null}
 
-      {input.kind === 'empty' ? (
-        <EmptyResult
-          allSeparate={input.reason === 'all-separate'}
-          boxesUnknown={input.boxesUnknown}
-          unmeasured={draft.unmeasured}
-          onMeasureUnmeasured={props.onMeasureUnmeasured}
+      {input.kind === 'empty' && input.reason === 'all-separate' ? (
+        <Message
+          title="담은 짐이 모두 별도 운송이에요"
+          text="트럭에 실을 짐은 목록에서 별도 운송을 해제해 주세요."
         />
       ) : null}
-      {input.kind === 'ready' && unmeasuredCount > 0 ? (
+      {unmeasuredCount > 0 ? (
         <UnmeasuredNotice
           unmeasured={draft.unmeasured}
           count={unmeasuredCount}
@@ -213,7 +212,7 @@ export function ResultPanel(props: ResultPanelProps) {
           text="담은 짐을 차량마다 배치해 보는 중이에요."
         />
       ) : null}
-      {status === 'error' ? (
+      {status === 'error' && !props.compact ? (
         <Message
           title="계산을 마치지 못했어요"
           text="담은 짐은 그대로 있어요. 차량이 부족하다는 뜻은 아니에요."
@@ -232,6 +231,34 @@ export function ResultPanel(props: ResultPanelProps) {
         <PlanDetails
           {...props}
           selectionNode={selectionInPlan ? selectionNode : null}
+          actions={
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                className="h-11 px-3"
+                variant="outline"
+                onClick={() => {
+                  const heading = document.getElementById(
+                    'moving-truck-reduce'
+                  );
+                  heading?.focus({ preventScroll: true });
+                  heading?.scrollIntoView({ block: 'start' });
+                }}
+              >
+                짐 줄여 보기
+              </Button>
+              <Button
+                type="button"
+                variant="cream"
+                className="h-11 px-3"
+                disabled={!canCopyQuote}
+                onClick={() => setQuoteOpen(true)}
+              >
+                <Copy aria-hidden="true" />
+                견적 문의용 목록 복사
+              </Button>
+            </div>
+          }
           original={original}
           reduced={reduced ?? null}
           unitsByPlan={
@@ -270,26 +297,9 @@ export function ResultPanel(props: ResultPanelProps) {
           aria-labelledby="moving-truck-questions"
           className="flex flex-col gap-2"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 id="moving-truck-questions" className="text-base font-semibold">
-              견적받기 전 확인할 내용
-            </h3>
-            <Button
-              type="button"
-              variant="cream"
-              className="h-11"
-              disabled={!canCopyQuote}
-              onClick={() => setQuoteOpen(true)}
-            >
-              <Copy aria-hidden="true" />
-              견적 문의용 목록 복사
-            </Button>
-          </div>
-          {!canCopyQuote ? (
-            <p className="text-xs text-muted-foreground break-keep">
-              계산이 끝나면 최신 목록으로 복사할 수 있어요.
-            </p>
-          ) : null}
+          <h3 id="moving-truck-questions" className="text-base font-semibold">
+            견적받기 전 확인할 내용
+          </h3>
           <ul className="flex list-disc flex-col gap-2 pl-5 text-sm leading-relaxed break-keep">
             {buildMoverQuestions(
               activePlan ?? original,
@@ -308,12 +318,14 @@ export function ResultPanel(props: ResultPanelProps) {
         </section>
       ) : null}
 
-      <Link
-        href={CHECKLIST_PATH}
-        className="inline-flex min-h-11 items-center self-start text-sm font-medium underline underline-offset-4"
-      >
-        이사 체크리스트로
-      </Link>
+      {original ? (
+        <Link
+          href={CHECKLIST_PATH}
+          className="inline-flex min-h-11 items-center self-start text-sm font-medium underline underline-offset-4"
+        >
+          이사 체크리스트 보기
+        </Link>
+      ) : null}
     </div>
   );
 }
@@ -348,56 +360,6 @@ function Message({
       <p className="text-sm leading-relaxed break-keep">{text}</p>
       {children}
     </div>
-  );
-}
-
-function EmptyResult({
-  allSeparate,
-  boxesUnknown,
-  unmeasured,
-  onMeasureUnmeasured,
-}: {
-  allSeparate: boolean;
-  boxesUnknown: boolean;
-  unmeasured: UnmeasuredItem[];
-  onMeasureUnmeasured: (id: string) => void;
-}) {
-  const unmeasuredCount = unmeasured.reduce(
-    (sum, item) => sum + item.quantity,
-    0
-  );
-  if (unmeasuredCount > 0 && !allSeparate) {
-    return (
-      <Message
-        title="미측정 짐만 있어 차량을 추천하지 않아요"
-        text={`미측정 ${unmeasuredCount}개는 계산에서 빠졌어요. 크기를 재서 입력하면 차량을 비교해 드려요.`}
-      >
-        <div data-testid="unmeasured-notice" className="flex flex-wrap gap-2">
-          {unmeasured.map(item => (
-            <Button
-              key={item.id}
-              type="button"
-              variant="onCream"
-              className="h-auto min-h-11 max-w-full py-2 whitespace-normal wrap-anywhere"
-              onClick={() => onMeasureUnmeasured(item.id)}
-            >
-              {getSpaceLabel(item.spaceId)} {item.name} 크기 입력
-            </Button>
-          ))}
-        </div>
-      </Message>
-    );
-  }
-  return allSeparate ? (
-    <Message
-      title="담은 짐이 모두 별도 운송이에요"
-      text={`차량에 실을 짐이 없어 추천하지 않아요.${boxesUnknown ? ' 잔짐 박스는 아직 확인하지 않았어요.' : ''}`}
-    />
-  ) : (
-    <Message
-      title="가구나 박스를 추가해 주세요"
-      text="짐을 담으면 부피와 들어갈 만한 차량, 더 확인할 짐을 여기에 정리해 드려요."
-    />
   );
 }
 
@@ -481,6 +443,8 @@ function PlanDetails({
   estimate,
   stage,
   selectionNode,
+  actions,
+  compact,
   original,
   reduced,
   unitsByPlan,
@@ -489,6 +453,7 @@ function PlanDetails({
   onEnterBoxes,
 }: ResultPanelProps & {
   selectionNode: ReactNode;
+  actions: ReactNode;
   original: PlanResult;
   reduced: PlanResult | null;
   unitsByPlan: Map<PlanId, TransportUnit[]>;
@@ -517,11 +482,14 @@ function PlanDetails({
         vehicles={data.vehicles}
       />
       <ConditionList
-        conditions={listConditions(plan, units, draft.rows)}
+        conditions={listConditions(plan, units, draft.rows).filter(
+          condition => !compact || condition.key !== 'boxes-unknown'
+        )}
         rows={draft.rows}
         onEditRow={onEditRow}
         onEnterBoxes={onEnterBoxes}
       />
+      {actions}
       {selectionNode}
       {failed ? (
         <Button

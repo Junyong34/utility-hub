@@ -75,6 +75,7 @@ export interface MobileSummaryView {
   tone: Tone;
   badge: string;
   headline: string;
+  boxLine: string | null;
   conservativeLine: string | null;
   unmeasuredLine: string | null;
 }
@@ -388,7 +389,6 @@ export function describeMobileSummary(
     if (recommendation.confidence === 'space-only') {
       const notes = [
         weight.unknownCount > 0 ? `무게 미확인 ${weight.unknownCount}개` : '',
-        warnings.includes('boxes-unknown') ? '잔짐 미확인' : '',
         warnings.includes('padding-missing') ? '포장 여유 미반영' : '',
         warnings.includes('specialist-required') ? '전문 운송 확인' : '',
       ].filter(Boolean);
@@ -421,6 +421,9 @@ export function describeMobileSummary(
     tone: view.tone,
     badge: view.badge,
     headline,
+    boxLine: warnings.includes('boxes-unknown')
+      ? '박스 수를 몰라 큰 짐만 계산했어요.'
+      : null,
     conservativeLine,
     unmeasuredLine,
   };

@@ -370,10 +370,10 @@ export function RowEditorDialog({
                               : 'border-hairline bg-canvas text-foreground hover:bg-cream-soft/70'
                           )}
                         >
-                          <span className="w-full text-xs leading-tight font-semibold break-keep wrap-anywhere">
+                          <span className="w-full text-caption font-semibold break-keep wrap-anywhere">
                             {preset.label}
                           </span>
-                          <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                          <span className="text-caption text-muted-foreground tabular-nums">
                             {formatCompactSize(preset.size)}
                           </span>
                         </button>

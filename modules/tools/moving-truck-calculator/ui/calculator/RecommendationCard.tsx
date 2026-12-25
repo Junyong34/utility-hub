@@ -36,7 +36,7 @@ export function RecommendationCard({
       </div>
       <div className="flex flex-col gap-1">
         {combinationId ? (
-          <p className="text-3xl font-semibold tracking-tight">
+          <p className="text-3xl font-semibold tracking-tight tabular-nums">
             {getCombinationLabel(combinationId, combinations)}
           </p>
         ) : null}

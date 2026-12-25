@@ -67,7 +67,7 @@ export function MovingTruckCalculator() {
         className={
           expanded
             ? 'sticky top-0 z-40 flex items-center justify-between gap-3 bg-canvas pt-[max(0.5rem,env(safe-area-inset-top))] pb-2'
-            : 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 pb-6 lg:pb-3'
+            : 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 pb-4 lg:pb-3'
         }
       >
         <h1
@@ -80,9 +80,9 @@ export function MovingTruckCalculator() {
           3D 이삿짐 톤수 계산기
         </h1>
         {!expanded && (
-          <p className="col-span-2 text-body-sm break-keep text-muted-foreground sm:col-span-1 sm:col-start-1">
-            옮길 가구와 가전, 박스를 고르면 짐의 부피를 계산하고 트럭에 배치해
-            봐요. 짐을 줄였을 때 결과가 어떻게 달라지는지도 비교할 수 있어요.
+          <p className="col-span-2 text-body-sm break-keep text-pretty text-muted-foreground sm:col-span-1 sm:col-start-1">
+            옮길 짐을 담아 보세요. <br className="sm:hidden" />
+            박스 수를 몰라도 트럭 후보를 볼 수 있어요.
           </p>
         )}
         <Button

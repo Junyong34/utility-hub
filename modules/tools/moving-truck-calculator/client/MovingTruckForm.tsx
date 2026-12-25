@@ -1,8 +1,10 @@
 'use client';
 
+import { Package } from 'lucide-react';
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -16,7 +18,6 @@ import { CalculatorResetMenu } from '@/modules/calculator-session/client';
 import { CALCULATOR_TOOL_LABELS } from '@/modules/calculator-session/public';
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/class-names';
-import { SegmentedControl } from '@/shared/ui/segmented-control';
 import { StatusBadge } from '@/shared/ui/status-badge';
 import {
   getDefaultSizePreset,
@@ -44,7 +45,6 @@ import {
   applyExclusions,
   chooseBoxState,
   clearExclusions,
-  countPieces,
   countUnmeasured,
   createCustomRow,
   createVariantRow,
@@ -65,6 +65,8 @@ import {
   type RemovedUnmeasured,
 } from './form/draft-editing.ts';
 import { TOOL_ID } from './form/draft-persistence.ts';
+import { GettingStarted } from './form/GettingStarted.tsx';
+import { InventoryActions } from './form/InventoryActions.tsx';
 import {
   InventoryPanel,
   type BoxChoice,
@@ -86,10 +88,6 @@ import { useStage } from './form/use-stage.ts';
 
 type View = 'input' | 'result';
 
-const VIEW_OPTIONS = [
-  { value: 'input', label: '짐 선택' },
-  { value: 'result', label: '적재 결과' },
-] as const;
 /** PC에서는 캔버스를 그대로 둔 채 좌우 메뉴만 스크롤한다. */
 const PANEL_CLASS =
   'panel-scrollbar lg:rounded-xl lg:border lg:border-hairline lg:bg-card lg:p-4 xl:h-0 xl:min-h-full xl:overflow-y-auto xl:overscroll-contain';
@@ -132,8 +130,8 @@ function useIsXl(): boolean {
 export function MovingTruckForm(props: MovingTruckFormProps) {
   const { data, normalizeInventory, runner, Scene, expanded } = props;
   const inventoryPanelId = useId();
-  const [view, setView] = useState<View>('input');
-  const [inventoryCollapsed, setInventoryCollapsed] = useState(false);
+  const [requestedView, setView] = useState<View>('input');
+  const [collapsed, setInventoryCollapsed] = useState(false);
   const [browse, setBrowse] = useState(INITIAL_BROWSE);
   const [enteringBoxes, setEnteringBoxes] = useState(false);
   const [editor, setEditor] = useState<RowEditorTarget | null>(null);
@@ -250,9 +248,12 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
     }
   };
   const estimate = useEstimate(draft, props);
-  const { items: itemCount, boxes: boxCount } = countPieces(draft);
-  const unmeasuredCount = countUnmeasured(draft);
   const issues = estimate.input.kind === 'invalid' ? estimate.input.issues : [];
+  const hasEntries = draft.rows.length > 0 || draft.unmeasured.length > 0;
+  const canEstimate = estimate.input.kind === 'ready';
+  const inventoryCollapsed = canEstimate && collapsed;
+  const view = canEstimate ? requestedView : 'input';
+  const showBar = hasEntries && view === 'input' && !holdStickyHidden;
   const hasSaveFailed = Boolean(saveFailed);
   const hasRestoreNotice = Boolean(restoreNotice);
 
@@ -294,6 +295,22 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
       mq.removeEventListener('change', schedule);
     };
   }, [hasSaveFailed, hasRestoreNotice, expanded]);
+
+  // 첫 담기나 키보드 닫기 직후 하단 막대가 누른 행을 가릴 때만 움직인다.
+  useLayoutEffect(() => {
+    const bar = stickyBarRef.current;
+    const target = document.activeElement;
+    if (
+      !showBar ||
+      !bar?.offsetHeight ||
+      !target ||
+      !inventoryRef.current?.contains(target)
+    )
+      return;
+    const overlap =
+      target.getBoundingClientRect().bottom - bar.getBoundingClientRect().top;
+    if (overlap > 0) window.scrollBy({ top: overlap + 8, behavior: 'instant' });
+  }, [showBar]);
 
   // ---- 목록 변경 ----
 
@@ -679,6 +696,24 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
     target?.scrollIntoView({ block: 'center' });
   };
 
+  const viewItems = () => {
+    if (draft.rows.some(row => row.kind === 'item'))
+      goToInput('[data-focus="items"]');
+    else if (draft.rows.length) goToInput('[data-focus="boxes"]');
+    else goToInput('[data-focus="unmeasured"]');
+  };
+  const enterBoxes = () => {
+    setEnteringBoxes(true);
+    goToInput('[data-focus="boxes"]');
+  };
+  const applyReduced = () => {
+    const next = applyExclusions(draft);
+    changeExclusions(next, '제외한 짐을 목록에서 뺐어요.');
+    if (!next.rows.some(row => !row.separateTransport)) {
+      goToInput('[data-focus="search"]');
+    }
+  };
+
   const editorVariants = !editor
     ? []
     : editor.row.kind === 'box'
@@ -693,15 +728,11 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
       onPointerDownCapture={event => {
         if (event.pointerType === 'touch') holdStickyForTap(event.target);
       }}
-      className="group/form flex min-w-0 scroll-mt-20 flex-col gap-6"
+      className={cn(
+        'group/form flex min-w-0 flex-col gap-6',
+        expanded && 'scroll-mt-14 md:scroll-mt-0'
+      )}
     >
-      <SegmentedControl
-        label="화면 전환"
-        value={view}
-        options={VIEW_OPTIONS}
-        onChange={next => (next === 'result' ? showResult() : showInput())}
-        className="lg:hidden"
-      />
       {saveFailed ? (
         <p
           role="status"
@@ -751,12 +782,21 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
             inventoryCollapsed && 'lg:hidden'
           )}
         >
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-heading-5 font-semibold">우리 집 짐</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="me-auto text-heading-5 font-semibold">우리 집 짐</h2>
+            <Button
+              type="button"
+              variant="onCream"
+              className="h-11 px-2 text-caption"
+              onClick={() => goToInput('[data-focus="boxes"]')}
+            >
+              <Package aria-hidden="true" />
+              잔짐 박스
+            </Button>
             <CalculatorResetMenu
               scopeLabel={CALCULATOR_TOOL_LABELS[TOOL_ID]}
               disabled={!ready}
-              triggerClassName="min-h-11"
+              triggerClassName="min-h-11 px-2"
               onResetCurrent={resetCurrent}
             />
           </div>
@@ -786,10 +826,8 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
             onAddCustom={addCustom}
             onAddFromQuery={addFromQuery}
             onAddBox={addBox}
-            onEnterBoxes={() => {
-              setEnteringBoxes(true);
-              goToInput('[data-focus="boxes"]');
-            }}
+            onEnterBoxes={enterBoxes}
+            onViewItems={viewItems}
             onEditRow={editRow}
             onRemoveRow={removeOne}
             onQuantity={(rowId, quantity) =>
@@ -805,84 +843,78 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
           />
         </fieldset>
 
-        <Workspace
-          key={epoch}
-          hidden={view === 'input'}
-          inventoryCollapsed={inventoryCollapsed}
-          inventoryPanelId={inventoryPanelId}
-          targetStageHeight={workspaceHeight}
-          onToggleInventory={toggleInventory}
-          onShowInput={showInput}
-          sectionRef={resultRef}
-          Scene={Scene}
-          data={data}
-          draft={draft}
-          estimate={estimate}
-          headingRef={resultHeadingRef}
-          mobileHeadingRef={mobileResultHeadingRef}
-          reduceNotice={reduceNotice}
-          onPin={pinnedCombinationId =>
-            commit({ ...draft, pinnedCombinationId })
-          }
-          onEditRow={editRow}
-          onMeasureUnmeasured={measureUnmeasured}
-          onViewConditions={viewConditions}
-          onViewReason={viewShownReason}
-          onEnterBoxes={() => {
-            setEnteringBoxes(true);
-            goToInput('[data-focus="boxes"]');
-          }}
-          onAddLiving={() => {
-            setBrowse(INITIAL_BROWSE);
-            goToInput('[data-space="living"]');
-          }}
-          onAddCustom={addCustom}
-          onExclude={(rowId, quantity) =>
-            changeExclusions(setExcluded(draft, rowId, quantity), null)
-          }
-          onExcludeDisposal={() =>
-            changeExclusions(
-              excludeDisposalPlanned(draft),
-              '폐기 예정 짐을 줄인 목록에서 모두 뺐어요.'
-            )
-          }
-          onIncludeSeparate={toggleSeparate}
-          onRestoreExclusions={() =>
-            changeExclusions(
-              clearExclusions(draft),
-              '원래 목록으로 돌아왔어요.'
-            )
-          }
-          onApplyExclusions={() =>
-            changeExclusions(
-              applyExclusions(draft),
-              '제외한 짐을 목록에서 뺐어요.'
-            )
-          }
-        />
+        {!hasEntries ? (
+          ready ? (
+            <GettingStarted
+              onSearch={() => goToInput('[data-focus="search"]')}
+            />
+          ) : null
+        ) : (
+          <Workspace
+            key={epoch}
+            hidden={view === 'input'}
+            inventoryCollapsed={inventoryCollapsed}
+            inventoryPanelId={inventoryPanelId}
+            targetStageHeight={workspaceHeight}
+            onToggleInventory={toggleInventory}
+            onShowInput={showInput}
+            sectionRef={resultRef}
+            Scene={Scene}
+            data={data}
+            draft={draft}
+            estimate={estimate}
+            headingRef={resultHeadingRef}
+            mobileHeadingRef={mobileResultHeadingRef}
+            reduceNotice={reduceNotice}
+            onPin={pinnedCombinationId =>
+              commit({ ...draft, pinnedCombinationId })
+            }
+            onEditRow={editRow}
+            onMeasureUnmeasured={measureUnmeasured}
+            onViewConditions={viewConditions}
+            onViewReason={viewShownReason}
+            onEnterBoxes={enterBoxes}
+            onExclude={(rowId, quantity) =>
+              changeExclusions(setExcluded(draft, rowId, quantity), null)
+            }
+            onExcludeDisposal={() =>
+              changeExclusions(
+                excludeDisposalPlanned(draft),
+                '폐기 예정 짐을 줄인 목록에서 모두 뺐어요.'
+              )
+            }
+            onIncludeSeparate={toggleSeparate}
+            onRestoreExclusions={() =>
+              changeExclusions(
+                clearExclusions(draft),
+                '원래 목록으로 돌아왔어요.'
+              )
+            }
+            onApplyExclusions={applyReduced}
+          />
+        )}
       </div>
 
-      {/* 입력 화면에서만 흐름 안에 하단 요약 버튼을 두고, 결과 화면 복귀 버튼은 결과 본문 끝에 둔다. */}
-      {view === 'input' ? (
+      {showBar ? (
         <div
           ref={stickyBarRef}
           className={cn(
-            'sticky z-30 group-has-[input:focus]/form:pointer-coarse:hidden md:bottom-4 lg:hidden',
+            'sticky z-30 flex flex-wrap items-stretch gap-2 rounded-xl border border-hairline bg-canvas p-1.5 shadow-lg group-has-[input:focus]/form:pointer-coarse:hidden md:bottom-4 lg:hidden',
             expanded
               ? 'bottom-[calc(1rem+env(safe-area-inset-bottom))]'
-              : 'bottom-[calc(5.5rem+env(safe-area-inset-bottom))]',
-            holdStickyHidden && 'hidden'
+              : 'bottom-[calc(5.5rem+env(safe-area-inset-bottom))]'
           )}
         >
-          <Button
-            type="button"
-            variant="dark"
-            disabled={!ready}
-            className="h-auto min-h-12 w-full px-4 py-2 whitespace-normal shadow-lg"
-            onClick={showResult}
-          >
-            {`가구 ${itemCount}개 · 박스 ${boxCount}개${unmeasuredCount > 0 ? ` · 미측정 ${unmeasuredCount}개` : ''} · 결과 보기`}
-          </Button>
+          <InventoryActions
+            draft={draft}
+            input={estimate.input}
+            onViewItems={viewItems}
+            onViewUnmeasured={() => goToInput('[data-focus="unmeasured"]')}
+            onViewIssue={rowId =>
+              goToInput(`[data-edit-row="${CSS.escape(rowId)}"]`)
+            }
+            onShowResult={showResult}
+          />
         </div>
       ) : null}
 
@@ -917,7 +949,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
 
 type WorkspaceProps = Omit<
   ComponentProps<typeof ResultPanel>,
-  'stage' | 'selection' | 'scrollContainerRef'
+  'stage' | 'selection' | 'scrollContainerRef' | 'compact'
 > &
   Omit<ComponentProps<typeof StagePanel>, 'stage' | 'selection'> & {
     /** 휴대폰에서 짐을 고르는 동안 숨긴다. */
@@ -953,22 +985,19 @@ function Workspace({
   }, [props.data, props.estimate.result]);
   const stage = useStage(props.estimate, props.draft);
   const { input, status } = props.estimate;
-  const activePlan = stage.shown?.plan ?? null;
+  const activePlan =
+    props.estimate.result?.plans.find(plan => plan.id === stage.planId) ??
+    stage.shown?.plan;
   const unmeasuredCount = countUnmeasured(props.draft);
   const summary =
-    activePlan !== null
+    activePlan !== undefined
       ? describeMobileSummary(
           activePlan,
           effectiveData.combinations,
           unmeasuredCount
         )
       : null;
-  const hasCompactSummary =
-    summary !== null ||
-    status === 'calculating' ||
-    status === 'error' ||
-    input.kind === 'invalid' ||
-    unmeasuredCount > 0;
+  const showStage = input.kind === 'ready';
   const selectedUnit = stage.selectedUnitId
     ? (stage.units.find(unit => unit.id === stage.selectedUnitId) ?? null)
     : null;
@@ -983,105 +1012,136 @@ function Workspace({
 
   return (
     <>
-      <div
-        data-testid="mobile-result-summary"
-        className={cn(
-          'flex min-w-0 flex-col gap-3 xl:hidden',
-          hidden && 'max-lg:hidden',
-          !hasCompactSummary && 'lg:hidden'
-        )}
-      >
-        <h2
-          ref={mobileHeadingRef}
-          tabIndex={-1}
-          className="scroll-mt-24 text-heading-5 font-semibold outline-none lg:hidden"
-        >
-          적재 결과
-        </h2>
-        <div className="flex flex-col gap-2 rounded-lg border border-beige-deep bg-cream-soft p-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-4 lg:gap-y-2">
-          {summary ? (
-            <>
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <StatusBadge tone={summary.tone}>{summary.badge}</StatusBadge>
-                  {stage.stale ? (
-                    <span className="text-xs font-medium text-muted-foreground">
-                      직전 계산 결과예요
-                    </span>
-                  ) : null}
-                </div>
-                <p className="text-lg font-semibold leading-snug break-keep">
-                  {summary.headline}
-                </p>
-                {summary.conservativeLine ? (
-                  <p className="text-sm font-medium break-keep">
-                    {summary.conservativeLine}
-                  </p>
-                ) : null}
-                {summary.unmeasuredLine ? (
-                  <p className="text-sm text-muted-foreground break-keep">
-                    {summary.unmeasuredLine}
-                  </p>
-                ) : null}
-              </div>
+      {showStage ? (
+        <>
+          <div
+            data-testid="mobile-result-summary"
+            className={cn(
+              'flex min-w-0 flex-col gap-3 xl:hidden',
+              hidden && 'max-lg:hidden'
+            )}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 lg:hidden">
+              <h2
+                ref={mobileHeadingRef}
+                tabIndex={-1}
+                className="scroll-mt-24 text-heading-5 font-semibold outline-none"
+              >
+                적재 결과
+              </h2>
               <Button
                 type="button"
-                variant="onCream"
-                className="mt-1 h-11 shrink-0 self-start lg:mt-0 lg:self-center"
-                onClick={onViewConditions}
+                variant="outline"
+                className="h-11 px-3"
+                onClick={onShowInput}
               >
-                조건 보기
+                짐 선택으로 돌아가기
               </Button>
-            </>
-          ) : status === 'calculating' ? (
-            <p className="text-sm font-medium break-keep">
-              차량을 비교하고 있어요. 잠시만 기다려 주세요.
-            </p>
-          ) : status === 'error' ? (
-            <p className="text-sm font-medium break-keep">
-              계산을 마치지 못했어요. 담은 짐은 그대로 있어요.
-            </p>
-          ) : input.kind === 'invalid' ? (
-            <p className="text-sm font-medium break-keep">
-              확인이 필요한 짐이 있어요. 값을 고치면 다시 계산해요.
-            </p>
-          ) : unmeasuredCount > 0 ? (
-            <p className="text-sm font-medium break-keep">
-              미측정 {unmeasuredCount}개는 계산에서 빠졌어요. 크기를 입력하면
-              차량을 비교해 드려요.
-            </p>
-          ) : (
-            <p className="text-sm font-medium break-keep">
-              가구나 박스를 추가하면 차량을 비교해 드려요.
-            </p>
-          )}
-        </div>
-      </div>
-      <section
-        aria-label="적재함 보기"
-        data-testid="stage"
-        className={cn(
-          'min-w-0 rounded-xl border border-hairline bg-cream-soft xl:flex xl:flex-col',
-          inventoryCollapsed && 'xl:col-span-2',
-          hidden && 'max-lg:hidden'
-        )}
-      >
-        <StagePanel
-          {...props}
-          data={effectiveData}
-          stage={stage}
-          inventoryCollapsed={inventoryCollapsed}
-          inventoryPanelId={inventoryPanelId}
-          targetStageHeight={targetStageHeight}
-          onToggleInventory={onToggleInventory}
-          selection={isXl ? null : selectedUnitView}
-        />
-      </section>
+            </div>
+            <div className="flex flex-col gap-2 rounded-lg border border-beige-deep bg-cream-soft p-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-4 lg:gap-y-2">
+              {summary ? (
+                <>
+                  <div className="flex min-w-0 flex-1 flex-col gap-1 tabular-nums">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StatusBadge tone={summary.tone}>
+                        {summary.badge}
+                      </StatusBadge>
+                      {stage.stale ? (
+                        <span className="text-xs font-medium text-muted-foreground">
+                          직전 계산 결과예요
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-lg font-semibold leading-snug break-keep">
+                      {summary.headline}
+                    </p>
+                    {summary.boxLine ? (
+                      <p className="text-body-sm break-keep">
+                        {summary.boxLine}
+                      </p>
+                    ) : null}
+                    {summary.conservativeLine ? (
+                      <p className="text-sm font-medium break-keep">
+                        {summary.conservativeLine}
+                      </p>
+                    ) : null}
+                    {summary.unmeasuredLine ? (
+                      <p className="text-sm text-muted-foreground break-keep">
+                        {summary.unmeasuredLine}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {summary.boxLine && !stage.stale ? (
+                      <Button
+                        type="button"
+                        variant="cream"
+                        className="h-11 px-3"
+                        onClick={props.onEnterBoxes}
+                      >
+                        잔짐 박스 입력
+                      </Button>
+                    ) : null}
+                    <Button
+                      type="button"
+                      variant="onCream"
+                      disabled={status !== 'done'}
+                      className="h-11 px-3"
+                      onClick={onViewConditions}
+                    >
+                      조건 보기
+                    </Button>
+                  </div>
+                </>
+              ) : status === 'calculating' ? (
+                <p className="text-sm font-medium break-keep">
+                  차량을 비교하고 있어요. 잠시만 기다려 주세요.
+                </p>
+              ) : status === 'error' ? (
+                <>
+                  <p className="text-sm font-medium break-keep">
+                    계산을 마치지 못했어요. 담은 짐은 그대로예요.
+                  </p>
+                  <Button
+                    type="button"
+                    size="lg"
+                    variant="onCream"
+                    onClick={props.estimate.retry}
+                  >
+                    다시 계산
+                  </Button>
+                </>
+              ) : null}
+            </div>
+          </div>
+          <section
+            aria-label="적재함 보기"
+            data-testid="stage"
+            className={cn(
+              'min-w-0 rounded-xl border border-hairline bg-cream-soft xl:flex xl:flex-col',
+              inventoryCollapsed && 'xl:col-span-2',
+              hidden && 'max-lg:hidden'
+            )}
+          >
+            <StagePanel
+              {...props}
+              data={effectiveData}
+              stage={stage}
+              inventoryCollapsed={inventoryCollapsed}
+              inventoryPanelId={inventoryPanelId}
+              targetStageHeight={targetStageHeight}
+              onToggleInventory={onToggleInventory}
+              selection={isXl ? null : selectedUnitView}
+            />
+          </section>
+        </>
+      ) : null}
       <section
         ref={sectionRef}
         aria-label="적재 결과"
         className={cn(
           'min-w-0 xl:[scrollbar-gutter:stable]',
+          !showStage && 'xl:col-span-2',
           PANEL_CLASS,
           hidden && 'max-lg:hidden'
         )}
@@ -1092,6 +1152,7 @@ function Workspace({
           stage={stage}
           selection={isXl ? selectedUnitView : null}
           scrollContainerRef={sectionRef}
+          compact={!isXl}
         />
         <div className="mt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-4 lg:hidden">
           <Button
