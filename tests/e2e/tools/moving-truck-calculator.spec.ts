@@ -15,6 +15,19 @@ async function addVariant(page: Page, item: string, variant: RegExp) {
   await page.getByRole('button', { name: variant }).click();
   await page.getByRole('button', { name: '품목 목록으로 돌아가기' }).click();
 }
+/** 한 대는 바로 고르고, 여러 대는 조합 목록에서 고른다. */
+async function pickTruck(page: Page, label: string) {
+  const trucks = page.getByRole('group', { name: '실어 볼 차량' });
+  if (/\+|대$/.test(label)) {
+    await trucks.getByRole('button', { name: /^여러 대/ }).click();
+    await page
+      .getByRole('dialog', { name: '여러 대 조합' })
+      .getByRole('button')
+      .filter({ hasText: label })
+      .click();
+  } else
+    await trucks.getByRole('button').filter({ hasText: label }).first().click();
+}
 const addSofa = (page: Page) => addVariant(page, '소파', /^3인용 .* 담기$/);
 
 for (const width of [360, 1280]) {
@@ -73,6 +86,10 @@ test('PC에서 짐을 담으면 세 영역이 한 화면에 있고 가운데에 
   await page.getByRole('button', { name: '짐 검색하기' }).click();
   await expect(search).toBeFocused();
   await addSofa(page);
+  // 아래쪽 규격을 누르며 스크롤한 만큼은 빼고 자리가 그대로인지 본다.
+  await page
+    .getByRole('group', { name: '우리 집 짐' })
+    .evaluate(panel => panel.scrollTo({ top: 0 }));
   expect(await search.boundingBox()).toEqual(before);
   await addVariant(page, 'TV', /^65형.*LG.* 담기$/);
 
@@ -582,8 +599,7 @@ test('가족 흐름에서 1톤 선택 사유 배너와 소파 제외 인라인 �
   );
 
   // 1톤 선택 시 배너가 자동 추천과 초과 사유를 바로 보여준다.
-  await stage.getByRole('combobox', { name: '비교할 차량' }).click();
-  await page.getByRole('option', { name: '1톤', exact: true }).click();
+  await pickTruck(page, '1톤');
   const banner = stage.getByTestId('pinned-stage-banner');
   await expect(banner).toContainText('자동 추천 2.5톤');
   await expect(banner).toContainText(
@@ -596,8 +612,7 @@ test('가족 흐름에서 1톤 선택 사유 배너와 소파 제외 인라인 �
   await expect(shown).toContainText('22cm 초과');
 
   // 자동 추천으로 돌아온 뒤 소파 1개 제외 시 인라인 비교와 목록 전환이 동작한다.
-  await stage.getByRole('combobox', { name: '비교할 차량' }).click();
-  await page.getByRole('option', { name: '자동 추천' }).click();
+  await pickTruck(page, '자동 추천');
   const result = page.getByRole('region', { name: '적재 결과' });
   await result
     .getByRole('button', { name: '거실 소파 제외 수량 늘리기' })
@@ -782,8 +797,7 @@ for (const viewport of [
     await page.getByRole('button', { name: /결과 보기$/ }).click();
 
     const stage = page.getByRole('region', { name: '적재함 보기' });
-    await stage.getByRole('combobox', { name: '비교할 차량' }).click();
-    await page.getByRole('option', { name: '2.5톤+1톤', exact: true }).click();
+    await pickTruck(page, '2.5톤+1톤');
 
     await stage.getByRole('radio', { name: '목록' }).click();
     await stage.getByRole('button', { name: /거실장 1개/ }).click();
@@ -908,8 +922,7 @@ test('다중 차량 조합에서 전체 보기와 개별 차량(1번·2번) 전�
   await page.getByRole('button', { name: '거실장 담기' }).click();
 
   const stage = page.getByRole('region', { name: '적재함 보기' });
-  await stage.getByRole('combobox', { name: '비교할 차량' }).click();
-  await page.getByRole('option', { name: '5톤+2.5톤', exact: true }).click();
+  await pickTruck(page, '5톤+2.5톤');
 
   const slotControl = stage.getByRole('group', { name: '볼 차량' });
   await expect(
@@ -1046,10 +1059,7 @@ for (const viewport of [
     await expect(resetCamera).toBeInViewport();
 
     if (viewport.width === 1366) {
-      await stage.getByRole('combobox', { name: '비교할 차량' }).click();
-      await page
-        .getByRole('option', { name: '2.5톤+1톤', exact: true })
-        .click();
+      await pickTruck(page, '2.5톤+1톤');
       await expect(stage.getByTestId('pinned-stage-banner')).toBeVisible();
       await expectInsideStageAndUnclipped(stage, rotateLeft);
       await expectInsideStageAndUnclipped(stage, resetCamera);

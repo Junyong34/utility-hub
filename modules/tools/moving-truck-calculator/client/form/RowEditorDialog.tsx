@@ -42,6 +42,7 @@ import {
   WeightField,
 } from './editor-fields.tsx';
 import {
+  BOX_NAMES,
   addPart,
   applySizePreset,
   changeFormUnit,
@@ -62,7 +63,6 @@ import {
 } from './row-form.ts';
 
 const CUSTOM_VARIANT = 'custom';
-const BOX_NAMES = ['옷 박스', '책 박스', '주방 박스', '이불 박스', '기타 박스'];
 const UNIT_OPTIONS = [
   { value: 'cm', label: 'cm' },
   { value: 'mm', label: 'mm' },

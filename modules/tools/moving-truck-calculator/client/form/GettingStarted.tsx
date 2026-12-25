@@ -1,4 +1,4 @@
-import { Search, Truck } from 'lucide-react';
+import { LayoutGrid, Search, Truck } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 
 const steps = [
@@ -7,7 +7,13 @@ const steps = [
   '트럭 후보와 더 확인할 조건을 살펴보세요.',
 ];
 
-export function GettingStarted({ onSearch }: { onSearch: () => void }) {
+export function GettingStarted({
+  onSearch,
+  onOpenAssets,
+}: {
+  onSearch: () => void;
+  onOpenAssets: () => void;
+}) {
   return (
     <section
       aria-labelledby="truck-start-title"
@@ -42,14 +48,21 @@ export function GettingStarted({ onSearch }: { onSearch: () => void }) {
             </li>
           ))}
         </ol>
-        <Button
-          type="button"
-          size="lg"
-          className="bg-primary-deep text-on-primary"
-          onClick={onSearch}
-        >
-          <Search aria-hidden="true" />짐 검색하기
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="lg"
+            aria-haspopup="dialog"
+            className="bg-primary-deep text-on-primary"
+            onClick={onOpenAssets}
+          >
+            <LayoutGrid aria-hidden="true" />
+            그림 보고 고르기
+          </Button>
+          <Button type="button" size="lg" variant="onCream" onClick={onSearch}>
+            <Search aria-hidden="true" />짐 검색하기
+          </Button>
+        </div>
       </div>
     </section>
   );

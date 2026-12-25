@@ -14,6 +14,7 @@ import {
   getMatchingPresetId,
   hasDiscardedFieldsOnDefer,
   parseRowForm,
+  patchModule,
   patchPart,
   patchPiece,
   selectVariant,
@@ -328,4 +329,30 @@ test('폐기 예정 플래그는 저장·복원되고 별도 운송과 동시에
   assert.equal(both.ok, true);
   assert.equal(both.row.separateTransport, true);
   assert.equal('disposalPlanned' in both.row, false);
+});
+
+test('통으로 나누는 장롱은 한 통의 크기와 통 수를 고치면 전체 폭도 맞춘다', () => {
+  const wardrobe = MOVING_DATA.items.find(({ id }) => id === 'wardrobe');
+  const variant = wardrobe.variants.find(({ movesInParts }) => movesInParts);
+  const form = selectVariant(createRowForm(ROW), variant);
+  const changed = patchModule(form, { width: '80.5', quantity: '3' });
+  const { ok, row } = parseRowForm(changed, wardrobe.variants);
+
+  assert.equal(ok, true);
+  assert.equal(row.parts[0].size.widthMm, 805);
+  assert.equal(row.parts[0].quantity, 3);
+  assert.deepEqual(row.size, { ...variant.size, widthMm: 2415 });
+  assert.equal(row.variantId, null);
+});
+
+test('한 통의 크기를 잘못 적으면 담지 않고 그 칸의 오류를 알린다', () => {
+  const wardrobe = MOVING_DATA.items.find(({ id }) => id === 'wardrobe');
+  const variant = wardrobe.variants.find(({ movesInParts }) => movesInParts);
+  const form = selectVariant(createRowForm(ROW), variant);
+  const { ok, errors } = parseRowForm(
+    patchModule(form, { height: '0' }),
+    wardrobe.variants
+  );
+  assert.equal(ok, false);
+  assert.ok(errors['parts.0.height']);
 });

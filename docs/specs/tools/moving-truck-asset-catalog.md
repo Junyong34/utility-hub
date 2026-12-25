@@ -21,8 +21,9 @@
 
 1. `items.ts`에 품목을 넣는다. 제품이나 판매 페이지에서 크기를 읽었으면 규격으로, 아니면 `size-presets.ts`에 참고 크기로 넣는다.
 2. `item-shape.ts`에 모양을 만들고 품목 ID를 연결한다. 모양은 좌우 대칭이어야 하고 포장 크기 밖으로 나가지 않아야 한다.
-3. 규격이 없는 품목은 이미지 스크립트의 `IMAGE_SIZES`에도 크기를 넣는다.
-4. 아래 명령으로 이미지를 만든다. 박스는 `--boxes`를 붙인다.
+3. `item-kinds.ts`에서 종류를 정한다. 빠뜨리면 그림 고르기에서 이미지와 종류를 찾지 못한다.
+4. 규격이 없는 품목은 이미지 스크립트의 `IMAGE_SIZES`에도 크기를 넣는다.
+5. 아래 명령으로 이미지를 만든다. 박스는 `--boxes`를 붙인다.
 
 ```bash
 node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs <품목 ID>
@@ -180,6 +181,4 @@ node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs <�
 
 ## 다음 작업
 
-- 전체 3D 에셋을 한눈에 보고 골라 담는 기능
-- 품목 카드에 이미지 넣기
 - 박스 색상을 고르고 트럭 장면에 반영하기

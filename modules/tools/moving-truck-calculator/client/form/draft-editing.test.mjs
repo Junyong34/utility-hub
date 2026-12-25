@@ -6,7 +6,9 @@ import {
   T01_DRAFT,
   T13_DRAFT,
 } from '../../domain/test-fixtures.ts';
+import { MOVING_DATA } from '../../domain/data.ts';
 import {
+  addOrMergeRow,
   addRow,
   addUnmeasured,
   addVariantRow,
@@ -16,6 +18,7 @@ import {
   countPieces,
   countReduceFilterRows,
   countUnmeasured,
+  createOwnSizeRow,
   createEmptyDraft,
   excludeDisposalPlanned,
   filterReduceRows,
@@ -91,6 +94,52 @@ test('같은 카드를 다시 담으면 같은 조건의 행 수량만 늘어난
     second.draft.rows.map(row => [row.id, row.quantity, row.weightGrams]),
     [['a', 2, null]]
   );
+});
+
+test('같은 짐을 여러 개 이어 담으면 한 행에 수량을 더한다', () => {
+  const [row] = T01_DRAFT.rows;
+  const first = addOrMergeRow(EMPTY, { ...row, id: 'a', quantity: 2 });
+  const second = addOrMergeRow(first.draft, { ...row, id: 'b', quantity: 3 });
+
+  assert.deepEqual([first.rowId, second.rowId], ['a', 'a']);
+  assert.deepEqual(second.draft.rows, [{ ...row, id: 'a', quantity: 5 }]);
+});
+
+test('더한 수량이 행의 한도를 넘거나 크기가 다르면 새 행으로 담는다', () => {
+  const [row] = T01_DRAFT.rows;
+  const full = addOrMergeRow(EMPTY, { ...row, id: 'a', quantity: 199 }).draft;
+  const over = addOrMergeRow(full, { ...row, id: 'b', quantity: 2 });
+  const resized = addOrMergeRow(full, {
+    ...row,
+    id: 'c',
+    quantity: 1,
+    size: { ...row.size, widthMm: row.size.widthMm + 1 },
+  });
+
+  assert.deepEqual(
+    over.draft.rows.map(({ id, quantity }) => [id, quantity]),
+    [
+      ['a', 199],
+      ['b', 2],
+    ]
+  );
+  assert.equal(resized.rowId, 'c');
+});
+
+test('규격이 없는 품목은 대표 참고 크기로 시작하고 모니터는 크기를 비워 둔다', () => {
+  const create = id =>
+    createOwnSizeRow(
+      'new',
+      MOVING_DATA.items.find(item => item.id === id)
+    );
+  assert.ok(create('rug').size.widthMm > 0);
+  assert.equal(create('rug').variantId, null);
+  assert.equal(create('monitor').size.widthMm, 0);
+});
+
+test('박스를 담으면 잔짐을 입력한 상태가 된다', () => {
+  const { draft } = addOrMergeRow(EMPTY, BOX_ROW);
+  assert.equal(draft.boxState, 'entered');
 });
 
 test('무게나 공간을 바꾼 행과는 합치지 않고 새 행으로 담는다', () => {

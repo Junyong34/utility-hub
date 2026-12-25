@@ -80,6 +80,15 @@ type PieceValues = Pick<
   | 'estimatedOrientations'
 >;
 
+/** 박스에 넣을 물건. */
+export const BOX_NAMES = [
+  '옷 박스',
+  '책 박스',
+  '주방 박스',
+  '이불 박스',
+  '기타 박스',
+];
+
 const NAME_LIMIT = 40;
 const LENGTH_FIELDS = [
   'width',
@@ -158,6 +167,32 @@ export function patchPart(
         current === index ? { ...part, ...patch } : part
       ) ?? null,
   };
+}
+
+/**
+ * 한 통씩 나눠 옮기는 짐의 통 크기와 통 수를 고친다. 계산은 통으로 하므로
+ * 목록에 보이는 전체 크기도 함께 맞춘다.
+ */
+export function patchModule(
+  form: RowForm,
+  patch: Partial<Pick<PartForm, 'width' | 'depth' | 'height' | 'quantity'>>
+): RowForm {
+  const next = patchPart(form, 0, patch);
+  const part = next.parts?.[0];
+  if (!part) return form;
+  const width = parseLength(part.width, form.unit);
+  const count = parseQuantity(part.quantity, {
+    min: MIN_ROW_QUANTITY,
+    max: MAX_ROW_QUANTITY,
+  });
+  return patchPiece(next, {
+    width:
+      width.ok && count.ok
+        ? formatLengthInput(width.value * count.value, form.unit)
+        : part.width,
+    depth: part.depth,
+    height: part.height,
+  });
 }
 
 export function addPart(form: RowForm, id: string): RowForm {

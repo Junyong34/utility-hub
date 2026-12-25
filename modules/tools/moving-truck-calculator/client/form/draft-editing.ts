@@ -1,4 +1,5 @@
 import { getDefaultParts } from '../../domain/inventory.ts';
+import { getDefaultSizePreset } from '../../domain/size-presets.ts';
 import type {
   InventoryDraft,
   InventoryRow,
@@ -185,6 +186,35 @@ export function createCustomRow(
   };
 }
 
+/** 규격 없이 담는 품목. 대표 참고 크기를 먼저 넣고, 기종 차이가 큰 짐은 비워 둔다. */
+export function createOwnSizeRow(
+  id: string,
+  item: ItemDefinition
+): InventoryRow {
+  const row = createCustomRow(id, 'item', {
+    itemId: item.id,
+    name: item.name,
+    spaceId: item.spaceId,
+  });
+  const preset =
+    item.variants.length === 0 && !['monitor', 'stroller'].includes(item.id)
+      ? getDefaultSizePreset(item.id)
+      : null;
+  return preset ? { ...row, size: preset.size } : row;
+}
+
+const BOX_OWNER = { itemId: null, name: '기타 박스', spaceId: 'etc' } as const;
+
+/** 규격을 고르지 않은 박스는 바깥 크기를 직접 잰다. */
+export function createBoxRow(
+  id: string,
+  preset: ItemVariant | null
+): InventoryRow {
+  return preset
+    ? createVariantRow(id, 'box', preset, BOX_OWNER)
+    : { ...createCustomRow(id, 'box', BOX_OWNER), sizeBasis: 'packed' };
+}
+
 export function addRow(
   draft: InventoryDraft,
   row: InventoryRow
@@ -196,6 +226,24 @@ export function addRow(
   };
 }
 
+/** 수량 말고는 모두 같은 행이 있으면 그 행에 수량을 더한다. */
+export function addOrMergeRow(
+  draft: InventoryDraft,
+  row: InventoryRow
+): { draft: InventoryDraft; rowId: string } {
+  const same = draft.rows.find(
+    current =>
+      current.quantity + row.quantity <= MAX_ROW_QUANTITY &&
+      isEqual({ ...current, id: row.id, quantity: row.quantity }, row)
+  );
+  return same
+    ? {
+        draft: setQuantity(draft, same.id, same.quantity + row.quantity),
+        rowId: same.id,
+      }
+    : { draft: addRow(draft, row), rowId: row.id };
+}
+
 /** 카드로 담은 그대로인 행이 있으면 수량만 늘린다. */
 export function addVariantRow(
   draft: InventoryDraft,
@@ -203,19 +251,14 @@ export function addVariantRow(
   variant: ItemVariant,
   id: string
 ): { draft: InventoryDraft; rowId: string } {
-  const row = createVariantRow(id, 'item', variant, {
-    itemId: item.id,
-    name: item.name,
-    spaceId: item.spaceId,
-  });
-  const same = draft.rows.find(
-    current =>
-      current.quantity < MAX_ROW_QUANTITY &&
-      isEqual({ ...current, id, quantity: 1 }, row)
+  return addOrMergeRow(
+    draft,
+    createVariantRow(id, 'item', variant, {
+      itemId: item.id,
+      name: item.name,
+      spaceId: item.spaceId,
+    })
   );
-  return same
-    ? { draft: setQuantity(draft, same.id, same.quantity + 1), rowId: same.id }
-    : { draft: addRow(draft, row), rowId: id };
 }
 
 export function replaceRow(

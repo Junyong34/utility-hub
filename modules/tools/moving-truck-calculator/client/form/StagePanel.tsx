@@ -23,9 +23,10 @@ import {
   countWrappedRows,
   shouldCollapseSlotsToSelect,
 } from './slot-selector-layout.ts';
+import { TruckPicker } from './TruckPicker.tsx';
+import { describeTruckOptions } from './truck-options.ts';
 import type { Stage } from './use-stage.ts';
 
-const AUTO = 'auto';
 const ALL_TRUCKS = 'all';
 const VIEW_OPTIONS = [
   { value: '3d', label: '3D' },
@@ -147,6 +148,11 @@ export function StagePanel({
       : container.querySelector<HTMLElement>('button[aria-pressed="true"]');
     target?.focus();
   }, [hasMultiSlotButtons, showsSlotSelect]);
+  const truckOptions = describeTruckOptions(
+    data.combinations,
+    shown?.plan ?? null,
+    draft.pinnedCombinationId
+  );
   const planLabel = stage.planId === 'reduced' ? '줄인 목록' : '원래 목록';
   const pinnedBanner =
     shown !== null
@@ -211,7 +217,7 @@ export function StagePanel({
               setViewMode(mode);
               if (mode === '3d') setSceneFailed(false);
             }}
-            className="col-span-2 row-start-4 w-40 justify-self-center lg:col-span-1 lg:col-start-2 lg:row-start-1"
+            className="col-span-2 row-start-5 w-40 justify-self-center lg:col-span-1 lg:col-start-2 lg:row-start-1"
           />
         ) : null}
 
@@ -222,112 +228,123 @@ export function StagePanel({
           {planLabel} {units.length}개
         </span>
 
-        <div className="contents lg:col-span-3 lg:row-start-2 lg:flex lg:flex-wrap lg:items-center lg:gap-2">
-          {data.vehicles.length > 0 ? (
-            <div className="col-start-1 row-start-1 w-full max-w-44 min-w-0 lg:w-44 lg:shrink-0">
-              <FormSelect
-                ariaLabel="비교할 차량"
-                value={draft.pinnedCombinationId ?? AUTO}
-                required
-                options={[
-                  { value: AUTO, label: '자동 추천' },
-                  ...data.combinations.map(({ id, label }) => ({
-                    value: id,
-                    label,
-                  })),
-                ]}
-                onValueChange={value => onPin(value === AUTO ? null : value)}
-              />
-            </div>
-          ) : null}
+        <p className="col-start-1 row-start-1 text-caption font-semibold lg:hidden">
+          실어 볼 차량
+        </p>
 
-          {hasLoads && loads.length === 2 ? (
-            <SegmentedControl
-              label="볼 차량"
-              value={String(activeSlot)}
-              options={slotOptions}
-              onChange={value =>
-                stage.selectSlot(
-                  value === ALL_TRUCKS ? ALL_TRUCKS : Number(value)
-                )
-              }
-              className="col-span-2 row-start-3 lg:w-auto lg:min-w-0 lg:flex-1"
-            />
-          ) : hasLoads && loads.length >= 3 ? (
-            <div
-              ref={slotContainerRef}
-              className="relative col-span-2 row-start-3 lg:w-auto lg:min-w-0 lg:flex-1"
-              onFocus={() => {
-                slotHasFocusRef.current = true;
-              }}
-              onBlur={event => {
-                if (
-                  !(event.relatedTarget instanceof Node) ||
-                  !event.currentTarget.contains(event.relatedTarget)
-                ) {
-                  slotHasFocusRef.current = false;
-                }
-              }}
+        <div className="contents lg:col-span-3 lg:row-start-2 lg:flex lg:flex-col lg:gap-2">
+          <div className="col-span-2 row-start-2 min-w-0 lg:flex lg:items-center lg:gap-2">
+            <span
+              aria-hidden="true"
+              className="hidden w-12 shrink-0 text-caption leading-tight font-semibold break-keep lg:block"
             >
-              <div
-                ref={slotMeasureRef}
+              실어 볼 차량
+            </span>
+            <TruckPicker
+              options={truckOptions}
+              vehicles={data.vehicles}
+              stale={stage.stale}
+              onPin={onPin}
+            />
+          </div>
+
+          {hasLoads && loads.length >= 2 ? (
+            <div className="col-span-2 row-start-4 flex min-w-0 items-center gap-2">
+              <span
                 aria-hidden="true"
-                className="pointer-events-none invisible absolute inset-x-0 top-0 -z-10 flex flex-wrap gap-1.5"
+                className="w-12 shrink-0 text-caption leading-tight font-semibold break-keep"
               >
-                {slotOptions.map(option => (
-                  <span
-                    key={option.value}
-                    className="inline-flex min-h-11 items-center rounded-full border px-3 text-sm font-semibold"
-                  >
-                    {option.label}
-                  </span>
-                ))}
-              </div>
-              {showsSlotSelect ? (
-                <div className="w-full max-w-56">
-                  <FormSelect
-                    ariaLabel="볼 차량"
-                    value={String(activeSlot)}
-                    required
-                    options={slotOptions}
-                    onValueChange={value =>
-                      stage.selectSlot(
-                        value === ALL_TRUCKS ? ALL_TRUCKS : Number(value)
-                      )
-                    }
-                  />
-                </div>
+                보기만 바꾸기
+              </span>
+              {loads.length === 2 ? (
+                <SegmentedControl
+                  label="볼 차량"
+                  value={String(activeSlot)}
+                  options={slotOptions}
+                  onChange={value =>
+                    stage.selectSlot(
+                      value === ALL_TRUCKS ? ALL_TRUCKS : Number(value)
+                    )
+                  }
+                  className="min-w-0 flex-1"
+                />
               ) : (
                 <div
-                  role="group"
-                  aria-label="볼 차량"
-                  className="flex flex-wrap gap-1.5"
+                  ref={slotContainerRef}
+                  className="relative min-w-0 flex-1"
+                  onFocus={() => {
+                    slotHasFocusRef.current = true;
+                  }}
+                  onBlur={event => {
+                    if (
+                      !(event.relatedTarget instanceof Node) ||
+                      !event.currentTarget.contains(event.relatedTarget)
+                    ) {
+                      slotHasFocusRef.current = false;
+                    }
+                  }}
                 >
-                  {slotOptions.map(option => {
-                    const active = String(activeSlot) === option.value;
-                    return (
-                      <button
+                  <div
+                    ref={slotMeasureRef}
+                    aria-hidden="true"
+                    className="pointer-events-none invisible absolute inset-x-0 top-0 -z-10 flex flex-wrap gap-1.5"
+                  >
+                    {slotOptions.map(option => (
+                      <span
                         key={option.value}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() =>
-                          stage.selectSlot(
-                            option.value === ALL_TRUCKS
-                              ? ALL_TRUCKS
-                              : Number(option.value)
-                          )
-                        }
-                        className={cn(
-                          'min-h-11 cursor-pointer rounded-full border px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-                          active
-                            ? 'border-primary bg-cream font-semibold text-primary-deep dark:bg-primary/15 dark:text-primary'
-                            : 'border-hairline bg-canvas text-muted-foreground hover:text-foreground'
-                        )}
+                        className="inline-flex min-h-11 items-center rounded-full border px-3 text-sm font-semibold"
                       >
                         {option.label}
-                      </button>
-                    );
-                  })}
+                      </span>
+                    ))}
+                  </div>
+                  {showsSlotSelect ? (
+                    <div className="w-full max-w-56">
+                      <FormSelect
+                        ariaLabel="볼 차량"
+                        value={String(activeSlot)}
+                        required
+                        options={slotOptions}
+                        onValueChange={value =>
+                          stage.selectSlot(
+                            value === ALL_TRUCKS ? ALL_TRUCKS : Number(value)
+                          )
+                        }
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      role="group"
+                      aria-label="볼 차량"
+                      className="flex flex-wrap gap-1.5"
+                    >
+                      {slotOptions.map(option => {
+                        const active = String(activeSlot) === option.value;
+                        return (
+                          <button
+                            key={option.value}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() =>
+                              stage.selectSlot(
+                                option.value === ALL_TRUCKS
+                                  ? ALL_TRUCKS
+                                  : Number(option.value)
+                              )
+                            }
+                            className={cn(
+                              'min-h-11 cursor-pointer rounded-full border px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                              active
+                                ? 'border-primary bg-cream font-semibold text-primary-deep dark:bg-primary/15 dark:text-primary'
+                                : 'border-hairline bg-canvas text-muted-foreground hover:text-foreground'
+                            )}
+                          >
+                            {option.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -337,7 +354,7 @@ export function StagePanel({
         {pinnedBanner ? (
           <div
             data-testid="pinned-stage-banner"
-            className="col-span-2 row-start-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline-strong bg-canvas px-3 py-2 text-sm lg:col-span-3 lg:row-start-3"
+            className="col-span-2 row-start-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline-strong bg-canvas px-3 py-2 text-sm lg:col-span-3 lg:row-start-3"
           >
             <div className="flex min-w-0 flex-1 basis-52 flex-col gap-0.5">
               <div className="flex flex-wrap items-center gap-2">

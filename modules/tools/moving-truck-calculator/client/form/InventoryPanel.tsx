@@ -1,6 +1,13 @@
 import { useId, useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
-import { ChevronDown, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronRight,
+  LayoutGrid,
+  Pencil,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/class-names';
 import { Input } from '@/shared/ui/input';
@@ -64,6 +71,7 @@ interface InventoryPanelProps {
   onBoxChoice: (choice: BoxChoice) => void;
   notice: ListNotice | null;
   undoRef: RefObject<HTMLButtonElement | null>;
+  onOpenAssets: () => void;
   onAddVariant: (item: ItemDefinition, variant: ItemVariant) => void;
   onAddOwnSize: (item: ItemDefinition) => void;
   onAddPreset: (item: ItemDefinition, preset: ItemSizePreset) => void;
@@ -88,7 +96,7 @@ const BOX_OPTIONS = [
   { value: 'unknown', label: '아직 모름' },
 ] as const;
 
-const PACKING_HINTS: Record<PackingHint, string> = {
+export const PACKING_HINTS: Record<PackingHint, string> = {
   installed:
     '설치된 가전은 집에 두고 가는지, 설치 업체가 따로 옮기는지 먼저 확인해 주세요. 따로 옮기면 직접 입력에서 ‘별도 운송’을 켜면 차량 계산에서 빠져요.',
   boxed:
@@ -105,6 +113,7 @@ export function InventoryPanel({
   onBoxChoice,
   notice,
   undoRef,
+  onOpenAssets,
   onAddVariant,
   onAddOwnSize,
   onAddPreset,
@@ -245,6 +254,17 @@ export function InventoryPanel({
             }
           />
         </div>
+        <Button
+          type="button"
+          variant="cream"
+          data-open-assets
+          aria-haspopup="dialog"
+          className="h-11 w-full"
+          onClick={onOpenAssets}
+        >
+          <LayoutGrid aria-hidden="true" />
+          그림 보고 고르기
+        </Button>
 
         <div className="@container/catalog flex w-full min-w-0 flex-col overflow-hidden rounded-xl border border-hairline bg-canvas">
           <div

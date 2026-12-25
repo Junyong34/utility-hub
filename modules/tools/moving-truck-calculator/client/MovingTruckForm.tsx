@@ -2,6 +2,8 @@
 
 import { Package } from 'lucide-react';
 import {
+  Suspense,
+  lazy,
   useEffect,
   useId,
   useLayoutEffect,
@@ -19,11 +21,7 @@ import { CALCULATOR_TOOL_LABELS } from '@/modules/calculator-session/public';
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/class-names';
 import { StatusBadge } from '@/shared/ui/status-badge';
-import {
-  getDefaultSizePreset,
-  getSizePresets,
-  type ItemSizePreset,
-} from '../domain/size-presets.ts';
+import { getSizePresets, type ItemSizePreset } from '../domain/size-presets.ts';
 import type {
   InventoryDraft,
   InventoryRow,
@@ -39,6 +37,7 @@ import {
 } from '../ui/calculator/result-view.ts';
 import type { MovingTruckFormProps } from './contracts.ts';
 import {
+  addOrMergeRow,
   addRow,
   addUnmeasured,
   addVariantRow,
@@ -46,8 +45,9 @@ import {
   chooseBoxState,
   clearExclusions,
   countUnmeasured,
+  createBoxRow,
   createCustomRow,
-  createVariantRow,
+  createOwnSizeRow,
   excludeDisposalPlanned,
   listExclusionChanges,
   promoteUnmeasuredToRow,
@@ -85,6 +85,9 @@ import {
   type RestoreNotice,
 } from './form/use-inventory-draft.ts';
 import { useStage } from './form/use-stage.ts';
+
+// 이미지 카드와 크기 입력은 창을 열 때 받는다.
+const AssetPickerDialog = lazy(() => import('./form/AssetPickerDialog.tsx'));
 
 type View = 'input' | 'result';
 
@@ -134,6 +137,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
   const [collapsed, setInventoryCollapsed] = useState(false);
   const [browse, setBrowse] = useState(INITIAL_BROWSE);
   const [enteringBoxes, setEnteringBoxes] = useState(false);
+  const [assetsOpen, setAssetsOpen] = useState(false);
   const [editor, setEditor] = useState<RowEditorTarget | null>(null);
   const [listNotice, setListNotice] = useState<
     | (Omit<ListNotice, 'onUndo'> & {
@@ -156,6 +160,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
   const resultHeadingRef = useRef<HTMLHeadingElement>(null);
   const mobileResultHeadingRef = useRef<HTMLHeadingElement>(null);
   const undoRef = useRef<HTMLButtonElement>(null);
+  const assetsOpenerRef = useRef<HTMLElement | null>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   /** 결과를 보고 돌아올 때 복구할 입력 화면의 위치. */
   const inputPlaceRef = useRef<{ focus: HTMLElement | null; scrollY: number }>({
@@ -184,6 +189,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
       runner.cancel();
       setBrowse(INITIAL_BROWSE);
       setEnteringBoxes(false);
+      setAssetsOpen(false);
       setEditor(null);
       setListNotice(null);
       setReduceNotice(null);
@@ -365,27 +371,11 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
     commitRows(added.draft, `${withParticle(item.name, '을', '를')} 담았어요.`);
   };
 
-  const addOwnSize = (item: ItemDefinition) => {
-    const defaultPreset =
-      item.variants.length === 0 &&
-      item.id !== 'monitor' &&
-      item.id !== 'stroller'
-        ? getDefaultSizePreset(item.id)
-        : null;
-    const base = createCustomRow(
-      createRowId(draft.rows, draft.unmeasured),
-      'item',
-      {
-        itemId: item.id,
-        name: item.name,
-        spaceId: item.spaceId,
-      }
-    );
+  const addOwnSize = (item: ItemDefinition) =>
     openEditor({
       mode: 'add',
-      row: defaultPreset ? { ...base, size: defaultPreset.size } : base,
+      row: createOwnSizeRow(createRowId(draft.rows, draft.unmeasured), item),
     });
-  };
 
   const addFromPreset = (item: ItemDefinition, preset: ItemSizePreset) =>
     openEditor({
@@ -421,19 +411,37 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
       }),
     });
 
-  const addBox = (preset: ItemVariant | null) => {
-    const id = createRowId(draft.rows, draft.unmeasured);
-    const owner = {
-      itemId: null,
-      name: '기타 박스',
-      spaceId: 'etc',
-    } as const;
+  const addBox = (preset: ItemVariant | null) =>
     openEditor({
       mode: 'add',
-      row: preset
-        ? createVariantRow(id, 'box', preset, owner)
-        : { ...createCustomRow(id, 'box', owner), sizeBasis: 'packed' },
+      row: createBoxRow(createRowId(draft.rows, draft.unmeasured), preset),
     });
+
+  // ---- 그림 보고 고르기 ----
+
+  const openAssets = () => {
+    assetsOpenerRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    setListNotice(null);
+    setAssetsOpen(true);
+  };
+
+  const addFromAssets = (row: InventoryRow): string | null =>
+    commitRows(
+      addOrMergeRow(draft, {
+        ...row,
+        id: createRowId(draft.rows, draft.unmeasured),
+      }).draft,
+      `${row.name} ${row.quantity}개를 담았어요.`
+    );
+
+  const removeFromAssets = (rowId: string) => {
+    const { draft: next, removed } = removeRow(draft, rowId);
+    const name = removed.entries[0]?.row.name;
+    if (name)
+      commitRows(next, `${withParticle(name, '을', '를')} 지웠어요.`, removed);
   };
 
   const saveRow = (row: InventoryRow): string | null => {
@@ -460,6 +468,8 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
       setBrowse(current => ({ ...current, query: '', itemId: null }));
     }
     flushSync(() => setEditor(null));
+    // 창에서 이어 고르는 중이면 초점을 창 안에 둔다.
+    if (assetsOpen) return null;
     if (focusAfterSave) {
       const target =
         rootRef.current?.querySelector<HTMLElement>(focusAfterSave);
@@ -490,6 +500,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
       setBrowse(current => ({ ...current, query: '', itemId: null }));
     }
     flushSync(() => setEditor(null));
+    if (assetsOpen) return;
     const target = rootRef.current?.querySelector<HTMLElement>(
       `[data-unmeasured-row="${item.id}"]`
     );
@@ -820,6 +831,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
               }
             }
             undoRef={undoRef}
+            onOpenAssets={openAssets}
             onAddVariant={addVariant}
             onAddOwnSize={addOwnSize}
             onAddPreset={addFromPreset}
@@ -847,6 +859,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
           ready ? (
             <GettingStarted
               onSearch={() => goToInput('[data-focus="search"]')}
+              onOpenAssets={openAssets}
             />
           ) : null
         ) : (
@@ -916,6 +929,52 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
             onShowResult={showResult}
           />
         </div>
+      ) : null}
+
+      {assetsOpen ? (
+        <Suspense>
+          <AssetPickerDialog
+            data={data}
+            draft={draft}
+            notice={
+              listNotice && {
+                ...listNotice,
+                onUndo: listNotice.removed
+                  ? () =>
+                      commitRows(
+                        restoreRows(draft, listNotice.removed!),
+                        '지운 짐을 되돌렸어요.'
+                      )
+                  : undefined,
+              }
+            }
+            onAdd={addFromAssets}
+            onEditDetails={row =>
+              openEditor({
+                mode: 'add',
+                row: {
+                  ...row,
+                  id: createRowId(draft.rows, draft.unmeasured),
+                },
+              })
+            }
+            onQuantity={(rowId, quantity) =>
+              commitRows(setQuantity(draft, rowId, quantity), null)
+            }
+            onRemove={removeFromAssets}
+            onClose={() => setAssetsOpen(false)}
+            onRestoreFocus={() => {
+              const opener = assetsOpenerRef.current;
+              // 첫 짐을 담으면 시작 안내의 버튼은 사라진다.
+              (opener?.isConnected
+                ? opener
+                : rootRef.current?.querySelector<HTMLElement>(
+                    '[data-open-assets]'
+                  )
+              )?.focus();
+            }}
+          />
+        </Suspense>
       ) : null}
 
       {editor ? (
