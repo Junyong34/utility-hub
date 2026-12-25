@@ -24,8 +24,16 @@ function glideTo(rail: HTMLElement, left: number) {
   });
 }
 
-/** 마우스로 줄을 끌어 넘긴다. 터치는 브라우저의 스크롤을 그대로 쓴다. */
-function enableDrag(rail: HTMLElement, peek: number, signal: AbortSignal) {
+/**
+ * 마우스로 줄을 끌어 넘긴다. 터치는 브라우저의 스크롤을 그대로 쓴다.
+ * 줄 끝에 겹쳐 둔 화살표에서 시작해도 끌리게 둘을 감싼 `frame`에서 받는다.
+ */
+function enableDrag(
+  rail: HTMLElement,
+  frame: HTMLElement,
+  peek: number,
+  signal: AbortSignal
+) {
   let drag: {
     moved: boolean;
     startX: number;
@@ -54,7 +62,7 @@ function enableDrag(rail: HTMLElement, peek: number, signal: AbortSignal) {
     );
   };
 
-  rail.addEventListener(
+  frame.addEventListener(
     'pointerdown',
     event => {
       suppressClick = false;
@@ -70,7 +78,7 @@ function enableDrag(rail: HTMLElement, peek: number, signal: AbortSignal) {
     },
     { signal }
   );
-  rail.addEventListener(
+  frame.addEventListener(
     'pointermove',
     event => {
       if (!drag) return;
@@ -97,13 +105,13 @@ function enableDrag(rail: HTMLElement, peek: number, signal: AbortSignal) {
     },
     { signal }
   );
-  rail.addEventListener('pointerup', end, { signal });
-  rail.addEventListener('pointercancel', end, { signal });
-  rail.addEventListener('dragstart', event => event.preventDefault(), {
+  frame.addEventListener('pointerup', end, { signal });
+  frame.addEventListener('pointercancel', end, { signal });
+  frame.addEventListener('dragstart', event => event.preventDefault(), {
     signal,
   });
   // 끌고 놓은 자리의 카드가 열리지 않게 한다. 키보드로 누른 것은 막지 않는다.
-  rail.addEventListener(
+  frame.addEventListener(
     'click',
     event => {
       if (!suppressClick || event.detail === 0) return;
@@ -117,7 +125,7 @@ function enableDrag(rail: HTMLElement, peek: number, signal: AbortSignal) {
 
 /**
  * 가로로 넘기는 줄의 양끝 상태와 넘기는 동작.
- * `peek`은 넘긴 뒤 앞 칸을 살짝 보여 줄 폭이다.
+ * `peek`은 넘긴 뒤 앞 칸을 살짝 보여 줄 폭이다. 화살표는 줄과 같은 부모 안에 둔다.
  */
 export function useRailScroll<T extends HTMLElement>(peek: number) {
   const railRef = useRef<T>(null);
@@ -141,7 +149,7 @@ export function useRailScroll<T extends HTMLElement>(peek: number) {
     const observer = new ResizeObserver(update);
     observer.observe(rail);
     rail.addEventListener('scroll', update, { passive: true, signal });
-    enableDrag(rail, peek, signal);
+    enableDrag(rail, rail.parentElement ?? rail, peek, signal);
     return () => {
       observer.disconnect();
       listeners.abort();

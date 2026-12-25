@@ -101,6 +101,38 @@ test('마우스로 끌면 카드를 열지 않고 넘기고, 놓은 뒤 누르�
   await expect(picker.getByRole('heading', { name: '바 스툴' })).toBeFocused();
 });
 
+test('줄 끝의 화살표 위에서 끌기 시작해도 종류와 카드가 넘어간다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openCalculator(page);
+  const picker = getPicker(page);
+  const kinds = picker.getByRole('group', { name: '종류' });
+  const cards = picker.getByRole('list', { name: /^소파·의자/ });
+  await expect(getCard(page, '소파')).toBeInViewport({ ratio: 1 });
+
+  for (const rail of [kinds, cards]) {
+    const box = await rail.boundingBox();
+    if (!box) throw new Error('넘길 줄이 없다');
+    const x = box.x + box.width - 20;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 120, y, { steps: 8 });
+    // 끄는 만큼만 따라온다. 화살표를 누른 것으로 치지 않는다.
+    expect(await rail.evaluate(element => element.scrollLeft)).toBeGreaterThan(
+      80
+    );
+    await page.mouse.up();
+  }
+  await expect(
+    kinds.getByRole('button', { name: '전체', exact: true })
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    picker.getByRole('searchbox', { name: '짐 검색' })
+  ).toBeVisible();
+});
+
 test('종류를 고르거나 전체 보기를 누르면 그 종류의 짐을 한눈에 본다', async ({
   page,
 }) => {
