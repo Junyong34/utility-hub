@@ -5,7 +5,11 @@ import { cn } from '@/shared/ui/class-names';
 import { SegmentedControl } from '@/shared/ui/segmented-control';
 import { FormSelect } from '@/shared/ui/select';
 import { StatusBadge } from '@/shared/ui/status-badge';
-import type { InventoryDraft, MovingDataSet } from '../../domain/types.ts';
+import type {
+  InventoryDraft,
+  MovingDataSet,
+  TransportUnit,
+} from '../../domain/types.ts';
 import {
   AllLoadsList,
   LoadList,
@@ -18,6 +22,8 @@ import {
 } from '../../ui/calculator/result-view.ts';
 import { SelectionCard } from '../../ui/calculator/SelectionCard.tsx';
 import type { MovingTruckFormProps } from '../contracts.ts';
+import { getUnitImage } from './asset-catalog.ts';
+import { AssetImage } from './AssetImage.tsx';
 import { SceneView } from './SceneView.tsx';
 import {
   countWrappedRows,
@@ -34,6 +40,13 @@ const VIEW_OPTIONS = [
 ] as const;
 
 type ViewMode = (typeof VIEW_OPTIONS)[number]['value'];
+
+const renderUnitImage = (unit: TransportUnit) => (
+  <AssetImage
+    src={getUnitImage(unit)}
+    className="h-11 w-14 shrink-0 object-contain"
+  />
+);
 
 interface StagePanelProps {
   data: MovingDataSet;
@@ -428,6 +441,7 @@ export function StagePanel({
               vehicles={data.vehicles}
               units={units}
               selectedUnitId={selectedUnitId}
+              renderImage={renderUnitImage}
               onSelectUnit={selectUnit}
             />
           ) : load ? (
@@ -435,6 +449,7 @@ export function StagePanel({
               load={load}
               units={units}
               selectedUnitId={selectedUnitId}
+              renderImage={renderUnitImage}
               onSelectUnit={selectUnit}
             />
           ) : null}

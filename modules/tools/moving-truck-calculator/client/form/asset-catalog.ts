@@ -7,6 +7,7 @@ import type {
   ItemVariant,
   MovingDataSet,
   SpaceId,
+  TransportUnit,
 } from '../../domain/types.ts';
 
 export const ALL = 'all';
@@ -78,6 +79,16 @@ export function getBrands(variants: readonly ItemVariant[]): string[] {
 export function getBoxImage(variantId: string | null): string | null {
   const file = BOX_IMAGES.find(([prefix]) => variantId?.startsWith(prefix));
   return file ? `${IMAGE_ROOT}/boxes/${file[1]}.webp` : null;
+}
+
+/** 배치된 짐의 그림. 직접 입력한 짐은 그림이 없다. */
+export function getUnitImage({
+  itemId,
+  variantId,
+}: Pick<TransportUnit, 'itemId' | 'variantId'>): string | null {
+  return itemId
+    ? getAssetImage(itemId, variantId)
+    : getBoxImage(variantId ?? null);
 }
 
 function matchesQuery(

@@ -6,6 +6,8 @@ async function openCalculator(page: Page) {
 }
 const getPicker = (page: Page) =>
   page.getByRole('dialog', { name: '그림 보고 짐 고르기' });
+const getTray = (page: Page) =>
+  page.getByRole('dialog', { name: '담은 짐', exact: true });
 
 for (const width of [360, 1280]) {
   test(`그림에서 여러 짐을 이어 담고 새로고침해도 그대로다 (${width}px)`, async ({
@@ -30,7 +32,9 @@ for (const width of [360, 1280]) {
     expect(new Set(images).size).toBeLessThan(80);
 
     await picker.getByRole('button', { name: '안방', exact: true }).click();
-    await picker.getByRole('button', { name: '가전', exact: true }).click();
+    await picker
+      .getByRole('button', { name: '냉난방·공기', exact: true })
+      .click();
     await expect(
       picker.getByRole('region', { name: '짐 그림 목록' }).getByRole('listitem')
     ).toHaveCount(1);
@@ -48,12 +52,13 @@ for (const width of [360, 1280]) {
     await expect(picker.getByText('예시 규격', { exact: true })).toHaveCount(0);
     await picker.getByRole('button', { name: '1개 담기' }).click();
     await picker.getByRole('button', { name: '담은 짐 3개' }).click();
-    await expect(picker.getByRole('list', { name: '담은 짐' })).toContainText(
+    const tray = getTray(page);
+    await expect(tray.getByRole('list', { name: '담은 짐' })).toContainText(
       '155 × 88 × 82cm'
     );
 
-    await picker.getByRole('button', { name: '완료' }).click();
-    await expect(picker).toBeHidden();
+    await tray.getByRole('button', { name: '완료' }).click();
+    await expect(tray).toBeHidden();
     await expect(opener).toBeFocused();
 
     await page.reload();
@@ -117,6 +122,51 @@ test('휴대폰에서 뒤로 가기와 Esc는 크기 화면에서 고르던 그�
   await page.goBack();
   await expect(picker).toBeHidden();
   await expect(page).toHaveURL(/moving-truck-calculator/);
+});
+
+test('담은 짐 화면은 필터 없이 목록만 보여주고 고르던 화면으로 돌아온다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openCalculator(page);
+  await page.getByRole('button', { name: '그림 보고 고르기' }).first().click();
+  const picker = getPicker(page);
+  const tray = getTray(page);
+  for (const name of ['러그', '소파']) {
+    await picker.getByRole('searchbox').fill(name);
+    await picker
+      .getByRole('button', { name: new RegExp(`^${name} 거실`) })
+      .click();
+    await picker.getByRole('button', { name: '1개 담기' }).click();
+  }
+
+  await picker.getByRole('button', { name: '담은 짐 2개' }).click();
+  await expect(tray.getByRole('heading', { name: '담은 짐' })).toBeFocused();
+  await expect(tray.getByRole('searchbox')).toBeHidden();
+  await expect(tray.getByRole('group', { name: '공간' })).toBeHidden();
+  await expect(tray.getByRole('group', { name: '종류' })).toBeHidden();
+  // 넓은 화면에서는 한 줄에 두 개씩 놓인다.
+  const rows = tray
+    .getByRole('list', { name: '담은 짐' })
+    .getByRole('listitem');
+  const [first, second] = await Promise.all([
+    rows.nth(0).boundingBox(),
+    rows.nth(1).boundingBox(),
+  ]);
+  expect(second!.y).toBe(first!.y);
+
+  await page.goBack();
+  await expect(picker.getByRole('searchbox')).toHaveValue('소파');
+  await picker.getByRole('button', { name: '담은 짐 2개' }).click();
+  await page.keyboard.press('Escape');
+  await expect(picker).toBeVisible();
+
+  await picker.getByRole('button', { name: '담은 짐 2개' }).click();
+  await tray.getByRole('button', { name: /러그 삭제$/ }).click();
+  await tray.getByRole('button', { name: /소파 삭제$/ }).click();
+  await expect(
+    picker.getByRole('button', { name: '담은 짐 0개' })
+  ).toBeFocused();
 });
 
 test('무게까지 입력하는 창을 겹쳐 담아도 고르던 창으로 돌아온다', async ({

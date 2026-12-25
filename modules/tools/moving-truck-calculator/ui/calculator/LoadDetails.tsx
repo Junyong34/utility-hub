@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { cn } from '@/shared/ui/class-names';
 import type {
   TransportUnit,
@@ -101,11 +102,14 @@ export function LoadList({
   load,
   units,
   selectedUnitId,
+  renderImage,
   onSelectUnit,
 }: {
   load: VehicleLoad;
   units: TransportUnit[];
   selectedUnitId: string | null;
+  /** 짐 이름 옆에 놓을 장식용 그림. */
+  renderImage: (unit: TransportUnit) => ReactNode;
   onSelectUnit: (unitId: string) => void;
 }) {
   const groups = groupPlacements(load, units);
@@ -115,9 +119,11 @@ export function LoadList({
         이 차에 실은 짐이 없어요.
       </p>
     );
+  const unitById = new Map(units.map(unit => [unit.id, unit]));
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-2">
       {groups.map(group => {
+        const unit = unitById.get(group.unitIds[0]);
         const index =
           selectedUnitId === null ? -1 : group.unitIds.indexOf(selectedUnitId);
         const selected = index >= 0;
@@ -130,26 +136,30 @@ export function LoadList({
                 onSelectUnit(nextUnitId(group.unitIds, selectedUnitId))
               }
               className={cn(
-                'flex min-h-14 w-full cursor-pointer flex-col justify-center gap-0.5 rounded-lg border px-4 py-2.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                'flex h-full min-h-14 w-full cursor-pointer items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                 selected
                   ? 'border-primary bg-cream-soft'
                   : 'border-hairline bg-canvas'
               )}
             >
-              <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <span className="min-w-0 font-medium wrap-anywhere">
-                  {group.label} {group.unitIds.length}개
-                </span>
-                {selected ? (
-                  <span className="text-xs font-semibold text-primary-deep dark:text-primary">
-                    {group.unitIds.length > 1
-                      ? `${index + 1}번째 짐 선택 중`
-                      : '선택 중'}
+              {unit ? renderImage(unit) : null}
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+                  <span className="min-w-0 text-body-sm font-medium break-keep wrap-anywhere">
+                    {group.label} {group.unitIds.length}개
                   </span>
-                ) : null}
-              </span>
-              <span className="text-sm text-muted-foreground tabular-nums">
-                {formatSize(group.size)} · {group.pose}
+                  {selected ? (
+                    <span className="text-xs font-semibold text-primary-deep dark:text-primary">
+                      {group.unitIds.length > 1
+                        ? `${index + 1}번째 짐 선택 중`
+                        : '선택 중'}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="flex flex-wrap gap-x-2 text-caption text-muted-foreground tabular-nums break-keep">
+                  <span>{formatSize(group.size)}</span>{' '}
+                  <span>{group.pose}</span>
+                </span>
               </span>
             </button>
           </li>
@@ -165,12 +175,15 @@ export function AllLoadsList({
   vehicles,
   units,
   selectedUnitId,
+  renderImage,
   onSelectUnit,
 }: {
   loads: VehicleLoad[];
   vehicles: VehicleSpec[];
   units: TransportUnit[];
   selectedUnitId: string | null;
+  /** 짐 이름 옆에 놓을 장식용 그림. */
+  renderImage: (unit: TransportUnit) => ReactNode;
   onSelectUnit: (unitId: string) => void;
 }) {
   return (
@@ -184,6 +197,7 @@ export function AllLoadsList({
             load={load}
             units={units}
             selectedUnitId={selectedUnitId}
+            renderImage={renderImage}
             onSelectUnit={onSelectUnit}
           />
         </section>

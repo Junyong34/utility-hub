@@ -968,6 +968,14 @@ test('다중 차량 조합에서 전체 보기와 개별 차량(1번·2번) 전�
   await expect(
     stage.getByRole('heading', { name: '2번 차 · 2.5톤 탑차' })
   ).toBeVisible();
+  // 짐마다 그림이 있고, 남는 폭에는 옆으로 이어서 놓는다.
+  const cards = stage.getByRole('list').first().getByRole('listitem');
+  await expect(cards.first().locator('img')).toBeVisible();
+  const [firstCard, secondCard] = await Promise.all([
+    cards.nth(0).boundingBox(),
+    cards.nth(1).boundingBox(),
+  ]);
+  expect(secondCard!.y).toBe(firstCard!.y);
 
   await slotControl.getByRole('radio', { name: '2번 차 · 2.5톤 탑차' }).click();
   await expect(

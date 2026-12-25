@@ -1,5 +1,5 @@
-import { useId, useRef, useState } from 'react';
-import { ChevronUp, Trash2 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
 import { flushSync } from 'react-dom';
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/class-names';
@@ -148,7 +148,6 @@ export default function AssetPickerDialog({
   onClose,
   onRestoreFocus,
 }: AssetPickerDialogProps) {
-  const id = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const configHeadingRef = useRef<HTMLHeadingElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -157,6 +156,7 @@ export default function AssetPickerDialog({
   const [picked, setPicked] = useState<Asset | null>(null);
   /** 좁은 화면에서 목록 대신 크기 입력을 보여주는 중이다. */
   const [configOnly, setConfigOnly] = useState(false);
+  /** 고르는 화면 대신 담은 짐만 보여주는 중이다. */
   const [trayOpen, setTrayOpen] = useState(false);
 
   const { assets, similar } = findAssets(data, filter);
@@ -177,7 +177,6 @@ export default function AssetPickerDialog({
   const pick = (asset: Asset) => {
     flushSync(() => {
       setPicked(asset);
-      setTrayOpen(false);
       setConfigOnly(!window.matchMedia(WIDE_QUERY).matches);
     });
     configHeadingRef.current?.focus({ preventScroll: true });
@@ -190,6 +189,23 @@ export default function AssetPickerDialog({
     (card ?? titleRef.current)?.focus();
   };
   useDismissOnBack(configOnly, showList);
+
+  const openTray = () => {
+    if (draft.rows.length === 0) return;
+    flushSync(() => setTrayOpen(true));
+    titleRef.current?.focus();
+  };
+  const closeTray = () => {
+    flushSync(() => setTrayOpen(false));
+    trayButtonRef.current?.focus();
+  };
+  useDismissOnBack(trayOpen, closeTray);
+  const removeFromTray = (rowId: string) => {
+    onRemove(rowId);
+    // 마지막 짐을 지우면 빈 목록 대신 고르던 화면으로 돌아간다.
+    if (draft.rows.length === 1) closeTray();
+    else titleRef.current?.focus();
+  };
 
   const add = (row: InventoryRow) => {
     const error = onAdd(row);
@@ -229,29 +245,42 @@ export default function AssetPickerDialog({
           onRestoreFocus();
         }}
         onEscapeKeyDown={event => {
-          if (!configOnly) return;
+          if (!trayOpen && !configOnly) return;
           event.preventDefault();
-          showList();
+          if (trayOpen) closeTray();
+          else showList();
         }}
         className="motion-reduce:data-open:animate-none flex h-[min(90dvh,54rem)] w-[min(94vw,74rem)] flex-col gap-0 overflow-hidden p-0 max-lg:inset-0 max-lg:h-dvh max-lg:w-full max-lg:translate-x-0 max-lg:translate-y-0 max-lg:rounded-none max-lg:border-0 sm:p-0 [&>[aria-label=닫기]]:grid [&>[aria-label=닫기]]:size-11 [&>[aria-label=닫기]]:place-items-center"
       >
         <div
           className={cn(
             'flex flex-col gap-3 border-b border-hairline-soft px-4 pt-4 pb-3 lg:px-5',
-            configOnly && 'max-lg:pb-4'
+            configOnly && 'max-lg:pb-4',
+            trayOpen && 'pb-4'
           )}
         >
-          <div className="flex flex-col gap-3 pe-12 lg:flex-row lg:items-center lg:gap-6">
+          <div
+            className={cn(
+              'flex gap-3 pe-12 lg:items-center',
+              trayOpen ? 'items-center' : 'flex-col lg:flex-row lg:gap-6'
+            )}
+          >
             <DialogTitle
               ref={titleRef}
               tabIndex={-1}
               className="shrink-0 text-lg leading-snug outline-none"
             >
-              그림 보고 짐 고르기
+              {trayOpen ? '담은 짐' : '그림 보고 짐 고르기'}
             </DialogTitle>
+            {trayOpen ? (
+              <p className="text-sm text-muted-foreground tabular-nums">
+                총 {total}개
+              </p>
+            ) : null}
             <DialogDescription className="sr-only">
-              그림을 고르고 크기와 수량을 정해 담아요. 창을 닫지 않고 이어서
-              담을 수 있어요.
+              {trayOpen
+                ? '담은 짐의 수량을 고치거나 지울 수 있어요.'
+                : '그림을 고르고 크기와 수량을 정해 담아요. 창을 닫지 않고 이어서 담을 수 있어요.'}
             </DialogDescription>
             <Input
               type="search"
@@ -264,14 +293,16 @@ export default function AssetPickerDialog({
               }
               className={cn(
                 'h-11 max-lg:-me-12 max-lg:w-auto lg:max-w-md',
-                configOnly && 'max-lg:hidden'
+                configOnly && 'max-lg:hidden',
+                trayOpen && 'hidden'
               )}
             />
           </div>
           <div
             className={cn(
               'flex flex-col gap-1.5 max-lg:-me-4',
-              configOnly && 'max-lg:hidden'
+              configOnly && 'max-lg:hidden',
+              trayOpen && 'hidden'
             )}
           >
             <FilterChips
@@ -295,7 +326,8 @@ export default function AssetPickerDialog({
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-1">
+        {/* 담은 짐을 보고 돌아와도 스크롤과 입력하던 크기가 남도록 숨기기만 한다. */}
+        <div className={cn('flex min-h-0 flex-1', trayOpen && 'hidden')}>
           <div
             ref={gridRef}
             role="region"
@@ -421,80 +453,79 @@ export default function AssetPickerDialog({
           </div>
         </div>
 
+        {trayOpen ? (
+          <ul
+            aria-label="담은 짐"
+            className="panel-scrollbar grid min-h-0 flex-1 content-start gap-x-8 overflow-y-auto overscroll-contain px-4 pb-3 min-[56rem]:grid-cols-2 lg:px-5"
+          >
+            {trayRows.map(row => {
+              const label = getRowLabel(row);
+              return (
+                <li
+                  key={row.id}
+                  className="flex min-w-0 items-center gap-2 border-b border-hairline-soft py-1.5"
+                >
+                  <AssetImage
+                    src={
+                      row.kind === 'item'
+                        ? getAssetImage(row.itemId, row.variantId)
+                        : getBoxImage(row.variantId)
+                    }
+                    className="h-10 w-13 shrink-0 object-contain"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-body-sm font-medium wrap-anywhere">
+                      {row.name}
+                    </p>
+                    <p className="text-caption text-muted-foreground tabular-nums break-keep">
+                      {row.size.widthMm > 0
+                        ? formatSize(row.size)
+                        : '크기 미입력'}
+                    </p>
+                  </div>
+                  <QuantityInput
+                    compact
+                    label={`${label} 수량`}
+                    value={row.quantity}
+                    min={MIN_ROW_QUANTITY}
+                    max={MAX_ROW_QUANTITY}
+                    onCommit={quantity => onQuantity(row.id, quantity)}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-lg"
+                    aria-label={`${label} 삭제`}
+                    onClick={() => removeFromTray(row.id)}
+                  >
+                    <Trash2 aria-hidden="true" />
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+
         <div className="border-t border-hairline bg-surface pb-[env(safe-area-inset-bottom)]">
-          {trayOpen && draft.rows.length > 0 ? (
-            <ul
-              id={`${id}tray`}
-              aria-label="담은 짐"
-              className="panel-scrollbar max-h-[40dvh] divide-y divide-hairline-soft overflow-y-auto overscroll-contain border-b border-hairline bg-canvas px-4 lg:px-5"
-            >
-              {trayRows.map(row => {
-                const label = getRowLabel(row);
-                return (
-                  <li key={row.id} className="flex items-center gap-2 py-1.5">
-                    <AssetImage
-                      src={
-                        row.kind === 'item'
-                          ? getAssetImage(row.itemId, row.variantId)
-                          : getBoxImage(row.variantId)
-                      }
-                      className="h-10 w-13 shrink-0 object-contain"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-body-sm font-medium wrap-anywhere">
-                        {row.name}
-                      </p>
-                      <p className="text-caption text-muted-foreground tabular-nums break-keep">
-                        {row.size.widthMm > 0
-                          ? formatSize(row.size)
-                          : '크기 미입력'}
-                      </p>
-                    </div>
-                    <QuantityInput
-                      label={`${label} 수량`}
-                      value={row.quantity}
-                      min={MIN_ROW_QUANTITY}
-                      max={MAX_ROW_QUANTITY}
-                      onCommit={quantity => onQuantity(row.id, quantity)}
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-lg"
-                      aria-label={`${label} 삭제`}
-                      onClick={() => {
-                        onRemove(row.id);
-                        trayButtonRef.current?.focus();
-                      }}
-                    >
-                      <Trash2 aria-hidden="true" />
-                    </Button>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : null}
           <div className="flex items-center gap-2 px-4 py-2 lg:px-5">
             <Button
               ref={trayButtonRef}
               type="button"
               variant="onCream"
               className="h-11 px-3 tabular-nums"
-              aria-expanded={trayOpen && draft.rows.length > 0}
-              aria-controls={`${id}tray`}
-              aria-disabled={draft.rows.length === 0}
-              onClick={() =>
-                setTrayOpen(open => !open && draft.rows.length > 0)
-              }
+              aria-disabled={!trayOpen && draft.rows.length === 0}
+              onClick={trayOpen ? closeTray : openTray}
             >
-              담은 짐 {total}개
-              <ChevronUp
-                aria-hidden="true"
-                className={cn(
-                  'transition-transform motion-reduce:transition-none',
-                  trayOpen && 'rotate-180'
-                )}
-              />
+              {trayOpen ? (
+                <>
+                  <ChevronLeft aria-hidden="true" />짐 더 고르기
+                </>
+              ) : (
+                <>
+                  담은 짐 {total}개
+                  <ChevronRight aria-hidden="true" />
+                </>
+              )}
             </Button>
             <div
               role="status"
