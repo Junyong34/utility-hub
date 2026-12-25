@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import {
   Accordion,
   AccordionContent,
@@ -16,10 +17,15 @@ const HOW_TO_STEPS = MOVING_TRUCK_CALCULATOR_MANIFEST.howTo.map(step => ({
   description: step.text,
 }));
 
-export function MovingTruckGuide() {
+export function MovingTruckGuide({
+  calculatorLink,
+}: {
+  /** 비교 예시 끝에서 계산기로 올라가는 링크. */
+  calculatorLink: ReactNode;
+}) {
   return (
     <div className="flex min-w-0 flex-col gap-10 break-keep">
-      <TruckExample />
+      <TruckExample calculatorLink={calculatorLink} />
       <TruckSizeComparison />
 
       <section

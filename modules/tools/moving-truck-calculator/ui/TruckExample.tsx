@@ -1,4 +1,4 @@
-import { JumpLink } from '@/shared/client/jump-link';
+import type { ReactNode } from 'react';
 import { MOVING_DATA } from '../domain/data.ts';
 import {
   BOX_EXAMPLE,
@@ -34,7 +34,11 @@ function listSources(specs: VehicleSpec[]): SourceRef[] {
 }
 
 /** 같은 목록에서 냉장고 한 대만 뺐을 때 달라지는 결과. */
-export function TruckExample() {
+export function TruckExample({
+  calculatorLink,
+}: {
+  calculatorLink: ReactNode;
+}) {
   return (
     <section
       aria-labelledby="truck-example"
@@ -106,12 +110,7 @@ export function TruckExample() {
         이삿짐 전체나 확정된 배차를 뜻하지 않으니 실제 차량과 포장한 크기를
         확인하세요.
       </p>
-      <JumpLink
-        targetId="moving-truck-title"
-        className="inline-flex min-h-11 items-center self-start font-medium underline underline-offset-4"
-      >
-        내 짐으로 계산하기
-      </JumpLink>
+      {calculatorLink}
     </section>
   );
 }

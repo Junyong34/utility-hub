@@ -15,6 +15,7 @@ import {
 } from '@/modules/tools/catalog/server';
 import { MovingTruckCalculator } from '@/modules/tools/moving-truck-calculator/client';
 import { MovingTruckGuide } from '@/modules/tools/moving-truck-calculator/ui';
+import { JumpLink } from '@/shared/client/jump-link';
 import { pageContainerClassName } from '@/shared/ui/page-container';
 import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
@@ -58,7 +59,16 @@ export default function MovingTruckCalculatorPage() {
               'pb-16 group-has-[[data-truck-expanded]]/truck:hidden'
             )}
           >
-            <MovingTruckGuide />
+            <MovingTruckGuide
+              calculatorLink={
+                <JumpLink
+                  targetId="moving-truck-title"
+                  className="inline-flex min-h-11 items-center self-start font-medium underline underline-offset-4"
+                >
+                  내 짐으로 계산하기
+                </JumpLink>
+              }
+            />
           </div>
         </PaperPageShell>
       </ToolCatalogProvider>
