@@ -35,6 +35,35 @@ export function createDismissOnBackController(
   let openedUrl = '';
   let parentId: unknown;
   let stateOnClose: Record<string, unknown> | null = null;
+  let stopTracking: (() => void) | null = null;
+
+  /** 현재 상태에서 팝업 식별자만 열기 전으로 돌린 값 */
+  function readStateWithoutPopup() {
+    const state = { ...getStateRecord(history.state) };
+    if (parentId === undefined) delete state[SELECT_BACK_STATE_KEY];
+    else state[SELECT_BACK_STATE_KEY] = parentId;
+    return state;
+  }
+
+  // history.back()은 비동기다. 이동이 끝나기 전에 화면이 쓴 상태는 사라질 팝업 기록에
+  // 남으므로, 아래 기록으로 옮길 수 있게 마지막 값을 따라간다.
+  function trackStateUntilPop() {
+    const replaceState = history.replaceState;
+    history.replaceState = (...args) => {
+      replaceState.apply(history, args);
+      if (
+        stateOnClose &&
+        getStateRecord(history.state)[SELECT_BACK_STATE_KEY] === id
+      ) {
+        stateOnClose = readStateWithoutPopup();
+      }
+    };
+    const tracked = history.replaceState;
+    stopTracking = () => {
+      if (history.replaceState === tracked) history.replaceState = replaceState;
+      stopTracking = null;
+    };
+  }
 
   return {
     onOpen() {
@@ -59,6 +88,7 @@ export function createDismissOnBackController(
       ) {
         return false;
       }
+      stopTracking?.();
       if (stateOnClose) {
         history.replaceState(stateOnClose, '');
         stateOnClose = null;
@@ -83,9 +113,8 @@ export function createDismissOnBackController(
       }
 
       // 선택을 확정하며 갱신한 탐색 상태는 유지하고 팝업 식별자만 원래대로 돌린다.
-      stateOnClose = { ...currentState };
-      if (parentId === undefined) delete stateOnClose[SELECT_BACK_STATE_KEY];
-      else stateOnClose[SELECT_BACK_STATE_KEY] = parentId;
+      stateOnClose = readStateWithoutPopup();
+      trackStateUntilPop();
       history.back();
       return true;
     },

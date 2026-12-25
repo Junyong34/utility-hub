@@ -109,6 +109,32 @@ test('closing_a_popup_keeps_changes_on_the_page_below_it', () => {
   assert.deepEqual(history.state, { district: '강남구' });
 });
 
+test('closing_a_popup_keeps_changes_made_while_the_browser_is_still_going_back', () => {
+  const history = createFakeHistory({ district: '강서구' });
+  // 실제 브라우저의 back()은 비동기라 이동이 끝나기 전에도 상태를 쓸 수 있다.
+  const goBack = history.back;
+  history.back = () => {};
+  const popup = createDismissOnBackController(
+    'region',
+    history,
+    () => history.currentUrl
+  );
+  popup.onOpen();
+  history.replaceState({ ...history.state, district: '양천구' }, '');
+  popup.onClose();
+  history.replaceState({ ...history.state, mapView: { zoom: 14 } }, '');
+  goBack();
+  assert.equal(popup.onPopState(), true);
+  assert.deepEqual(history.state, {
+    district: '양천구',
+    mapView: { zoom: 14 },
+  });
+
+  // 닫힌 뒤의 변경은 평소처럼 기록된다.
+  history.replaceState({ district: '강남구' }, '');
+  assert.deepEqual(history.state, { district: '강남구' });
+});
+
 test('back_dismisses_only_the_innermost_open_popup', () => {
   const history = createFakeHistory();
   const parent = createDismissOnBackController(

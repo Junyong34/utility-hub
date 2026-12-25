@@ -384,7 +384,9 @@ test('지역을 바꾸면 지도를 다시 불러오지 않고 그 지역으로 
   await expect
     .poll(() =>
       page.evaluate(() => {
-        const { mapView } = window.history.state.zentoApartmentExplore;
+        // 새 지역의 핀이 먼저 그려지고 지도 중심은 다음 이력 갱신 때 기록될 수 있다.
+        const mapView = window.history.state?.zentoApartmentExplore?.mapView;
+        if (!mapView) return false;
         // 양천구 범위 안으로 이동했는지 확인한다.
         return (
           mapView.lat > 37.5 &&
