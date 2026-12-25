@@ -3,16 +3,24 @@ export type ItemKind =
   | 'seating'
   | 'bed'
   | 'table'
+  | 'wardrobe'
   | 'storage'
-  | 'appliance'
+  | 'kitchen-appliance'
+  | 'laundry-cleaning'
+  | 'climate'
+  | 'screen'
   | 'living';
 
 export const ITEM_KINDS: readonly { id: ItemKind; label: string }[] = [
   { id: 'seating', label: '소파·의자' },
   { id: 'bed', label: '침대·침구' },
   { id: 'table', label: '책상·식탁' },
-  { id: 'storage', label: '수납가구' },
-  { id: 'appliance', label: '가전' },
+  { id: 'wardrobe', label: '옷장·화장대' },
+  { id: 'storage', label: '수납장·선반' },
+  { id: 'kitchen-appliance', label: '주방가전' },
+  { id: 'laundry-cleaning', label: '세탁·청소가전' },
+  { id: 'climate', label: '냉난방·공기' },
+  { id: 'screen', label: 'TV·컴퓨터' },
   { id: 'living', label: '생활·취미' },
 ];
 
@@ -35,22 +43,20 @@ const ITEM_IDS: Record<ItemKind, readonly string[]> = {
     'crib',
     'bedding-bundle',
   ],
-  table: [
-    'desk',
-    'kids-desk',
-    'dining-table',
-    'coffee-table',
+  table: ['desk', 'kids-desk', 'dining-table', 'coffee-table'],
+  wardrobe: [
+    'wardrobe',
+    'closet',
+    'clothes-rack',
     'dressing-table',
+    'full-length-mirror',
   ],
   storage: [
     'tv-stand',
     'display-cabinet',
-    'wardrobe',
-    'closet',
     'drawer-chest',
     'nightstand',
     'bookcase',
-    'clothes-rack',
     'desk-drawer-unit',
     'toy-organizer',
     'kitchen-cabinet',
@@ -58,19 +64,7 @@ const ITEM_IDS: Record<ItemKind, readonly string[]> = {
     'shelf',
     'shoe-cabinet',
   ],
-  appliance: [
-    'tv',
-    'air-purifier',
-    'standing-air-conditioner',
-    'wall-air-conditioner',
-    'window-air-conditioner',
-    'outdoor-unit',
-    'dehumidifier',
-    'electric-fan',
-    'robot-vacuum',
-    'cordless-vacuum',
-    'desktop-computer',
-    'monitor',
+  'kitchen-appliance': [
     'refrigerator',
     'kimchi-refrigerator',
     'freezer',
@@ -80,16 +74,29 @@ const ITEM_IDS: Record<ItemKind, readonly string[]> = {
     'oven',
     'gas-range',
     'water-purifier',
+  ],
+  'laundry-cleaning': [
     'washing-machine',
     'dryer',
     'washer-dryer-tower',
     'clothing-care-machine',
+    'robot-vacuum',
+    'cordless-vacuum',
   ],
+  climate: [
+    'standing-air-conditioner',
+    'wall-air-conditioner',
+    'window-air-conditioner',
+    'outdoor-unit',
+    'air-purifier',
+    'dehumidifier',
+    'electric-fan',
+  ],
+  screen: ['tv', 'monitor', 'desktop-computer'],
   living: [
     'floor-lamp',
     'rug',
     'cat-tower',
-    'full-length-mirror',
     'play-mat',
     'stroller',
     'drying-rack',

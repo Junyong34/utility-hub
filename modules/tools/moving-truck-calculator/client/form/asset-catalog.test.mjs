@@ -32,7 +32,7 @@ test('목록에 없는 짐과 규격이 없는 박스에는 다른 짐의 이미
 });
 
 test('공간과 종류를 함께 고르면 둘 다 맞는 짐만 남는다', () => {
-  const filter = setKind(setSpace(INITIAL_FILTER, 'main-bedroom'), 'appliance');
+  const filter = setKind(setSpace(INITIAL_FILTER, 'main-bedroom'), 'climate');
   assert.deepEqual(names(filter), ['벽걸이 에어컨']);
 });
 
@@ -116,6 +116,7 @@ test('맞는 품목이 없으면 비슷한 품목을 따로 알려준다', () =>
 test('종류별 개수는 고른 공간과 검색어를 따른다', () => {
   const counts = countKinds(MOVING_DATA, setSpace(INITIAL_FILTER, 'laundry'));
   assert.equal(counts.get('box') ?? 0, 0);
-  assert.equal(counts.get('appliance'), 4);
+  assert.equal(counts.get('laundry-cleaning'), 4);
+  assert.equal(counts.get('kitchen-appliance') ?? 0, 0);
   assert.equal(countKinds(MOVING_DATA, INITIAL_FILTER).get('box'), 15);
 });
