@@ -1,4 +1,8 @@
 export type GaEventName =
+  | 'blog_card_click'
+  | 'blog_card_view'
+  | 'blog_list_view'
+  | 'blog_post_read'
   | 'home_hero_calculate'
   | 'home_hero_cta_click'
   | 'home_stage_select'

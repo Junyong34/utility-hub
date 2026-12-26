@@ -36,7 +36,18 @@
 - `tags` (배열)
 - `category`
 - `categorySlug`
-- `ogImage` (옵션)
+- `ogImage` (옵션 — 공유·상세·JSON-LD용)
+- `thumbnail` (신규 글 권장 — 목록 카드 전용 16:10 썸네일 경로, 공유 `ogImage`와 분리)
+
+예시:
+
+```yaml
+thumbnail: '/images/blog/my-new-post/thumbnail-v1.webp'
+```
+
+- 목록 썸네일 파일 위치: `public/images/blog/<slug>/thumbnail-v1.webp` (1200×750px WebP, 150KB 이하, 이미지 내 문자·숫자·로고 없음). 교체 시 `thumbnail-v2.webp`처럼 버전을 올린다.
+- 이관 전 글은 `thumbnail`이 없어도 기존 `resolveBlogPostOgImage()` 경로로 폴백된다.
+- 등록 후 검증: `pnpm test:integration` (`tests/integration/blog/thumbnails.test.mjs`)으로 경로 형식·실재 여부·해상도·용량·중복을 확인한다.
 
 > `lib/blog/posts.ts`에서 `category`/`categorySlug`는 frontmatter 우선, 없으면 경로 기반 추출로 보완됨.
 > **운영 안정성 측면에서 누락보다 명시를 권장**.

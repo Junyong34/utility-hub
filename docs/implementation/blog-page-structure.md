@@ -159,17 +159,18 @@ content/
 
 현재 코드가 사실상 기대하는 필드:
 
-| 필드           | 용도                           | 비고                    |
-| -------------- | ------------------------------ | ----------------------- |
-| `title`        | 목록/상세 제목                 | 필수 취급               |
-| `date`         | 정렬, metadata, RSS            | 날짜 내림차순 정렬 기준 |
-| `author`       | 상세/metadata/RSS              | 필수 취급               |
-| `excerpt`      | 목록 요약, metadata, JSON-LD   | 필수 취급               |
-| `tags`         | 목록 검색, 상세 태그, metadata | 없으면 `[]`             |
-| `category`     | 카테고리 한글 이름             | 없으면 경로 기반 추론   |
-| `categorySlug` | URL 경로용 slug                | 없으면 경로 기반 추론   |
-| `ogImage`      | 카드/상세 이미지, metadata     | 옵션                    |
-| `homeFeatured` | 홈 대시보드용 메타             | 옵션                    |
+| 필드           | 용도                               | 비고                                                 |
+| -------------- | ---------------------------------- | ---------------------------------------------------- |
+| `title`        | 목록/상세 제목                     | 필수 취급                                            |
+| `date`         | 정렬, metadata, RSS                | 날짜 내림차순 정렬 기준                              |
+| `author`       | 상세/metadata/RSS                  | 필수 취급                                            |
+| `excerpt`      | 목록 요약, metadata, JSON-LD       | 필수 취급                                            |
+| `tags`         | 목록 검색, 상세 태그, metadata     | 없으면 `[]`                                          |
+| `category`     | 카테고리 한글 이름                 | 없으면 경로 기반 추론                                |
+| `categorySlug` | URL 경로용 slug                    | 없으면 경로 기반 추론                                |
+| `ogImage`      | 공유·상세 이미지, metadata/JSON-LD | 옵션                                                 |
+| `thumbnail`    | 목록 카드 전용 16:10 썸네일 경로   | 옵션 (`public/images/blog/<slug>/thumbnail-v1.webp`) |
+| `homeFeatured` | 홈 대시보드용 메타                 | 옵션                                                 |
 
 ### 타입 계약
 
@@ -296,7 +297,10 @@ content/
 
 - URL 구조를 바꾸면 metadata, JSON-LD, sitemap, RSS, 홈 대시보드, 카드 링크를 함께 수정해야 한다.
 - breadcrumb 라벨을 바꾸면 UI breadcrumb와 JSON-LD breadcrumb 모두 함께 검토해야 한다.
-- `ogImage` 처리 방식을 바꾸면 카드, metadata, 상세 JSON-LD 반영 경로를 따로 확인해야 한다.
+- `ogImage` 처리 방식을 바꾸면 상세 화면, metadata, 상세 JSON-LD 반영 경로를 따로 확인해야 한다.
+- 목록 카드 썸네일(`thumbnail`)은 `lib/blog/thumbnail.ts`의 `resolveBlogCardImage()`를 거치며, `thumbnail`이 있으면 목록에서만 우선 사용하고 공유·상세·`ItemList`는 `resolveBlogPostOgImage()` 계약을 유지한다.
+- 목록 썸네일 파일은 `public/images/blog/<slug>/thumbnail-v<N>.webp`(1200×750px, 150KB 이하)로 관리하며 교체 시 버전 번호를 올린다. 규격·경로·중복 검증은 `tests/integration/blog/thumbnails.test.mjs`가 담당한다.
+- 블로그 목록 노출·클릭·상세 읽기 계측(`blog_list_view`, `blog_card_view`, `blog_card_click`, `blog_post_read`)은 `lib/blog/analytics.ts`와 `shared/client/analytics.ts`를 통해 전송한다. 검색어·자유 입력·개인 금액은 보내지 않는다.
 
 ## 7. 공개 계약과 안전한 수정 규칙
 

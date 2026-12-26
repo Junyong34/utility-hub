@@ -4,6 +4,13 @@
 
 ## 2026-12-27
 
+### 블로그 목록 썸네일 계획·1차 구현 및 상위 10편 적용
+
+- [목록 썸네일 구현 계획](../docs/plans/2026-12-27-blog-list-thumbnails-plan.md)에 현재 화면, 국내 서비스 사례, 종이 일러스트 시안과 클릭률 검증 방법을 정리했다.
+- `thumbnail` frontmatter 필드와 `lib/blog/thumbnail.ts`를 추가해 목록 카드 이미지(`object-cover`, `alt=""`, 반응형 `sizes`, 1회 폴백)와 공유·상세·`ItemList` OG 이미지(`resolveBlogPostOgImage`)를 분리했다.
+- `shared/client/analytics.ts`, `lib/blog/analytics.ts`, `BlogContent`, `PostCard`, `BlogPostReadTracker`에 검색어를 제외한 GA4 블로그 이벤트(`blog_list_view`, `blog_card_view`, `blog_card_click`, `blog_post_read`)를 연결했다.
+- 첫 페이지 상위 10편(투자 6, 아이와 갈 곳 1, 소비자 정보 1, 혜택·지원금 2)의 1200×750 WebP 종이 입체 썸네일을 생성·적용하고 단위·통합·E2E 테스트와 운영 가이드를 추가했다. 나머지 10편(육아 3, 주차 7)은 이미지 생성 할당량 초기화 후 이어서 적용한다.
+
 ### 연말정산 주택 공제 글 2편
 
 - [2026년 귀속 주택 공제 4가지](../content/posts/investment/year-end-tax-housing-deductions-2026.md)에 주담대 이자, 청약저축, 전세대출, 월세 공제의 조건·한도와 홈택스·공시가격 조회 방법을 정리했다.

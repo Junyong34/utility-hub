@@ -63,6 +63,124 @@ test('trackGaEvent forwards safe funnel event parameters to window.gtag', t => {
   ]);
 });
 
+test('trackGaEvent forwards blog funnel events and strips forbidden keys', t => {
+  const calls = [];
+  installWindow(t, {
+    gtag: (...args) => {
+      calls.push(args);
+    },
+  });
+
+  assert.equal(
+    trackGaEvent('blog_list_view', {
+      list_type: 'all',
+      category_slug: 'all',
+      page: 1,
+      experiment_variant: 'thumbnail_v1',
+      viewport_group: 'desktop',
+      amount: 1000,
+      email: 'user@example.com',
+    }),
+    true
+  );
+  assert.equal(
+    trackGaEvent('blog_card_view', {
+      post_key: 'investment/housing-tax-deduction-changes-2027',
+      category_slug: 'investment',
+      list_type: 'all',
+      page: 1,
+      position: 1,
+      experiment_variant: 'thumbnail_v1',
+      thumbnail_kind: 'illustration',
+      viewport_group: 'desktop',
+      name: 'blocked',
+    }),
+    true
+  );
+  assert.equal(
+    trackGaEvent('blog_card_click', {
+      post_key: 'investment/housing-tax-deduction-changes-2027',
+      category_slug: 'investment',
+      list_type: 'all',
+      page: 1,
+      position: 1,
+      experiment_variant: 'thumbnail_v1',
+      thumbnail_kind: 'illustration',
+      viewport_group: 'desktop',
+    }),
+    true
+  );
+  assert.equal(
+    trackGaEvent('blog_post_read', {
+      post_key: 'investment/housing-tax-deduction-changes-2027',
+      category_slug: 'investment',
+      list_type: 'all',
+      page: 1,
+      position: 1,
+      experiment_variant: 'thumbnail_v1',
+      thumbnail_kind: 'illustration',
+      viewport_group: 'desktop',
+    }),
+    true
+  );
+
+  assert.deepEqual(calls, [
+    [
+      'event',
+      'blog_list_view',
+      {
+        list_type: 'all',
+        category_slug: 'all',
+        page: 1,
+        experiment_variant: 'thumbnail_v1',
+        viewport_group: 'desktop',
+      },
+    ],
+    [
+      'event',
+      'blog_card_view',
+      {
+        post_key: 'investment/housing-tax-deduction-changes-2027',
+        category_slug: 'investment',
+        list_type: 'all',
+        page: 1,
+        position: 1,
+        experiment_variant: 'thumbnail_v1',
+        thumbnail_kind: 'illustration',
+        viewport_group: 'desktop',
+      },
+    ],
+    [
+      'event',
+      'blog_card_click',
+      {
+        post_key: 'investment/housing-tax-deduction-changes-2027',
+        category_slug: 'investment',
+        list_type: 'all',
+        page: 1,
+        position: 1,
+        experiment_variant: 'thumbnail_v1',
+        thumbnail_kind: 'illustration',
+        viewport_group: 'desktop',
+      },
+    ],
+    [
+      'event',
+      'blog_post_read',
+      {
+        post_key: 'investment/housing-tax-deduction-changes-2027',
+        category_slug: 'investment',
+        list_type: 'all',
+        page: 1,
+        position: 1,
+        experiment_variant: 'thumbnail_v1',
+        thumbnail_kind: 'illustration',
+        viewport_group: 'desktop',
+      },
+    ],
+  ]);
+});
+
 test('trackGaEvent strips monetary and PII parameter keys before invoking gtag', t => {
   const calls = [];
   installWindow(t, {

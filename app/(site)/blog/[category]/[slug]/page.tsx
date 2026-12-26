@@ -9,6 +9,7 @@ import {
 } from '@/lib/blog/posts';
 import { PostContent } from '@/components/blog/PostContent';
 import { BlogPostHeader } from '@/components/blog/BlogPostHeader';
+import { BlogPostReadTracker } from '@/components/blog/BlogPostReadTracker';
 import { TableOfContents } from '@/components/blog/TableOfContents';
 import { Button } from '@/shared/ui/button';
 import { generateBlogPostMetadata } from '@/lib/seo';
@@ -126,6 +127,10 @@ export default async function BlogPostPage({ params }: PageProps) {
       {/* 구조화 데이터 (JSON-LD) */}
       <JsonLdMultiple
         data={[article, breadcrumb, ...(faqSchema ? [faqSchema] : [])]}
+      />
+      <BlogPostReadTracker
+        postKey={`${post.categorySlug}/${post.slug}`}
+        categorySlug={post.categorySlug}
       />
 
       <PaperPageShell variant="calm" className="pt-10 md:pt-24 xl:pt-32">
