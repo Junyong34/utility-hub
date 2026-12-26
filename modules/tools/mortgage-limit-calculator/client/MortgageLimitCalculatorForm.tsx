@@ -48,11 +48,12 @@ import {
   type DsrLoanInput,
   type DsrRateType,
 } from '@/modules/tools/dsr-calculator/client';
-import {
-  stripSensitiveParamsFromCurrentUrl,
-  trackGaEvent,
-} from '@/shared/client/analytics';
+import { stripSensitiveParamsFromCurrentUrl } from '@/shared/client/analytics';
 import { consumeHandoff, readHandoff } from '@/shared/client/session-handoff';
+import {
+  useCalculationCompleteEvent,
+  type CalculatorEntrySource,
+} from '@/shared/client/use-calculation-complete-event';
 import {
   formatCurrencyToKoreanUnits,
   formatNumberWithCommas,
@@ -233,8 +234,8 @@ export function MortgageLimitCalculatorForm({
   const isCollateralManualRef = useRef<boolean>(
     initialCollateral !== null && initialCollateral !== initialSalePrice
   );
-  const entrySourceRef = useRef<'home-hero' | 'handoff' | 'direct'>('direct');
-  const hasTrackedCalculationRef = useRef<boolean>(false);
+  const entrySourceRef = useRef<CalculatorEntrySource>('direct');
+  const [hasEdited, setHasEdited] = useState<boolean>(false);
   const [regionCode, setRegionCode] = useState<string>(initialRegionCode);
   const [ownedHouseCount, setOwnedHouseCount] = useState<number>(
     initialOwnedHouseCount
@@ -988,6 +989,7 @@ export function MortgageLimitCalculatorForm({
       sharedKey?: SharedFieldKey,
       sharedValue?: string | number | boolean | null
     ) => {
+      setHasEdited(true);
       updateCalculatorSession(current => {
         if (sharedKey && sharedValue === null) {
           return clearToolField(current, {
@@ -1010,6 +1012,15 @@ export function MortgageLimitCalculatorForm({
     },
     []
   );
+
+  /** 세션에 저장하지 않는 항목도 직접 고친 것으로 남긴다. */
+  const editUnsavedField =
+    <Value,>(setValue: (value: Value) => void) =>
+    (value: Value) => {
+      setHasEdited(true);
+      setValue(value);
+    };
+  const handleSeniorDebtChange = editUnsavedField(setSeniorDebt);
 
   const handleSalePriceChange = (nextSalePrice: number) => {
     const normalized = Number.isFinite(nextSalePrice)
@@ -1183,6 +1194,7 @@ export function MortgageLimitCalculatorForm({
       suggestion: FieldSuggestion,
       fieldName: string
     ) => {
+      setHasEdited(true);
       if (key === 'salePrice' && typeof suggestion.value === 'number') {
         const val = Math.round(suggestion.value);
         setSalePrice(val);
@@ -1432,14 +1444,12 @@ export function MortgageLimitCalculatorForm({
     useDti,
   ]);
 
-  useEffect(() => {
-    if (!result || hasTrackedCalculationRef.current) return;
-    hasTrackedCalculationRef.current = true;
-    trackGaEvent('tool_calculation_complete', {
-      tool_id: 'mortgage-limit-calculator',
-      entry_source: entrySourceRef.current,
-    });
-  }, [result]);
+  useCalculationCompleteEvent({
+    toolId: TOOL_ID,
+    hasEdited,
+    hasResult: result !== null,
+    entrySourceRef,
+  });
 
   const repaymentMethodLabel =
     REPAYMENT_METHOD_OPTIONS.find(option => option.value === repaymentMethod)
@@ -1739,13 +1749,13 @@ export function MortgageLimitCalculatorForm({
                 label="현재 보유 주택 수"
                 value={String(ownedHouseCount) as '0' | '1' | '2'}
                 options={HOUSE_COUNT_OPTIONS}
-                onChange={next => {
+                onChange={editUnsavedField(next => {
                   const nextCount = Number(next);
                   setOwnedHouseCount(nextCount);
                   if (nextCount > 0) {
                     setIsFirstTime(false);
                   }
-                }}
+                })}
               />
             </div>
 
@@ -1754,7 +1764,9 @@ export function MortgageLimitCalculatorForm({
                 id="mortgage-first-time"
                 checked={ownedHouseCount === 0 && isFirstTime}
                 disabled={ownedHouseCount > 0}
-                onCheckedChange={checked => setIsFirstTime(Boolean(checked))}
+                onCheckedChange={editUnsavedField(checked =>
+                  setIsFirstTime(Boolean(checked))
+                )}
               />
               <div className="space-y-1">
                 <Label
@@ -2144,7 +2156,9 @@ export function MortgageLimitCalculatorForm({
                 </Label>
                 <Select
                   value={rateType}
-                  onValueChange={value => setRateType(value as DsrRateType)}
+                  onValueChange={editUnsavedField(value =>
+                    setRateType(value as DsrRateType)
+                  )}
                 >
                   <SelectTrigger
                     id="mortgage-rate-type"
@@ -2183,11 +2197,11 @@ export function MortgageLimitCalculatorForm({
                     min={1}
                     max={termMonths}
                     value={introductoryPeriodMonths}
-                    onChange={event =>
+                    onChange={editUnsavedField(event =>
                       setIntroductoryPeriodMonths(
                         Math.max(1, event.currentTarget.valueAsNumber)
                       )
-                    }
+                    )}
                     className="h-10"
                   />
                   <span className="shrink-0 text-sm font-semibold">개월</span>
@@ -2303,7 +2317,9 @@ export function MortgageLimitCalculatorForm({
                   id="mortgage-senior-debt"
                   label="선순위 채권 (임대보증금·선순위 근저당)"
                   value={formatNumberWithCommas(seniorDebt)}
-                  onChange={raw => setSeniorDebt(parseFormattedNumber(raw))}
+                  onChange={raw =>
+                    handleSeniorDebtChange(parseFormattedNumber(raw))
+                  }
                   placeholder="0"
                   unitText="원"
                   summaryText={
@@ -2316,17 +2332,19 @@ export function MortgageLimitCalculatorForm({
                     {
                       label: '+5천만',
                       amount: 50_000_000,
-                      onSelect: () => setSeniorDebt(seniorDebt + 50_000_000),
+                      onSelect: () =>
+                        handleSeniorDebtChange(seniorDebt + 50_000_000),
                     },
                     {
                       label: '+1억',
                       amount: 100_000_000,
-                      onSelect: () => setSeniorDebt(seniorDebt + 100_000_000),
+                      onSelect: () =>
+                        handleSeniorDebtChange(seniorDebt + 100_000_000),
                     },
                     {
                       label: '지우기',
                       amount: 0,
-                      onSelect: () => setSeniorDebt(0),
+                      onSelect: () => handleSeniorDebtChange(0),
                     },
                   ]}
                 />
@@ -2335,9 +2353,9 @@ export function MortgageLimitCalculatorForm({
                   <Checkbox
                     id="mortgage-defense-insurance"
                     checked={hasDefenseFundInsurance}
-                    onCheckedChange={checked =>
+                    onCheckedChange={editUnsavedField(checked =>
                       setHasDefenseFundInsurance(Boolean(checked))
-                    }
+                    )}
                   />
                   <div className="space-y-1">
                     <Label
@@ -2357,9 +2375,9 @@ export function MortgageLimitCalculatorForm({
                   <Checkbox
                     id="mortgage-apply-price-cap"
                     checked={applyPriceCap}
-                    onCheckedChange={checked =>
+                    onCheckedChange={editUnsavedField(checked =>
                       setApplyPriceCap(Boolean(checked))
-                    }
+                    )}
                   />
                   <div className="space-y-1">
                     <Label
@@ -2380,7 +2398,9 @@ export function MortgageLimitCalculatorForm({
                     <Checkbox
                       id="mortgage-use-dti"
                       checked={useDti}
-                      onCheckedChange={checked => setUseDti(Boolean(checked))}
+                      onCheckedChange={editUnsavedField(checked =>
+                        setUseDti(Boolean(checked))
+                      )}
                     />
                     <div className="space-y-1">
                       <Label

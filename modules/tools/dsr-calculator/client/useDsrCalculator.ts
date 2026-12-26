@@ -23,6 +23,7 @@ import {
   type SharedFieldKey,
 } from '@/modules/calculator-session/public';
 import { stripSensitiveParamsFromCurrentUrl } from '@/shared/client/analytics';
+import { useCalculationCompleteEvent } from '@/shared/client/use-calculation-complete-event';
 import { formatCurrencyToKoreanUnits } from '@/shared/domain/money-formatting';
 import {
   calculateDsrSummary,
@@ -482,8 +483,10 @@ export function useDsrCalculator() {
     };
   }, [hydrateNormalSession]);
 
+  const [hasEdited, setHasEdited] = useState(false);
   const updateDraft = useCallback(
     (updater: (prev: DsrDraftState) => DsrDraftState) => {
+      setHasEdited(true);
       if (isSharePreview) {
         setPreviewDraft(prev => (prev ? updater(prev) : prev));
         return;
@@ -529,6 +532,12 @@ export function useDsrCalculator() {
       newLoan,
     });
   }, [annualIncome, canCalculate, existingLoans, newLoan, policyVersion]);
+
+  useCalculationCompleteEvent({
+    toolId: TOOL_ID,
+    hasEdited,
+    hasResult: hasCalculated && summary !== null,
+  });
 
   const commitFieldToSession = useCallback(
     (
@@ -971,6 +980,7 @@ export function useDsrCalculator() {
     mortgageAutoFillSource,
     setAnnualIncome,
     setPolicyVersion: (value: typeof policyVersion) => {
+      setHasEdited(true);
       if (isSharePreview) {
         setPreviewPolicy(value);
         return;
