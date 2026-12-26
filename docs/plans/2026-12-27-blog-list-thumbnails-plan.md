@@ -110,6 +110,26 @@ thumbnail: '/images/blog/housing-tax-deduction-changes-2027/thumbnail-v1.webp'
 - [ ] 다음으로 투자 카테고리 잔여분과 주차 첫 페이지를 완성하고 나머지는 목록 노출 순으로 묶어 전환한다. 지금 글 수 기준 첫 20편 이후 75편이 남는다. 매 묶음마다 전체 및 카테고리별 누락·중복 파일 수를 확인한다.
 - [ ] 모든 공개 글에 썸네일이 있고 새 글의 누락을 발행 전에 잡으면 전환 완료다. 실험 분기와 임시 대상 목록을 제거한다. 회귀가 생기면 카드 선택을 기존 OG 경로로 되돌리고 파일과 원문은 보존한다.
 
+#### 잔여 85편 일괄 생성·적용 도구
+
+전체 95편의 고유 장면 설계표를 [scripts/blog/thumbnail-scenes.json](../../scripts/blog/thumbnail-scenes.json)에 정의했고, 자동 생성·변환·frontmatter 반영 CLI([scripts/blog/generate-thumbnails.mjs](../../scripts/blog/generate-thumbnails.mjs))를 준비했다. 우선순위 그룹은 `done-top10`(10), `batch-1-top20`(10), `batch-2-non-parking`(30), `batch-3-parking-major`(20), `batch-4-parking-rest`(25)다.
+
+```bash
+# 진행 현황 확인
+pnpm generate-blog-thumbnails -- --status
+
+# 1) 개인 GEMINI_API_KEY(.env)로 그룹별/전체 일괄 생성·변환·적용
+pnpm generate-blog-thumbnails -- --batch=batch-1-top20
+pnpm generate-blog-thumbnails -- --all --concurrency=2
+
+# 2) 별도 생성한 이미지 파일(<slug>.{jpg,png,webp}) 일괄 변환·적용
+pnpm generate-blog-thumbnails -- --print-batch=batch-1-top20
+pnpm generate-blog-thumbnails -- --import-dir=/path/to/generated
+pnpm generate-blog-thumbnails -- --montage=/tmp/thumbnails-review.png
+```
+
+95편 전체 적용을 마치면: (1) `tests/integration/blog/thumbnails.test.mjs`에서 전체 95편 `thumbnail` 필수 검사를 활성화하고, (2) 목록 `ItemList.image`를 실제 카드 이미지 절대 URL로 전환한 뒤 검색·SEO 계약을 검증한다.
+
 ## 5. 클릭이 실제 읽기로 이어졌는지 확인하기
 
 **목록 방문자 중 글을 한 편이라도 연 사람의 비율이 높아졌는지 본다.** 특정 카드로 클릭이 몰리면서 다른 글의 클릭이 줄어드는 경우도 함께 살핀다.

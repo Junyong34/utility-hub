@@ -47,7 +47,8 @@ thumbnail: '/images/blog/my-new-post/thumbnail-v1.webp'
 
 - 목록 썸네일 파일 위치: `public/images/blog/<slug>/thumbnail-v1.webp` (1200×750px WebP, 150KB 이하, 이미지 내 문자·숫자·로고 없음). 교체 시 `thumbnail-v2.webp`처럼 버전을 올린다.
 - 이관 전 글은 `thumbnail`이 없어도 기존 `resolveBlogPostOgImage()` 경로로 폴백된다.
-- 등록 후 검증: `pnpm test:integration` (`tests/integration/blog/thumbnails.test.mjs`)으로 경로 형식·실재 여부·해상도·용량·중복을 확인한다.
+- 등록 후 검증: `pnpm test:integration` (`tests/integration/blog/thumbnails.test.mjs`, `tests/integration/blog/thumbnail-pipeline.test.mjs`)으로 경로 형식·실재 여부·해상도·용량·중복 및 장면 설계표(`scripts/blog/thumbnail-scenes.json`) 1:1 커버리지를 확인한다.
+- 배치 생성·변환: `pnpm generate-blog-thumbnails -- --status`로 현황을 보고, `GEMINI_API_KEY`가 있으면 `--batch=<group>` 또는 `--all`로 일괄 생성·변환·frontmatter 반영한다. 수동 생성 이미지는 `--import-dir=<dir>`로 변환한다.
 
 > `lib/blog/posts.ts`에서 `category`/`categorySlug`는 frontmatter 우선, 없으면 경로 기반 추출로 보완됨.
 > **운영 안정성 측면에서 누락보다 명시를 권장**.

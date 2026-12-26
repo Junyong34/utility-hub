@@ -10,6 +10,7 @@
 - `thumbnail` frontmatter 필드와 `lib/blog/thumbnail.ts`를 추가해 목록 카드 이미지(`object-cover`, `alt=""`, 반응형 `sizes`, 1회 폴백)와 공유·상세·`ItemList` OG 이미지(`resolveBlogPostOgImage`)를 분리했다.
 - `shared/client/analytics.ts`, `lib/blog/analytics.ts`, `BlogContent`, `PostCard`, `BlogPostReadTracker`에 검색어를 제외한 GA4 블로그 이벤트(`blog_list_view`, `blog_card_view`, `blog_card_click`, `blog_post_read`)를 연결했다.
 - 첫 페이지 상위 10편(투자 6, 아이와 갈 곳 1, 소비자 정보 1, 혜택·지원금 2)의 1200×750 WebP 종이 입체 썸네일을 생성·적용하고 단위·통합·E2E 테스트와 운영 가이드를 추가했다. 나머지 10편(육아 3, 주차 7)은 이미지 생성 할당량 초기화 후 이어서 적용한다.
+- 전체 공개 글 95편(기적용 10편 + 잔여 85편)의 고유 장면 설계표(`scripts/blog/thumbnail-scenes.json`), 순수 파이프라인(`scripts/blog/thumbnail-pipeline.mjs`), 일괄 생성·변환·frontmatter 반영 CLI(`pnpm generate-blog-thumbnails`), 통합 검증 테스트(`tests/integration/blog/thumbnail-pipeline.test.mjs`)를 추가했다.
 
 ### 연말정산 주택 공제 글 2편
 
