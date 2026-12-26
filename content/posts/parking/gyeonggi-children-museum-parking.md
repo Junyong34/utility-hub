@@ -10,6 +10,7 @@ tags:
   - '경기도어린이박물관 아이와'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/gyeonggi-children-museum-parking/thumbnail-v1.webp'
 placeIds:
   - 'gyeonggi-children-museum'
 regions:

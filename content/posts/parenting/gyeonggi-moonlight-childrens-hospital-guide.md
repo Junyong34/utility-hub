@@ -13,6 +13,7 @@ tags:
   - '경기 남부 소아과'
 category: '육아'
 categorySlug: 'parenting'
+thumbnail: '/images/blog/gyeonggi-moonlight-childrens-hospital-guide/thumbnail-v1.webp'
 regions:
   - 'gyeonggi-north'
   - 'gyeonggi-south'

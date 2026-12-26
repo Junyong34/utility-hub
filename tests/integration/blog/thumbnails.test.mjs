@@ -96,18 +96,12 @@ test('등록된 모든 공개 블로그 썸네일은 경로·실재·1200x750 We
   }
 });
 
-test('첫 페이지 상위 10편은 목록 썸네일이 등록돼 있고 공유 OG 정책과 분리되며 미전환 글은 기존 OG로 폴백된다', () => {
+test('모든 공개 글의 목록 썸네일과 공유 OG는 분리된다', () => {
   const posts = getAllPosts();
-  const convertedBatch = posts.slice(0, 10);
-  const unmigratedPost = posts.find(
-    (post, index) => index >= 10 && !post.thumbnail
-  );
-
-  assert.equal(convertedBatch.length, 10);
-  for (const post of convertedBatch) {
+  for (const post of posts) {
     assert.ok(
       post.thumbnail,
-      `상위 10편 글에 thumbnail이 없습니다: ${post.categorySlug}/${post.slug}`
+      `공개 글에 thumbnail이 없습니다: ${post.categorySlug}/${post.slug}`
     );
     const card = resolveBlogCardImage(post);
     assert.equal(card.isThumbnail, true);
@@ -138,10 +132,4 @@ test('첫 페이지 상위 10편은 목록 썸네일이 등록돼 있고 공유 
     resolveBlogPostOgImage(autoPost),
     '/api/og/blog/investment/housing-tax-deduction-changes-2027'
   );
-
-  assert.ok(unmigratedPost, '미전환 글 샘플이 있어야 합니다.');
-  const fallbackCard = resolveBlogCardImage(unmigratedPost);
-  assert.equal(fallbackCard.isThumbnail, false);
-  assert.equal(fallbackCard.fallbackSrc, null);
-  assert.equal(fallbackCard.primarySrc, resolveBlogPostOgImage(unmigratedPost));
 });

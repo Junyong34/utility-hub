@@ -11,6 +11,7 @@ tags:
   - '한국소비자원'
 category: '소비자 정보'
 categorySlug: 'consumer'
+thumbnail: '/images/blog/kca-budget-coffee-brand-satisfaction/thumbnail-v1.webp'
 ---
 
 ![저가형 커피 브랜드 만족도 보도자료 표지](/images/blog/low-cost-coffee-brand-satisfaction/01-cover.webp)

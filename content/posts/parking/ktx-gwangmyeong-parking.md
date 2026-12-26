@@ -12,6 +12,7 @@ tags:
   - '광명 유플래닛 주차'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/ktx-gwangmyeong-parking/thumbnail-v1.webp'
 ---
 
 ## TL;DR

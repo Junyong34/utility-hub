@@ -10,6 +10,7 @@ tags:
   - '안전기준'
 category: '소비자 정보'
 categorySlug: 'consumer'
+thumbnail: '/images/blog/kca-child-costume-safety-survey/thumbnail-v1.webp'
 ---
 
 ## 한눈에 보는 조사 결과

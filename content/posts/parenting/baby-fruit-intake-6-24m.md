@@ -11,6 +11,7 @@ tags:
   - '6개월 아기'
 category: '육아'
 categorySlug: 'parenting'
+thumbnail: '/images/blog/baby-fruit-intake-6-24m/thumbnail-v1.webp'
 ageBands:
   - '0-12m'
   - '1-3y'

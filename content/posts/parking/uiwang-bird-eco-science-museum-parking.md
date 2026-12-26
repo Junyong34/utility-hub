@@ -10,6 +10,7 @@ tags:
   - '의왕조류생태과학관 아이와'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/uiwang-bird-eco-science-museum-parking/thumbnail-v1.webp'
 placeIds:
   - 'uiwang-bird-eco-science-museum'
 regions:

@@ -10,6 +10,7 @@ tags:
   - '1세 7세 지원금'
 category: '혜택·지원금'
 categorySlug: 'benefits'
+thumbnail: '/images/blog/incheon-cheonsa-support-guide/thumbnail-v1.webp'
 ---
 
 ## 지급 대상과 신청 조건 요약

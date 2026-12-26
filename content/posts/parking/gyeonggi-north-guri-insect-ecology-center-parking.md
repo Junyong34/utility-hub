@@ -10,6 +10,7 @@ tags:
   - '구리시곤충생태관 아이와'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/gyeonggi-north-guri-insect-ecology-center-parking/thumbnail-v1.webp'
 placeIds:
   - 'gyeonggi-north-guri-insect-ecology-center'
 regions:

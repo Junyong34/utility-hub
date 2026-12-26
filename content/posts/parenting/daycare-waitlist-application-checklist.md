@@ -12,6 +12,7 @@ tags:
   - '어린이집 정보공개포털'
 category: '육아'
 categorySlug: 'parenting'
+thumbnail: '/images/blog/daycare-waitlist-application-checklist/thumbnail-v1.webp'
 ageBands:
   - '0-12m'
   - '1-3y'

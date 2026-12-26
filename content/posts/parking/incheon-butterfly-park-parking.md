@@ -11,6 +11,7 @@ tags:
   - '부평구 아이와 갈만한 곳'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/incheon-butterfly-park-parking/thumbnail-v1.webp'
 ---
 
 ## TL;DR

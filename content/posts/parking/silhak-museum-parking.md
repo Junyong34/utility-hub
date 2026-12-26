@@ -10,6 +10,7 @@ tags:
   - '실학박물관 아이와'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/silhak-museum-parking/thumbnail-v1.webp'
 placeIds:
   - 'silhak-museum'
 regions:

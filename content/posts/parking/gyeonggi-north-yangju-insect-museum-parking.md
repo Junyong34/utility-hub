@@ -10,6 +10,7 @@ tags:
   - '양주곤충박물관 아이와'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/gyeonggi-north-yangju-insect-museum-parking/thumbnail-v1.webp'
 placeIds:
   - 'gyeonggi-north-yangju-insect-museum'
 regions:

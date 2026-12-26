@@ -11,6 +11,7 @@ tags:
   - '포천 아이와 갈만한 곳'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/korea-national-arboretum-forest-museum-parking/thumbnail-v1.webp'
 ---
 
 ## TL;DR

@@ -10,6 +10,7 @@ tags:
   - '서울 아이와 갈 곳'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/national-aviation-museum-parking/thumbnail-v1.webp'
 placeIds:
   - 'national-aviation-museum'
 regions:

@@ -12,6 +12,7 @@ tags:
   ]
 category: 'AI'
 categorySlug: 'ai-image-creator'
+thumbnail: '/images/blog/sample-prompt/thumbnail-v1.webp'
 ---
 
 ## TL;DR

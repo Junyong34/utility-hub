@@ -161,7 +161,7 @@ test('배치 CLI의 --status, --print-prompt, --dry-run 모드가 정상 실행�
   );
   assert.match(statusOut, /전체 공개 글: 95편/);
   assert.match(statusOut, /done-top10: 10\/10/);
-  assert.match(statusOut, /batch-1-top20: 0\/10/);
+  assert.match(statusOut, /batch-1-top20: 10\/10/);
 
   const promptOut = execFileSync(
     process.execPath,
@@ -185,6 +185,5 @@ test('배치 CLI의 --status, --print-prompt, --dry-run 모드가 정상 실행�
     ],
     { cwd: REPO_ROOT, encoding: 'utf8' }
   );
-  assert.match(dryRunOut, /\[dry-run\] 대상 10편/);
-  assert.match(dryRunOut, /gyeonggi-north-guri-insect-ecology-center-parking/);
+  assert.match(dryRunOut, /생성할 미전환 대상이 없습니다/);
 });

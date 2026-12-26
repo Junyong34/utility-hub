@@ -13,6 +13,7 @@ tags:
   ]
 category: '로또'
 categorySlug: 'lotto'
+thumbnail: '/images/blog/ai-lotto-number-guide/thumbnail-v1.webp'
 ---
 
 ## TL;DR

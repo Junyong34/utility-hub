@@ -10,6 +10,7 @@ tags:
   - '아이와 갈 곳'
 category: '아이와 갈 곳'
 categorySlug: 'places'
+thumbnail: '/images/blog/toddlers-rainy-day-indoor-places/thumbnail-v1.webp'
 placeIds:
   - 'seoul-public-kids-cafe-jegi'
   - 'seoul-public-kids-cafe-jangan1'

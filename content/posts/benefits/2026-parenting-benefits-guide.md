@@ -13,6 +13,7 @@ tags:
   - '아이돌봄서비스'
 category: '혜택·지원금'
 categorySlug: 'benefits'
+thumbnail: '/images/blog/2026-parenting-benefits-guide/thumbnail-v1.webp'
 ---
 
 ## 2026년 육아 지원 요약

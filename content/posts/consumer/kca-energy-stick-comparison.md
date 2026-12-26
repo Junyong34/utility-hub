@@ -11,6 +11,7 @@ tags:
   - '러닝 보충식'
 category: '소비자 정보'
 categorySlug: 'consumer'
+thumbnail: '/images/blog/kca-energy-stick-comparison/thumbnail-v1.webp'
 ---
 
 ![에너지 스틱 품질비교 핵심 요약](/images/blog/energy-stick-quality-comparison/01-cover.webp)

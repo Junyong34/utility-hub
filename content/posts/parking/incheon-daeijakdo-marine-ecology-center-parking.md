@@ -10,6 +10,7 @@ tags:
   - '인천 아이와 갈 곳'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/incheon-daeijakdo-marine-ecology-center-parking/thumbnail-v1.webp'
 placeIds:
   - 'incheon-daeijakdo-marine-ecology-center'
 regions:

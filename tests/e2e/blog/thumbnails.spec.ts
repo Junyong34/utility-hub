@@ -23,60 +23,34 @@ async function collectBlogEvents(page: Page) {
     );
 }
 
-test('첫 페이지 상위 10편은 전용 썸네일로, 미전환 글과 공유·상세 OG는 기존 이미지로 유지된다', async ({
+test('전체 목록과 카테고리는 전용 썸네일을 쓰고 공유·상세 OG는 기존 이미지를 유지한다', async ({
   page,
   request,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/blog');
-
-  const cards = page.locator('a[href^="/blog/"] .aspect-\\[16\\/10\\]');
-  await expect(cards).toHaveCount(20);
-
-  for (let i = 0; i < 10; i += 1) {
-    const img = cards.nth(i).locator('img');
-    await expect(img).toHaveAttribute('alt', '');
-    await expect(img).toHaveAttribute('src', /thumbnail-v1\.webp/);
-    await expect(img).toHaveClass(/object-cover/);
-    await expect(img).toHaveAttribute('sizes', /\(min-width: 1120px\) 308px/);
+  for (const [url, count] of [
+    ['/blog', 20],
+    ['/blog?page=2', 20],
+    ['/blog/investment', 9],
+    ['/blog/parking', 20],
+  ] as const) {
+    await page.goto(url);
+    const cards = page
+      .locator('a[href^="/blog/"]')
+      .filter({ has: page.locator('img') });
+    await expect(cards).toHaveCount(count);
+    for (const card of await cards.all()) {
+      const slug = (await card.getAttribute('href'))?.split('/').pop();
+      const img = card.locator('img');
+      await expect(img).toHaveAttribute('alt', '');
+      await expect(img).toHaveAttribute('src', /thumbnail-v\d+\.webp/);
+      expect(
+        decodeURIComponent((await img.getAttribute('src')) ?? '')
+      ).toContain(`/images/blog/${slug}/thumbnail-v`);
+      await expect(img).toHaveClass(/object-cover/);
+      await expect(img).toHaveAttribute('sizes', /\(min-width: 1120px\) 308px/);
+    }
   }
-
-  for (let i = 10; i < 20; i += 1) {
-    const img = cards.nth(i).locator('img');
-    await expect(img).toHaveAttribute('alt', '');
-    await expect(img).toHaveClass(/object-contain/);
-    await expect(img).toHaveClass(/p-2/);
-  }
-
-  // 2페이지 미전환 글은 기존 OG 표시 방식 유지
-  await page.goto('/blog?page=2');
-  const page2Img = page
-    .locator('a[href^="/blog/"] .aspect-\\[16\\/10\\] img')
-    .first();
-  await expect(page2Img).toHaveAttribute('alt', '');
-  await expect(page2Img).toHaveClass(/object-contain/);
-  await expect(page2Img).toHaveClass(/p-2/);
-
-  // 카테고리 페이지(/blog/investment)에서도 같은 썸네일 6편 유지
-  await page.goto('/blog/investment');
-  const investmentThumbs = page.locator(
-    'a[href^="/blog/investment/"] img[src*="thumbnail-v1.webp"]'
-  );
-  await expect(investmentThumbs).toHaveCount(6);
-  await expect(
-    page.locator(
-      `a[href="/blog/investment/${FIRST_THUMB_SLUG}"] img[src*="thumbnail-v1.webp"]`
-    )
-  ).toBeVisible();
-
-  // 미전환 주차 카테고리는 기존 OG 표시 방식 유지
-  await page.goto('/blog/parking');
-  const parkingFirstImg = page
-    .locator('a[href^="/blog/parking/"] .aspect-\\[16\\/10\\] img')
-    .first();
-  await expect(parkingFirstImg).toHaveAttribute('alt', '');
-  await expect(parkingFirstImg).toHaveClass(/object-contain/);
-  await expect(parkingFirstImg).toHaveClass(/p-2/);
 
   // ItemList 구조화 데이터는 기존 OG 이미지 계약 유지
   const listHtml = await (await request.get('/blog')).text();

@@ -11,6 +11,7 @@ tags:
   - '주차 가이드 모음'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/parking-cost-saving-guide/thumbnail-v1.webp'
 homeFeatured:
   hotRank: 3
   badge: 'GUIDE'

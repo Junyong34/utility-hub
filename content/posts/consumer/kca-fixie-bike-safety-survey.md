@@ -11,6 +11,7 @@ tags:
   - '한국소비자원'
 category: '소비자 정보'
 categorySlug: 'consumer'
+thumbnail: '/images/blog/kca-fixie-bike-safety-survey/thumbnail-v1.webp'
 ---
 
 ![픽시 자전거 안전 실태조사 표지](/images/blog/fixie-bike-safety-survey/01-cover.webp)

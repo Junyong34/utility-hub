@@ -10,6 +10,7 @@ tags:
   - '전곡선사박물관 아이와'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/jeongok-prehistory-museum-parking/thumbnail-v1.webp'
 placeIds:
   - 'jeongok-prehistory-museum'
 regions:

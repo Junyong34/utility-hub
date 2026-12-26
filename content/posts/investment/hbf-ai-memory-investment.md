@@ -16,6 +16,7 @@ tags:
   ]
 category: '투자'
 categorySlug: 'investment'
+thumbnail: '/images/blog/hbf-ai-memory-investment/thumbnail-v1.webp'
 ---
 
 ## TL;DR
