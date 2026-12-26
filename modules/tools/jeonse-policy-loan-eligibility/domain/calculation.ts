@@ -423,9 +423,11 @@ function checksFor(
             },
           ]
         : [];
+  const { changedFrom, before, after } = JEONSE_POLICY.assets;
+  const assetLimit = input.applicationDate < changedFrom ? before : after;
   const asset = maximum(
     input.netAssets,
-    [JEONSE_POLICY.assets, JEONSE_POLICY.assets],
+    [assetLimit, assetLimit],
     formatCurrencyToKoreanUnits,
     '부부합산 순자산을 입력해 주세요.',
     ''
@@ -511,7 +513,7 @@ export function evaluateJeonsePolicyLoans(
     return {
       kind: 'unsupported',
       reason:
-        '2026년 신청 기준만 확인할 수 있어요. 다른 연도는 주택도시기금에서 확인해 주세요.',
+        '2026년과 2027년 신청 기준만 확인할 수 있어요. 다른 연도는 주택도시기금에서 확인해 주세요.',
     };
   }
 

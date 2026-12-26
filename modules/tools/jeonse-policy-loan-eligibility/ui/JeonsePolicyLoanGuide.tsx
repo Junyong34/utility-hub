@@ -31,7 +31,7 @@ export function JeonsePolicyLoanGuide() {
           href={JEONSE_POLICY.notices.assets}
           className="text-primary-deep underline underline-offset-4 dark:text-primary"
         >
-          2026년 순자산 기준
+          2027년 순자산 기준 공지
         </a>
         <a
           href={JEONSE_POLICY.notices.newlywedIncome}

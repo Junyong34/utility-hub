@@ -19,6 +19,7 @@ import {
   JEONSE_POLICY_LOAN_ELIGIBILITY_MANIFEST as tool,
 } from '@/modules/tools/jeonse-policy-loan-eligibility/public';
 import { JeonsePolicyLoanGuide } from '@/modules/tools/jeonse-policy-loan-eligibility/ui';
+import { formatCurrencyToKoreanUnits } from '@/shared/domain/money-formatting';
 import { pageContainerClassName } from '@/shared/ui/page-container';
 import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
@@ -56,7 +57,26 @@ export default function JeonsePolicyLoanEligibilityPage() {
               </h1>
               <p className="text-muted-foreground">{tool.description}</p>
               <p className="text-sm text-muted-foreground">
-                2026년 기준 · 원문 확인 {JEONSE_POLICY.checkedAt}
+                순자산 기준은 2026년 12월 31일 접수분까지{' '}
+                {formatCurrencyToKoreanUnits(JEONSE_POLICY.assets.before)} 이하,
+                2027년 1월 1일 접수분부터{' '}
+                {formatCurrencyToKoreanUnits(JEONSE_POLICY.assets.after)}{' '}
+                이하예요.
+              </p>
+              <p className="text-sm text-muted-foreground">
+                정부가 청년 버팀목 나이를 만 39세까지 넓히고 버팀목 보증금
+                기준을 1억원씩 올리겠다고 발표했어요. 시행일이 정해지지 않아
+                지금은 현행 기준으로 판정해요.{' '}
+                <a
+                  href={JEONSE_POLICY.notices.plannedRelief}
+                  className="text-primary-deep underline underline-offset-4 dark:text-primary"
+                >
+                  2026년 12월 22일 발표
+                </a>
+              </p>
+              <p className="text-sm text-muted-foreground">
+                원문 확인: 순자산 {JEONSE_POLICY.assets.checkedAt}, 그 밖의 요건{' '}
+                {JEONSE_POLICY.checkedAt}
               </p>
               <p className="text-sm text-muted-foreground">
                 공시 한도는 {JEONSE_POLICY.publishedLimitContractFrom} 이후

@@ -202,12 +202,33 @@ test('정보가 빠진 조건을 충족으로 표시하지 않고 상품은 고�
     }),
     'needs-review'
   );
-  assert.equal(
-    evaluateJeonsePolicyLoans({ ...base, applicationDate: '2027-01-01' }).kind,
-    'unsupported'
-  );
-  assert.equal(
-    evaluateJeonsePolicyLoans({ ...base, applicationDate: '' }).kind,
-    'unsupported'
-  );
+});
+
+test('지원하지 않는 신청일에는 판정을 제공하지 않는다', () => {
+  for (const applicationDate of ['', '2025-12-31', '2028-01-01']) {
+    assert.equal(
+      evaluateJeonsePolicyLoans({ ...base, applicationDate }).kind,
+      'unsupported'
+    );
+  }
+});
+
+test('전월세자금의 순자산 상한은 2027년 1월 1일 접수분부터 3억 7,400만원으로 오른다', () => {
+  const family = { recentChild: true };
+  for (const [applicationDate, netAssets, expected] of [
+    ['2026-12-31', 345_000_000, 'met'],
+    ['2026-12-31', 345_000_001, 'unmet'],
+    ['2026-12-31', 360_000_000, 'unmet'],
+    ['2027-01-01', 360_000_000, 'met'],
+    ['2027-01-01', 374_000_000, 'met'],
+    ['2027-01-01', 374_000_001, 'unmet'],
+  ]) {
+    for (const productId of ['standard', 'youth', 'newlywed', 'newborn']) {
+      assert.equal(
+        status(productId, 'assets', { ...family, applicationDate, netAssets }),
+        expected,
+        `${productId} ${applicationDate} ${netAssets}`
+      );
+    }
+  }
 });

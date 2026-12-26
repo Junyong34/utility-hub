@@ -1,7 +1,15 @@
 export const PURCHASE_POLICY = {
   effectiveFrom: '2026-01-01',
-  effectiveThrough: '2026-12-31',
+  effectiveThrough: '2027-12-31',
   checkedAt: '2026-12-12',
+  /** 디딤돌과 신생아 특례에 함께 적용하는 기금 순자산 상한. 접수일로 나눈다. */
+  fundAssets: {
+    changedFrom: '2027-01-01',
+    before: 511_000_000,
+    after: 539_000_000,
+    checkedAt: '2026-12-26',
+    href: 'https://nhuf.molit.go.kr/FP/FP08/FP0804/FP080402.jsp?articleId=1325&id=3&mode=S',
+  },
   newlywedIncomeExceptionFrom: '2026-10-19',
   adultAge: 19,
   didimdol: {
@@ -12,7 +20,6 @@ export const PURCHASE_POLICY = {
       newlywed: 85_000_000,
       newlywedApplicant: 60_000_000,
     },
-    assets: 511_000_000,
     price: {
       general: 500_000_000,
       newlywedOrTwoChildren: 600_000_000,
@@ -37,7 +44,6 @@ export const PURCHASE_POLICY = {
       twoEarners: 200_000_000,
       perEarner: 130_000_000,
     },
-    assets: 511_000_000,
     price: 900_000_000,
     area: { general: 85, rural: 100 },
     limits: [{ label: '일반 구입용도', amount: 400_000_000 }],
@@ -45,6 +51,7 @@ export const PURCHASE_POLICY = {
   },
   bogeumjari: {
     effectiveFrom: '2026-07-20',
+    effectiveThrough: '2026-12-31',
     income: {
       general: 70_000_000,
       newlywed: 85_000_000,

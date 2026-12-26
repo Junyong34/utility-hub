@@ -4,14 +4,14 @@ export const JEONSE_POLICY_LOAN_ELIGIBILITY_MANIFEST = {
   id: 'jeonse-policy-loan-eligibility',
   name: '전세자금대출 조건 확인',
   seoTitle:
-    '전세자금대출 조건 확인 – 2026 버팀목·청년·신혼부부·신생아 특례 자격',
+    '전세자금대출 조건 확인 – 2026·2027 버팀목·청년·신혼부부·신생아 특례 자격',
   shortName: '전세자금대출 조건',
   description:
-    '2026년 일반·청년전용·신혼부부전용 버팀목전세자금과 신생아 특례 전세대출의 소득·순자산·보증금 한도 요건과 신청 기한을 한 화면에서 확인하세요.',
+    '일반·청년전용·신혼부부전용 버팀목전세자금과 신생아 특례 전세대출의 소득·순자산·보증금 요건과 신청 기한을 2026·2027년 접수일에 맞춰 확인하세요.',
   category: 'calculator',
   icon: 'Home',
   publishedAt: '2026-12-12',
-  updatedAt: '2026-12-12',
+  updatedAt: '2026-12-26',
   applicationCategory: 'FinanceApplication',
   estimatedTime: 'PT2M',
   keywords: [
@@ -22,6 +22,7 @@ export const JEONSE_POLICY_LOAN_ELIGIBILITY_MANIFEST = {
     '신생아 특례 버팀목전세대출',
     '2026 버팀목대출 소득 기준',
     '버팀목 전세대출 순자산 기준',
+    '2027 버팀목대출 순자산 기준',
     '수도권 전세보증금 한도',
     '중소기업 청년 전세대출',
     '전세대출 신청 기한',
@@ -53,7 +54,7 @@ export const JEONSE_POLICY_LOAN_ELIGIBILITY_MANIFEST = {
   howTo: [
     {
       name: '신청 기준일과 가구 정보 입력',
-      text: '2026년 신청 기준일과 신청인·가구 조건을 입력하세요.',
+      text: '신청 기준일과 신청인·가구 조건을 입력하세요.',
     },
     {
       name: '소득과 임차 계약 조건 입력',

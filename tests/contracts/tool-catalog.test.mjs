@@ -80,9 +80,9 @@ const EXPECTED_MANIFEST_DIGESTS = {
   'rental-yield-calculator':
     '9fb9da607202318bb73572934568b646dfc2d0119e90951f229982c9788b4164',
   'purchase-policy-loan-eligibility':
-    '2732e01ca528516e3f4eb5e72bb166ad6ab95ea3a7d0126d905c593aa1af7adb',
+    '1cdec307f8bec343438e11764f7324c068a7e49c3324648e73a326fe49656247',
   'jeonse-policy-loan-eligibility':
-    '88fb3c2cf4c0f6dea56e422561b5156ef1ebbea986cc1ba34b715ae83d4de171',
+    '09a963a1952cdae0a809dd1fbbf2f35069648f344bdc18ea210407f30696399d',
   'subscription-score-calculator':
     'e822eef9a9667b53f8fc28af2938b27762115e08031f739a05a2fc235c161672',
   'subscription-priority-checker':

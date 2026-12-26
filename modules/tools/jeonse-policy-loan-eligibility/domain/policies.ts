@@ -1,12 +1,18 @@
 export const JEONSE_POLICY = {
   effectiveFrom: '2026-01-01',
-  effectiveThrough: '2026-12-31',
+  effectiveThrough: '2027-12-31',
   checkedAt: '2026-12-12',
   publishedLimitContractFrom: '2025-06-28',
   applicationMonths: 3,
   adultAge: 19,
   leasePaidPercent: 5,
-  assets: 345_000_000,
+  /** 네 상품에 함께 적용하는 기금 순자산 상한. 접수일로 나눈다. */
+  assets: {
+    changedFrom: '2027-01-01',
+    before: 345_000_000,
+    after: 374_000_000,
+    checkedAt: '2026-12-26',
+  },
   area: { general: 85, rural: 100 },
   income: {
     general: 50_000_000,
@@ -34,8 +40,10 @@ export const JEONSE_POLICY = {
     deposits: { capital: 500_000_000, noncapital: 400_000_000 },
   },
   notices: {
+    plannedRelief:
+      'https://www.korea.kr/briefing/pressReleaseView.do?newsId=156794940',
     assets:
-      'https://nhuf.molit.go.kr/FP/FP08/FP0804/FP080402.jsp?articleId=1298&id=3&mode=S',
+      'https://nhuf.molit.go.kr/FP/FP08/FP0804/FP080402.jsp?articleId=1325&id=3&mode=S',
     newlywedIncome:
       'https://nhuf.molit.go.kr/FP/FP08/FP0804/FP080402.jsp?articleId=1316&id=3&mode=S',
   },
