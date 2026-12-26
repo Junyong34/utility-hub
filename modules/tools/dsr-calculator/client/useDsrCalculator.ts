@@ -23,7 +23,11 @@ import {
   type SharedFieldKey,
 } from '@/modules/calculator-session/public';
 import { stripSensitiveParamsFromCurrentUrl } from '@/shared/client/analytics';
-import { useCalculationCompleteEvent } from '@/shared/client/use-calculation-complete-event';
+import { readHandoff } from '@/shared/client/session-handoff';
+import {
+  useCalculationCompleteEvent,
+  type CalculatorEntrySource,
+} from '@/shared/client/use-calculation-complete-event';
 import { formatCurrencyToKoreanUnits } from '@/shared/domain/money-formatting';
 import {
   calculateDsrSummary,
@@ -222,6 +226,7 @@ export function useDsrCalculator() {
   const [sessionGeneration, setSessionGeneration] = useState(0);
 
   const didHydrateRef = useRef(false);
+  const entrySourceRef = useRef<CalculatorEntrySource>('direct');
   const generationRef = useRef(0);
 
   const hydrateNormalSession = useCallback(() => {
@@ -475,6 +480,10 @@ export function useDsrCalculator() {
         return;
       }
 
+      // 약정액은 한도를 계산한 도구만 남긴다. DSR이 직접 넘긴 값에는 없다.
+      if (readHandoff('zento:loan-handoff:v1')?.loanCommitment !== undefined) {
+        entrySourceRef.current = 'handoff';
+      }
       hydrateNormalSession();
     });
 
@@ -537,6 +546,7 @@ export function useDsrCalculator() {
     toolId: TOOL_ID,
     hasEdited,
     hasResult: hasCalculated && summary !== null,
+    entrySourceRef,
   });
 
   const commitFieldToSession = useCallback(

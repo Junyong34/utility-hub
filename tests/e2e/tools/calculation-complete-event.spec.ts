@@ -112,12 +112,53 @@ test('홈에서 넘어온 매매가만으로는 기록하지 않고, 고치면 �
     ]);
 });
 
-/** 화면에 그려진 뒤의 effect까지 끝나도록 두 프레임을 기다린다. */
+test('주담대 한도에서 DSR 상세로 넘어가 계산하면 다른 계산기에서 온 것으로 기록한다', async ({
+  page,
+}) => {
+  const completions = await collectCompletions(page);
+  await page.goto('/tools/mortgage-limit-calculator');
+  await salePrice(page).fill('1000000000');
+  await mortgageIncome(page).fill('200000000');
+  await page.getByRole('link', { name: 'DSR 상세 보기' }).click();
+  await page.waitForURL(/\/tools\/dsr-calculator/);
+
+  await dsrIncome(page).fill('200000000');
+  await page.getByRole('button', { name: 'DSR 계산하기' }).click();
+  await expect
+    .poll(async () => (await completions()).at(-1))
+    .toEqual({ tool_id: 'dsr-calculator', entry_source: 'handoff' });
+});
+
+test('DSR에서 주담대 한도로 넘긴 값은 DSR에 다시 들어와도 다른 계산기에서 온 것으로 보지 않는다', async ({
+  page,
+}) => {
+  const completions = await collectCompletions(page);
+  await page.goto('/tools/dsr-calculator');
+  await dsrIncome(page).fill('60000000');
+  await page.getByRole('button', { name: 'DSR 계산하기' }).click();
+  await page
+    .getByRole('link', { name: /주담대 한도/ })
+    .first()
+    .click();
+  await page.waitForURL(/\/tools\/mortgage-limit-calculator/);
+
+  await page.goto('/tools/dsr-calculator');
+  await dsrIncome(page).fill('70000000');
+  await page.getByRole('button', { name: 'DSR 계산하기' }).click();
+  await expect
+    .poll(completions)
+    .toEqual([{ tool_id: 'dsr-calculator', entry_source: 'direct' }]);
+});
+
+/**
+ * 결과를 그린 뒤 예약된 effect까지 끝나도록 태스크를 두 번 넘긴다.
+ * 화면 프레임은 PC가 바쁘면 오지 않을 수 있어 기다리지 않는다.
+ */
 async function waitForEffects(page: Page) {
   await page.evaluate(
     () =>
       new Promise<void>(resolve =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        setTimeout(() => setTimeout(() => resolve(), 0), 0)
       )
   );
 }
