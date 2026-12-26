@@ -16,7 +16,6 @@ import {
   computeCameraFrame,
   fitDistance,
   getTruckPalette,
-  groupInstances,
   toSceneBox,
 } from './scene-model.ts';
 
@@ -1072,89 +1071,6 @@ test('이름이 비슷한 품목도 알맞은 모양을 고르고 모르는 품�
   assert.equal(
     pickItemShape({ itemId: null, label: 'desktop-computer' }),
     'crate'
-  );
-});
-
-test('같은 크기의 부품은 묶고 종류가 너무 많으면 드문 크기만 한 묶음으로 합친다', () => {
-  const part = (width, index) => ({
-    unitId: `u:${index}`,
-    colorIndex: 0,
-    shade: 0,
-    parts: [
-      { tone: 'main', box: { center: [index, 0, 0], size: [width, 1, 1] } },
-    ],
-  });
-  const same = groupInstances(
-    Array.from({ length: 500 }, (_, index) => part(1, index))
-  );
-  assert.equal(same.length, 1);
-  assert.equal(same[0].instances.length, 500);
-
-  const rare = Array.from({ length: 500 }, (_, index) =>
-    part(2 + index / 100, index)
-  );
-  const common = Array.from({ length: 20 }, (_, index) =>
-    part(1 + (index % 10) / 100, index)
-  );
-  const varied = groupInstances([...rare, ...common]);
-  const rounded = varied.filter(group => group.size);
-  const total = varied.reduce((sum, group) => sum + group.instances.length, 0);
-
-  assert.equal(varied.length, 48);
-  assert.equal(rounded.length, 47);
-  assert.equal(total, 520);
-  assert.equal(
-    rounded.filter(group => group.instances.length === 2).length,
-    10,
-    '자주 쓰는 크기는 둥글게 남는다'
-  );
-});
-
-test('부품 크기가 상한과 같으면 모두 둥글게 두고 하나라도 넘으면 넘친 만큼만 합친다', () => {
-  const units = count =>
-    Array.from({ length: count }, (_, index) => ({
-      colorIndex: 0,
-      shade: 0,
-      parts: [
-        {
-          tone: 'main',
-          box: { center: [index, 0, 0], size: [1 + index / 100, 1, 1] },
-        },
-      ],
-    }));
-  const summary = count => {
-    const groups = groupInstances(units(count));
-    return {
-      groups: groups.length,
-      merged: groups.find(group => !group.size)?.instances.length ?? 0,
-    };
-  };
-
-  assert.deepEqual(summary(48), { groups: 48, merged: 0 });
-  assert.deepEqual(summary(49), { groups: 48, merged: 2 });
-});
-
-test('모서리를 둥글릴 수 없는 얇은 부품은 크기가 달라도 한 묶음으로 그린다', () => {
-  const unit = (size, index) => ({
-    colorIndex: index,
-    shade: 0,
-    parts: [{ tone: 'main', box: { center: [index, 0, 0], size } }],
-  });
-  const thin = Array.from({ length: 60 }, (_, index) =>
-    unit([0.04, 1 + index / 100, 1], index)
-  );
-  const thick = [unit([1, 1, 1], 60), unit([2, 1, 1], 61), unit([1, 1, 1], 62)];
-  const groups = groupInstances([...thin, ...thick]);
-
-  assert.deepEqual(
-    groups
-      .map(({ size, instances }) => [size, instances.length])
-      .sort((x, y) => x[1] - y[1]),
-    [
-      [[2, 1, 1], 1],
-      [[1, 1, 1], 2],
-      [null, 60],
-    ]
   );
 });
 

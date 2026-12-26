@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { buildFloorModel } from '../../modules/tools/moving-truck-calculator/client/scene/scene-model.ts';
-import { smoothParts } from './smooth-parts.mjs';
+import { buildFloorModel } from './scene-model.ts';
+import { smoothParts } from './smooth-parts.ts';
 
 function partsOf(itemId, [widthMm, depthMm, heightMm]) {
   const { placed } = buildFloorModel([

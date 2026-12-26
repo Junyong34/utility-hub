@@ -19,7 +19,6 @@ import {
   type ThreeEvent,
 } from '@react-three/fiber';
 import {
-  Color,
   DoubleSide,
   Matrix4,
   Vector3,
@@ -27,8 +26,8 @@ import {
   type Group,
   type InstancedMesh,
   type MeshBasicMaterial,
+  type ShadowMaterial,
 } from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
@@ -39,12 +38,11 @@ import {
   type CameraRigHandle,
 } from './CameraRig.tsx';
 import { CARGO_MOVE_MS, CargoMotion, type CargoView } from './cargo-layout.ts';
-import type { ShapeTone } from './item-shape.ts';
+import { CargoLight, CargoMeshes } from './CargoMeshes.tsx';
 import {
   getTruckPalette,
-  groupInstances,
+  unionBoxes,
   type FloorScene,
-  type InstanceGroup,
   type SceneBox,
   type SceneModel,
   type SceneTruck,
@@ -57,7 +55,6 @@ import { buildTruckGeometry, type TruckColors } from './truck-geometry.ts';
 import type { TruckPart, TruckWheel } from './truck-shape.ts';
 import type { SceneTheme } from './use-scene-theme.ts';
 
-const RoundedBox = extend(RoundedBoxGeometry);
 const FatLines = extend(LineSegments2);
 const FatLinesGeometry = extend(LineSegmentsGeometry);
 const FatLinesMaterial = extend(LineMaterial);
@@ -82,14 +79,6 @@ const MAX_PIXEL_RATIO = 2;
 /** 이보다 많이 움직였으면 누른 것이 아니라 돌린 것이다(px). */
 const MAX_CLICK_MOVE = 6;
 const CARGO_TARGET = { isCargo: true };
-const CORNER_RADIUS = 0.025;
-/** 맞닿은 짐의 면이 겹쳐 깜박이지 않게 안쪽으로 줄이는 폭. */
-const INSET = 0.006;
-const TONE_LIGHTNESS: Record<ShapeTone, number> = {
-  main: 0,
-  light: 0.1,
-  dark: -0.24,
-};
 
 const EDGE_PAIRS = [0, 1, 2].flatMap(axis =>
   [0, 1, 2, 3].map(index => {
@@ -159,81 +148,8 @@ class HoverCursor {
   }
 }
 
-function InstancedBoxes({
-  group,
-  theme,
-  motion,
-}: {
-  group: InstanceGroup;
-  theme: SceneTheme;
-  motion: CargoMotion;
-}) {
-  const mesh = useRef<InstancedMesh>(null);
-  const invalidate = useThree(state => state.invalidate);
-  const { size, instances } = group;
-
-  useLayoutEffect(() => {
-    if (!mesh.current) return;
-    const color = new Color();
-    instances.forEach(({ tone, colorIndex, shade }, index) => {
-      color
-        .set(theme.items[colorIndex % theme.items.length])
-        .offsetHSL(0, 0, TONE_LIGHTNESS[tone] - shade * 0.055);
-      mesh.current?.setColorAt(index, color);
-    });
-    if (mesh.current.instanceColor) {
-      mesh.current.instanceColor.needsUpdate = true;
-    }
-    invalidate();
-  }, [instances, invalidate, theme]);
-
-  useLayoutEffect(() => {
-    const matrix = new Matrix4();
-    const place = () => {
-      if (!mesh.current) return;
-      let unitId: string | null = null;
-      let offset: Vector = [0, 0, 0];
-      instances.forEach((instance, index) => {
-        // 한 짐의 부품은 이어서 나오므로 이동량을 한 번만 구한다.
-        if (instance.unitId !== unitId) {
-          unitId = instance.unitId;
-          offset = motion.offsetOf(unitId);
-        }
-        const { center, size: boxSize } = instance.box;
-        if (size) matrix.identity();
-        else matrix.makeScale(...insetSize(boxSize));
-        matrix.setPosition(...shifted(center, offset));
-        mesh.current?.setMatrixAt(index, matrix);
-      });
-      mesh.current.instanceMatrix.needsUpdate = true;
-      mesh.current.computeBoundingSphere();
-    };
-    place();
-    invalidate();
-    return motion.subscribe(place);
-  }, [instances, invalidate, motion, size]);
-
-  const inner = size ? insetSize(size) : null;
-  const canRound = inner && Math.min(...inner) > CORNER_RADIUS * 2.5;
-
-  return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, instances.length]}>
-      {canRound ? (
-        <RoundedBox args={[...inner, 1, CORNER_RADIUS]} />
-      ) : (
-        <boxGeometry args={inner ?? [1, 1, 1]} />
-      )}
-      <meshLambertMaterial />
-    </instancedMesh>
-  );
-}
-
 function shifted(point: Vector, offset: Vector): Vector {
   return [point[0] + offset[0], point[1] + offset[1], point[2] + offset[2]];
-}
-
-function insetSize(size: Vector): Vector {
-  return size.map(value => Math.max(value - INSET, value * 0.8)) as Vector;
 }
 
 /** 맞닿은 상자끼리 구분되게 포장 경계를 얇은 선으로 그린다. */
@@ -408,24 +324,40 @@ function CargoFloor({
   motion: CargoMotion;
 }) {
   const material = useRef<MeshBasicMaterial>(null);
+  const shadow = useRef<ShadowMaterial>(null);
+  const [x, y, z] = box.center;
 
   useLayoutEffect(() => {
-    const fade = () =>
+    const fade = () => {
       material.current?.setValues({ opacity: motion.progress });
+      shadow.current?.setValues({ opacity: motion.progress * 0.22 });
+    };
     fade();
     return motion.subscribe(fade);
   }, [motion]);
 
+  // 투명한 리빙박스가 바닥에 덮이지 않게 먼저 그린다.
   return (
-    <mesh position={box.center}>
-      <boxGeometry args={box.size} />
-      <meshBasicMaterial
-        ref={material}
-        color={color}
-        transparent
-        depthWrite={false}
-      />
-    </mesh>
+    <>
+      <mesh position={box.center} renderOrder={-2}>
+        <boxGeometry args={box.size} />
+        <meshBasicMaterial
+          ref={material}
+          color={color}
+          transparent
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh
+        position={[x, y + box.size[1] / 2 + 0.002, z]}
+        rotation-x={-Math.PI / 2}
+        renderOrder={-1}
+        receiveShadow
+      >
+        <planeGeometry args={[box.size[0], box.size[2]]} />
+        <shadowMaterial ref={shadow} depthWrite={false} />
+      </mesh>
+    </>
   );
 }
 
@@ -487,7 +419,7 @@ function CargoDriver({
 
 function SolidBox({ box, color }: { box: SceneBox; color: string }) {
   return (
-    <mesh position={box.center}>
+    <mesh position={box.center} receiveShadow>
       <boxGeometry args={box.size} />
       <meshLambertMaterial color={color} />
     </mesh>
@@ -816,7 +748,12 @@ export function TruckCanvas({
         : model.placed,
     [model, trucks]
   );
-  const groups = useMemo(() => groupInstances(units), [units]);
+  const cargoBounds = cargo?.layout.bounds;
+  const litBounds = useMemo(
+    () =>
+      cargoBounds ? unionBoxes([model.bounds, cargoBounds]) : model.bounds,
+    [cargoBounds, model]
+  );
   const boxUnits = useMemo(
     () =>
       units.filter(unit => unit.shape === 'crate' || unit.shape === 'carton'),
@@ -826,6 +763,7 @@ export function TruckCanvas({
   return (
     <Canvas
       flat
+      shadows="percentage"
       frameloop={visible ? 'demand' : 'never'}
       resize={RESIZE_OPTIONS}
       dpr={[1, MAX_PIXEL_RATIO]}
@@ -837,10 +775,10 @@ export function TruckCanvas({
       onPointerMissed={() => onSelect(null)}
     >
       <ambientLight intensity={theme.dark ? 1.5 : 1.9} />
-      <directionalLight position={[3, 6, 5]} intensity={1.7} />
       <directionalLight position={[6, 2, -2]} intensity={0.5} />
       {/* 아래 요소가 모두 이번 전환을 읽도록 맨 앞에 둔다. */}
       <CargoDriver cargo={cargo} motion={motion} onSettled={onCargoSettled} />
+      <CargoLight bounds={litBounds} units={units} motion={motion} />
       {model.kind === 'load' ? (
         trucks.map(entry => (
           <Fragment key={entry.slot}>
@@ -874,14 +812,7 @@ export function TruckCanvas({
           motion={motion}
         />
       )}
-      {groups.map(group => (
-        <InstancedBoxes
-          key={`${group.size?.join() ?? 'mixed'}:${group.instances.length}`}
-          group={group}
-          theme={theme}
-          motion={motion}
-        />
-      ))}
+      <CargoMeshes units={units} motion={motion} />
       <UnitEdges
         units={boxUnits}
         color={theme.dark ? '#14100d' : theme.ink}

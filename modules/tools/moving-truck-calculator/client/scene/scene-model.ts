@@ -36,14 +36,18 @@ export interface ScenePart {
 
 export interface SceneUnit {
   unitId: string;
+  /** 목록에서 고른 품목. 직접 입력한 짐과 박스는 null이다. */
+  itemId: string | null;
   label: string;
   shape: ItemShape;
   /** 계산에 쓴 포장 경계. */
   box: SceneBox;
   parts: ScenePart[];
+  /** 짐의 가로, 위, 앞이 장면에서 향하는 방향. */
+  axes: [Vector, Vector, Vector];
   /** 높이 방향이 바닥을 향하지 않게 놓였다. */
   lying: boolean;
-  /** 같은 행은 같은 색이다. */
+  /** 담은 행의 순서. 모양을 모르는 짐은 행마다 색이 다르다. */
   colorIndex: number;
   /** 같은 행의 이웃을 구분하는 명도 단계. */
   shade: number;
@@ -110,24 +114,8 @@ export interface TruckBody {
   groundY: number;
 }
 
-export interface InstanceGroup {
-  /** null이면 크기 1인 상자를 늘려 그린다. */
-  size: Vector | null;
-  instances: {
-    /** 부품을 크기로 묶은 뒤에도 어느 짐의 것인지 찾는다. */
-    unitId: string;
-    box: SceneBox;
-    tone: ShapeTone;
-    colorIndex: number;
-    shade: number;
-  }[];
-}
-
 const UNKNOWN_LABEL = '이름을 알 수 없는 짐';
 const SHADE_STEPS = 3;
-const MAX_INSTANCE_GROUPS = 48;
-/** 이보다 얇은 부품은 `TruckCanvas`가 모서리를 둥글리지 않아 따로 묶을 까닭이 없다. */
-const MIN_ROUNDED_MM = 69;
 /** 열린 문짝 끝에서 띄우는 거리. */
 const OUTSIDE_GAP_MM = 200;
 const OUTSIDE_SPACING_MM = 200;
@@ -202,6 +190,24 @@ export function toSceneBox(
 
 const ITEM_AXIS = { w: 0, d: 1, h: 2 } as const;
 
+/** 앞면(깊이 0)이 차량 앞이나 바닥 대신 후문이나 위를 보게 뒤집는다. */
+const facesBack = (itemAxis: number, vehicleAxis: number) =>
+  itemAxis === ITEM_AXIS.d && vehicleAxis !== 1;
+
+/** `buildParts`가 놓은 짐의 가로, 위, 앞 방향. */
+function getUnitAxes(orientation: Orientation): SceneUnit['axes'] {
+  return ([ITEM_AXIS.w, ITEM_AXIS.h, ITEM_AXIS.d] as const).map(itemAxis => {
+    const vehicleAxis = [...orientation].findIndex(
+      axis => ITEM_AXIS[axis as keyof typeof ITEM_AXIS] === itemAxis
+    );
+    // 차량의 폭 방향은 장면의 −z다. 앞은 깊이가 줄어드는 쪽이다.
+    const isReversed = vehicleAxis === 1 && itemAxis !== ITEM_AXIS.d;
+    const direction: Vector = [0, 0, 0];
+    direction[[0, 2, 1][vehicleAxis]] = isReversed ? -1 : 1;
+    return direction;
+  }) as SceneUnit['axes'];
+}
+
 function buildParts(
   shape: ItemShape,
   min: VehicleVector,
@@ -211,11 +217,9 @@ function buildParts(
   const axes = [...orientation].map(
     axis => ITEM_AXIS[axis as keyof typeof ITEM_AXIS]
   );
-  /** 앞면(깊이 0)이 차량 앞이나 바닥 대신 후문이나 위를 보게 뒤집는다. */
   const range = (part: ShapePart, vehicleAxis: 0 | 1 | 2) => {
     const axis = axes[vehicleAxis];
-    const flipped = axis === ITEM_AXIS.d && vehicleAxis !== 1;
-    return flipped
+    return facesBack(axis, vehicleAxis)
       ? [1 - part.max[axis], 1 - part.min[axis]]
       : [part.min[axis], part.max[axis]];
   };
@@ -350,7 +354,7 @@ function emptyReason(
   return null;
 }
 
-/** 같은 행은 같은 색, 같은 행의 이웃은 다른 명도로 만드는 함수를 돌려준다. */
+/** 같은 행은 같은 순서 번호를, 같은 행의 이웃은 다른 명도를 갖게 하는 함수를 돌려준다. */
 function createSceneUnitBuilder(
   units: TransportUnit[],
   pickShape: NonNullable<SceneModelInput['pickShape']>
@@ -377,10 +381,12 @@ function createSceneUnitBuilder(
     const shape = unit ? pickShape(unit) : 'crate';
     return {
       unitId,
+      itemId: unit?.itemId ?? null,
       label: unit?.label ?? UNKNOWN_LABEL,
       shape,
       box: toSceneBox(min, extent),
       parts: buildParts(shape, min, extent, orientation),
+      axes: getUnitAxes(orientation),
       lying: orientation[2] !== 'h',
       colorIndex: colorByRow.get(unit?.rowId ?? '') ?? 0,
       shade: (orderById.get(unitId) ?? 0) % SHADE_STEPS,
@@ -656,41 +662,6 @@ export function buildSceneModel({
     truck,
     unplaced,
   };
-}
-
-export function groupInstances(
-  units: Pick<SceneUnit, 'unitId' | 'parts' | 'colorIndex' | 'shade'>[]
-): InstanceGroup[] {
-  const groups = new Map<string, InstanceGroup>();
-  const thin: InstanceGroup = { size: null, instances: [] };
-  for (const { unitId, parts, colorIndex, shade } of units) {
-    for (const { box, tone } of parts) {
-      const sizeMm = box.size.map(value => Math.round(value * 1000));
-      if (Math.min(...sizeMm) < MIN_ROUNDED_MM) {
-        thin.instances.push({ unitId, box, tone, colorIndex, shade });
-        continue;
-      }
-      const key = sizeMm.join('×');
-      let group = groups.get(key);
-      if (!group) {
-        group = { size: box.size, instances: [] };
-        groups.set(key, group);
-      }
-      group.instances.push({ unitId, box, tone, colorIndex, shade });
-    }
-  }
-
-  // 상한을 넘으면 드문 크기만 각지게 합치고 자주 쓰는 크기는 둥글게 남긴다.
-  const rounded = [...groups.values()];
-  const hasMerged =
-    thin.instances.length > 0 || rounded.length > MAX_INSTANCE_GROUPS;
-  if (!hasMerged) return rounded;
-  const kept = MAX_INSTANCE_GROUPS - 1;
-  rounded.sort((a, b) => b.instances.length - a.instances.length);
-  const merged = [thin, ...rounded.slice(kept)].flatMap(
-    group => group.instances
-  );
-  return [...rounded.slice(0, kept), { size: null, instances: merged }];
 }
 
 /** direction에서 bounds의 중심을 볼 때 모든 모서리가 화면에 들어오는 거리. */

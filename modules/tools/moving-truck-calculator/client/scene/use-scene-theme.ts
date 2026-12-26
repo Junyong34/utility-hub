@@ -11,20 +11,7 @@ export interface SceneTheme {
   wall: string;
   floor: string;
   glass: string;
-  items: string[];
 }
-
-/** 선택 표시와 헷갈리지 않게 주황은 넣지 않는다. */
-const ITEM_COLORS = [
-  '#e3bf7c',
-  '#a9b792',
-  '#b5835a',
-  '#9db4bd',
-  '#d9a08b',
-  '#8f7a5d',
-  '#d8cba8',
-  '#7f9a86',
-];
 
 function subscribe(onChange: () => void) {
   const observer = new MutationObserver(onChange);
@@ -54,7 +41,6 @@ export function useSceneTheme(): SceneTheme {
       wall: token('--beige-deep', dark ? '#725936' : '#dfc99e'),
       floor: token('--cream', dark ? '#332314' : '#fff2cd'),
       glass: dark ? '#6f8791' : '#a9c0c8',
-      items: ITEM_COLORS,
     };
   }, [dark]);
 }

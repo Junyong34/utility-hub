@@ -1,6 +1,6 @@
 /**
  * 이삿짐 품목 카드와 박스 색상 이미지를 트럭 장면과 같은 도형으로 렌더링한다.
- * 재질은 moving-truck-images/materials.mjs에서 고른다.
+ * 부품과 재질은 트럭 장면의 cargo-parts.ts, cargo-materials.ts를 그대로 쓴다.
  *
  * node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs [--out=<폴더>] [품목 ID...]
  * node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs --boxes [--out=<폴더>]
@@ -12,24 +12,30 @@
  * --samples=<짝수>를 줄이면 색을 고르는 동안 빨리 그려 볼 수 있다.
  */
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { stripTypeScriptTypes } from 'node:module';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 
 import { BOX_COLORS } from '../modules/tools/moving-truck-calculator/client/scene/box-colors.ts';
+import {
+  getBoxMaterials,
+  getCargoMaterials,
+} from '../modules/tools/moving-truck-calculator/client/scene/cargo-materials.ts';
+import {
+  buildCargoParts,
+  CARGO_INSET,
+  CRATE_INSET,
+} from '../modules/tools/moving-truck-calculator/client/scene/cargo-parts.ts';
 import { pickItemShape } from '../modules/tools/moving-truck-calculator/client/scene/item-shape.ts';
 import { buildFloorModel } from '../modules/tools/moving-truck-calculator/client/scene/scene-model.ts';
 import {
   BOX_PRESETS,
   ITEMS,
 } from '../modules/tools/moving-truck-calculator/domain/items.ts';
-import {
-  getBoxMaterials,
-  getItemMaterials,
-} from './moving-truck-images/materials.mjs';
 import { renderItemInBrowser } from './moving-truck-images/render-item.mjs';
-import { smoothParts } from './moving-truck-images/smooth-parts.mjs';
 
 const THREE_DIR = path.join(process.cwd(), 'node_modules', 'three');
+const SCENE_DIR = 'modules/tools/moving-truck-calculator/client/scene';
 const DEFAULT_OUT = 'public/images/moving-truck/items';
 const DEFAULT_BOX_OUT = 'public/images/moving-truck/boxes';
 const DEFAULT_VARIANT_OUT = 'public/images/moving-truck/variants';
@@ -95,7 +101,7 @@ const RENDER = {
   margin: 0.12,
   yawDegrees: 30,
   pitchDegrees: 25,
-  inset: 0.006,
+  inset: CARGO_INSET,
   supersample: 1.5,
   samples: 256,
   quality: 0.85,
@@ -116,30 +122,13 @@ function buildParts(id, itemId, variantId, label, packedSize) {
   const { placed } = buildFloorModel([
     { id, rowId: id, itemId, variantId, label, packedSize },
   ]);
-  return smoothParts(
-    placed[0].parts.map(({ box, tone }) => ({ ...box, tone }))
-  );
+  return buildCargoParts(placed[0]);
 }
 
 function toMaterials(item, variantId) {
-  return getItemMaterials(
+  return getCargoMaterials(
     item.id,
     pickItemShape({ itemId: item.id, variantId, label: item.name })
-  );
-}
-
-/** 화장대 거울은 서랍과 같은 밝은 부분이다. 서랍은 앞에, 거울은 뒤에 있어 앞뒤로 가려낸다. */
-function markMirror(itemId, parts) {
-  if (itemId !== 'dressing-table') return parts;
-  const depths = parts.flatMap(({ center, size }) => [
-    center[2] - size[2] / 2,
-    center[2] + size[2] / 2,
-  ]);
-  const middle = (Math.min(...depths) + Math.max(...depths)) / 2;
-  return parts.map(part =>
-    part.tone === 'light' && part.center[2] < middle
-      ? { ...part, tone: 'mirror' }
-      : part
   );
 }
 
@@ -151,10 +140,7 @@ function toItemJob(item) {
   return {
     name: item.id,
     materials: toMaterials(item, variant?.id),
-    parts: markMirror(
-      item.id,
-      buildParts(item.id, item.id, variant?.id, item.name, size)
-    ),
+    parts: buildParts(item.id, item.id, variant?.id, item.name, size),
   };
 }
 
@@ -162,33 +148,8 @@ function toVariantJobs(item) {
   return item.variants.map(({ id, size }) => ({
     name: id,
     materials: toMaterials(item, id),
-    parts: markMirror(item.id, buildParts(id, item.id, id, item.name, size)),
+    parts: buildParts(id, item.id, id, item.name, size),
   }));
-}
-
-/** 종이 상자의 테이프를 앞면까지 접어 내려 붙인다. 트럭 장면에는 윗면만 있다. */
-function wrapTape(parts) {
-  const [body, tape] = parts;
-  const thickness = 0.003;
-  const tail = 0.07;
-  const top = body.center[1] + (body.size[1] - RENDER.inset) / 2;
-  const front = body.center[2] + (body.size[2] - RENDER.inset) / 2;
-  const [x] = tape.center;
-  // 테이프 폭은 상자 크기와 상관없이 같아 상자의 크기를 짐작하게 한다.
-  const width = 0.05 + RENDER.inset;
-  return [
-    body,
-    {
-      tone: 'light',
-      center: [x, top + thickness / 3, body.center[2]],
-      size: [width, thickness, body.size[2] + thickness],
-    },
-    {
-      tone: 'light',
-      center: [x, top - tail / 2 + thickness, front + thickness / 3],
-      size: [width, tail + RENDER.inset, thickness],
-    },
-  ];
 }
 
 /** 짐이 여백 안에 꽉 찰 때 한 픽셀이 나타내는 길이(m). */
@@ -213,9 +174,8 @@ function toBoxPaint(shape, color, preset) {
   );
   return {
     materials: getBoxMaterials(shape, color),
-    parts: shape === 'carton' ? wrapTape(parts) : parts,
-    // 바구니는 얇은 벽과 테두리 사이로 바닥이 비치지 않게 조금 겹친다.
-    ...(shape === 'plasticCrate' ? { inset: -0.004 } : {}),
+    parts,
+    ...(shape === 'plasticCrate' ? { inset: CRATE_INSET } : {}),
   };
 }
 
@@ -265,6 +225,13 @@ async function openPage(browser) {
             'three/addons/': '/examples/jsm/',
           },
         })}</script>`,
+      });
+    if (pathname.startsWith('/scene/'))
+      return route.fulfill({
+        contentType: 'text/javascript',
+        body: stripTypeScriptTypes(
+          await readFile(path.join(SCENE_DIR, path.basename(pathname)), 'utf8')
+        ),
       });
     return route.fulfill({
       contentType: 'text/javascript',

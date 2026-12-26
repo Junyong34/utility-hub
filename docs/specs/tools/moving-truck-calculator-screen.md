@@ -181,7 +181,7 @@
 - 트럭의 겉모습은 `scene/truck-shape.ts`가 톤수별로 정한다. 차체는 모두 흰색이고 모양과 띠 색으로 등급을 구분한다. 부품은 적재함 안쪽을 침범하지 않으며, ‘외벽’을 끄면 적재함 기둥과 지붕 레일도 숨긴다.
 - 식탁·책상·테이블은 크기가 달라도 상판 40mm, 다리 60mm로 그린다. 작은 짐은 해당 축의 1/3까지만 쓰고, 높이 120mm 이하는 다리 없는 상판으로 그린다.
 - 소파는 폭에 따라 쿠션이 1~4자리로 바뀌고, 식탁의자·유아의자·사무용 의자·안마의자·침대 프레임·매트리스·아기침대·놀이매트는 서로 다른 모양을 쓴다. 수납 가구는 폭과 높이에 따라 문짝·서랍·칸 수가 바뀐다. 가전 15종도 서로 다른 모양을 쓰고, 냉장고와 김치냉장고는 고른 규격의 도어 구성을 따른다(직접 입력하거나 규격 연결이 끊기면 4도어). 생활·기타 11종도 서로 다른 모양을 쓰며, 자전거·실내자전거·러닝머신·유모차는 가로와 깊이 중 긴 쪽을 앞뒤로 삼는다. 목록에서 고른 짐은 품목 ID를 먼저 보고, 직접 입력한 짐은 이름으로 고른다.
-- 얇은 부품(69mm 미만)은 크기와 상관없이 한 묶음으로 그린다. 묶음이 48개를 넘으면 개수가 적은 크기만 이 묶음에 합쳐 모서리가 각진다(`groupInstances`).
+- 짐의 재질과 모양은 짐 고르기 그림과 같다. `scene/cargo-parts.ts`가 부품을, `scene/cargo-materials.ts`가 재질을 정하고 그림 스크립트도 이 둘을 쓴다. 같은 도형과 재질의 부품은 크기가 달라도 한 번에 그린다(`groupCargo`). 모서리와 무늬는 셰이더(`cargo-shader.ts`)가 실제 길이에 맞춰 크기에 따라 늘어나지 않는다. 그림자는 짐이 바뀌거나 움직일 때만 다시 만든다.
 
 ### 4.5 적재 결과
 
@@ -273,6 +273,7 @@
 | 입력 한도                 | `domain/limits.ts`                                                                                                                            | 안내 문구도 이 값으로 만든다. 줄이면 저장된 목록이 거절될 수 있다                                   |
 | 저장 형식                 | `domain/types.ts`, `inventory-draft.ts`                                                                                                       | 옛 값을 못 읽으면 버전을 올린다. 복원 안내를 확인한다                                               |
 | 3D 모양                   | `client/scene/item-shape.ts`                                                                                                                  | 앞 규칙이 우선한다. 좌우 대칭과 포장 경계를 지킨다. 두께를 고정할 모양은 mm를 받는 함수로 정의한다  |
+| 짐의 재질                 | `client/scene/cargo-materials.ts`                                                                                                             | 이미지 스크립트로 품목·규격·박스 그림을 다시 만든다                                                 |
 | 트럭 겉모습               | `client/scene/truck-shape.ts`                                                                                                                 | 실제 제원의 비율을 따르고 짐 공간을 침범하지 않는다. 출처는 `moving-truck-data-sources.md`에 적는다 |
 | 제목, 설명, FAQ           | `domain/manifest.ts`                                                                                                                          | 공개 계약 해시 2곳(`public-surface`, `tool-catalog` 테스트)                                         |
 
@@ -303,6 +304,7 @@ pnpm build && pnpm exec playwright test tests/e2e/tools/moving-truck
 | 입력과 저장               | `client/form/*.test.mjs`, `domain/inventory*.test.mjs`                     |
 | 결과 문구                 | `ui/calculator/result-view.test.mjs`                                       |
 | 3D 좌표                   | `client/scene/scene-model.test.mjs`                                        |
+| 짐의 재질과 부품          | `client/scene/cargo-parts.test.mjs`, `smooth-parts.test.mjs`               |
 | 트럭 겉모습               | `client/scene/truck-shape.test.mjs`                                        |
 | 짐 이미지 파일            | `tests/integration/tools/moving-truck-asset-images.test.mjs`               |
 | 3D 다시 그리기, 그림 받기 | `tests/e2e/tools/moving-truck-rendering.spec.ts`                           |

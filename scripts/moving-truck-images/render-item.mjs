@@ -13,86 +13,38 @@ export async function renderItemInBrowser({ parts, options }) {
     await import('three/addons/environments/RoomEnvironment.js');
   const { width, height, supersample, samples, inset, materials } = options;
 
-  let seed = 7;
-  const random = () => {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
+  const { createRandom, drawFlutes, drawWeave, drawWoodGrain } =
+    await import('/scene/material-textures.ts');
 
-  const toTexture = (size, draw) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = size;
-    draw(canvas.getContext('2d'), size);
+  const random = createRandom();
+  const toTexture = canvas => {
     const texture = new THREE.CanvasTexture(canvas);
     texture.wrapS = texture.wrapT = THREE.MirroredRepeatWrapping;
     texture.anisotropy = 8;
     return texture;
   };
-  const woodGrain = (color, lineColor) => {
-    const texture = toTexture(1024, (context, size) => {
-      context.fillStyle = color;
-      context.fillRect(0, 0, size, size);
-      context.strokeStyle = lineColor;
-      for (let line = 0; line < 260; line++) {
-        const y = random() * size;
-        const wave = 3 + random() * 10;
-        const bend = 3 + random() * 6;
-        const phase = random() * 6;
-        context.globalAlpha = 0.04 + random() * 0.16;
-        context.lineWidth = 0.6 + random() * 3.5;
-        context.beginPath();
-        for (let x = 0; x <= size; x += 16)
-          context.lineTo(x, y + Math.sin((x / size) * bend + phase) * wave);
-        context.stroke();
-      }
-    });
-    texture.colorSpace = THREE.SRGBColorSpace;
-    return texture;
-  };
-  /** 골판지와 단프라의 세로 골. u축을 따라 이어지고 v축으로 되풀이된다. */
-  const flutes = ({ color, lineColor, lines, lineAlpha, specks = 0 }) => {
-    const texture = toTexture(1024, (context, size) => {
-      context.fillStyle = color;
-      context.fillRect(0, 0, size, size);
-      context.fillStyle = lineColor;
-      for (let line = 0; line < lines; line++) {
-        context.globalAlpha = lineAlpha * (0.7 + random() * 0.6);
-        context.fillRect(0, (line / lines) * size, size, size / lines / 2);
-      }
-      for (let speck = 0; speck < specks; speck++) {
-        context.globalAlpha = 0.05 + random() * 0.2;
-        context.fillRect(
-          random() * size,
-          random() * size,
-          2 + random() * 9,
-          1 + random() * 1.5
-        );
-      }
-    });
+  const toColorTexture = canvas => {
+    const texture = toTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     return texture;
   };
   const weave = () => {
-    const texture = toTexture(512, (context, size) => {
-      const image = context.createImageData(size, size);
-      for (let y = 0; y < size; y++)
-        for (let x = 0; x < size; x++) {
-          const thread =
-            Math.sin((x * Math.PI) / 4) * Math.sin((y * Math.PI) / 4);
-          const value = 128 + 60 * thread + (random() - 0.5) * 90;
-          image.data.set([value, value, value, 255], (y * size + x) * 4);
-        }
-      context.putImageData(image, 0, 0);
-    });
+    const texture = toTexture(drawWeave(random));
     texture.repeat.set(3, 3);
     return texture;
   };
   const toMaterial = ({ pattern, color, ...definition }) =>
     new THREE.MeshPhysicalMaterial({
       ...(pattern === 'wood'
-        ? { map: woodGrain(color, definition.lineColor) }
+        ? {
+            map: toColorTexture(
+              drawWoodGrain({ color, ...definition }, random)
+            ),
+          }
         : pattern === 'flute'
-          ? { map: flutes({ color, ...definition }) }
+          ? {
+              map: toColorTexture(drawFlutes({ color, ...definition }, random)),
+            }
           : { color }),
       ...(pattern === 'weave'
         ? { bumpMap: weave(), bumpScale: definition.bumpScale }

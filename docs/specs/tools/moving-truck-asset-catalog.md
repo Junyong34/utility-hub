@@ -12,6 +12,7 @@
 | 국내 브랜드 제품 규격        | `domain/brand-variants.ts`                                    |
 | 확인하지 못한 참고 크기      | `domain/size-presets.ts`                                      |
 | 3D 모양과 품목 연결          | `client/scene/item-shape.ts`                                  |
+| 짐의 재질                    | `client/scene/cargo-materials.ts`                             |
 | 박스 색상                    | `client/scene/box-colors.ts`                                  |
 | 품목 이미지                  | `public/images/moving-truck/items/<품목 ID>.webp`             |
 | 규격 이미지                  | `public/images/moving-truck/variants/<규격 ID>.webp`          |
@@ -58,8 +59,10 @@ node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs --
 
 ## 그림
 
-- 우리 3D 모양에 나무, 천, 가죽, 금속, 유리 같은 재질을 입혀 렌더링한다. 부드러운 그림자를 넣고 640×480으로 만든다. 품목마다 쓰는 재질은 `scripts/moving-truck-images/materials.mjs`에 적는다. 재질은 그림에만 적용되고 트럭 장면의 색은 그대로다.
-- 트럭 장면은 바퀴, 세탁기 문, 비스듬한 다리를 작은 상자로 흉내 낸다. 그림에서는 `smooth-parts.mjs`가 이것을 원기둥, 고리, 기울인 막대로 바꿔 계단처럼 보이지 않게 한다.
+- 우리 3D 모양에 나무, 천, 가죽, 금속, 유리 같은 재질을 입혀 렌더링한다. 부드러운 그림자를 넣고 640×480으로 만든다. 품목마다 쓰는 재질은 `client/scene/cargo-materials.ts`에 적는다. 트럭 장면의 짐도 같은 재질을 쓰므로, 재질을 바꾸면 그림을 다시 만들어야 둘이 어긋나지 않는다.
+- 모양은 바퀴, 세탁기 문, 비스듬한 다리를 작은 상자로 흉내 낸다. `client/scene/smooth-parts.ts`가 이것을 원기둥, 고리, 기울인 막대로 바꿔 그림과 트럭 장면에서 계단처럼 보이지 않게 한다.
+- 그림과 트럭 장면은 `client/scene/cargo-parts.ts`가 만든 같은 부품을 그린다. 조명은 다르다. 그림은 빛을 여러 번 겹쳐 그리고, 트럭 장면은 실시간으로 그려 그림자가 더 단순하다.
+- 모양을 알 수 없는 직접 입력 짐은 그림이 없으므로 트럭 장면에서 행마다 다른 색의 상자로 그린다. 이름으로 모양을 알아낸 짐은 모양이 같은 품목의 재질을 쓴다.
 - 재질 색은 보기용 예시다. 제품의 실제 색이나 소재가 아니다.
 - 다시 만들 때는 `node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs`를 실행한다. 규격 그림은 `--variants`를, 박스는 `--boxes`를 붙인다. 품목 ID를 적으면 그 품목만 만든다.
 - 그림을 만들면 카드에 쓰는 400×300 파일도 `small` 폴더에 함께 만든다. 큰 그림은 그대로 두고 작은 파일만 다시 만들 때는 `--small`을 붙인다.
@@ -257,7 +260,7 @@ node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs --
 
 - 종이 상자의 갈색은 가정이다. 나머지 색 이름은 판매처에서 확인했다. 색상값은 판매처가 공개하지 않아 화면용으로 정했다.
 - 색상은 모양 단위로 모았다. 모든 크기가 모든 색으로 판매된다는 뜻은 아니다.
-- **지금은 이미지에만 쓴다.** 트럭 장면은 짐을 구별하는 색을 쓴다. 사용자가 고른 박스 색을 장면에 반영하려면 입력값과 장면 색 선택을 함께 바꿔야 한다.
+- **트럭 장면과 규격 이미지는 모양마다 첫 번째 색을 쓴다.** 사용자가 고른 박스 색을 반영하려면 입력값에 색을 더해야 한다.
 
 ## 보류한 품목
 
@@ -273,4 +276,4 @@ node --experimental-strip-types scripts/generate-moving-truck-item-images.mjs --
 
 ## 다음 작업
 
-- 박스 색상을 고르고 트럭 장면에 반영하기
+- 박스 색상을 고르는 입력을 만들고 트럭 장면에 반영하기

@@ -2568,6 +2568,13 @@ const SHAPE_BY_ITEM_ID: Record<string, ItemShape> = {
   'pet-house': 'petHouse',
 };
 
+/** 모양이 같은 대표 품목. 이름으로 모양을 고른 짐의 재질을 정할 때 쓴다. */
+export function findItemIdByShape(shape: ItemShape): string | undefined {
+  return Object.keys(SHAPE_BY_ITEM_ID).find(
+    itemId => SHAPE_BY_ITEM_ID[itemId] === shape
+  );
+}
+
 /** 같은 품목이라도 규격마다 생김새가 다른 경우. 없으면 품목의 모양을 쓴다. */
 const SHAPE_BY_VARIANT_ID: Record<string, ItemShape> = {
   'refrigerator-lg-832': 'fridgeSideBySide',

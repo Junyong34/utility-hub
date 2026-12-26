@@ -1,17 +1,47 @@
+import { BOX_COLORS, type BoxColor } from './box-colors.ts';
+import { findItemIdByShape, type ItemShape } from './item-shape.ts';
+
 /**
- * 이삿짐 그림에만 쓰는 재질. 트럭 장면의 색과 배치 계산에는 영향을 주지 않는다.
+ * 짐 고르기 그림과 트럭 장면이 함께 쓰는 재질. 배치 계산에는 영향을 주지 않는다.
  *
  * pattern: 나뭇결(wood)이나 천 짜임(weave)을 입힌다.
  * corner: 모서리를 둥글리는 반지름(m). 천은 크게, 나무판은 작게 둔다.
  */
-const wood = (color, lineColor, roughness = 0.55) => ({
+export interface CargoMaterial {
+  color: string;
+  roughness: number;
+  corner: number;
+  metalness?: number;
+  clearcoat?: number;
+  sheen?: number;
+  opacity?: number;
+  pattern?: 'wood' | 'weave' | 'flute';
+  bumpScale?: number;
+  lineColor?: string;
+  /** 무늬가 긴 쪽 대신 높이를 따른다. */
+  upright?: boolean;
+  lines?: number;
+  lineAlpha?: number;
+  specks?: number;
+}
+
+export type CargoMaterials = Record<
+  'main' | 'light' | 'dark' | 'mirror',
+  CargoMaterial
+>;
+
+const wood = (
+  color: string,
+  lineColor: string,
+  roughness = 0.55
+): CargoMaterial => ({
   pattern: 'wood',
   color,
   lineColor,
   roughness,
   corner: 0.006,
 });
-const fabric = color => ({
+const fabric = (color: string): CargoMaterial => ({
   pattern: 'weave',
   color,
   roughness: 0.95,
@@ -19,7 +49,7 @@ const fabric = color => ({
   sheen: 0.6,
   corner: 0.045,
 });
-const leather = color => ({
+const leather = (color: string): CargoMaterial => ({
   pattern: 'weave',
   color,
   roughness: 0.5,
@@ -27,21 +57,25 @@ const leather = color => ({
   clearcoat: 0.3,
   corner: 0.035,
 });
-const plastic = (color, roughness = 0.45) => ({
+const plastic = (color: string, roughness = 0.45): CargoMaterial => ({
   color,
   roughness,
   clearcoat: 0.2,
   corner: 0.012,
 });
-const painted = color => ({ color, roughness: 0.65, corner: 0.006 });
-const metal = (color, metalness = 0.4) => ({
+const painted = (color: string): CargoMaterial => ({
+  color,
+  roughness: 0.65,
+  corner: 0.006,
+});
+const metal = (color: string, metalness = 0.4): CargoMaterial => ({
   color,
   roughness: 0.4,
   metalness,
   corner: 0.008,
 });
 
-export const MATERIALS = {
+const MATERIALS = {
   oak: wood('#cfa678', '#80552c'),
   birch: wood('#e2c9a4', '#a98254'),
   walnut: wood('#85583a', '#3c2110', 0.5),
@@ -107,10 +141,16 @@ export const MATERIALS = {
   leaf: { color: '#5c8650', roughness: 0.7, corner: 0.02 },
   clay: { color: '#b9694a', roughness: 0.85, corner: 0.01 },
   onggi: { color: '#5d3a2a', roughness: 0.28, clearcoat: 0.6, corner: 0.012 },
-};
+} satisfies Record<string, CargoMaterial>;
+
+type MaterialNames = [
+  main: keyof typeof MATERIALS,
+  light: keyof typeof MATERIALS,
+  dark: keyof typeof MATERIALS,
+];
 
 /** 품목마다 [본체, 밝은 부분, 짙은 부분]의 재질. */
-const ITEM_MATERIALS = {
+const ITEM_MATERIALS: Record<string, MaterialNames> = {
   // 소파·의자
   sofa: ['beigeFabric', 'sandFabric', 'beigeFabric'],
   recliner: ['camelLeather', 'camelLeather', 'brownLeather'],
@@ -222,25 +262,15 @@ const ITEM_MATERIALS = {
 };
 
 /** 같은 품목이라도 모양이 달라 부분의 뜻이 바뀌는 경우. */
-const SHAPE_MATERIALS = {
+const SHAPE_MATERIALS: Partial<Record<ItemShape, MaterialNames>> = {
   sofaHeadrest: ['creamLeather', 'creamLeather', 'blackSteel'],
   sofaSlimLeg: ['greyFabric', 'greyFabric', 'walnut'],
   sofaLow: ['sandFabric', 'whiteFabric', 'walnut'],
 };
 
-export function getItemMaterials(itemId, shape) {
-  const names = SHAPE_MATERIALS[shape] ?? ITEM_MATERIALS[itemId];
-  if (!names) throw new Error(`그림 재질이 없습니다: ${itemId}`);
-  const [main, light, dark] = names.map(name => {
-    if (!MATERIALS[name]) throw new Error(`없는 재질입니다: ${name}`);
-    return MATERIALS[name];
-  });
-  return { main, light, dark, mirror: MATERIALS.mirror };
-}
-
 /** 두 #rrggbb 색을 섞는다. amount가 1이면 target이다. */
-function mix(hex, target, amount) {
-  const channels = value =>
+function mix(hex: string, target: string, amount: number): string {
+  const channels = (value: string) =>
     [1, 3, 5].map(at => parseInt(value.slice(at, at + 2), 16));
   const goal = channels(target);
   return `#${channels(hex)
@@ -251,13 +281,18 @@ function mix(hex, target, amount) {
     )
     .join('')}`;
 }
-const lighten = (hex, amount) => mix(hex, '#ffffff', amount);
-const darken = (hex, amount) => mix(hex, '#000000', amount);
+const lighten = (hex: string, amount: number) => mix(hex, '#ffffff', amount);
+const darken = (hex: string, amount: number) => mix(hex, '#000000', amount);
 
 /** 박스는 판매 색상마다 그려서, 색을 받아 [본체, 밝은 부분, 짙은 부분]의 재질을 만든다. */
-const BOX_MATERIALS = {
+type BoxShape = keyof typeof BOX_COLORS;
+
+const BOX_MATERIALS: Record<
+  BoxShape,
+  (color: string, colorId: string) => CargoMaterial[]
+> = {
   carton: color => {
-    const board = {
+    const board: CargoMaterial = {
       pattern: 'flute',
       upright: true,
       color,
@@ -277,7 +312,7 @@ const BOX_MATERIALS = {
     return [board, tape, board];
   },
   danplaBox: color => {
-    const sheet = {
+    const sheet: CargoMaterial = {
       pattern: 'flute',
       upright: true,
       color,
@@ -311,7 +346,46 @@ const BOX_MATERIALS = {
   ],
 };
 
-export function getBoxMaterials(shape, { id, hex }) {
+export function getBoxMaterials(
+  shape: BoxShape,
+  { id, hex }: BoxColor
+): CargoMaterials {
   const [main, light, dark] = BOX_MATERIALS[shape](hex, id);
-  return { main, light, dark };
+  return { main, light, dark, mirror: MATERIALS.mirror };
+}
+
+const isBoxShape = (shape: ItemShape): shape is BoxShape => shape in BOX_COLORS;
+
+/** 모양을 모르는 짐은 그림이 없어 행마다 다른 색으로 구별한다. 선택 표시와 헷갈리지 않게 주황은 뺐다. */
+const UNKNOWN_COLORS = [
+  '#e3bf7c',
+  '#a9b792',
+  '#b5835a',
+  '#9db4bd',
+  '#d9a08b',
+  '#8f7a5d',
+  '#d8cba8',
+  '#7f9a86',
+];
+
+/** 품목 ID가 없는 직접 입력 짐은 모양이 같은 품목의 재질을 쓴다. */
+export function getCargoMaterials(
+  itemId: string | null,
+  shape: ItemShape,
+  colorIndex = 0
+): CargoMaterials {
+  if (isBoxShape(shape)) return getBoxMaterials(shape, BOX_COLORS[shape][0]);
+  const names =
+    SHAPE_MATERIALS[shape] ??
+    ITEM_MATERIALS[itemId ?? ''] ??
+    ITEM_MATERIALS[findItemIdByShape(shape) ?? ''];
+  if (!names) {
+    const paint = {
+      ...painted(UNKNOWN_COLORS[colorIndex % UNKNOWN_COLORS.length]),
+      corner: 0.02,
+    };
+    return { main: paint, light: paint, dark: paint, mirror: paint };
+  }
+  const [main, light, dark] = names.map(name => MATERIALS[name]);
+  return { main, light, dark, mirror: MATERIALS.mirror };
 }
