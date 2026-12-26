@@ -11,6 +11,7 @@ tags:
   - '취득세 신고 기한'
 category: '투자'
 categorySlug: 'investment'
+thumbnail: '/images/blog/land-transaction-permit-guide/thumbnail-v1.webp'
 ---
 
 토지거래허가구역에서 아파트를 살 때는 매매하려는 주택과 토지 지분이 공고의 허가 기준에 해당하는지 확인해야 합니다. 국토교통부는 2026년 12월 18일 서울 25개 구와 경기 12곳의 지정 기간을 **2027년 6월 30일까지 연장**한다고 발표했습니다. 임차인이 있는 집이라면 허가 여부와 함께 잔금일에 입주할 수 있는지부터 확인하세요. [국토교통부 12월 18일 발표](https://www.korea.kr/briefing/pressReleaseView.do?newsId=156794486)

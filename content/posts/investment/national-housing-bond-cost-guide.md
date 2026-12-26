@@ -13,6 +13,7 @@ tags:
 category: '투자'
 categorySlug: 'investment'
 ogImage: '/images/blog/national-housing-bond-cost-guide/bond-discount-comparison-chart.webp'
+thumbnail: '/images/blog/national-housing-bond-cost-guide/thumbnail-v1.webp'
 ---
 
 ## TL;DR

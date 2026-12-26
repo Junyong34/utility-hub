@@ -11,6 +11,7 @@ tags:
   - '월세 세액공제'
 category: '투자'
 categorySlug: 'investment'
+thumbnail: '/images/blog/year-end-tax-housing-deductions-2026/thumbnail-v1.webp'
 ---
 
 2027년 1월에 하는 연말정산에서 집과 관련해 받을 수 있는 공제는 **주담대 이자, 청약저축, 전세대출 원리금, 월세** 네 가지입니다. 이 가운데 월세만 세액공제이고 나머지 셋은 소득공제입니다. 홈택스 간소화 서비스는 1월 15일에 열리지만, 자료가 조회된다고 공제 요건까지 확인된 것은 아닙니다. 집주인 계좌로 보낸 월세처럼 아예 조회되지 않는 자료도 있습니다.

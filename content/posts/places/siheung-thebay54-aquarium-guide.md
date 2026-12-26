@@ -12,6 +12,7 @@ tags:
   - '시흥 아이와 가볼만한 곳'
 category: '아이와 갈 곳'
 categorySlug: 'places'
+thumbnail: '/images/blog/siheung-thebay54-aquarium-guide/thumbnail-v1.webp'
 placeIds:
   - 'gyeonggi-south-siheung-thebay54-aquarium'
 regions:

@@ -12,6 +12,7 @@ tags:
   - '아이돌봄 예치금'
 category: '혜택·지원금'
 categorySlug: 'benefits'
+thumbnail: '/images/blog/emergency-childcare-service-guide/thumbnail-v1.webp'
 ---
 
 ## 2026년 7월 13일 기준

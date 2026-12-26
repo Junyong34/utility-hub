@@ -13,6 +13,7 @@ tags:
 category: '투자'
 categorySlug: 'investment'
 ogImage: '/images/blog/apartment-purchase-extra-costs-checklist/extra-costs-breakdown-chart.webp'
+thumbnail: '/images/blog/apartment-purchase-extra-costs-checklist/thumbnail-v1.webp'
 ---
 
 ## TL;DR

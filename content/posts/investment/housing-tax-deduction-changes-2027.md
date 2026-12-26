@@ -11,6 +11,7 @@ tags:
   - '연말정산 주택 공제'
 category: '투자'
 categorySlug: 'investment'
+thumbnail: '/images/blog/housing-tax-deduction-changes-2027/thumbnail-v1.webp'
 ---
 
 2027년부터 월세 세액공제 한도가 연 1,000만 원에서 **1,400만 원**으로 오릅니다. 주담대 이자 공제에는 **대출받은 사람이 그 집에 살아야 한다**는 요건이 생깁니다. 두 내용을 담은 개정 세법은 2026년 12월 22일 공포돼 2027년 1월 1일 시행됩니다.

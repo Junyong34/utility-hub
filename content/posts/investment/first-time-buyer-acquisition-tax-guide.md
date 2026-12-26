@@ -11,6 +11,7 @@ tags:
   - '부동산 세금'
 category: '투자'
 categorySlug: 'investment'
+thumbnail: '/images/blog/first-time-buyer-acquisition-tax-guide/thumbnail-v1.webp'
 ---
 
 ## TL;DR

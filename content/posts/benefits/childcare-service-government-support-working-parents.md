@@ -12,6 +12,7 @@ tags:
   - '국민행복카드'
 category: '혜택·지원금'
 categorySlug: 'benefits'
+thumbnail: '/images/blog/childcare-service-government-support-working-parents/thumbnail-v1.webp'
 ---
 
 ## 2026년 7월 13일 기준

@@ -11,6 +11,7 @@ tags:
   - '한국소비자원 품질비교'
 category: '소비자 정보'
 categorySlug: 'consumer'
+thumbnail: '/images/blog/kca-air-purifier-compatible-filter-comparison/thumbnail-v1.webp'
 ---
 
 > 원문 발표일: 2026-07-28
