@@ -66,7 +66,7 @@
   - 모든 계산기(및 홈 히어로 계산기)는 사용자가 입력한 금액·소득·부채·면적을 live 브라우저 URL에 유지하지 않으며, 탭 내부 계산기 간 공통 입력값·초안·출처·수정 이력은 `sessionStorage`(`zento:calculator-session:v1`, `modules/calculator-session/*`)에 저장하고, 1회성 전달은 `shared/client/session-handoff.ts`(`zento:loan-handoff:v1`, `zento:funds-handoff:v1`, `zento:planner-handoff:v1`)를 사용한다.
   - `ShareButton`을 눌렀을 때만 공유용 URL(`share=1` 포함, 또는 하위 호환 기존 공유 링크)을 생성해 클립보드에 복사한다. URL 공유 지원 계산기(`home-buying-funds-calculator`, `dsr-calculator`, `loan-calculator`, `brokerage-fee-calculator`, `pyeong-calculator`, `rent-conversion-calculator`, `savings-calculator`)로 공유 링크가 진입하면 기존 세션/초안을 덮어쓰지 않는 격리된 `SharePreviewBanner` 미리보기 모드로 표시하며, 사용자는 `내 조건으로 돌아가기` 또는 `내 계산에 적용`을 명시적으로 선택할 수 있다(초기 1회 주소창 민감 쿼리 정리는 `stripSensitiveParamsFromCurrentUrl` 사용).
   - 각 계산기의 `CalculatorResetMenu`는 `이 계산기 초기화`와 `모든 계산기 초기화`(확인 모달, `generation` 무효화로 뒤로 가기/재진입 복원 차단, `localStorage`의 `zento:move-in-planner` 데이터는 보존)를 제공한다.
-  - `app/layout.tsx`의 초기 `gtag('config', ...)`는 `SENSITIVE_QUERY_PARAM_KEYS`를 제거한 `page_location`만 전달하며, `shared/client/analytics.ts`의 `trackGaEvent`는 금액성·PII 파라미터 키를 런타임에서 차단한다.
+  - GA4 태그는 `shared/client/google-tag.ts`가 `www.zento.kr`에서만 불러온다. 초기 `gtag('config', ...)`는 `SENSITIVE_QUERY_PARAM_KEYS`를 제거한 `page_location`만 전달하며, `shared/client/analytics.ts`의 `trackGaEvent`는 금액성·PII 파라미터 키를 런타임에서 차단한다.
 - canonical/OG가 page에서 미선언된 noindex page의 실제 parent metadata 병합 결과는 현재 코드 확인이 필요하다.
 
 ## API 계약

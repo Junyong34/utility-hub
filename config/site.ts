@@ -19,6 +19,8 @@ export const SITE_VERIFICATION_CONFIG = {
 
 export const WEB_ANALYTICS_CONFIG = {
   googleTagId: 'G-KG82C2B3TH',
+  /** GA를 실행할 유일한 호스트. 환경 변수로 바뀌는 `SITE_CONFIG.url`과 따로 둔다. */
+  productionHost: 'www.zento.kr',
 } as const;
 
 export const SHARE_COPY_CONFIG = {
