@@ -49,6 +49,7 @@ const EXPECTED_TOOL_IDS = [
   'holding-tax-calculator',
   'affordable-home-price-calculator',
   'moving-truck-calculator',
+  'jeonse-vs-purchase-calculator',
 ];
 
 const EXPECTED_MANIFEST_DIGESTS = {
@@ -99,6 +100,8 @@ const EXPECTED_MANIFEST_DIGESTS = {
     'fc0e418555c5c0b627dc5ea4468fabad0746dec3358d23715a84fb550ded61e7',
   'moving-truck-calculator':
     '6e371d69eb398371446f4f11a0935d38a091502f7ee6092619f69145a47e8215',
+  'jeonse-vs-purchase-calculator':
+    '680b9513feed8c160298e156375839132092f413f13ca3a54a36d8ca56d09590',
 };
 
 function sortSerializableValue(value) {
@@ -351,6 +354,13 @@ test('client navigation DTO는 전체 FAQ와 HowTo를 노출하지 않는다', (
       shortName: '이삿짐 톤수 계산기',
       category: 'calculator',
       href: '/tools/moving-truck-calculator',
+    },
+    {
+      id: 'jeonse-vs-purchase-calculator',
+      name: '전세와 매매 비용 비교',
+      shortName: '전세·매매 비교',
+      category: 'calculator',
+      href: '/tools/jeonse-vs-purchase-calculator',
     },
   ]);
 });

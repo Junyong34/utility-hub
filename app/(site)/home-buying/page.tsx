@@ -244,6 +244,13 @@ export default async function HomeBuyingPage({
                       매수 자금 리포트 미리 보기
                       <ArrowRight aria-hidden="true" className="size-3.5" />
                     </a>
+                    <Link
+                      href="/tools/jeonse-vs-purchase-calculator"
+                      className="inline-flex items-center gap-1 text-sm font-semibold text-primary-deep underline underline-offset-4 hover:text-primary dark:text-primary"
+                    >
+                      전세와 매매 비용 비교하기
+                      <ArrowRight aria-hidden="true" className="size-3.5" />
+                    </Link>
                   </div>
                 </CardContent>
               </Card>

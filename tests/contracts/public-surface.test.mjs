@@ -98,6 +98,7 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/tools/holding-tax-calculator',
   '/tools/affordable-home-price-calculator',
   '/tools/moving-truck-calculator',
+  '/tools/jeonse-vs-purchase-calculator',
   '/tools/rental-yield-calculator',
   '/tools/savings-calculator',
 ].sort();
@@ -150,6 +151,8 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
     'fc0e418555c5c0b627dc5ea4468fabad0746dec3358d23715a84fb550ded61e7',
   'moving-truck-calculator':
     '6e371d69eb398371446f4f11a0935d38a091502f7ee6092619f69145a47e8215',
+  'jeonse-vs-purchase-calculator':
+    '680b9513feed8c160298e156375839132092f413f13ca3a54a36d8ca56d09590',
 };
 
 function listFiles(directory) {
@@ -753,6 +756,24 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
         'home-buying-funds-calculator',
         'pyeong-calculator',
         'brokerage-fee-calculator',
+      ],
+    },
+    {
+      id: 'jeonse-vs-purchase-calculator',
+      href: '/tools/jeonse-vs-purchase-calculator',
+      name: '전세와 매매 비용 비교',
+      publishedAt: '2026-12-27',
+      category: 'calculator',
+      ogImage: null,
+      badge: 'NEW',
+      faqCount: 6,
+      howToCount: 4,
+      applicationCategory: 'FinanceApplication',
+      estimatedTime: 'PT2M',
+      relatedTools: [
+        'affordable-home-price-calculator',
+        'home-buying-funds-calculator',
+        'jeonse-guarantee-calculator',
       ],
     },
   ]);
