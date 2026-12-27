@@ -57,6 +57,7 @@ export function ScenarioSlider({
           max={max}
           step={1}
           value={value}
+          disabled={min === max}
           aria-valuetext={[valueText, changeText].filter(Boolean).join(', ')}
           onChange={event => onChange(event.target.valueAsNumber)}
           className="h-11 min-w-0 flex-1 cursor-pointer touch-pan-y accent-primary-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:accent-primary"
