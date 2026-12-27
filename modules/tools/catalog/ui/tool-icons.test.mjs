@@ -5,6 +5,7 @@ import { getAvailableIcons, getToolIcon, isValidIcon } from './tool-icons.ts';
 
 const REGISTERED_TOOL_ICONS = [
   'AlarmClock',
+  'ArrowLeftRight',
   'Box',
   'Calculator',
   'DicesIcon',

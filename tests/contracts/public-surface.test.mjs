@@ -99,6 +99,7 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/tools/affordable-home-price-calculator',
   '/tools/moving-truck-calculator',
   '/tools/jeonse-vs-purchase-calculator',
+  '/tools/mortgage-refinance-calculator',
   '/tools/rental-yield-calculator',
   '/tools/savings-calculator',
 ].sort();
@@ -153,6 +154,8 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
     '6e371d69eb398371446f4f11a0935d38a091502f7ee6092619f69145a47e8215',
   'jeonse-vs-purchase-calculator':
     '680b9513feed8c160298e156375839132092f413f13ca3a54a36d8ca56d09590',
+  'mortgage-refinance-calculator':
+    '5d5f523c9e5f0a45edf6d5421db37220848db273acc7c888dd1938757948999b',
 };
 
 function listFiles(directory) {
@@ -774,6 +777,24 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
         'affordable-home-price-calculator',
         'home-buying-funds-calculator',
         'jeonse-guarantee-calculator',
+      ],
+    },
+    {
+      id: 'mortgage-refinance-calculator',
+      href: '/tools/mortgage-refinance-calculator',
+      name: '주담대 갈아타기 계산기',
+      publishedAt: '2026-12-27',
+      category: 'calculator',
+      ogImage: null,
+      badge: 'NEW',
+      faqCount: 7,
+      howToCount: 4,
+      applicationCategory: 'FinanceApplication',
+      estimatedTime: 'PT2M',
+      relatedTools: [
+        'loan-calculator',
+        'mortgage-limit-calculator',
+        'dsr-calculator',
       ],
     },
   ]);

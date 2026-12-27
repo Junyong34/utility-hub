@@ -1,5 +1,6 @@
 import {
   AlarmClock,
+  ArrowLeftRight,
   Box,
   Calculator,
   DicesIcon,
@@ -14,6 +15,7 @@ import type { LucideIcon } from 'lucide-react';
 
 const toolIconMap = {
   AlarmClock,
+  ArrowLeftRight,
   Box,
   Calculator,
   DicesIcon,

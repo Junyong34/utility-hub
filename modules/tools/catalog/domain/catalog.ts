@@ -14,6 +14,7 @@ import { LAST_DIGIT_GAME_MANIFEST } from '../../last-digit-game/public.ts';
 import { LOAN_CALCULATOR_MANIFEST } from '../../loan-calculator/public.ts';
 import { LOTTO_MANIFEST } from '../../lotto/public.ts';
 import { MORTGAGE_LIMIT_CALCULATOR_MANIFEST } from '../../mortgage-limit-calculator/public.ts';
+import { MORTGAGE_REFINANCE_CALCULATOR_MANIFEST } from '../../mortgage-refinance-calculator/public.ts';
 import { MOVING_TRUCK_CALCULATOR_MANIFEST } from '../../moving-truck-calculator/public.ts';
 import { PURCHASE_POLICY_LOAN_ELIGIBILITY_MANIFEST } from '../../purchase-policy-loan-eligibility/public.ts';
 import { PYEONG_CALCULATOR_MANIFEST } from '../../pyeong-calculator/public.ts';
@@ -60,6 +61,7 @@ export const TOOL_MANIFESTS = [
   AFFORDABLE_HOME_PRICE_CALCULATOR_MANIFEST,
   MOVING_TRUCK_CALCULATOR_MANIFEST,
   JEONSE_VS_PURCHASE_CALCULATOR_MANIFEST,
+  MORTGAGE_REFINANCE_CALCULATOR_MANIFEST,
 ] as const satisfies readonly ToolManifest[];
 
 export type ToolId = (typeof TOOL_MANIFESTS)[number]['id'];
@@ -99,6 +101,8 @@ export const TOOL_CONFIGS: Record<string, ToolManifest> = {
   [MOVING_TRUCK_CALCULATOR_MANIFEST.id]: MOVING_TRUCK_CALCULATOR_MANIFEST,
   [JEONSE_VS_PURCHASE_CALCULATOR_MANIFEST.id]:
     JEONSE_VS_PURCHASE_CALCULATOR_MANIFEST,
+  [MORTGAGE_REFINANCE_CALCULATOR_MANIFEST.id]:
+    MORTGAGE_REFINANCE_CALCULATOR_MANIFEST,
 };
 
 export type ToolSectionId = 'real-estate' | 'living';
@@ -160,6 +164,7 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
       'mortgage-limit-calculator',
       'dsr-calculator',
       'loan-calculator',
+      'mortgage-refinance-calculator',
       'purchase-policy-loan-eligibility',
     ],
   },

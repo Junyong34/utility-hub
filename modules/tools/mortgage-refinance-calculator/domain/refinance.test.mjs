@@ -9,6 +9,7 @@ import {
   estimateSwitchingCosts,
   findRateCeiling,
   getExitFees,
+  rankChoices,
 } from './refinance.ts';
 
 // 검산 예시: docs/plans/2026-12-27-mortgage-refinance-calculator-plan.md
@@ -278,6 +279,60 @@ test('exit_fees_restart_when_the_loan_is_switched', () => {
     [74, 147]
   );
   assert.deepEqual(threeYears, { keepWon: 0, nowWon: 0 });
+});
+
+test('choices_are_ranked_by_how_much_less_they_cost_than_keeping', () => {
+  const rank = (changes, month) => {
+    const { choices, isClose } = rankChoices(
+      compareRefinance(example(changes)),
+      month
+    );
+    return [
+      choices.map(({ kind, savingWon }) => [kind, manWon(savingWon)]),
+      isClose,
+    ];
+  };
+
+  assert.deepEqual(
+    [
+      rank({}, 60),
+      rank({}, 12),
+      rank({ newRatePercent: 4.78 }, 60),
+      rank({ loanDate: '2023-12-27' }, 60),
+    ],
+    [
+      [
+        [
+          ['now', 529],
+          ['wait', 369],
+          ['keep', 0],
+        ],
+        false,
+      ],
+      [
+        [
+          ['keep', 0],
+          ['now', -63],
+        ],
+        false,
+      ],
+      [
+        [
+          ['wait', 110],
+          ['now', 84],
+          ['keep', 0],
+        ],
+        true,
+      ],
+      [
+        [
+          ['now', 676],
+          ['keep', 0],
+        ],
+        false,
+      ],
+    ]
+  );
 });
 
 test('longer_new_term_lowers_the_payment_but_raises_the_total', () => {

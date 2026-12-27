@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { formatCurrencyToKoreanUnits } from '@/shared/domain/money-formatting';
 import type { PrepaymentFeeResult } from '../public.ts';
@@ -108,6 +109,16 @@ export function PrepaymentFeeResultCard({
             </p>
           </div>
         )}
+
+        <p className="text-center text-sm break-keep text-muted-foreground">
+          다른 은행으로 옮기려고 갚는다면{' '}
+          <Link
+            href="/tools/mortgage-refinance-calculator"
+            className="font-semibold text-primary-deep underline underline-offset-4 hover:text-primary dark:text-primary"
+          >
+            주담대 갈아타기 비교하기
+          </Link>
+        </p>
       </CardContent>
     </Card>
   );

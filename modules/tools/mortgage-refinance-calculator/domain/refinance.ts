@@ -279,6 +279,34 @@ export function compareRefinance(input: RefinanceInput): RefinanceComparison {
   };
 }
 
+export interface RefinanceChoice {
+  kind: 'now' | 'wait' | 'keep';
+  costWon: number;
+  /** 유지보다 적게 드는 금액. 더 들면 음수 */
+  savingWon: number;
+}
+
+/** 비용이 적은 순서. 기다리는 달이 지나기 전에는 기다리는 방법이 유지와 같아서 뺀다. */
+export function rankChoices(
+  comparison: RefinanceComparison,
+  month: number
+): { choices: RefinanceChoice[]; isClose: boolean } {
+  const { keepWon, nowWon, waitWon } = comparison.months[month];
+  const costs: [RefinanceChoice['kind'], number][] = [
+    ['now', nowWon],
+    ['keep', keepWon],
+  ];
+  if (waitWon !== null && month > comparison.waitMonths)
+    costs.push(['wait', waitWon]);
+  const choices = costs
+    .map(([kind, costWon]) => ({ kind, costWon, savingWon: keepWon - costWon }))
+    .sort((a, b) => a.costWon - b.costWon);
+  return {
+    choices,
+    isClose: choices[1].costWon - choices[0].costWon < CLOSE_GAP_WON,
+  };
+}
+
 /** 그 기간에 지금 갈아탄 비용이 유지를 넘지 않는 가장 높은 새 금리(%, 소수 둘째 자리 버림) */
 export function findRateCeiling(
   input: RefinanceInput,
