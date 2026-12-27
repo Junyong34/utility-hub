@@ -71,14 +71,14 @@ export function PrepaymentFeeResultCard({
           <div className="flex justify-between items-center">
             <ResultSummaryLabel
               label="잔존기간"
-              tooltipContent="면제시작까지기간-상환기일까지 기간"
+              tooltipContent="상환일부터 수수료가 없어지는 날까지예요."
             />
             <span className="font-medium">{result.remainingDays}일</span>
           </div>
           <div className="flex justify-between items-center">
             <ResultSummaryLabel
               label="대출기간"
-              tooltipContent="면제시작까지기간"
+              tooltipContent="대출일부터 수수료가 없어지는 날까지예요. 만기가 더 빠르면 만기까지예요."
             />
             <span className="font-medium">{result.totalDays}일</span>
           </div>

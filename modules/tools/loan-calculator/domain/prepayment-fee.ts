@@ -10,7 +10,9 @@ import { addYears } from 'date-fns';
  */
 export interface PrepaymentFeeResult {
   prepaymentFee: number;
+  /** 상환일부터 수수료가 없어지는 날까지 */
   remainingDays: number;
+  /** 대출일부터 수수료가 없어지는 날까지 */
   totalDays: number;
   appliedFeeRate: number;
   isExempted: boolean;
@@ -30,6 +32,10 @@ function calculateDaysDifference(startDate: Date, endDate: Date): number {
 
 /**
  * 중도상환수수료 계산
+ *
+ * 수수료는 대출일부터 3년까지만 붙으므로, 만기가 더 길면 3년째 되는 날을 만기로 보고 나눈다.
+ * 은행 안내의 계산식은 `상환금액 × 수수료율 × 남은 일수 ÷ 대출기간(최대 3년)`이다(2026-12-27 확인).
+ * https://kbthink.com/loan/borrow-guide/early-repayment-fee-reduction.html
  *
  * @param repaymentAmount 중도 상환할 금액
  * @param feeRate 수수료율 (%)
@@ -63,14 +69,12 @@ export function calculatePrepaymentFee(
     };
   }
 
-  // 전체 대출 기간 (일)
-  const totalDays = calculateDaysDifference(loanDate, maturityDate);
-
-  // 잔존 기간 (일)
-  const remainingDays = calculateDaysDifference(repaymentDate, maturityDate);
-
-  // 면제 기간 확인 (대출일 기준 +N년 달력 날짜)
+  // 수수료를 매기는 마지막 날: 면제가 시작되는 날(대출일 기준 +N년 달력 날짜)과 만기 중 빠른 날
   const exemptionEndDate = addYears(loanDate, exemptionYears);
+  const feeEndDate =
+    exemptionEndDate < maturityDate ? exemptionEndDate : maturityDate;
+  const totalDays = calculateDaysDifference(loanDate, feeEndDate);
+  const remainingDays = calculateDaysDifference(repaymentDate, feeEndDate);
 
   // 면제 기간 이후인 경우, 수수료 없음
   if (repaymentDate >= exemptionEndDate) {
