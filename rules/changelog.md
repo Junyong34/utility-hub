@@ -43,6 +43,12 @@
 - 첫 페이지 상위 10편(투자 6, 아이와 갈 곳 1, 소비자 정보 1, 혜택·지원금 2)의 1200×750 WebP 종이 입체 썸네일을 생성·적용하고 단위·통합·E2E 테스트와 운영 가이드를 추가했다. 나머지 10편(육아 3, 주차 7)은 이미지 생성 할당량 초기화 후 이어서 적용한다.
 - 전체 공개 글 95편(기적용 10편 + 잔여 85편)의 고유 장면 설계표(`scripts/blog/thumbnail-scenes.json`), 순수 파이프라인(`scripts/blog/thumbnail-pipeline.mjs`), 일괄 생성·변환·frontmatter 반영 CLI(`pnpm generate-blog-thumbnails`), 통합 검증 테스트(`tests/integration/blog/thumbnail-pipeline.test.mjs`)를 추가했다.
 
+### 월세 세액공제 계산기 2027년분 추가
+
+- 2027년에 낸 월세를 한도 1,400만 원으로 계산한다. 새해 초에는 2026년 월세를 정산하므로 기본 연도는 2026년을 유지한다.
+- 2027년 월세가 15% 구간이면 청년일 때의 공제액(17%)을 따로 알려 준다. 청년 나이를 정하는 시행령이 나오지 않아 결과는 15%로 계산한다.
+- 두 해의 한도와 공제율을 비교한 표와 [2027년 달라지는 주택 공제](../content/posts/investment/housing-tax-deduction-changes-2027.md) 링크를 추가했다.
+
 ### 연말정산 주택 공제 글 2편
 
 - [2026년 귀속 주택 공제 4가지](../content/posts/investment/year-end-tax-housing-deductions-2026.md)에 주담대 이자, 청약저축, 전세대출, 월세 공제의 조건·한도와 홈택스·공시가격 조회 방법을 정리했다.

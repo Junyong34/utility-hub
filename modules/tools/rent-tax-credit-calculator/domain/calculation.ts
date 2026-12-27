@@ -1,5 +1,5 @@
 import type { EligibilityCheck } from '../../../../shared/contracts/eligibility.ts';
-import { RENT_TAX_CREDIT_POLICY } from './policies.ts';
+import { isRentTaxCreditYear, RENT_TAX_CREDIT_POLICY } from './policies.ts';
 
 export type RentTaxIncome =
   | { kind: 'wages-only' }
@@ -36,6 +36,8 @@ export type RentTaxCreditResult =
       kind: 'calculated';
       checks: RentTaxCheck[];
       credit: number;
+      /** 청년으로 인정될 때의 공제액. 이미 17%이거나 청년 규정이 없는 해는 null */
+      youthCredit: number | null;
       ratePercent: number;
       rentLimit: number;
       eligibleRent: number;
@@ -78,14 +80,15 @@ function meetsDwellingCriteria(input: RentTaxCreditInput): boolean | null {
 export function calculateRentTaxCredit(
   input: RentTaxCreditInput
 ): RentTaxCreditResult {
-  if (input.year !== policy.year) {
+  if (!isRentTaxCreditYear(input.year)) {
     return {
       kind: 'unsupported',
       message:
-        '아직 지원하지 않는 기간입니다. 2026년에 낸 월세만 계산할 수 있어요.',
+        '아직 지원하지 않는 기간이에요. 2026년과 2027년에 낸 월세만 계산할 수 있어요.',
     };
   }
 
+  const yearPolicy = policy.years[input.year];
   const {
     grossSalary,
     monthlyRent,
@@ -183,14 +186,20 @@ export function calculateRentTaxCredit(
       ? policy.higherRatePercent
       : policy.ratePercent;
   const paidRent = monthlyRent * paidMonths;
-  const rentLimit = Math.max(0, policy.rentLimit - headRent);
+  const rentLimit = Math.max(0, yearPolicy.rentLimit - headRent);
   const eligibleRent = Math.min(paidRent, rentLimit);
-  const credit = Math.floor((eligibleRent * ratePercent) / 100);
+  const creditAt = (percent: number) =>
+    Math.floor((eligibleRent * percent) / 100);
+  const credit = creditAt(ratePercent);
 
   return {
     kind: 'calculated',
     checks,
     credit,
+    youthCredit:
+      yearPolicy.youthHigherRate && ratePercent < policy.higherRatePercent
+        ? creditAt(policy.higherRatePercent)
+        : null,
     ratePercent,
     rentLimit,
     eligibleRent,

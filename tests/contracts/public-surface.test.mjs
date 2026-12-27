@@ -125,7 +125,7 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
   'brokerage-fee-calculator':
     '367574b5735ecbc2dd2c462df93f186bda7c578708970d8eab4ef0ee9c004f75',
   'rent-tax-credit-calculator':
-    'd776d83f4245bbc945e947c30383ad239a6233c12576f7c3b24a5d11fb24cc1f',
+    '327aaf853fd8bc60fd8ffc0402fe00f8b88a0a7362cff4a37434f4723c51635b',
   'jeonse-guarantee-calculator':
     'd087ed2cdf3d30f0f1db22906151ff405c0508d6fe192621f905f15457a1f203',
   'rental-yield-calculator':
@@ -526,7 +526,7 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       category: 'calculator',
       ogImage: null,
       badge: null,
-      faqCount: 4,
+      faqCount: 5,
       howToCount: 3,
       applicationCategory: 'FinanceApplication',
       estimatedTime: 'PT1M',
