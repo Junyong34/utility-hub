@@ -63,6 +63,10 @@ const STAGE_LINKS: Record<
         href: '/tools/home-buying-funds-calculator',
         label: '필요한 현금 계산 (주택 구입 자금 계산기)',
       },
+      {
+        href: '/tools/moving-truck-calculator',
+        label: '이삿짐 양 가늠하기 (이삿짐 톤수 계산기)',
+      },
     ],
   },
   prepare: {
@@ -77,6 +81,10 @@ const STAGE_LINKS: Record<
       {
         href: `${PLANNER_PATH}/balance`,
         label: '잔금·대출 실행일 납부 내역 정리 (플래너)',
+      },
+      {
+        href: '/tools/moving-truck-calculator',
+        label: '옮길 짐과 두고 갈 짐 비교 (이삿짐 톤수 계산기)',
       },
     ],
   },

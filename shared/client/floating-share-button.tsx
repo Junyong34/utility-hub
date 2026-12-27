@@ -15,6 +15,7 @@ import {
 interface FloatingShareButtonProps {
   className?: string;
   toolbar?: boolean;
+  copyLinkLabel?: string;
 }
 
 function subscribeToNothing() {
@@ -32,6 +33,7 @@ function getServerCanNativeShare() {
 export function FloatingShareButton({
   className,
   toolbar = false,
+  copyLinkLabel = '링크 복사',
 }: FloatingShareButtonProps) {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = React.useState(false);
@@ -220,7 +222,7 @@ export function FloatingShareButton({
             ) : (
               <Link2 className="h-5 w-5" aria-hidden="true" />
             )}
-            링크 복사
+            {copyLinkLabel}
           </Button>
         </div>
       )}

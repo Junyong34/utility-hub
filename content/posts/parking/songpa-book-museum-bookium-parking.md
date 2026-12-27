@@ -11,6 +11,7 @@ tags:
   - '송파구 아이와 갈만한 곳'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/songpa-book-museum-bookium-parking/thumbnail-v1.webp'
 ---
 
 ## TL;DR

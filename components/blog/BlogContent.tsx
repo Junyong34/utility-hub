@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { PostList } from './PostList';
+import type { BlogCardTrackingMeta } from './PostCard';
 import { CategoryFilter } from './CategoryFilter';
 import { BlogHeroSection } from './BlogHeroSection';
 import { BlogPaginationNav } from './BlogPaginationNav';
@@ -12,6 +13,16 @@ import type {
   BlogPostSummary,
   PostsPageResponse,
 } from '@/lib/blog/types';
+import {
+  BLOG_CLICK_SOURCE_STORAGE_KEY,
+  buildBlogCardEventParams,
+  buildBlogListViewParams,
+  getBlogViewportGroup,
+  serializeBlogClickSource,
+  type BlogExperimentVariant,
+  type BlogListType,
+} from '@/lib/blog/analytics';
+import { trackGaEvent } from '@/shared/client/analytics';
 import { Breadcrumb } from '@/components/seo';
 import { getBlogMainBreadcrumbItems } from '@/lib/blog/breadcrumb';
 import { BLOG_POSTS_PER_PAGE, queryBlogPostsPage } from '@/lib/blog/pagination';
@@ -188,10 +199,126 @@ export function BlogContent({
     return () => observer.disconnect();
   }, []);
 
-  const allLoadedPosts = data?.pages.flatMap(page => page.posts) ?? [];
+  const allLoadedItems = useMemo(
+    () =>
+      data?.pages.flatMap(page =>
+        page.posts.map(post => ({ post, page: page.currentPage }))
+      ) ?? [],
+    [data?.pages]
+  );
+  const allLoadedPosts = useMemo(
+    () => allLoadedItems.map(item => item.post),
+    [allLoadedItems]
+  );
   const totalPosts = data?.pages[0]?.total ?? activeInitialPage.total;
   const shouldShowPaginationNav =
     !hasClientSideFilter && activeInitialPage.totalPages > 1;
+
+  const listType: BlogListType = searchQuery.trim()
+    ? 'search'
+    : effectiveCategory
+      ? 'category'
+      : 'all';
+  const trackedCategorySlug = effectiveCategory ?? 'all';
+  const trackedPage = activeInitialPage.currentPage;
+  const experimentVariant: BlogExperimentVariant = activeInitialPage.posts.some(
+    post => Boolean(post.thumbnail?.trim())
+  )
+    ? 'thumbnail_v1'
+    : 'og_baseline';
+  const visitKey = `${listType}|${trackedCategorySlug}|${trackedPage}`;
+
+  const sentListViewsRef = useRef<Set<string>>(new Set());
+  const viewedCardsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (sentListViewsRef.current.has(visitKey)) return;
+    sentListViewsRef.current.add(visitKey);
+
+    trackGaEvent(
+      'blog_list_view',
+      buildBlogListViewParams({
+        listType,
+        categorySlug: trackedCategorySlug,
+        page: trackedPage,
+        experimentVariant,
+        viewportGroup: getBlogViewportGroup(window.innerWidth),
+      })
+    );
+  }, [experimentVariant, listType, trackedCategorySlug, trackedPage, visitKey]);
+
+  const handleCardView = useCallback(
+    (meta: BlogCardTrackingMeta) => {
+      const cardVisitKey = `${visitKey}::${meta.postKey}`;
+      if (viewedCardsRef.current.has(cardVisitKey)) return;
+      viewedCardsRef.current.add(cardVisitKey);
+
+      trackGaEvent(
+        'blog_card_view',
+        buildBlogCardEventParams({
+          postKey: meta.postKey,
+          categorySlug: meta.categorySlug,
+          listType: meta.listType,
+          page: meta.page,
+          position: meta.position,
+          experimentVariant,
+          thumbnailKind: meta.thumbnailKind,
+          viewportGroup: getBlogViewportGroup(window.innerWidth),
+        })
+      );
+    },
+    [experimentVariant, visitKey]
+  );
+
+  const handleCardClick = useCallback(
+    (meta: BlogCardTrackingMeta) => {
+      // 1초 미만 빠른 클릭과 키보드 선택도 노출을 먼저 한 번 기록한다.
+      handleCardView(meta);
+
+      const viewportGroup = getBlogViewportGroup(window.innerWidth);
+      trackGaEvent(
+        'blog_card_click',
+        buildBlogCardEventParams({
+          postKey: meta.postKey,
+          categorySlug: meta.categorySlug,
+          listType: meta.listType,
+          page: meta.page,
+          position: meta.position,
+          experimentVariant,
+          thumbnailKind: meta.thumbnailKind,
+          viewportGroup,
+        })
+      );
+
+      try {
+        window.sessionStorage.setItem(
+          BLOG_CLICK_SOURCE_STORAGE_KEY,
+          serializeBlogClickSource({
+            postKey: meta.postKey,
+            listType: meta.listType,
+            page: meta.page,
+            position: meta.position,
+            experimentVariant,
+            thumbnailKind: meta.thumbnailKind,
+            viewportGroup,
+            clickedAt: Date.now(),
+          })
+        );
+      } catch {
+        // sessionStorage 접근이 제한된 환경에서는 조용히 무시한다.
+      }
+    },
+    [experimentVariant, handleCardView]
+  );
+
+  const listTracking = useMemo(
+    () => ({
+      listType,
+      onCardView: handleCardView,
+      onCardClick: handleCardClick,
+    }),
+    [handleCardClick, handleCardView, listType]
+  );
 
   const handleSearchSubmit = () => {
     setSearchQuery(searchInput);
@@ -304,7 +431,11 @@ export function BlogContent({
           </div>
         ) : (
           <>
-            <PostList posts={allLoadedPosts} />
+            <PostList
+              posts={allLoadedPosts}
+              items={allLoadedItems}
+              tracking={listTracking}
+            />
 
             {/* Intersection Observer 타겟 */}
             <div

@@ -80,8 +80,8 @@ export default async function MortgageLimitCalculatorPage() {
               </h1>
               <p className="mt-1 text-muted-foreground">
                 매매가·담보 시가, 소재지, 연소득, 기존 대출을 바탕으로 LTV·총액
-                상한·스트레스 DSR 중 실제 빌릴 수 있는 한도와 방공제 후
-                실수령액을 확인하세요.
+                상한·스트레스 DSR 중 예상 대출 한도와 방공제 후 실수령액을
+                확인하세요.
               </p>
             </section>
 

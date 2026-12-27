@@ -1,0 +1,1012 @@
+[
+  {
+    "slug": "housing-tax-deduction-changes-2027",
+    "categorySlug": "investment",
+    "priorityGroup": "done-top10",
+    "readerQuestion": "2027년부터 어떤 주택 공제가 언제 달라지나?",
+    "primaryObject": "desk flip calendar",
+    "secondaryObject": "miniature house",
+    "scene": "A desk flip calendar with its front cream page gently curling over and a vivid tangerine-orange top band, standing beside a miniature ivory paper house with a tangerine-orange roof.",
+    "avoid": ["no year digits", "no calendar numbers"]
+  },
+  {
+    "slug": "year-end-tax-housing-deductions-2026",
+    "categorySlug": "investment",
+    "priorityGroup": "done-top10",
+    "readerQuestion": "연말정산 주택 공제 4가지를 어떻게 챙겨야 하나?",
+    "primaryObject": "four-row checklist clipboard",
+    "secondaryObject": "house-shaped binder clip",
+    "scene": "An ink-brown paper clipboard holding a four-row ivory checklist with four crisp check marks in warm sand squares, clamped at the top by a vivid tangerine-orange house-shaped binder clip.",
+    "avoid": ["no pencil", "no Korean or English text"]
+  },
+  {
+    "slug": "land-transaction-permit-guide",
+    "categorySlug": "investment",
+    "priorityGroup": "done-top10",
+    "readerQuestion": "매수하려는 아파트가 토지거래허가구역에 해당하나?",
+    "primaryObject": "folded parcel map",
+    "secondaryObject": "magnifying glass",
+    "scene": "A folded warm-sand and ivory geometric parcel map with one polygonal plot highlighted in vivid tangerine-orange, inspected through a hovering ink-brown magnifying glass.",
+    "avoid": ["no street names", "no real city outlines"]
+  },
+  {
+    "slug": "apartment-purchase-extra-costs-checklist",
+    "categorySlug": "investment",
+    "priorityGroup": "done-top10",
+    "readerQuestion": "매매가 외에 어떤 부대비용이 더 붙나?",
+    "primaryObject": "house-head apartment key",
+    "secondaryObject": "curling receipt ribbon",
+    "scene": "An ink-brown paper apartment key with a subtle house-silhouette head linked by a warm sand ring to a long curling ivory paper receipt topped with a vivid tangerine-orange fold.",
+    "avoid": ["no prices", "no currency symbols"]
+  },
+  {
+    "slug": "first-time-buyer-acquisition-tax-guide",
+    "categorySlug": "investment",
+    "priorityGroup": "done-top10",
+    "readerQuestion": "생애최초 취득세 감면으로 얼마나 덜 내나?",
+    "primaryObject": "paper scissors",
+    "secondaryObject": "tangerine tax slip",
+    "scene": "A miniature ivory-and-sand paper house standing beside bold ink-brown paper scissors neatly snipping off a corner tab from a blank vivid tangerine-orange tax slip card.",
+    "avoid": ["no percentages", "no currency numbers"]
+  },
+  {
+    "slug": "national-housing-bond-cost-guide",
+    "categorySlug": "investment",
+    "priorityGroup": "done-top10",
+    "readerQuestion": "국민주택채권은 왜 매입액보다 실부담액이 훨씬 적나?",
+    "primaryObject": "bond certificate sheet",
+    "secondaryObject": "perforated corner coupon",
+    "scene": "A folded ivory-and-sand paper bond certificate with a blank sand seal and decorative horizontal ink-brown lines, while a vivid tangerine-orange perforated corner coupon peels cleanly upward.",
+    "avoid": ["no writing on seal", "no monetary digits"]
+  },
+  {
+    "slug": "siheung-thebay54-aquarium-guide",
+    "categorySlug": "places",
+    "priorityGroup": "done-top10",
+    "readerQuestion": "아이와 더베이54 아쿠아리움 관람과 입장 준비는 어떤가?",
+    "primaryObject": "aquarium viewing window frame",
+    "secondaryObject": "blank admission stub",
+    "scene": "A rounded ink-brown paper aquarium viewing window filled with warm sand layered wave cutouts and one vivid tangerine-orange paper fish swimming past a blank ivory admission stub tucked at the corner.",
+    "avoid": ["no blue water", "no ticket text or prices"]
+  },
+  {
+    "slug": "kca-air-purifier-compatible-filter-comparison",
+    "categorySlug": "consumer",
+    "priorityGroup": "done-top10",
+    "readerQuestion": "공기청정기 호환필터는 정품과 성능 차이가 얼마나 나나?",
+    "primaryObject": "pleated filter cylinder",
+    "secondaryObject": "balance scale",
+    "scene": "A cylindrical pleated ivory paper air-purifier filter core standing beside a tilted ink-brown balance scale holding a warm sand tray and a vivid tangerine-orange square filter swatch pad.",
+    "avoid": ["no brand names", "no rating letters"]
+  },
+  {
+    "slug": "childcare-service-government-support-working-parents",
+    "categorySlug": "benefits",
+    "priorityGroup": "done-top10",
+    "readerQuestion": "맞벌이 가정은 아이돌봄서비스 정부지원을 얼마나 받나?",
+    "primaryObject": "paired work briefcases",
+    "secondaryObject": "sheltering paper umbrella",
+    "scene": "Two overlapping ink-brown paper work briefcases framing a vivid tangerine-orange and warm sand paper umbrella that shelters a single blank ivory-and-sand toy block cube underneath.",
+    "avoid": ["no people or faces", "no rain clouds"]
+  },
+  {
+    "slug": "emergency-childcare-service-guide",
+    "categorySlug": "benefits",
+    "priorityGroup": "done-top10",
+    "readerQuestion": "긴급돌봄은 당일 몇 시간 전부터 신청할 수 있나?",
+    "primaryObject": "twin-bell alarm clock",
+    "secondaryObject": "arched open doorway",
+    "scene": "An ivory twin-bell paper alarm clock with ink-brown bells and a single vivid tangerine-orange pie-wedge slice on its blank face tilting beside a small warm sand arched open doorway.",
+    "avoid": ["no clock numbers", "no text badges"]
+  },
+  {
+    "slug": "baby-development-milestones-0-24m",
+    "categorySlug": "parenting",
+    "priorityGroup": "batch-1-top20",
+    "readerQuestion": "0~24개월 아기 발달 이정표를 월령별로 어떻게 관찰하나?",
+    "primaryObject": "ascending stepping blocks",
+    "secondaryObject": "curved measuring tape ribbon",
+    "scene": "Three ascending stacked warm-sand and ivory paper stepping blocks forming a gentle stair topped by a vivid tangerine-orange paper star, beside a gracefully curved ink-brown measuring tape ribbon with blank tick marks.",
+    "avoid": ["no ruler numbers", "no month labels"]
+  },
+  {
+    "slug": "daycare-waitlist-application-checklist",
+    "categorySlug": "parenting",
+    "priorityGroup": "batch-1-top20",
+    "readerQuestion": "어린이집 입소대기 신청 전에 어떤 순번과 조건을 봐야 하나?",
+    "primaryObject": "daycare gable house",
+    "secondaryObject": "fanned queue slips",
+    "scene": "A tiny gable-roofed warm-sand and ivory paper daycare house beside a fanned stack of three blank paper queue slips with the front vivid tangerine-orange slip raised slightly forward.",
+    "avoid": ["no queue numbers", "no signboard letters"]
+  },
+  {
+    "slug": "tunituni-seoul-gyeonggi-incheon-application-guide",
+    "categorySlug": "parenting",
+    "priorityGroup": "batch-1-top20",
+    "readerQuestion": "우리 지역에서 트니트니 강좌를 어디서 신청하나?",
+    "primaryObject": "rolled tumbling mat",
+    "secondaryObject": "gymnastic hoop and map pins",
+    "scene": "A clean ivory-and-sand paper gymnastic hoop leaning against a rolled vivid tangerine-orange paper tumbling mat, with three small ink-brown teardrop map pins clustered neatly beside them.",
+    "avoid": ["no brand logos", "no region text"]
+  },
+  {
+    "slug": "gyeonggi-north-guri-insect-ecology-center-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-1-top20",
+    "readerQuestion": "구리시곤충생태관 입구 쪽 주차 구역으로 어떻게 진입하나?",
+    "primaryObject": "entry barrier gate arm",
+    "secondaryObject": "compact sand paper car",
+    "scene": "A compact warm-sand and ivory cut-paper car turning gently toward an ink-brown entry barrier gate post with a vivid tangerine-orange and ivory striped boom arm lifting upward.",
+    "avoid": ["no P sign", "no clouds", "no letters"]
+  },
+  {
+    "slug": "gyeonggi-north-yangju-insect-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-1-top20",
+    "readerQuestion": "양주곤충박물관 주차 가능 여부와 요금을 어떻게 확인하나?",
+    "primaryObject": "retro telephone handset",
+    "secondaryObject": "miniature sand sedan",
+    "scene": "A curved vivid tangerine-orange paper retro telephone handset with a coiled ink-brown cord resting cleanly beside a miniature warm-sand paper sedan.",
+    "avoid": [
+      "no fee or free badges",
+      "no parking tickets or coins",
+      "no dial numbers"
+    ]
+  },
+  {
+    "slug": "gyeonggi-south-siheung-bugsrium-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-1-top20",
+    "readerQuestion": "시흥 벅스리움 도착 후 주차 안내를 어떻게 찾나?",
+    "primaryObject": "directional arrow signpost",
+    "secondaryObject": "angled hatchback car",
+    "scene": "A tall ink-brown paper directional signpost featuring a blank vivid tangerine-orange arrow blade pointing cleanly above an angled warm-sand paper hatchback car.",
+    "avoid": [
+      "no fee or free badges",
+      "no parking tickets or coins",
+      "no sign letters"
+    ]
+  },
+  {
+    "slug": "gyeonggi-south-yangpyeong-insect-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-1-top20",
+    "readerQuestion": "양평곤충박물관 부지 야외 주차 공간은 어떤 모습인가?",
+    "primaryObject": "dashed parking bay outline",
+    "secondaryObject": "paired sand paper trees",
+    "scene": "A compact warm-sand paper car parked neatly inside a vivid tangerine-orange dashed ground bay outline flanked by two layered ivory-and-sand cut-paper trees.",
+    "avoid": ["no fee signs", "no P letters", "no insect cartoons"]
+  },
+  {
+    "slug": "incheon-childrens-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-1-top20",
+    "readerQuestion": "문학경기장 안 인천어린이박물관의 주차 구역을 어떻게 찾나?",
+    "primaryObject": "curved stadium bowl roof",
+    "secondaryObject": "floating compass needle",
+    "scene": "A miniature curved warm-sand paper stadium bowl silhouette with an ink-brown base, paired with a crisp vivid tangerine-orange compass diamond hovering beside a small dark-brown car.",
+    "avoid": [
+      "no fee or free badges",
+      "no parking tickets or coins",
+      "no sports logos"
+    ]
+  },
+  {
+    "slug": "incheon-daeijakdo-marine-ecology-center-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-1-top20",
+    "readerQuestion": "대이작도 배편과 선착장·해양생태관 주차를 어떻게 잇나?",
+    "primaryObject": "island ferry boat",
+    "secondaryObject": "pier ledge with car",
+    "scene": "A small vivid tangerine-orange paper ferry boat gliding over stylized warm-sand and ivory paper waves beside a tiny ink-brown car waiting on a folded paper pier ledge.",
+    "avoid": ["no blue ocean", "no ferry text", "no lighthouse clichés"]
+  },
+  {
+    "slug": "incheon-student-science-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-1-top20",
+    "readerQuestion": "협소한 인천학생과학관 진입 동선과 공간 폭은 어떤가?",
+    "primaryObject": "twin traffic safety cones",
+    "secondaryObject": "two queued narrow-lane cars",
+    "scene": "Two compact warm-sand paper cars lined up neatly nose-to-tail along a tight folded paper lane framed by two vivid tangerine-orange safety cones with ivory stripes.",
+    "avoid": [
+      "no fee or free badges",
+      "no parking tickets or coins",
+      "no bus text"
+    ]
+  },
+  {
+    "slug": "gyeonggi-moonlight-childrens-hospital-guide",
+    "categorySlug": "parenting",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "경기도 야간·휴일 달빛어린이병원과 응급실 중 어디로 가나?",
+    "primaryObject": "crescent moon lantern",
+    "secondaryObject": "minimal clinic roof cross",
+    "scene": "A layered warm-sand crescent moon perched gently behind a compact ivory paper clinic building marked only with a blank vivid tangerine-orange rounded plus emblem on the facade.",
+    "avoid": [
+      "no red cross trademark lookalike",
+      "no hospital text",
+      "no stars clutter"
+    ]
+  },
+  {
+    "slug": "incheon-moonlight-childrens-hospital-guide",
+    "categorySlug": "parenting",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "인천 밤늦게 문 여는 소아진료기관은 권역별로 어디인가?",
+    "primaryObject": "folded coastal region map",
+    "secondaryObject": "lit clinic night lamp",
+    "scene": "A small curved ivory-and-sand paper desk lamp with a glowing vivid tangerine-orange paper shade illuminating a folded ink-brown coastal bay map pin cluster.",
+    "avoid": ["no real street names", "no 24H numbers", "no ambulance text"]
+  },
+  {
+    "slug": "seoul-moonlight-childrens-hospital-guide",
+    "categorySlug": "parenting",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "서울 야간 달빛어린이병원과 안심의원은 어떻게 다른가?",
+    "primaryObject": "paper stethoscope loop",
+    "secondaryObject": "split half-moon clock dial",
+    "scene": "An ink-brown paper stethoscope neatly curving around a compact ivory night-sky semicircle featuring a vivid tangerine-orange moon phase wedge.",
+    "avoid": ["no numbers on dial", "no text labels", "no people"]
+  },
+  {
+    "slug": "baby-cough-runny-nose-0-24m",
+    "categorySlug": "parenting",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "아기 기침·콧물 때 집에서 지켜볼지와 바로 진료볼지 어떻게 가르나?",
+    "primaryObject": "soft tissue box",
+    "secondaryObject": "folded paper chest badge",
+    "scene": "An ivory-and-sand paper tissue box with one curling ivory tissue pulled neatly upward beside a small ink-brown paper stethoscope head with a vivid tangerine-orange ring.",
+    "avoid": [
+      "no sick baby faces",
+      "no medicine brand labels",
+      "no thermometer digits"
+    ]
+  },
+  {
+    "slug": "baby-fever-antipyretic-0-24m",
+    "categorySlug": "parenting",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "아기 열 날 때 해열제 계량과 진료 시점을 어떻게 판단하나?",
+    "primaryObject": "blank oral thermometer",
+    "secondaryObject": "small dosing dropper",
+    "scene": "A bold angled ivory paper thermometer with a vivid tangerine-orange rising column stripe (no numbers) resting cleanly beside a tiny warm-sand paper oral dosing syringe.",
+    "avoid": ["no temperature digits", "no medicine logos", "no faces"]
+  },
+  {
+    "slug": "baby-fruit-intake-6-24m",
+    "categorySlug": "parenting",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "월령별 아기 과일은 어떤 크기와 부드러운 형태로 줘야 하나?",
+    "primaryObject": "sliced orange paper apple bowl",
+    "secondaryObject": "soft baby spoon",
+    "scene": "A small curved warm-sand paper bowl holding soft rounded ivory-and-tangerine paper fruit slices neatly beside a rounded ink-brown paper baby spoon.",
+    "avoid": ["no knives", "no nutrition numbers", "no faces"]
+  },
+  {
+    "slug": "capital-area-rainy-day-indoor-places",
+    "categorySlug": "places",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "비 오는 날 수도권 어디로 실내 나들이를 갈까?",
+    "primaryObject": "umbrella over roof dome",
+    "secondaryObject": "four layered region tabs",
+    "scene": "A crisp ink-brown and ivory open paper umbrella arching over four neatly staggered warm-sand paper indoor pavilion roofs, with the front roof cap highlighted in vivid tangerine-orange.",
+    "avoid": ["no rainstorm dark skies", "no city text", "no people"]
+  },
+  {
+    "slug": "gyeonggi-south-rainy-day-indoor-places",
+    "categorySlug": "places",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "경기 남부 생활권에서 비 오는 날 가기 좋은 실내 장소는?",
+    "primaryObject": "folded rain boot pair",
+    "secondaryObject": "south-pointing map compass",
+    "scene": "A tiny vivid tangerine-orange cut-paper rain boot standing beside a folded ivory-and-sand regional map card marked by an ink-brown directional pin pointing downward.",
+    "avoid": ["no puddles clutter", "no text names", "no faces"]
+  },
+  {
+    "slug": "incheon-rainy-day-indoor-places",
+    "categorySlug": "places",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "인천에서 비 오는 날 실내까지 이동 짧은 곳은 어디인가?",
+    "primaryObject": "covered walkway canopy",
+    "secondaryObject": "compact folded umbrella",
+    "scene": "An arched warm-sand paper indoor walkway tunnel topped with a vivid tangerine-orange roof lip sheltering a neatly folded ink-brown paper umbrella resting beside the entrance.",
+    "avoid": ["no airplane clutter", "no street text", "no people"]
+  },
+  {
+    "slug": "preschoolers-rainy-day-indoor-places",
+    "categorySlug": "places",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "3~6세 아이가 직접 체험할 수 있는 실내 장소는?",
+    "primaryObject": "stacking shape sorter box",
+    "secondaryObject": "vivid tangerine triangle block",
+    "scene": "A warm-sand and ivory cut-paper geometric shape-sorter cube with a vivid tangerine-orange wooden-style triangle block hovering neatly above its matching ink-brown cutout slot.",
+    "avoid": ["no age digits", "no letters on blocks", "no children faces"]
+  },
+  {
+    "slug": "rainy-day-free-low-cost-indoor-places",
+    "categorySlug": "places",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "비 오는 날 부담 적은 무료·저렴한 공공 실내 공간은?",
+    "primaryObject": "minimal piggy bank silhouette",
+    "secondaryObject": "classic library archway",
+    "scene": "A plump warm-sand paper piggy bank sitting calmly in front of a crisp ivory-and-ink-brown classical public pavilion arch accented with a single vivid tangerine-orange roof keystone.",
+    "avoid": ["no currency symbols", "no price numbers", "no text"]
+  },
+  {
+    "slug": "same-day-indoor-places-without-reservation",
+    "categorySlug": "places",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "사전 예약 없이 당일 바로 갈 수 있는 실내 나들이는?",
+    "primaryObject": "open swing door",
+    "secondaryObject": "instant walk-in footprint pair",
+    "scene": "A crisp ink-brown and ivory open hinged door swinging welcome-wide beside two playful vivid tangerine-orange paper stepping footprints curving directly inside.",
+    "avoid": ["no OPEN sign text", "no ticket stubs", "no clocks"]
+  },
+  {
+    "slug": "seoul-rainy-day-indoor-places",
+    "categorySlug": "places",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "서울에서 비 오는 날 권역별로 고르기 좋은 실내 장소는?",
+    "primaryObject": "compact folded stroller",
+    "secondaryObject": "layered museum facade",
+    "scene": "A stylized ink-brown folded paper stroller parked neatly before a calm warm-sand and ivory stepped museum facade with a vivid tangerine-orange arched entryway.",
+    "avoid": ["no Seoul landmark text", "no people", "no crowded raindrops"]
+  },
+  {
+    "slug": "toddlers-rainy-day-indoor-places",
+    "categorySlug": "places",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "1~3세 아이가 짧고 편하게 다녀올 실내 장소는?",
+    "primaryObject": "soft cushion mat stack",
+    "secondaryObject": "toddler cup and rattle",
+    "scene": "Two stacked rounded ivory-and-sand paper play cushions with a vivid tangerine-orange ring rattle resting gently on top beside a minimal ink-brown toddler sippy cup.",
+    "avoid": ["no age numbers", "no faces", "no brands"]
+  },
+  {
+    "slug": "gyeonggi-family-care-allowance-guide",
+    "categorySlug": "benefits",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "경기도 가족돌봄수당은 친인척·이웃 돌봄 때 어떻게 받나?",
+    "primaryObject": "paired clasped hands ribbon",
+    "secondaryObject": "nested home envelopes",
+    "scene": "Two layered ivory-and-sand paper houses tucked side by side beside an upright vivid tangerine-orange sealed benefit envelope tied with a neat ink-brown paper band.",
+    "avoid": ["no currency numbers", "no government logos", "no faces"]
+  },
+  {
+    "slug": "incheon-cheonsa-support-guide",
+    "categorySlug": "benefits",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "인천 천사지원금은 어떤 가정에 포인트로 지급되나?",
+    "primaryObject": "blank smart card",
+    "secondaryObject": "folded wing paper ribbon",
+    "scene": "A clean ivory-and-ink-brown blank prepaid benefit card angled upward beside a soft sculpted warm-sand wing cutout carrying a single vivid tangerine-orange ribbon corner.",
+    "avoid": ["no card numbers", "no brand logos", "no text"]
+  },
+  {
+    "slug": "2026-parenting-benefits-guide",
+    "categorySlug": "benefits",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "부모급여·아동수당·보육료가 연령별로 어떻게 조합되나?",
+    "primaryObject": "three tiered coin trays",
+    "secondaryObject": "layered baby mobile bars",
+    "scene": "Three ascending ivory-and-sand paper organizer pockets arranged side by side with vivid tangerine-orange rounded token discs peeking neatly out of each pocket.",
+    "avoid": ["no currency text", "no year digits", "no chart labels"]
+  },
+  {
+    "slug": "kca-budget-coffee-brand-satisfaction",
+    "categorySlug": "consumer",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "저가형 커피 브랜드별 만족도와 선택 기준은 어떻게 다른가?",
+    "primaryObject": "takeout coffee cup",
+    "secondaryObject": "compact blank kiosk stand",
+    "scene": "An ivory paper takeout coffee cup wrapped in a vivid tangerine-orange corrugated sleeve standing beside a minimalist ink-brown blank order kiosk screen stand.",
+    "avoid": ["no brand logos", "no cafe names", "no menu text"]
+  },
+  {
+    "slug": "kca-dishwasher-detergent-comparison",
+    "categorySlug": "consumer",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "식기세척기 세제 6개 제품은 세척력과 가성비가 어떻게 다른가?",
+    "primaryObject": "sparkling stacked ceramic plates",
+    "secondaryObject": "tangerine detergent tablet",
+    "scene": "Two neatly stacked ivory-and-sand paper plates gleaming beside a compact square vivid tangerine-orange paper detergent pod resting inside an ink-brown tray.",
+    "avoid": ["no brand names", "no text on pod", "no sparkles clutter"]
+  },
+  {
+    "slug": "kca-fixie-bike-safety-survey",
+    "categorySlug": "consumer",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "픽시 자전거는 브레이크 유무에 따라 얼마나 위험한가?",
+    "primaryObject": "minimal bicycle wheel",
+    "secondaryObject": "bold brake lever caliper",
+    "scene": "A crisp ink-brown cut-paper spoked bicycle wheel angled diagonally beside a vivid tangerine-orange caliper brake clamp pinching neatly onto the outer warm-sand rim.",
+    "avoid": ["no speed numbers", "no rider people", "no brand logos"]
+  },
+  {
+    "slug": "kca-energy-stick-comparison",
+    "categorySlug": "consumer",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "운동 유형에 따라 어떤 에너지 스틱을 고르면 좋나?",
+    "primaryObject": "tapered gel stick pouch",
+    "secondaryObject": "stylized running shoe",
+    "scene": "A single blank vivid tangerine-orange tear-top energy gel stick pouch leaning gently beside a crisp ivory-and-ink-brown cut-paper running sneaker.",
+    "avoid": ["no brand text", "no nutrition numbers", "no lightning clutter"]
+  },
+  {
+    "slug": "kca-bodywash-quality-comparison",
+    "categorySlug": "consumer",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "바디워시 10개 제품의 세정력·사용감·재활용 차이는?",
+    "primaryObject": "matte pump dispenser bottle",
+    "secondaryObject": "layered soap bubble discs",
+    "scene": "An ivory-and-sand paper pump soap bottle with an ink-brown nozzle beside three clean overlapping translucent-looking paper foam discs and a vivid tangerine-orange bottle band.",
+    "avoid": ["no product labels", "no brand names", "no bathroom clutter"]
+  },
+  {
+    "slug": "kca-humidifier-comparison",
+    "categorySlug": "consumer",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "공간 크기와 유지비·소음에 맞는 가습기는 어떤 방식인가?",
+    "primaryObject": "cylinder tabletop humidifier",
+    "secondaryObject": "curling vapor ribbon",
+    "scene": "A minimal ivory-and-sand cylinder cut-paper humidifier with an ink-brown base releasing a single sculpted warm-sand vapor curl accented by a vivid tangerine-orange water drop dial.",
+    "avoid": ["no blue steam", "no degree digits", "no brand marks"]
+  },
+  {
+    "slug": "kca-child-costume-safety-survey",
+    "categorySlug": "consumer",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "해외직구 어린이 코스튬 구매 전 어떤 위험 요소를 봐야 하나?",
+    "primaryObject": "cape collar costume silhouette",
+    "secondaryObject": "inspection warning button tag",
+    "scene": "A neat warm-sand paper folded costume cape on an ink-brown hanger beside a detached tiny vivid tangerine-orange round button being examined under a blank triangular caution outline.",
+    "avoid": ["no scary skulls", "no faces", "no exclamation letters"]
+  },
+  {
+    "slug": "kca-small-dishwasher-comparison",
+    "categorySlug": "consumer",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "1인 가구용 소형 식기세척기는 건조방식과 물 사용량이 어떤가?",
+    "primaryObject": "compact countertop dishwasher box",
+    "secondaryObject": "tilted open dish rack",
+    "scene": "A compact ivory-and-sand countertop paper dishwasher cube with its ink-brown front door tilted half-open revealing two clean plates and a vivid tangerine-orange drying fan swirl.",
+    "avoid": ["no timer digits", "no brand logos", "no kitchen clutter"]
+  },
+  {
+    "slug": "loan-calculator-total-interest-guide",
+    "categorySlug": "investment",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "대출 비교 때 월 상환액보다 총이자를 먼저 봐야 하는 이유는?",
+    "primaryObject": "two-tier stacked bar blocks",
+    "secondaryObject": "tangerine tall interest wedge",
+    "scene": "A short ink-brown base block representing principal topped by a dramatically taller vivid tangerine-orange stacked column block beside a smaller warm-sand monthly slice.",
+    "avoid": ["no axis numbers", "no percent signs", "no chart text"]
+  },
+  {
+    "slug": "savings-calculator-guide",
+    "categorySlug": "investment",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "예금과 적금 계산기의 입력 차이와 세후 수령액은 어떻게 보나?",
+    "primaryObject": "glass-style paper savings jar",
+    "secondaryObject": "layered coin disc stack",
+    "scene": "A clean ivory-and-sand cut-paper deposit jar holding a solid stack of coins beside a single vivid tangerine-orange coin disc dropping neatly into a second stepped slot.",
+    "avoid": ["no currency symbols", "no percent digits", "no labels"]
+  },
+  {
+    "slug": "hbf-ai-memory-investment",
+    "categorySlug": "investment",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "HBF 차세대 낸드 메모리는 AI 메모리 계층 어디에 놓이나?",
+    "primaryObject": "triple-deck memory wafer stack",
+    "secondaryObject": "angled gold-sand circuit bridge",
+    "scene": "Three cleanly separated floating square paper chip layers stacked vertically, with the middle layer highlighted in vivid tangerine-orange bridged between an ink-brown top tier and warm-sand base tier.",
+    "avoid": ["no HBF or HBM letters", "no sci-fi neon blue", "no clutter"]
+  },
+  {
+    "slug": "ai-lotto-number-guide",
+    "categorySlug": "lotto",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "AI 로또 번호 추천의 통계·MBTI·행운 번호 모드는 어떻게 쓰나?",
+    "primaryObject": "blank lottery ball trio",
+    "secondaryObject": "tilted scoop tray",
+    "scene": "Three smooth blank cut-paper spheres—one vivid tangerine-orange, one warm sand, one ivory—rolling neatly down an angled ink-brown curved sorting tray.",
+    "avoid": [
+      "no digits on balls",
+      "no lotto brand logos",
+      "no confetti clutter"
+    ]
+  },
+  {
+    "slug": "sample-prompt",
+    "categorySlug": "ai-image-creator",
+    "priorityGroup": "batch-2-non-parking",
+    "readerQuestion": "AS-IS 원본 이미지를 TO-BE 광고컷으로 바꾸는 프롬프트 핵심은?",
+    "primaryObject": "paired overlapping photo frames",
+    "secondaryObject": "paper magic wand prism",
+    "scene": "Two slightly overlapping ivory-and-ink-brown cut-paper photo frames where the flat sand front frame slides aside to reveal a vivid tangerine-orange faceted studio gem highlight in the rear frame.",
+    "avoid": ["no text prompts", "no AI letters", "no sparkles clutter"]
+  },
+  {
+    "slug": "incheon-airport-parking-guide",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-3-parking-major",
+    "readerQuestion": "인천공항 장기주차장과 예약주차장을 어떻게 비교해 고르나?",
+    "primaryObject": "airport terminal wing roof",
+    "secondaryObject": "miniature shuttle bus",
+    "scene": "A sweeping curved ivory-and-sand paper airport terminal roof arching behind a compact ink-brown shuttle bus pulling toward a vivid tangerine-orange curved parking bay strip.",
+    "avoid": ["no terminal numbers", "no airline logos", "no clouds"]
+  },
+  {
+    "slug": "gimpo-airport-nearby-parking-guide",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-3-parking-major",
+    "readerQuestion": "김포공항 공식 주차장과 인근 환승 주차를 어떻게 비교하나?",
+    "primaryObject": "compact tangerine sedan",
+    "secondaryObject": "ascending paper airplane",
+    "scene": "A compact vivid tangerine-orange cut-paper sedan parked cleanly in front while a sleek ivory-and-sand paper passenger airplane ascends diagonally behind it.",
+    "avoid": ["no clouds", "no runway text", "no airline logos"]
+  },
+  {
+    "slug": "parking-cost-saving-guide",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-3-parking-major",
+    "readerQuestion": "공항·역·백화점 중 상황에 맞는 주차 글을 어떻게 고르나?",
+    "primaryObject": "accordion folder tabs",
+    "secondaryObject": "miniature key fob car",
+    "scene": "A fanned ink-brown paper accordion organizer with three blank warm-sand index tabs representing transit hubs, fronted by a vivid tangerine-orange miniature car silhouette clip.",
+    "avoid": ["no tab labels", "no price numbers", "no P letters"]
+  },
+  {
+    "slug": "ktx-gwangmyeong-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-3-parking-major",
+    "readerQuestion": "광명역 A·B·C·D 주차장 중 어디에 대야 유리하나?",
+    "primaryObject": "sleek bullet train nose",
+    "secondaryObject": "four stepped parking deck blocks",
+    "scene": "A crisp ivory-and-ink-brown high-speed bullet train nose gliding past four neatly staggered warm-sand flat deck tiles with one front tile highlighted in vivid tangerine-orange.",
+    "avoid": ["no A B C D letters", "no station signage", "no Korail logos"]
+  },
+  {
+    "slug": "dongtan-srt-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-3-parking-major",
+    "readerQuestion": "동탄역 지하 주차장과 임시 공영주차장은 어떻게 다른가?",
+    "primaryObject": "split tunnel ramp",
+    "secondaryObject": "rail pass silhouette card",
+    "scene": "A cross-sectioned warm-sand paper ramp sloping down under a sleek rail roof arch while a blank vivid tangerine-orange transit pass card rests neatly beside a dark-brown sedan.",
+    "avoid": ["no SRT text", "no percent signs", "no arrows with letters"]
+  },
+  {
+    "slug": "daegu-shinsegae-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-3-parking-major",
+    "readerQuestion": "대구 신세계백화점 구매 금액별 무료 주차 기준은?",
+    "primaryObject": "folded department shopping bag",
+    "secondaryObject": "car key tag",
+    "scene": "A structured ivory-and-sand paper shopping tote with ink-brown ribbon handles standing upright beside a vivid tangerine-orange teardrop car key fob.",
+    "avoid": ["no store logos", "no price numbers", "no receipt text"]
+  },
+  {
+    "slug": "seoul-botanic-park-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-3-parking-major",
+    "readerQuestion": "서울식물원 온실 가까운 P1과 만차 대안은 어디인가?",
+    "primaryObject": "ribbed glasshouse dome",
+    "secondaryObject": "layered botanical leaf blade",
+    "scene": "A sculpted ivory-and-sand paper ribbed conservatory dome nestled beneath a curving vivid tangerine-orange botanical leaf cutting alongside a tiny ink-brown car silhouette.",
+    "avoid": ["no P1 text", "no green neon colors", "no crowds"]
+  },
+  {
+    "slug": "seoul-national-museum-of-korea-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-3-parking-major",
+    "readerQuestion": "국립중앙박물관 지하 1층 관람객 구역과 출차 시각은?",
+    "primaryObject": "horizontal museum colonnade",
+    "secondaryObject": "lower-level parking ramp wedge",
+    "scene": "A dignified ink-brown and warm-sand horizontal stepped museum facade resting above a recessed ivory lower-level ramp wedge accented with a vivid tangerine-orange guide bar.",
+    "avoid": ["no signage text", "no B1 letters", "no crowds"]
+  },
+  {
+    "slug": "seoul-children-grand-park-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-3-parking-major",
+    "readerQuestion": "어린이대공원 정문·후문·구의문 중 어디가 덜 붐비나?",
+    "primaryObject": "grand arched park gate",
+    "secondaryObject": "miniature Ferris wheel rim",
+    "scene": "A cheerful warm-sand paper arched park entrance standing ahead of a delicate ink-brown Ferris wheel outline accented with vivid tangerine-orange paper gondola cabins.",
+    "avoid": ["no park letters", "no balloons clutter", "no people"]
+  },
+  {
+    "slug": "seoul-olympic-park-sports-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-3-parking-major",
+    "readerQuestion": "올림픽공원에서 행사일과 목적지별로 어느 주차장이 가깝나?",
+    "primaryObject": "monumental twin-pillar arch",
+    "secondaryObject": "curving park path ring",
+    "scene": "A bold minimalist ivory-and-sand monumental twin-wing gate silhouette rising beside a winding vivid tangerine-orange paper walking-loop ribbon and tiny ink-brown sedan.",
+    "avoid": ["no Olympic rings trademark", "no numbers", "no crowds"]
+  },
+  {
+    "slug": "seoul-sangsangnara-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-3-parking-major",
+    "readerQuestion": "서울상상나라 지하주차장과 공원 대안 주차장은 어떻게 쓰나?",
+    "primaryObject": "colorful-tone paper pinwheel",
+    "secondaryObject": "underground garage doorway arch",
+    "scene": "A playful folded vivid tangerine-orange and warm-sand paper pinwheel mounted next to a neat ink-brown curved underground garage arch.",
+    "avoid": ["no letters", "no rainbow colors", "no children faces"]
+  },
+  {
+    "slug": "national-science-museum-gwacheon-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-3-parking-major",
+    "readerQuestion": "국립과천과학관 중앙·서주차장 선택과 입차 마감 시각은?",
+    "primaryObject": "tilted ringed planet model",
+    "secondaryObject": "sleek curved science roof",
+    "scene": "A sculpted warm-sand paper ringed planet balanced calmly beside a sweeping ink-brown and ivory curved science museum wing with a vivid tangerine-orange orbital ring.",
+    "avoid": ["no clock numbers", "no stars clutter", "no text"]
+  },
+  {
+    "slug": "national-aviation-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-3-parking-major",
+    "readerQuestion": "국립항공박물관 주차 시간과 김포공항 대안 이동 기준은?",
+    "primaryObject": "vintage propeller biplane",
+    "secondaryObject": "folded hangar arch",
+    "scene": "A crisp ivory-and-ink-brown stylized paper propeller biplane nose peeking from a warm-sand arched hangar roof highlighted by a vivid tangerine-orange tail fin.",
+    "avoid": ["no numbers on wings", "no clouds", "no logos"]
+  },
+  {
+    "slug": "korea-national-arboretum-forest-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-3-parking-major",
+    "readerQuestion": "국립수목원은 차량 사전 예약 없이 진입할 수 있나?",
+    "primaryObject": "layered pine cone forest tree",
+    "secondaryObject": "sealed entry reservation pass",
+    "scene": "A stylized tall warm-sand layered evergreen paper tree standing beside a crisp blank ivory entry pass card cinched with a vivid tangerine-orange paper ribbon seal.",
+    "avoid": ["no calendar digits", "no text labels", "no green neon"]
+  },
+  {
+    "slug": "songpa-book-museum-bookium-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-3-parking-major",
+    "readerQuestion": "송파책박물관 북키움 주차 회차와 최초 무료 시간은?",
+    "primaryObject": "open hardcover paper book",
+    "secondaryObject": "tangerine bookmark ribbon",
+    "scene": "A gently fanned ivory-and-sand hardcover cut-paper book resting at an angle with a bold vivid tangerine-orange bookmark ribbon draping over an ink-brown miniature car plinth.",
+    "avoid": ["no printed book text", "no numbers", "no library logo"]
+  },
+  {
+    "slug": "seodaemun-nature-history-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-3-parking-major",
+    "readerQuestion": "서대문자연사박물관 자체 주차장과 만차 임시 개방 조건은?",
+    "primaryObject": "spiral ammonite fossil shell",
+    "secondaryObject": "layered hill museum block",
+    "scene": "A sculptural warm-sand cut-paper spiral ammonite fossil shell leaning neatly beside an ink-brown and ivory hillside museum box with a vivid tangerine-orange entrance stripe.",
+    "avoid": ["no dinosaur clichés", "no text signs", "no fee digits"]
+  },
+  {
+    "slug": "national-incheon-marine-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-3-parking-major",
+    "readerQuestion": "국립인천해양박물관 야외 193면 주차 요금과 혼잡 대안은?",
+    "primaryObject": "minimal paper lighthouse anchor",
+    "secondaryObject": "folding sail roof deck",
+    "scene": "A bold ink-brown cut-paper ship anchor resting cleanly beside an ivory-and-sand billowing sail-shaped pavilion highlighted with a vivid tangerine-orange pennant.",
+    "avoid": ["no blue waves", "no capacity numbers", "no text"]
+  },
+  {
+    "slug": "national-museum-of-world-writing-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-3-parking-major",
+    "readerQuestion": "국립세계문자박물관 옥외·지하 주차와 센트럴파크역 접근은?",
+    "primaryObject": "carved curved scroll wall",
+    "secondaryObject": "wooden-style ink nib",
+    "scene": "A softly curving ivory-and-sand unfolded paper scroll wall standing beside a sleek ink-brown fountain-pen nib sculpture tipped with a vivid tangerine-orange accent.",
+    "avoid": [
+      "no readable alphabet letters",
+      "no Hangul characters",
+      "no fee text"
+    ]
+  },
+  {
+    "slug": "railroad-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-3-parking-major",
+    "readerQuestion": "철도박물관 관람객 주차장과 야외 차량 전시 동선은?",
+    "primaryObject": "classic steam locomotive front",
+    "secondaryObject": "curved rail track sleepers",
+    "scene": "A charming ink-brown and warm-sand cut-paper steam locomotive front resting on neat curved ivory rail sleepers with a vivid tangerine-orange cowcatcher front accent.",
+    "avoid": ["no train numbers", "no smoke clouds clutter", "no text"]
+  },
+  {
+    "slug": "national-children-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-3-parking-major",
+    "readerQuestion": "용산 국립어린이박물관은 본관 지하주차장을 어떻게 함께 쓰나?",
+    "primaryObject": "nested wooden-style house arch",
+    "secondaryObject": "colored-paper toy castle tower",
+    "scene": "A large ivory-and-sand museum arch doorway sheltering a smaller vivid tangerine-orange layered toy pavilion inside it, echoing a shared main-hall parking layout.",
+    "avoid": ["no text signs", "no people", "no clutter"]
+  },
+  {
+    "slug": "national-children-science-center-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "자체 주차장이 없는 국립어린이과학관에 어떻게 가야 하나?",
+    "primaryObject": "crossed no-entry lane disc",
+    "secondaryObject": "compact transit train icon",
+    "scene": "A minimal ink-brown and vivid tangerine-orange diagonal barred parking-lot pad set gently behind a neat ivory-and-sand paper subway car symbolizing public transit access.",
+    "avoid": ["no P letter", "no text signs", "no street names"]
+  },
+  {
+    "slug": "national-folk-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "국립민속박물관 구내 주차 불가 시 어느 대안 주차장을 쓰나?",
+    "primaryObject": "curved hanok tile eaves",
+    "secondaryObject": "detour curving arrow strip",
+    "scene": "A graceful ink-brown traditional curved paper roof eave beside a bold vivid tangerine-orange curved detour ribbon leading a miniature warm-sand sedan toward an adjacent ivory lot.",
+    "avoid": ["no palace name text", "no fee numbers", "no P letters"]
+  },
+  {
+    "slug": "siheung-marine-eco-science-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "시흥해양생태과학관 현장 발권과 주차 동선을 어떻게 맞추나?",
+    "primaryObject": "stylized paper seashell dome",
+    "secondaryObject": "compact coastal wave base",
+    "scene": "A sculpted ivory-and-sand spiral seashell science pavilion resting above stacked curved paper wave tiers accented by a vivid tangerine-orange coral branch.",
+    "avoid": [
+      "no fee or free badges",
+      "no parking tickets or coins",
+      "no blue water"
+    ]
+  },
+  {
+    "slug": "sudoguksan-museum-childrens-exhibition-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "수도국산달동네박물관 옆 공영주차장의 유료 기준은?",
+    "primaryObject": "tiered hillside row houses",
+    "secondaryObject": "miniature coin slot stand",
+    "scene": "A charming cluster of stepped warm-sand and ivory hillside paper rooftops sloping down beside a clean ink-brown parking meter post accented with a vivid tangerine-orange cap.",
+    "avoid": ["no price digits", "no text signs", "no people"]
+  },
+  {
+    "slug": "bucheon-robopark-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "부천로보파크는 테크노파크 401동 주차장으로 어떻게 들어가나?",
+    "primaryObject": "friendly geometric robot head",
+    "secondaryObject": "stacked office tower block",
+    "scene": "A charming square ivory-and-sand cut-paper robot head with ink-brown eyes peeking cleanly beside a tall minimalist tower block marked by a vivid tangerine-orange entry canopy.",
+    "avoid": [
+      "no fee or free badges",
+      "no parking tickets or coins",
+      "no 401 digits"
+    ]
+  },
+  {
+    "slug": "dooly-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "둘리뮤지엄 지하 27면과 야외 주차장은 어떻게 연결되나?",
+    "primaryObject": "friendly paper dinosaur egg",
+    "secondaryObject": "elevator shaft tower cube",
+    "scene": "A smooth ivory-and-sand cracked paper egg silhouette accented by a vivid tangerine-orange zigzag collar sitting calmly beside a sleek ink-brown elevator shaft cube.",
+    "avoid": ["no copyrighted cartoon characters", "no letters", "no numbers"]
+  },
+  {
+    "slug": "ganghwa-history-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "강화역사박물관·고인돌공원 권역 주차장은 어떻게 쓰나?",
+    "primaryObject": "prehistoric stone dolmen",
+    "secondaryObject": "quiet sand hill contour",
+    "scene": "A bold stacked warm-sand and ink-brown prehistoric dolmen megalith resting on a gentle ivory mound beside a vivid tangerine-orange flat walking trail loop.",
+    "avoid": ["no inscription letters", "no fee tags", "no clouds"]
+  },
+  {
+    "slug": "ganghwa-natural-history-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "강화자연사박물관 주차장 위치와 인근 박물관 연계 동선은?",
+    "primaryObject": "curved whale rib arch",
+    "secondaryObject": "twin museum path stones",
+    "scene": "An elegant curved ivory-and-ink-brown paper whale bone arch standing upright over warm-sand museum terrace steps with a vivid tangerine-orange marker stone.",
+    "avoid": ["no museum text", "no fee badges", "no blue sea"]
+  },
+  {
+    "slug": "geomdan-prehistory-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "검단선사박물관 주차 공간 이용 시 확인할 점은?",
+    "primaryObject": "striped clay comb-pattern pot",
+    "secondaryObject": "compact folded road map",
+    "scene": "A sculpted warm-sand and ivory prehistoric comb-pattern clay vessel leaning gently beside a crisp ink-brown angled road corner strip accented with a vivid tangerine-orange band.",
+    "avoid": ["no fee or free badges", "no parking tickets or coins", "no text"]
+  },
+  {
+    "slug": "goyang-children-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "고양어린이박물관 예약 회차 전 주차 준비는 어떻게 하나?",
+    "primaryObject": "stacked wooden gear wheels",
+    "secondaryObject": "miniature arched entry ramp",
+    "scene": "Two interlocking warm-sand and vivid tangerine-orange paper toy gear wheels perched cheerfully beside a compact ivory-and-ink-brown museum entry arch.",
+    "avoid": ["no fee or free badges", "no parking tickets or coins", "no text"]
+  },
+  {
+    "slug": "gyeonggi-children-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "경기도어린이박물관 임시 요금과 90면 주차장 이용법은?",
+    "primaryObject": "colorful-tone building block arch",
+    "secondaryObject": "parked mini van silhouette",
+    "scene": "A stepped ivory-and-sand paper playhouse cube with a vivid tangerine-orange roof block towering beside a tiny ink-brown family minivan aligned neatly on a flat bay.",
+    "avoid": ["no price numbers", "no signage text", "no crowds"]
+  },
+  {
+    "slug": "gyeonggi-northern-childrens-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "경기북부어린이박물관 휴관 여부와 옥외주차장 정보는?",
+    "primaryObject": "closed ribbon calendar card",
+    "secondaryObject": "mountain-ridge museum roof",
+    "scene": "A layered warm-sand mountain silhouette cradling a crisp ivory forest pavilion roof fronted by a neat ink-brown folded notice card tied with a vivid tangerine-orange diagonal band.",
+    "avoid": ["no date digits", "no CLOSED text", "no clouds"]
+  },
+  {
+    "slug": "gyeyang-fortress-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "계양산성박물관 전용 주차와 인근 공영주차장을 어떻게 확인하나?",
+    "primaryObject": "stone fortress battlement wall",
+    "secondaryObject": "twin branching path sign",
+    "scene": "A crisp curved ivory-and-sand notched paper fortress wall standing beside a minimal ink-brown forked road strip where the vivid tangerine-orange branch turns upward.",
+    "avoid": [
+      "no fee or free badges",
+      "no parking tickets or coins",
+      "no letters"
+    ]
+  },
+  {
+    "slug": "incheon-butterfly-park-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "인천나비공원 무료 주차 83면과 숲길 동선은 어떤가?",
+    "primaryObject": "folded paper butterfly",
+    "secondaryObject": "curving woodland boardwalk",
+    "scene": "A delicate vivid tangerine-orange and warm-sand cut-paper butterfly hovering softly above a neat curving ivory-and-ink-brown wooden-style forest boardwalk.",
+    "avoid": ["no 83 digits", "no green neon", "no flowers clutter"]
+  },
+  {
+    "slug": "incheon-children-science-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "인천어린이과학관 지상·지하 주차 요금과 마감 시간은?",
+    "primaryObject": "paper microscope silhouette",
+    "secondaryObject": "dual-deck parking tray",
+    "scene": "A stylized ink-brown and ivory cut-paper microscope standing beside a neat two-tier warm-sand parking tray with a vivid tangerine-orange upper deck accent.",
+    "avoid": ["no fee digits", "no logos", "no text"]
+  },
+  {
+    "slug": "incheon-metropolitan-city-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "인천시립박물관 34면 무료 주차장과 대중교통 경로는?",
+    "primaryObject": "classic stone column pediment",
+    "secondaryObject": "compact bus stop pole",
+    "scene": "A refined ivory-and-sand classical museum pediment with ink-brown pillars standing neatly beside a vivid tangerine-orange blank round transit stop post.",
+    "avoid": ["no bus route numbers", "no signage text", "no fee tags"]
+  },
+  {
+    "slug": "incheon-urban-history-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "인천도시역사관 지하 1층 주차장을 어떻게 이용하나?",
+    "primaryObject": "isometric miniature city blocks",
+    "secondaryObject": "stepped basement ramp cutout",
+    "scene": "A compact cluster of ivory-and-sand stacked geometric city model blocks rising above a crisp ink-brown cutout basement ramp highlighted by a vivid tangerine-orange block.",
+    "avoid": [
+      "no fee or free badges",
+      "no parking tickets or coins",
+      "no B1 text"
+    ]
+  },
+  {
+    "slug": "jeongok-prehistory-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "전곡선사박물관 입구 오른쪽 언덕 주차장과 도보 동선은?",
+    "primaryObject": "curved metallic-sand tube pavilion",
+    "secondaryObject": "gentle hillside walking curve",
+    "scene": "An undulating smooth ivory-and-sand tubular museum pavilion perched gently along a curved hillside path accented by a vivid tangerine-orange hand-axe silhouette pebble.",
+    "avoid": ["no text signs", "no people", "no fee digits"]
+  },
+  {
+    "slug": "korea-comics-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "한국만화박물관 224면 무료 주차장과 만차 대안은?",
+    "primaryObject": "blank speech bubble panel",
+    "secondaryObject": "tilted comic page stack",
+    "scene": "A layered ivory-and-sand angled comic-book page stack topped by a crisp bold vivid tangerine-orange blank speech bubble outlined in ink-brown paper.",
+    "avoid": ["no speech text", "no comic characters", "no numbers"]
+  },
+  {
+    "slug": "national-institute-of-biological-resources-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "국립생물자원관 관람객 주차장 요금과 확인 포인트는?",
+    "primaryObject": "pressed fern leaf specimen",
+    "secondaryObject": "blank glass specimen frame",
+    "scene": "A refined ink-brown specimen frame displaying a sculpted warm-sand fern leaf beside a vivid tangerine-orange paper maple seed silhouette.",
+    "avoid": [
+      "no fee or free badges",
+      "no parking tickets or coins",
+      "no latin names"
+    ]
+  },
+  {
+    "slug": "pocheon-art-valley-astronomy-science-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "포천아트밸리 경사 동선과 모노레일·주차 팁은?",
+    "primaryObject": "sloped cliff monorail car",
+    "secondaryObject": "minimal dome observatory",
+    "scene": "A compact vivid tangerine-orange paper monorail car gliding diagonally up a warm-sand quarry cliff ramp toward an ivory domed observatory capped in ink-brown.",
+    "avoid": [
+      "no fee or free badges",
+      "no parking tickets or coins",
+      "no stars clutter"
+    ]
+  },
+  {
+    "slug": "seoul-baekje-childrens-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "서울백제어린이박물관 이용 시 올림픽공원 P4 주차 동선은?",
+    "primaryObject": "three-legged earthen tripod pot",
+    "secondaryObject": "curving park path stepping card",
+    "scene": "An ivory-and-sand paper ancient tripod vessel standing proudly on a rounded ink-brown pedestal connected by a vivid tangerine-orange curved walking path.",
+    "avoid": ["no P4 text", "no price numbers", "no crowds"]
+  },
+  {
+    "slug": "seoul-nature-ecology-center-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "서울시립과학관 협소한 부설주차장의 요금과 유의사항은?",
+    "primaryObject": "nested triangular glass prism",
+    "secondaryObject": "stepped angled campus slab",
+    "scene": "A clean ivory-and-sand triangular paper prism balanced on a stepped ink-brown campus block casting a bold vivid tangerine-orange geometric paper strip shadow.",
+    "avoid": ["no rainbow clutter", "no fee digits", "no text"]
+  },
+  {
+    "slug": "silhak-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "실학박물관과 정약용생가를 한 번에 둘러볼 주차 동선은?",
+    "primaryObject": "classic folded bamboo-style scroll",
+    "secondaryObject": "curved stone courtyard wall",
+    "scene": "A serene ink-brown and ivory curved traditional courtyard wall cradling a neat rolled warm-sand scholar scroll tied with a vivid tangerine-orange silk-style paper cord.",
+    "avoid": [
+      "no fee or free badges",
+      "no parking tickets or coins",
+      "no Hanja letters"
+    ]
+  },
+  {
+    "slug": "uiwang-bird-eco-science-museum-parking",
+    "categorySlug": "parking",
+    "priorityGroup": "batch-4-parking-rest",
+    "readerQuestion": "의왕조류생태과학관 이용 시 왕송호수공원 주차 요금은?",
+    "primaryObject": "minimal folded crane bird",
+    "secondaryObject": "upright wooden binocular post",
+    "scene": "A sleek warm-sand folded paper waterbird perched calmly beside a crisp ink-brown lakeside viewing binocular stand accented with a vivid tangerine-orange lens collar.",
+    "avoid": ["no fee digits", "no blue lake", "no text signs"]
+  }
+]

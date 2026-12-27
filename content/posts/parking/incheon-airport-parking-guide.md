@@ -12,6 +12,7 @@ tags:
   - '인천공항 장기주차 할인'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/incheon-airport-parking-guide/thumbnail-v1.webp'
 homeFeatured:
   hotRank: 1
   badge: 'GUIDE'

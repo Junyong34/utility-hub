@@ -187,9 +187,40 @@ test('보금자리론의 주택 가격과 기존 주택 처분 조건은 별도�
   );
 });
 
+test('기금 구입자금의 순자산 상한은 2027년 1월 1일 접수분부터 5억 3,900만원으로 오른다', () => {
+  for (const [applicationDate, netAssets, expected] of [
+    ['2026-12-31', 511_000_000, 'met'],
+    ['2026-12-31', 511_000_001, 'unmet'],
+    ['2026-12-31', 520_000_000, 'unmet'],
+    ['2027-01-01', 520_000_000, 'met'],
+    ['2027-01-01', 539_000_000, 'met'],
+    ['2027-01-01', 539_000_001, 'unmet'],
+  ]) {
+    const report = evaluate({ applicationDate, netAssets });
+    for (const productId of ['didimdol', 'newborn-didimdol']) {
+      assert.deepEqual(
+        statuses(report, productId, ['assets']),
+        [expected],
+        `${productId} ${applicationDate} ${netAssets}`
+      );
+    }
+  }
+});
+
+test('2027년 접수분의 보금자리론은 요건을 확인하기 전까지 판정하지 않는다', () => {
+  const productAt = applicationDate =>
+    evaluate({ applicationDate }).products.find(
+      product => product.id === 'bogeumjari'
+    );
+  assert.equal(productAt('2026-12-31').kind, 'supported');
+  assert.equal(productAt('2027-01-01').kind, 'unsupported');
+});
+
 test('지원하지 않는 신청 연도에는 상품 한도나 판정이 제공되지 않는다', () => {
-  assert.deepEqual(evaluate({ applicationDate: '2027-01-01' }), {
-    kind: 'unsupported',
-    reason: '2026년 신규 신청 기준으로만 확인할 수 있어요.',
-  });
+  for (const applicationDate of ['2025-12-31', '2028-01-01']) {
+    assert.deepEqual(evaluate({ applicationDate }), {
+      kind: 'unsupported',
+      reason: '2026년과 2027년 신규 신청 기준으로만 확인할 수 있어요.',
+    });
+  }
 });

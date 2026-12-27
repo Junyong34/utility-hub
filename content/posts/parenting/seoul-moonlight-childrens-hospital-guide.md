@@ -12,6 +12,7 @@ tags:
   - '우리아이 안심의료기관'
 category: '육아'
 categorySlug: 'parenting'
+thumbnail: '/images/blog/seoul-moonlight-childrens-hospital-guide/thumbnail-v1.webp'
 regions:
   - 'seoul'
 ageBands:

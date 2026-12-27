@@ -33,11 +33,12 @@ import {
   getHousingRegionLabel,
   resolveHousingRegion,
 } from '@/modules/housing-region/public';
-import {
-  stripSensitiveParamsFromCurrentUrl,
-  trackGaEvent,
-} from '@/shared/client/analytics';
+import { stripSensitiveParamsFromCurrentUrl } from '@/shared/client/analytics';
 import { consumeHandoff, readHandoff } from '@/shared/client/session-handoff';
+import {
+  useCalculationCompleteEvent,
+  type CalculatorEntrySource,
+} from '@/shared/client/use-calculation-complete-event';
 import { formatCurrencyToKoreanUnits } from '@/shared/domain/money-formatting';
 import {
   DEFAULT_NATIONAL_HOUSING_BOND_DISCOUNT_RATE_PERCENT,
@@ -313,8 +314,8 @@ export function useHomeBuyingFundsCalculator() {
   const [isStandardPriceManual, setIsStandardPriceManual] = useState(false);
 
   const didHydrateRef = useRef(false);
-  const entrySourceRef = useRef<'home-hero' | 'handoff' | 'direct'>('direct');
-  const hasTrackedCalculationRef = useRef(false);
+  const entrySourceRef = useRef<CalculatorEntrySource>('direct');
+  const [hasEdited, setHasEdited] = useState(false);
   const generationRef = useRef(0);
   const explicitPreviewKeysRef = useRef<Set<SharedFundsFieldName>>(new Set());
   const purchaseTypeRef = useRef<'resale' | 'presale'>('resale');
@@ -958,15 +959,12 @@ export function useHomeBuyingFundsCalculator() {
     [input]
   );
 
-  useEffect(() => {
-    if (input.salePrice > 0 && !hasTrackedCalculationRef.current) {
-      hasTrackedCalculationRef.current = true;
-      trackGaEvent('tool_calculation_complete', {
-        tool_id: 'home-buying-funds-calculator',
-        entry_source: entrySourceRef.current,
-      });
-    }
-  }, [input.salePrice]);
+  useCalculationCompleteEvent({
+    toolId: TOOL_ID,
+    hasEdited,
+    hasResult: input.salePrice > 0,
+    entrySourceRef,
+  });
 
   const commitNormalSessionFields = useCallback(
     (patch: Record<string, unknown>, activeMode: 'resale' | 'presale') => {
@@ -1137,6 +1135,7 @@ export function useHomeBuyingFundsCalculator() {
 
   const applyPatch = useCallback(
     (patch: Record<string, unknown>) => {
+      setHasEdited(true);
       if (isSharePreview) {
         if (patch.paidBeforeLandPermit === true) {
           stripSensitiveParamsFromCurrentUrl(TAX_DATE_FIELDS);
@@ -1505,6 +1504,7 @@ export function useHomeBuyingFundsCalculator() {
       fields: SharedFundsFieldName[];
       suggestions: Partial<FundsSuggestionsMap>;
     }) => {
+      setHasEdited(true);
       const sPrice = group.suggestions.salePrice;
       const sRegion = group.suggestions.regionCode;
       const sArea = group.suggestions.isOver85m2;

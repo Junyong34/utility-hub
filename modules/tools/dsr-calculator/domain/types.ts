@@ -1,6 +1,7 @@
 import type { RepaymentMethod } from '../../loan-calculator/public.ts';
 
-export type DsrPolicyVersion = '2025-h2' | '2026-h1' | '2026-h2';
+export type DsrPolicyVersion =
+  keyof typeof import('./policies.ts').DSR_POLICY_PRESETS;
 
 export type DsrLenderGroup = 'bank';
 
@@ -36,6 +37,8 @@ export interface DsrPolicyPreset {
   /** 시행 첫날과 마지막 날(한국 날짜, YYYY-MM-DD, 양 끝 포함) */
   effectiveFrom: string;
   effectiveTo: string;
+  checkedAt: string;
+  sources: readonly { label: string; url: string }[];
   regulatoryLimit: number;
   generalStressRateFloor: number;
   capitalMortgageStressRateFloor: number;

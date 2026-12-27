@@ -13,7 +13,6 @@ import {
   SharePreviewBanner,
   SharedSuggestionBanner,
 } from '@/modules/calculator-session/client';
-import { trackGaEvent } from '@/shared/client/analytics';
 import { AmountInputField } from '@/shared/ui/AmountInputField';
 import { Button } from '@/shared/ui/button';
 import {
@@ -329,13 +328,7 @@ export function DsrCalculatorForm({
           <Button
             type="button"
             size="lg"
-            onClick={() => {
-              setHasCalculated(true);
-              trackGaEvent('tool_calculation_complete', {
-                tool_id: 'dsr-calculator',
-                entry_source: 'direct',
-              });
-            }}
+            onClick={() => setHasCalculated(true)}
             disabled={!canCalculate}
           >
             DSR 계산하기

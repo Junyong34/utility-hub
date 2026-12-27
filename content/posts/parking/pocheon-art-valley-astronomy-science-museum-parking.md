@@ -10,6 +10,7 @@ tags:
   - '포천아트밸리 천문과학관 아이와'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/pocheon-art-valley-astronomy-science-museum-parking/thumbnail-v1.webp'
 placeIds:
   - 'pocheon-art-valley-astronomy-science-museum'
 regions:

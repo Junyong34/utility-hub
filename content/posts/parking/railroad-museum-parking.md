@@ -10,6 +10,7 @@ tags:
   - '철도박물관 아이와'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/railroad-museum-parking/thumbnail-v1.webp'
 placeIds:
   - 'railroad-museum'
 regions:

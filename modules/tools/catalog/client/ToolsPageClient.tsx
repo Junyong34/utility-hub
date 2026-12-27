@@ -32,6 +32,7 @@ import type {
 } from '../domain/catalog.ts';
 import { getToolIcon } from '../ui.ts';
 import { cn } from '../../../../shared/ui/class-names.ts';
+import { JangbolCallout } from '../../../../shared/ui/jangbol-callout.tsx';
 import { pageContainerClassName } from '../../../../shared/ui/page-container.tsx';
 
 const badgeMicroClassName =
@@ -658,6 +659,15 @@ export function ToolsPageClient({
                     )
                   )}
                 </div>
+
+                {!isSearching ? (
+                  <JangbolCallout
+                    variant="sister-service"
+                    utmContent="tools_living"
+                    compact
+                    className="mt-4"
+                  />
+                ) : null}
               </div>
             </section>
           ) : null}

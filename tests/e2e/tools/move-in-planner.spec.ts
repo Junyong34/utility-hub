@@ -250,6 +250,53 @@ test.describe('입주·이사 플래너', () => {
     await expect(item).toBeVisible();
   });
 
+  test('할 일 메모는 새로고침 후에도 남고 인쇄 보고서에 줄바꿈과 함께 나온다', async ({
+    page,
+  }) => {
+    await openPlanner(page, `${PLANNER}/todo`);
+    const memo = page.getByRole('textbox', { name: '메모', exact: true });
+    const text = '오전 9시 엘리베이터 예약\n관리사무소에서 출입증 받기';
+    await memo.fill(text);
+    await page.getByRole('checkbox', { name: '등기부등본 확인' }).check();
+    await page.reload();
+    await expect(memo).toHaveValue(text);
+
+    await openPlanner(page, `${PLANNER}/print`);
+    await page.getByRole('checkbox', { name: '완료 항목 숨기기' }).check();
+    await page.emulateMedia({ media: 'print' });
+    const report = page.getByRole('region', { name: '보고서 2쪽' });
+    const printed = report.getByText('오전 9시 엘리베이터 예약');
+    await expect(printed).toBeVisible();
+    expect(await printed.innerText()).toBe(text);
+  });
+
+  test('앞으로 낼 금액의 예금주와 입금자명은 항목을 옮겨도 함께 저장되고 인쇄된다', async ({
+    page,
+  }) => {
+    await openPlanner(page, `${PLANNER}/balance`);
+    const holder = page.getByLabel('앞으로 낼 금액 분양 잔금 예금주');
+    const depositor = page.getByLabel('앞으로 낼 금액 분양 잔금 입금자명');
+    await holder.fill('한빛건설');
+    await depositor.fill('101동홍길동');
+    await page.getByRole('button', { name: '분양 잔금 아래로' }).click();
+    await page.reload();
+    await expect(holder).toHaveValue('한빛건설');
+    await expect(depositor).toHaveValue('101동홍길동');
+    await expect(
+      page.getByLabel('앞으로 낼 금액 중도금 대출 상환 예금주')
+    ).toHaveValue('');
+    expect(decodeURIComponent(page.url())).not.toMatch(/한빛건설|101동홍길동/);
+
+    await openPlanner(page, `${PLANNER}/print`);
+    await page.emulateMedia({ media: 'print' });
+    const accounts = page.getByRole('table', {
+      name: /앞으로 낼 금액의 납부 계좌/,
+    });
+    const row = accounts.getByRole('row', { name: /분양 잔금/ });
+    await expect(row).toContainText('한빛건설');
+    await expect(row).toContainText('101동홍길동');
+  });
+
   test('앞으로 낼 금액의 계좌번호는 저장·인쇄되지만 주소에는 담기지 않는다', async ({
     page,
   }) => {

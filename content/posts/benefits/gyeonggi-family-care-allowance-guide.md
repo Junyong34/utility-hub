@@ -10,6 +10,7 @@ tags:
   - '아이돌봄'
 category: '혜택·지원금'
 categorySlug: 'benefits'
+thumbnail: '/images/blog/gyeonggi-family-care-allowance-guide/thumbnail-v1.webp'
 ---
 
 ## 지원 대상과 신청 기간 요약

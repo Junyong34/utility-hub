@@ -24,6 +24,10 @@
 
 매매가와 소재지는 같은 매매 흐름에서 홈·필요자금·주담대 한도·취득세 사이에 양방향으로 연결한다. 중개보수는 가격만 참여한다. 다른 집을 검토하는 단서가 있거나 기존 소재지와 새 금액의 출처가 충돌하면 조건을 묶어 제안한다. 일부 항목만 바꾸어 서로 다른 집의 조건이 섞이지 않게 한다.
 
+### 지도에서 기존 대출을 반영할 때
+
+‘기존 대출까지 넣고 계산하기’로 이동하면 `zento:affordable-budget-handoff:v1`을 통해 같은 탭에 지역, 보유 주택 선택, 입력한 양수의 현금·세전 연소득을 한 번 전달한다. ‘지도 예산 적용’을 선택해야 표시된 조건을 상세 계산기에 반영하고 기존 대출란을 연다. 월 실수령·생활비·비상금과 입력해 둔 대출 금액은 유지한다. ‘기존 입력 유지’를 선택하면 전달값을 버린다. 지도에서 대출을 제외한 계산 가정은 실제 부채 없음으로 저장하지 않는다.
+
 ## 2. 대출과 정책대출
 
 | 화면과 확인 파일                                                         | 자동 입력 후보                                                                                       | 확인 후 적용하거나 제외할 항목                                                                                                                                                     |
@@ -57,6 +61,7 @@
 | `capital-gains-tax-calculator` · `CapitalGainsTaxForm.tsx`                      | 같은 매매의 계약일 `contract`만 보유세와 제안                                                                                           | 과거 `purchase`, 매도 `price`, 취득일과 양도일, 취득·양도 당시 지역을 새 집 조건에 연결하지 않는다.                     |
 | `holding-tax-calculator` · `HoldingTaxForm.tsx`                                 | 동일 거래의 `contract`, `registration` 등 날짜를 역할과 시점 확인 후 제안                                                               | 주택별 공시가격, 직전 연도 가격, 지분과 과세기준일의 보유 기간을 분리한다. 잔금일과 취득일을 같은 날로 단정하지 않는다. |
 | `savings-calculator` · `useDepositCalculator.ts`, `useInstallmentCalculator.ts` | 예금·적금의 `period`와 `periodMode`, `rate`, `interestType`, `taxType`, `customTaxRate`는 동일 조건 비교 시 최초 복사 후 각각 보호한다. | 예치 원금 `amount`와 월 납입액 `monthly`를 분리한다. 대출 금리, 전월세 전환율과 연결하지 않는다.                        |
+| `moving-truck-calculator` · `client/form/use-inventory-draft.ts`                | 자동 연결 없음. 계산기별 입력 보호와 초기화 적용                                                                                        | 짐 목록·치수·중량은 다른 계산기나 플래너로 전달하지 않는다                                                              |
 
 ## 변환과 검증
 

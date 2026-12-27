@@ -17,56 +17,72 @@ export type MortgageLoanPreset = 'bank' | 'policy';
  * - 스트레스 DSR 기준일별 운영방향은 `dsr-calculator/domain/policies.ts`를 재사용합니다.
  * - 소액임차인 최우선변제(방공제) 금액은 `home-buying-funds-calculator/domain/taxes.ts`를 재사용합니다.
  */
-export const MORTGAGE_LIMIT_POLICY = {
-  checkedAt: '2026-12-11',
-  dtiLimitPercent: 40,
-  policyLoanDefaultDtiPercent: 60,
-  policyLoanDefaultLtvPercent: 80,
-  ltvQuickPresets: [60, 70, 80] as const,
-  dtiQuickPresets: [40, 50, 60] as const,
-  overdraftAssumedTermMonths: 60,
-  overdraftAssumedAnnualRate: 5.0,
-  defaultLoanRateFallback: 4.2,
-  defaultTermMonths: 360,
-  priceCapTiers: [
-    {
-      maxCollateralValue: 1_500_000_000,
-      limit: 600_000_000,
-      label: '15억 이하',
+export const MORTGAGE_POLICY_PERIODS = [
+  {
+    // 새 시행일의 행을 뒤에 추가한다. 다음 시행일 전날까지 이전 기준을 적용한다.
+    checkedAt: '2026-12-11',
+    effectiveFrom: '2025-10-16',
+    reviewBy: '2026-12-31',
+    dtiLimitPercent: 40,
+    policyLoanDefaultDtiPercent: 60,
+    policyLoanDefaultLtvPercent: 80,
+    ltvQuickPresets: [60, 70, 80] as const,
+    dtiQuickPresets: [40, 50, 60] as const,
+    overdraftAssumedTermMonths: 60,
+    overdraftAssumedAnnualRate: 5.0,
+    defaultLoanRateFallback: 4.2,
+    defaultTermMonths: 360,
+    priceCapTiers: [
+      {
+        maxCollateralValue: 1_500_000_000,
+        limit: 600_000_000,
+        label: '15억 이하',
+      },
+      {
+        maxCollateralValue: 2_500_000_000,
+        limit: 400_000_000,
+        label: '15억 초과~25억 이하',
+      },
+      {
+        maxCollateralValue: Number.POSITIVE_INFINITY,
+        limit: 200_000_000,
+        label: '25억 초과',
+      },
+    ],
+    ltvRatios: {
+      firstTime: 0.7,
+      regulatedNoHouse: 0.4,
+      regulatedMultiHouse: 0,
+      nonRegulatedNoHouse: 0.7,
+      nonRegulatedMultiHouse: 0.6,
     },
-    {
-      maxCollateralValue: 2_500_000_000,
-      limit: 400_000_000,
-      label: '15억 초과~25억 이하',
-    },
-    {
-      maxCollateralValue: Number.POSITIVE_INFINITY,
-      limit: 200_000_000,
-      label: '25억 초과',
-    },
-  ],
-  ltvRatios: {
-    firstTime: 0.7,
-    regulatedNoHouse: 0.4,
-    regulatedMultiHouse: 0,
-    nonRegulatedNoHouse: 0.7,
-    nonRegulatedMultiHouse: 0.6,
+    sources: [
+      {
+        label: '금융위원회 「대출수요 관리 방안 FAQ」(2025.10.15)',
+        url: 'https://www.fsc.go.kr/po020201/85518',
+      },
+      {
+        label: '금융위원회 스트레스 DSR 운영방향',
+        url: 'https://www.fsc.go.kr/no010101/88341',
+      },
+      {
+        label: '주택임대차보호법 시행령 제10조(소액임차인 보호)',
+        url: 'https://www.law.go.kr/법령/주택임대차보호법시행령',
+      },
+    ],
   },
-  sources: [
-    {
-      label: '금융위원회 「대출수요 관리 방안 FAQ」(2025.10.15)',
-      url: 'https://www.fsc.go.kr/po020201/85518',
-    },
-    {
-      label: '금융위원회 스트레스 DSR 운영방향',
-      url: 'https://www.fsc.go.kr/no010101/88341',
-    },
-    {
-      label: '주택임대차보호법 시행령 제10조(소액임차인 보호)',
-      url: 'https://www.law.go.kr/법령/주택임대차보호법시행령',
-    },
-  ],
-} as const;
+] as const;
+
+export const MORTGAGE_LIMIT_POLICY =
+  MORTGAGE_POLICY_PERIODS[MORTGAGE_POLICY_PERIODS.length - 1];
+export type MortgagePolicy = (typeof MORTGAGE_POLICY_PERIODS)[number];
+
+export function getMortgagePolicyFor(date: string): MortgagePolicy | null {
+  return (
+    MORTGAGE_POLICY_PERIODS.findLast(policy => policy.effectiveFrom <= date) ??
+    null
+  );
+}
 
 export function getKstIsoDate(now: Date = new Date()): string {
   const kstMs = now.getTime() + 9 * 60 * 60 * 1000;
@@ -75,10 +91,12 @@ export function getKstIsoDate(now: Date = new Date()): string {
 
 export function resolveLtvRatio({
   region,
+  policy = MORTGAGE_LIMIT_POLICY,
   ownedHouseCount,
   isFirstTime,
 }: {
   region: HousingRegion;
+  policy?: MortgagePolicy;
   ownedHouseCount: number;
   isFirstTime: boolean;
 }): { ratio: number; label: string } {
@@ -86,43 +104,45 @@ export function resolveLtvRatio({
 
   if (isFirstTime && normalizedHouseCount === 0) {
     return {
-      ratio: MORTGAGE_LIMIT_POLICY.ltvRatios.firstTime,
-      label: '생애최초 70%',
+      ratio: policy.ltvRatios.firstTime,
+      label: `생애최초 ${policy.ltvRatios.firstTime * 100}%`,
     };
   }
 
   if (region.isRegulated) {
     if (normalizedHouseCount === 0) {
       return {
-        ratio: MORTGAGE_LIMIT_POLICY.ltvRatios.regulatedNoHouse,
-        label: '규제지역 무주택 40%',
+        ratio: policy.ltvRatios.regulatedNoHouse,
+        label: `규제지역 무주택 ${policy.ltvRatios.regulatedNoHouse * 100}%`,
       };
     }
 
     return {
-      ratio: MORTGAGE_LIMIT_POLICY.ltvRatios.regulatedMultiHouse,
-      label: '규제지역 유주택 0%',
+      ratio: policy.ltvRatios.regulatedMultiHouse,
+      label: `규제지역 유주택 ${policy.ltvRatios.regulatedMultiHouse * 100}%`,
     };
   }
 
   if (normalizedHouseCount === 0) {
     return {
-      ratio: MORTGAGE_LIMIT_POLICY.ltvRatios.nonRegulatedNoHouse,
-      label: '비규제 무주택 70%',
+      ratio: policy.ltvRatios.nonRegulatedNoHouse,
+      label: `비규제 무주택 ${policy.ltvRatios.nonRegulatedNoHouse * 100}%`,
     };
   }
 
   return {
-    ratio: MORTGAGE_LIMIT_POLICY.ltvRatios.nonRegulatedMultiHouse,
-    label: '비규제 유주택 60%',
+    ratio: policy.ltvRatios.nonRegulatedMultiHouse,
+    label: `비규제 유주택 ${policy.ltvRatios.nonRegulatedMultiHouse * 100}%`,
   };
 }
 
 export function resolvePriceCapLimit({
   region,
+  policy = MORTGAGE_LIMIT_POLICY,
   collateralValue,
 }: {
   region: HousingRegion;
+  policy?: MortgagePolicy;
   collateralValue: number;
 }): number | null {
   if (!region.isCapitalArea && !region.isRegulated) {
@@ -130,13 +150,13 @@ export function resolvePriceCapLimit({
   }
 
   const normalizedValue = Math.max(0, Math.round(collateralValue));
-  for (const tier of MORTGAGE_LIMIT_POLICY.priceCapTiers) {
+  for (const tier of policy.priceCapTiers) {
     if (normalizedValue <= tier.maxCollateralValue) {
       return tier.limit;
     }
   }
 
-  return 200_000_000;
+  throw new Error('총액 상한 구간을 확인해 주세요.');
 }
 
 export function getBlockingReasonLabel(
@@ -166,9 +186,9 @@ export function getImprovementTip(
   switch (reason) {
     case 'ltv':
       if (context.ltvRatio === 0) {
-        return '규제지역 유주택자는 신규 주택구입 주담대 LTV가 0%로 제한돼요. 기존 주택 처분 조건부 등 은행별 예외 가능 여부를 확인해 보세요.';
+        return '현재 조건에서 담보 한도가 0원이에요. 기존 주택 처분 조건부 등 은행별 예외 가능 여부를 확인해 보세요.';
       }
-      return '담보 인정 비율(LTV)이 한도를 막고 있어요. 선순위 채권을 줄이거나 생애최초·정책대출(LTV 80% 등) 해당 여부를 확인해 보세요.';
+      return '담보 인정 비율(LTV)이 한도를 막고 있어요. 선순위 채권을 줄이거나 생애최초·정책대출 해당 여부를 확인해 보세요.';
     case 'price-cap':
       return '수도권·규제지역 주택가격 구간 총액 상한에 걸렸어요. 이 상한은 소득이나 만기를 늘려도 올라가지 않으니 자기자금 비중을 늘리거나 정책대출 해당 여부를 확인해 보세요.';
     case 'dsr':
@@ -176,4 +196,18 @@ export function getImprovementTip(
     case 'dti':
       return `DTI ${dtiPercent}% 기준이 한도를 막고 있어요. 상환 기간을 늘리거나 금리가 낮은 상품을 적용하면 한도가 올라갈 수 있어요.`;
   }
+}
+
+export function describeLtvRatios(
+  policy: MortgagePolicy = MORTGAGE_LIMIT_POLICY
+): string {
+  const ratios = policy.ltvRatios;
+  return `무주택 기준 규제지역 ${ratios.regulatedNoHouse * 100}%, 비규제지역 ${ratios.nonRegulatedNoHouse * 100}%, 생애최초 ${ratios.firstTime * 100}%`;
+}
+export function describePriceCaps(
+  policy: MortgagePolicy = MORTGAGE_LIMIT_POLICY
+): string {
+  return policy.priceCapTiers
+    .map(tier => `${tier.label} ${tier.limit / 100000000}억 원`)
+    .join(' · ');
 }

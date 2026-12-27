@@ -51,6 +51,7 @@ export interface ApartmentCalculationPanelProps {
   priceModified: boolean;
   /** 대출 입력란에 처음 채울 금액 */
   defaultLoanWon: number;
+  loanSource: string;
   /** 예산에 넣은 보유 현금. 예산을 넣지 않았으면 null */
   heldCashWon: number | null;
   desiredLoanWon: number;
@@ -117,6 +118,7 @@ export function ApartmentCalculationPanel({
   priceSourceLabel,
   priceModified,
   defaultLoanWon,
+  loanSource,
   heldCashWon,
   desiredLoanWon,
   ownedHouseCount,
@@ -259,7 +261,7 @@ export function ApartmentCalculationPanel({
             <WonInput
               key={`explore-loan-${defaultLoanWon}`}
               id="explore-loan-amount"
-              defaultValue={formatNumberWithCommas(defaultLoanWon)}
+              defaultValue={formatNumberWithCommas(desiredLoanWon)}
               onInput={event => onChangeLoanAmount(event.currentTarget.value)}
               placeholder="예: 400,000,000"
             />
@@ -267,11 +269,8 @@ export function ApartmentCalculationPanel({
               {desiredLoanWon > 0
                 ? formatCurrencyToKoreanUnits(desiredLoanWon)
                 : '대출 없음'}
-              {heldCashWon !== null &&
-              purchasePriceWon > 0 &&
-              desiredLoanWon === defaultLoanWon
-                ? ' · 연소득으로 추정한 한도'
-                : ''}
+              {' · '}
+              {loanSource}
             </p>
           </div>
         </div>

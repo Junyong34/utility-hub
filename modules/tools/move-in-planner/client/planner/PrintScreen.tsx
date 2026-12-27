@@ -20,7 +20,7 @@ import type { PrintOptions, PrintReportData } from '../../ui/print/print-types';
 import { PlannerScreenIntro } from './PlannerScreenIntro';
 import { usePlanner } from './PlannerProvider';
 
-/** A4 세로 2쪽 보고서. 브라우저 기본 인쇄(window.print)만 사용한다. */
+/** A4 세로 보고서. 브라우저 기본 인쇄(window.print)만 사용한다. */
 export function PrintScreen() {
   const { state, today } = usePlanner();
   const [options, setOptions] = useState<PrintOptions>({
@@ -56,13 +56,23 @@ export function PrintScreen() {
       remainingTimelineCount: remaining.length,
       overlapDays: summary.overlapDays,
       checklist: summary.checklist,
+      checklistMemo: state.checklist.memo,
     };
   }, [state, today, options.remainingOnly]);
 
   return (
     <div className="flex flex-col gap-5">
-      <style>{'@page { size: A4 portrait; margin: 12mm; }'}</style>
-      <PlannerScreenIntro description="금액(1쪽)과 일정·할 일(2쪽)을 A4 세로로 출력해요." />
+      <style>{`
+        @page {
+          size: A4 portrait;
+          margin: 12mm;
+          @bottom-center {
+            content: counter(page) " / " counter(pages);
+            font-size: 9pt;
+          }
+        }
+      `}</style>
+      <PlannerScreenIntro description="금액과 일정·할 일, 메모를 A4 세로로 출력해요. 내용이 길면 다음 쪽으로 이어져요." />
 
       <section
         aria-labelledby="print-options-title"

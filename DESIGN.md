@@ -14,6 +14,7 @@ colors:
   cream: '#fff2cd'
   cream-soft: '#fff8e7'
   cream-deeper: '#f3d997'
+  asset-tile: '#f4f1ea'
   footer-cream: '#fff1c5'
   surface-code: '#17120f'
   ink: '#211712'
@@ -193,6 +194,10 @@ components:
     typography: '{typography.body-md}'
     rounded: '{rounded.lg}'
     padding: 32px
+  asset-tile:
+    backgroundColor: '{colors.asset-tile}'
+    textColor: '#211712'
+    rounded: '{rounded.md}'
   card-cream-soft:
     backgroundColor: '{colors.cream-soft}'
     textColor: '{colors.ink}'
@@ -337,6 +342,7 @@ components:
 | `on-primary`               | `#fffaf0`             | `#1f140d`             |
 | `canvas` / `surface`       | `#fffdf8` / `#faf7ef` | `#14100d` / `#1f1914` |
 | `cream` / `cream-soft`     | `#fff2cd` / `#fff8e7` | `#332314` / `#271d16` |
+| `asset-tile`               | `#f4f1ea`             | `#d8d2c8`             |
 | `ink` / `slate`            | `#211712` / `#695c4c` | `#fff6e8` / `#c9b695` |
 | `destructive`              | `#c7351f`             | `#ff755f`             |
 
@@ -352,8 +358,9 @@ components:
 ## Layout
 
 - **모바일 우선 + 반응형 하단 내비게이션**: 데스크톱에서는 상단 `DesktopNav`, 모바일에서는 하단 고정 `BottomNav`를 노출하며 `<main>`에 `pb-24 md:pb-0` 여백을 확보합니다.
-- **데스크탑 2단계 컨테이너 스케일**: 모든 공개 페이지와 푸터는 수평 패딩 `px-4 sm:px-6`을 공통으로 두고 두 가지 너비만 사용합니다(`@shared/ui/page-container.tsx`).
+- **데스크탑 2단계 컨테이너 스케일**: 모든 공개 페이지와 푸터는 수평 패딩 `px-4 sm:px-6`을 공통으로 두고 아래 너비만 사용합니다(`@shared/ui/page-container.tsx`).
   - `wide` (`max-w-[70rem]`, `1120px`, 패딩 제외 실폭 `1072px`로 상단 `DesktopNav`의 `67rem`과 정렬): 홈, 매매 준비, 금리 정보, 이사 준비, 도구 메인, 블로그 목록·상세, 혜택, 소개, 입주·이사 플래너, 다열/복합 도구, 하단 푸터
+  - `workspace` (`max-w-[120rem]`, `1920px`): 3D 이삿짐 톤수 계산기의 도구 전환 막대, 제목·설명과 작업 영역을 같은 양끝에 맞춥니다. 하단 안내 글은 `wide`를 유지합니다. 전체 보기에서는 작업 영역의 최대 너비 제한을 풀고 좌우 패딩은 유지합니다.
   - `narrow` (`max-w-3xl`, `48rem` / `768px`, 패딩 제외 실폭 `720px`): FAQ, 단일 컬럼 계산기(`CalculatorPage` 계열)
 - **간격 리듬**: 컴포넌트 내부는 `xs(0.5rem)`~`xxl(2rem)` 스케일을 사용하고, 페이지 섹션 간 구분은 `section-sm(3rem)`, `section(4rem)`, `section-lg(6rem)`, 히어로 상하 여백은 `hero(7.5rem)`을 기준으로 정렬합니다.
 - **정보 구조 우선순위**: 홈은 `검색 + 큐레이션 혼합형`으로 히어로 -> 인기 장소 -> 지역별/상황별 바로가기 -> 도구 모음 -> 혜택·지원금 -> 최신 가이드 순으로 배치합니다.

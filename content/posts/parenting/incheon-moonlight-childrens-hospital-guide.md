@@ -11,6 +11,7 @@ tags:
   - '인천 소아응급실'
 category: '육아'
 categorySlug: 'parenting'
+thumbnail: '/images/blog/incheon-moonlight-childrens-hospital-guide/thumbnail-v1.webp'
 regions:
   - 'incheon'
 ageBands:

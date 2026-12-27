@@ -10,6 +10,7 @@ tags:
   - '아이와 갈 곳'
 category: '아이와 갈 곳'
 categorySlug: 'places'
+thumbnail: '/images/blog/same-day-indoor-places-without-reservation/thumbnail-v1.webp'
 placeIds:
   - 'seoul-sangsangnara'
   - 'seoul-national-museum-of-korea'

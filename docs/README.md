@@ -31,6 +31,9 @@
 
 ### 도구
 
+- [3D 이삿짐 톤수 계산기 상세 스펙](./specs/tools/moving-truck-calculator.md)
+  - [이삿짐 3D 에셋 목록](./specs/tools/moving-truck-asset-catalog.md): 품목·박스의 3D 모양과 색상을 추가하거나 바꿀 때
+  - [3D 이삿짐 톤수 계산기 화면 스펙](./specs/tools/moving-truck-calculator-screen.md): 화면을 고칠 때 볼 구조, 상태, 변경 위치
 - [계산기 간 입력값 공유와 전체 초기화](./specs/tools/calculator-input-sharing/README.md)
   - [계산기별 입력 필드 연결표](./specs/tools/calculator-input-sharing/field-mapping.md)
   - [구현 순서와 검증 기준](./specs/tools/calculator-input-sharing/implementation-and-verification.md)
@@ -57,6 +60,20 @@
 - [아파트 매수 전 토지거래허가와 입주 일정 확인 계획](./plans/2026-12-18-land-permit-plan.md)
 - [Zento 검색 색인·검색 결과 점검과 구현 계획](./plans/2026-12-22-zento-seo-audit-and-implementation-plan.md)
 - [Zento Google 파비콘과 아파트 매매 계산기 검색 개선 계획](./plans/2026-12-23-zento-google-favicon-and-purchase-calculator-plan.md)
+- [첫 아파트 매매를 위한 대출 한도 안내와 정책 관리 계획](./plans/2026-12-25-home-buying-loan-guidance-plan.md)
+- [블로그 목록 썸네일 제작 기준과 클릭률 검증 계획](./plans/2026-12-27-blog-list-thumbnails-plan.md)
+- [로또 번호 추천 재미·재방문 개선 계획](./plans/2026-12-27-lotto-recommend-engagement-plan.md)
+- [3D 이삿짐 톤수 계산기 개발 계획](./plans/2026-12-24-moving-truck-calculator-plan.md)
+  - [유지보수·데스크톱 사용성 개선 계획](./plans/2026-12-25-moving-truck-maintainability-and-desktop-ux-plan.md)
+  - [이삿짐 톤수 계산기 SEO·연관 검색어별 노출 개선 계획](./plans/2026-12-25-moving-truck-calculator-seo-plan.md)
+  - [세 사용자 검증에 따른 사용성 개선 계획](./plans/2026-12-24-moving-truck-usability-plan.md)
+  - [첫 사용 안내와 화면 재배치 계획](./plans/2026-12-25-moving-truck-first-use-ux-plan.md)
+  - [트럭 아이콘 선택과 3D 짐 고르기 계획](./plans/2026-12-25-moving-truck-visual-pickers-plan.md)
+  - [짐 고르기 통합 계획](./plans/2026-12-25-moving-truck-picker-rail-plan.md): 카드 넘기기, 품목 22종 추가, 그림 새 디자인
+  - [적재 화면 레이아웃과 3D 렌더링 개선 계획](./plans/2026-12-24-moving-truck-workspace-and-rendering-plan.md)
+  - [가구 모양 개선 계획](./plans/2026-12-24-moving-truck-furniture-shape-plan.md)
+  - [트럭에 실은 짐 꺼내 보기와 다시 싣기 계획](./plans/2026-12-24-moving-truck-exploded-view-plan.md)
+  - [여러 AI가 나눠 진행하는 병렬 작업 안내](./plans/2026-12-24-moving-truck-calculator/README.md)
 
 ## Implementation
 

@@ -13,6 +13,7 @@ import { LAST_DIGIT_GAME_MANIFEST } from '../../last-digit-game/public.ts';
 import { LOAN_CALCULATOR_MANIFEST } from '../../loan-calculator/public.ts';
 import { LOTTO_MANIFEST } from '../../lotto/public.ts';
 import { MORTGAGE_LIMIT_CALCULATOR_MANIFEST } from '../../mortgage-limit-calculator/public.ts';
+import { MOVING_TRUCK_CALCULATOR_MANIFEST } from '../../moving-truck-calculator/public.ts';
 import { PURCHASE_POLICY_LOAN_ELIGIBILITY_MANIFEST } from '../../purchase-policy-loan-eligibility/public.ts';
 import { PYEONG_CALCULATOR_MANIFEST } from '../../pyeong-calculator/public.ts';
 import { RENT_CONVERSION_CALCULATOR_MANIFEST } from '../../rent-conversion-calculator/public.ts';
@@ -56,6 +57,7 @@ export const TOOL_MANIFESTS = [
   CAPITAL_GAINS_TAX_CALCULATOR_MANIFEST,
   HOLDING_TAX_CALCULATOR_MANIFEST,
   AFFORDABLE_HOME_PRICE_CALCULATOR_MANIFEST,
+  MOVING_TRUCK_CALCULATOR_MANIFEST,
 ] as const satisfies readonly ToolManifest[];
 
 export type ToolId = (typeof TOOL_MANIFESTS)[number]['id'];
@@ -92,6 +94,7 @@ export const TOOL_CONFIGS: Record<string, ToolManifest> = {
   [HOLDING_TAX_CALCULATOR_MANIFEST.id]: HOLDING_TAX_CALCULATOR_MANIFEST,
   [AFFORDABLE_HOME_PRICE_CALCULATOR_MANIFEST.id]:
     AFFORDABLE_HOME_PRICE_CALCULATOR_MANIFEST,
+  [MOVING_TRUCK_CALCULATOR_MANIFEST.id]: MOVING_TRUCK_CALCULATOR_MANIFEST,
 };
 
 export type ToolSectionId = 'real-estate' | 'living';
@@ -160,7 +163,9 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
     section: 'real-estate',
     name: '잔금·이사',
     description: '잔금과 이사에 필요한 돈과 일정을 준비해요.',
-    toolIds: [],
+    toolIds: [
+      'moving-truck-calculator',
+    ],
   },
   {
     id: 'renting',

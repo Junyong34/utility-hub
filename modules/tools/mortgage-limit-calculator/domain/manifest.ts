@@ -91,7 +91,7 @@ export const MORTGAGE_LIMIT_CALCULATOR_MANIFEST = {
   publishedAt: '2026-12-11',
   updatedAt: checkedAt,
   description:
-    '매매가·담보 시가, 소재지 규제, 연소득, 기존 대출과 마이너스통장을 반영해 LTV·수도권 총액 상한·스트레스 DSR 중 실제 대출 가능 한도와 방공제 후 실수령액을 계산합니다.',
+    '매매가·담보 시가, 소재지 규제, 연소득, 기존 대출과 마이너스통장을 반영해 LTV·수도권 총액 상한·스트레스 DSR 중 예상 대출 한도와 방공제 후 실수령액을 계산합니다.',
   keywords: [
     '주담대 한도 계산기',
     '주택담보대출 한도',
@@ -123,12 +123,12 @@ export const MORTGAGE_LIMIT_CALCULATOR_MANIFEST = {
     {
       question:
         '서울 9억 원 아파트를 생애최초 무주택자가 연소득 7천만 원으로 사면 주담대 한도는 얼마인가요?',
-      answer: `대출 가능 약정액은 약 ${formatCurrencyToKoreanUnits(seoulFirstTimeExample.commitmentAmount)}(방공제 5,500만 원 차감 후 실수령액 약 ${formatCurrencyToKoreanUnits(seoulFirstTimeExample.netDisbursementAmount)})입니다. ${checkedAt} 기준 서울(규제지역) 생애최초 LTV 70% 한도는 6억 3,000만 원, 수도권 총액 상한은 6억 원이지만, 금리 연 ${defaultLoanRateFallback}%·변동형·30년 원리금균등·기존 대출 없음 조건에서 스트레스 DSR 한도(${formatCurrencyToKoreanUnits(seoulFirstTimeExample.dsrLimit ?? 0)})가 가장 낮아 한도를 결정합니다.`,
+      answer: `대출 가능 약정액은 약 ${formatCurrencyToKoreanUnits(seoulFirstTimeExample.commitmentAmount)}(방공제 ${formatCurrencyToKoreanUnits(seoulFirstTimeExample.defenseFundAmount)} 차감 후 실수령액 약 ${formatCurrencyToKoreanUnits(seoulFirstTimeExample.netDisbursementAmount)})입니다. ${checkedAt} 기준 서울(규제지역) 생애최초 LTV ${seoulFirstTimeExample.ltvRatio * 100}% 한도는 ${formatCurrencyToKoreanUnits(seoulFirstTimeExample.ltvLimit)}, 수도권 총액 상한은 ${formatCurrencyToKoreanUnits(seoulFirstTimeExample.priceCapLimit ?? 0)}이며, 금리 연 ${defaultLoanRateFallback}%·변동형·30년 원리금균등·기존 대출 없음 조건에서 스트레스 DSR 한도(${formatCurrencyToKoreanUnits(seoulFirstTimeExample.dsrLimit ?? 0)})가 가장 낮아 한도를 결정합니다.`,
     },
     {
       question:
         '경기도 비규제 지역 18억 원 아파트를 고소득 무주택자가 사면 주담대가 얼마까지 나오나요?',
-      answer: `비규제 지역이어도 수도권이면 주택가격 구간별 총액 상한이 적용되어 최대 ${formatCurrencyToKoreanUnits(gyeonggiCapExample.commitmentAmount)}(방공제 차감 후 실수령액은 지역에 따라 다름)까지 가능합니다. 경기 파주시(비규제)·담보 시가 18억 원·무주택(LTV 70% = 12억 6,000만 원)·연소득 1억 5,000만 원·금리 연 ${defaultLoanRateFallback}% 조건에서는 15억 원 초과~25억 원 이하 총액 상한 4억 원이 가장 먼저 한도를 막습니다.`,
+      answer: `비규제 지역이어도 수도권이면 주택가격 구간별 총액 상한이 적용되어 최대 ${formatCurrencyToKoreanUnits(gyeonggiCapExample.commitmentAmount)}(방공제 차감 후 실수령액은 지역에 따라 다름)까지 가능합니다. 경기 파주시(비규제)·담보 시가 18억 원·무주택(LTV ${gyeonggiCapExample.ltvRatio * 100}% = ${formatCurrencyToKoreanUnits(gyeonggiCapExample.ltvLimit)})·연소득 1억 5,000만 원·금리 연 ${defaultLoanRateFallback}% 조건에서는 담보 시가에 따른 총액 상한 ${formatCurrencyToKoreanUnits(gyeonggiCapExample.priceCapLimit ?? 0)}이 한도를 정합니다.`,
     },
     {
       question:

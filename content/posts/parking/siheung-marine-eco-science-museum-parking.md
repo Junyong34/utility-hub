@@ -10,6 +10,7 @@ tags:
   - '시흥해양생태과학관 아이와'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/siheung-marine-eco-science-museum-parking/thumbnail-v1.webp'
 placeIds:
   - 'siheung-marine-eco-science-museum'
 regions:

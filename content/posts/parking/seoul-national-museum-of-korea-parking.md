@@ -10,6 +10,7 @@ tags:
   - '서울 아이와 갈 곳'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/seoul-national-museum-of-korea-parking/thumbnail-v1.webp'
 placeIds:
   - 'seoul-national-museum-of-korea'
 regions:

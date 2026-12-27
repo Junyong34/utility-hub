@@ -93,6 +93,18 @@ test('budget_without_income_uses_cash_only', () => {
   assert.equal(result.loanHeldForOwner, false);
 });
 
+test('cash_only_search_restores_the_entered_income_without_borrowing', () => {
+  const saved = { ...NO_HOUSE, cashOnly: true };
+  const budget = parseApartmentBudget(saved);
+  const result = solveApartmentBudget({
+    budget,
+    regionCode: GANGSEO,
+    asOfDate: '2027-01-01',
+  });
+  assert.deepEqual(budget, saved);
+  assert.deepEqual(result, solve({ ...NO_HOUSE, annualIncomeWon: 0 }));
+});
+
 test('budget_price_is_zero_when_cash_cannot_cover_any_home', () => {
   assert.equal(
     solve({ ...NO_HOUSE, heldCashWon: 0, annualIncomeWon: 0 }).maxPriceWon,
@@ -133,4 +145,45 @@ test('cash_gap_reads_as_left_over_short_or_exact', () => {
     '사려면 3,000만원이 부족해요',
     '딱 맞게 살 수 있어요',
   ]);
+});
+
+test('budget_explains_the_binding_limit_at_the_selected_price', () => {
+  for (const [region, prices, reason] of [
+    [GANGSEO, [390000000, 390000000], 'ltv'],
+    [DONGDUCHEON, [460000000, 560000000], 'dsr'],
+  ]) {
+    const results = [40000000, 60000000].map(annualIncomeWon =>
+      solve({ ...NO_HOUSE, annualIncomeWon }, region)
+    );
+    assert.deepEqual(
+      results.map(x => [
+        x.maxPriceWon,
+        x.mortgage?.salePrice,
+        x.mortgage?.bindingReasons,
+        x.mortgage?.commitmentAmount === x.loanWon,
+      ]),
+      prices.map(price => [price, price, [reason], true])
+    );
+  }
+});
+test('budget_withholds_unverified_loan_prices_but_keeps_cash_only_search', () => {
+  const asOfDate = '2027-01-01';
+  const get = annualIncomeWon =>
+    solveApartmentBudget({
+      regionCode: GANGSEO,
+      asOfDate,
+      budget: { ...NO_HOUSE, annualIncomeWon },
+    });
+  assert.equal(get(60000000).maxPriceWon, null);
+  assert.ok(get(0).maxPriceWon > 0);
+  assert.equal(
+    calculateBudgetLoanWon({
+      regionCode: GANGSEO,
+      asOfDate,
+      conditions: DEFAULT_QUICK_CALC_CONDITIONS,
+      priceWon: 500000000,
+      annualIncomeWon: 60000000,
+    }),
+    null
+  );
 });

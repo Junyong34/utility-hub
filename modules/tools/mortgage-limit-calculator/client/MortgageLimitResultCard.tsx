@@ -2,13 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  AlertTriangle,
-  ArrowRight,
-  Calculator,
-  Lightbulb,
-  ShieldCheck,
-} from 'lucide-react';
+import { ArrowRight, Calculator, Lightbulb, ShieldCheck } from 'lucide-react';
 import { trackGaEvent } from '@/shared/client/analytics';
 import { writeHandoff } from '@/shared/client/session-handoff';
 import { formatCurrencyToKoreanUnits } from '@/shared/domain/money-formatting';
@@ -23,7 +17,6 @@ import {
 } from '@/shared/ui/card';
 import type { DsrLoanInput } from '../../dsr-calculator/public.ts';
 import {
-  MORTGAGE_LIMIT_POLICY,
   buildHomeBuyingFundsHandoffPath,
   getBlockingReasonLabel,
   type MortgageLimitResult,
@@ -33,6 +26,7 @@ import { LimitComparisonChart } from './LimitComparisonChart.tsx';
 
 interface MortgageLimitResultCardProps {
   result: MortgageLimitResult | null;
+  held?: boolean;
   annualIncome: number;
   existingLoans: DsrLoanInput[];
   ownedHouseCount: number;
@@ -48,6 +42,7 @@ interface MortgageLimitResultCardProps {
 
 export function MortgageLimitResultCard({
   result,
+  held,
   annualIncome,
   existingLoans,
   ownedHouseCount,
@@ -62,6 +57,23 @@ export function MortgageLimitResultCard({
 }: MortgageLimitResultCardProps) {
   const router = useRouter();
 
+  if (held || (result && !result.policyVerified))
+    return (
+      <Card role="status">
+        <CardHeader>
+          <CardTitle>대출 기준 확인 필요</CardTitle>
+          <CardDescription>
+            오늘 적용할 DSR 기준을 확인 중이라 한도를 표시할 수 없어요.{' '}
+            <Link
+              className="underline text-primary-deep"
+              href="/tools/loan-calculator"
+            >
+              대출액을 입력해 월 상환액 보기
+            </Link>
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    );
   if (!result) {
     return (
       <Card
@@ -82,9 +94,13 @@ export function MortgageLimitResultCard({
     );
   }
 
-  const blockingLabel = getBlockingReasonLabel(result.blockingReason, {
-    dtiLimitPercent: result.dtiLimitPercent,
-  });
+  const blockingLabel = result.bindingReasons
+    .map(reason =>
+      getBlockingReasonLabel(reason, {
+        dtiLimitPercent: result.dtiLimitPercent,
+      })
+    )
+    .join(' · ');
 
   const handleGoToHomeBuyingFunds = () => {
     writeHandoff('zento:loan-handoff:v1', {
@@ -164,26 +180,6 @@ export function MortgageLimitResultCard({
       </CardHeader>
 
       <CardContent className="space-y-6 pt-5">
-        {result.incomeCriterion === 'dsr' &&
-        result.policySelection.isOutdated ? (
-          <div
-            role="status"
-            className="flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
-          >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
-            <div>
-              <p className="font-semibold">최신 정책 미반영 안내</p>
-              <p className="mt-0.5 text-xs leading-relaxed">
-                현재 날짜에 해당하는 DSR 정책 프리셋이 등록되기 전이므로 가장
-                최근 기준인{' '}
-                <strong>{result.policySelection.preset.label}</strong>(
-                {result.policySelection.effectiveFrom} ~{' '}
-                {result.policySelection.effectiveTo})으로 계산했습니다.
-              </p>
-            </div>
-          </div>
-        ) : null}
-
         <div className="grid gap-4 md:grid-cols-3">
           <div className="rounded-xl border border-primary/30 bg-canvas p-4 md:col-span-1">
             <p className="text-xs font-semibold text-muted-foreground">
@@ -251,7 +247,8 @@ export function MortgageLimitResultCard({
               기준별 한도 비교
             </h3>
             <p className="text-xs text-muted-foreground">
-              주황색 막대가 현재 대출 가능 약정액을 막고 있는 기준입니다.
+              가장 낮은 금액이 약정 한도를 정해요. 한도를 정한 기준은{' '}
+              {blockingLabel}입니다.
             </p>
           </div>
           <LimitComparisonChart result={result} />
@@ -312,7 +309,7 @@ export function MortgageLimitResultCard({
               ? `적용 DSR 정책: ${result.policySelection.preset.label} (시행 ${result.policySelection.effectiveFrom} ~ ${result.policySelection.effectiveTo})`
               : `적용 소득 심사: DTI ${result.dtiLimitPercent}% (DSR 미적용)`}{' '}
             · 소재지 판정 기준일 {result.region.asOf} · 규제 확인일{' '}
-            {MORTGAGE_LIMIT_POLICY.checkedAt}
+            {result.mortgagePolicy.checkedAt}
           </p>
           <p className="mt-1">
             실제 대출 한도와 금리는 금융기관 심사로 정해집니다.

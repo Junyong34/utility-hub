@@ -29,14 +29,14 @@ function buildChartRows(result: MortgageLimitResult): ChartRow[] {
       name: 'LTV 한도',
       amount: result.ltvLimit,
       isActive: true,
-      isBinding: result.blockingReason === 'ltv',
+      isBinding: result.bindingReasons.includes('ltv'),
     },
     {
       reason: 'price-cap',
       name: '총액 상한',
       amount: result.priceCapLimit ?? 0,
       isActive: result.priceCapLimit !== null,
-      isBinding: result.blockingReason === 'price-cap',
+      isBinding: result.bindingReasons.includes('price-cap'),
       inactiveLabel: result.priceCapApplied
         ? '제한 없음 (비수도권 비규제)'
         : '미적용 (정책대출 기준)',
@@ -46,7 +46,7 @@ function buildChartRows(result: MortgageLimitResult): ChartRow[] {
       name: 'DSR 한도',
       amount: result.dsrLimit ?? 0,
       isActive: result.dsrLimit !== null,
-      isBinding: result.blockingReason === 'dsr',
+      isBinding: result.bindingReasons.includes('dsr'),
       inactiveLabel: '미적용 (DTI 기준 계산)',
     },
     {
@@ -57,7 +57,7 @@ function buildChartRows(result: MortgageLimitResult): ChartRow[] {
           : 'DTI 한도',
       amount: result.dtiLimit ?? 0,
       isActive: result.dtiLimit !== null,
-      isBinding: result.blockingReason === 'dti',
+      isBinding: result.bindingReasons.includes('dti'),
       inactiveLabel: '미적용 (고급 설정에서 켜기)',
     },
   ];

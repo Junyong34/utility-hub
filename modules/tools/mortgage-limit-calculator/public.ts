@@ -1,6 +1,11 @@
 export { MORTGAGE_LIMIT_CALCULATOR_MANIFEST } from './domain/manifest.ts';
 export {
   MORTGAGE_LIMIT_POLICY,
+  MORTGAGE_POLICY_PERIODS,
+  getMortgagePolicyFor,
+  type MortgagePolicy,
+  describeLtvRatios,
+  describePriceCaps,
   getBlockingReasonLabel,
   getImprovementTip,
   getKstIsoDate,

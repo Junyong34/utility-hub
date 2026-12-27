@@ -12,6 +12,7 @@ tags:
   - '대출 의사결정'
 category: '투자'
 categorySlug: 'investment'
+thumbnail: '/images/blog/loan-calculator-total-interest-guide/thumbnail-v1.webp'
 ---
 
 ## TL;DR

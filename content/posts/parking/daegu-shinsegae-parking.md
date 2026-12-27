@@ -13,6 +13,7 @@ tags:
   ]
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/daegu-shinsegae-parking/thumbnail-v1.webp'
 ---
 
 ## 주차요금과 영업시간

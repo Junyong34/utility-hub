@@ -12,6 +12,8 @@ export interface BlogPostMetadata {
   category: string;
   categorySlug: string;
   ogImage?: string;
+  /** 목록 카드 전용 16:10 썸네일 경로 (공유 OG와 분리) */
+  thumbnail?: string;
   homeFeatured?: HomeFeaturedMeta;
   /** 글이 다루는 장소 ID. 종료된 장소 주소의 리디렉션 계약에서 확인한다. */
   placeIds?: string[];

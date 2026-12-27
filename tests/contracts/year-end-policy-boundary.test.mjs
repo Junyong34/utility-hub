@@ -2,14 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { getDsrPolicyFor } from '../../modules/tools/dsr-calculator/public.ts';
-import {
-  evaluatePurchasePolicyLoans,
-  PURCHASE_POLICY,
-} from '../../modules/tools/purchase-policy-loan-eligibility/public.ts';
-import {
-  evaluateJeonsePolicyLoans,
-  JEONSE_POLICY,
-} from '../../modules/tools/jeonse-policy-loan-eligibility/public.ts';
+import { evaluatePurchasePolicyLoans } from '../../modules/tools/purchase-policy-loan-eligibility/public.ts';
+import { evaluateJeonsePolicyLoans } from '../../modules/tools/jeonse-policy-loan-eligibility/public.ts';
 import {
   calculateScore,
   SCORE_POLICY,
@@ -54,7 +48,7 @@ test('year_end_policy_boundaries_distinguish_2026_12_31_and_2027_01_01', () => {
     newborn: false,
     annualIncome: 60_000_000,
     applicantIncome: null,
-    netAssets: 511_000_000,
+    netAssets: 539_000_000,
     householdHomes: 0,
     coupleHomes: 0,
     existingLoans: 'none',
@@ -63,15 +57,12 @@ test('year_end_policy_boundaries_distinguish_2026_12_31_and_2027_01_01', () => {
     assessedPrice: 500_000_000,
     hfHighestPrice: 500_000_000,
   };
-  assert.equal(PURCHASE_POLICY.effectiveThrough, '2026-12-31');
-  assert.equal(evaluatePurchasePolicyLoans(purchaseBase).kind, 'evaluated');
-  assert.equal(
-    evaluatePurchasePolicyLoans({
-      ...purchaseBase,
-      applicationDate: '2027-01-01',
-    }).kind,
-    'unsupported'
-  );
+  const purchaseAssetsAt = applicationDate =>
+    evaluatePurchasePolicyLoans({ ...purchaseBase, applicationDate })
+      .products.find(product => product.id === 'didimdol')
+      .checks.find(check => check.id === 'assets').status;
+  assert.equal(purchaseAssetsAt('2026-12-31'), 'unmet');
+  assert.equal(purchaseAssetsAt('2027-01-01'), 'met');
 
   // 3. 전세 정책대출
   const jeonseBase = {
@@ -85,7 +76,7 @@ test('year_end_policy_boundaries_distinguish_2026_12_31_and_2027_01_01', () => {
     annualIncome: 50_000_000,
     applicantIncome: null,
     applicantIsTenant: null,
-    netAssets: 345_000_000,
+    netAssets: 374_000_000,
     householdHomes: 0,
     existingLoans: 'none',
     region: 'capital',
@@ -95,15 +86,12 @@ test('year_end_policy_boundaries_distinguish_2026_12_31_and_2027_01_01', () => {
     leasePaid: true,
     lease: { kind: 'new', balanceDate: '2026-11-01', moveInDate: '2026-10-15' },
   };
-  assert.equal(JEONSE_POLICY.effectiveThrough, '2026-12-31');
-  assert.equal(evaluateJeonsePolicyLoans(jeonseBase).kind, 'evaluated');
-  assert.equal(
-    evaluateJeonsePolicyLoans({
-      ...jeonseBase,
-      applicationDate: '2027-01-01',
-    }).kind,
-    'unsupported'
-  );
+  const jeonseAssetsAt = applicationDate =>
+    evaluateJeonsePolicyLoans({ ...jeonseBase, applicationDate })
+      .products.find(product => product.id === 'standard')
+      .checks.find(check => check.id === 'assets').status;
+  assert.equal(jeonseAssetsAt('2026-12-31'), 'unmet');
+  assert.equal(jeonseAssetsAt('2027-01-01'), 'met');
 
   // 4. 청약 가점
   const scoreBase = {

@@ -13,6 +13,7 @@ tags:
   ]
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/gimpo-airport-nearby-parking-guide/thumbnail-v1.webp'
 homeFeatured:
   hotRank: 2
   badge: 'GUIDE'

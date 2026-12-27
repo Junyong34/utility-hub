@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useKstDate } from '@/shared/client/use-kst-date';
+import { getDsrPolicyFor } from '@/modules/tools/dsr-calculator/public';
+import { LoanCriteria } from '../ui.ts';
 import { useSearchParams } from 'next/navigation';
 import {
   ChevronDown,
@@ -45,11 +48,12 @@ import {
   type DsrLoanInput,
   type DsrRateType,
 } from '@/modules/tools/dsr-calculator/client';
-import {
-  stripSensitiveParamsFromCurrentUrl,
-  trackGaEvent,
-} from '@/shared/client/analytics';
+import { stripSensitiveParamsFromCurrentUrl } from '@/shared/client/analytics';
 import { consumeHandoff, readHandoff } from '@/shared/client/session-handoff';
+import {
+  useCalculationCompleteEvent,
+  type CalculatorEntrySource,
+} from '@/shared/client/use-calculation-complete-event';
 import {
   formatCurrencyToKoreanUnits,
   formatNumberWithCommas,
@@ -85,7 +89,7 @@ import { TooltipProvider } from '@/shared/ui/tooltip';
 import {
   MORTGAGE_LIMIT_POLICY,
   calculateMortgageLimit,
-  getKstIsoDate,
+  getMortgagePolicyFor,
   resolveLtvRatio,
   type MortgageIncomeCriterion,
   type MortgageLimitRepaymentMethod,
@@ -230,8 +234,8 @@ export function MortgageLimitCalculatorForm({
   const isCollateralManualRef = useRef<boolean>(
     initialCollateral !== null && initialCollateral !== initialSalePrice
   );
-  const entrySourceRef = useRef<'home-hero' | 'handoff' | 'direct'>('direct');
-  const hasTrackedCalculationRef = useRef<boolean>(false);
+  const entrySourceRef = useRef<CalculatorEntrySource>('direct');
+  const [hasEdited, setHasEdited] = useState<boolean>(false);
   const [regionCode, setRegionCode] = useState<string>(initialRegionCode);
   const [ownedHouseCount, setOwnedHouseCount] = useState<number>(
     initialOwnedHouseCount
@@ -905,16 +909,19 @@ export function MortgageLimitCalculatorForm({
     district => district.code === regionCode
   );
   const resolvedRegion = resolveHousingRegion(regionCode);
+  const asOfDate = useKstDate();
+  const activePolicy = getMortgagePolicyFor(asOfDate);
   const autoLtv = useMemo(() => {
     if (!resolvedRegion) {
-      return { ratio: 0.7, label: '기본 70%' };
+      return { ratio: 0, label: '지역 선택 필요' };
     }
     return resolveLtvRatio({
       region: resolvedRegion,
+      policy: activePolicy ?? undefined,
       ownedHouseCount,
       isFirstTime: ownedHouseCount === 0 && isFirstTime,
     });
-  }, [isFirstTime, ownedHouseCount, resolvedRegion]);
+  }, [isFirstTime, ownedHouseCount, resolvedRegion, activePolicy]);
 
   const handleLoanPresetChange = (nextPreset: MortgageLoanPreset) => {
     setLoanPreset(nextPreset);
@@ -982,6 +989,7 @@ export function MortgageLimitCalculatorForm({
       sharedKey?: SharedFieldKey,
       sharedValue?: string | number | boolean | null
     ) => {
+      setHasEdited(true);
       updateCalculatorSession(current => {
         if (sharedKey && sharedValue === null) {
           return clearToolField(current, {
@@ -1004,6 +1012,15 @@ export function MortgageLimitCalculatorForm({
     },
     []
   );
+
+  /** 세션에 저장하지 않는 항목도 직접 고친 것으로 남긴다. */
+  const editUnsavedField =
+    <Value,>(setValue: (value: Value) => void) =>
+    (value: Value) => {
+      setHasEdited(true);
+      setValue(value);
+    };
+  const handleSeniorDebtChange = editUnsavedField(setSeniorDebt);
 
   const handleSalePriceChange = (nextSalePrice: number) => {
     const normalized = Number.isFinite(nextSalePrice)
@@ -1177,6 +1194,7 @@ export function MortgageLimitCalculatorForm({
       suggestion: FieldSuggestion,
       fieldName: string
     ) => {
+      setHasEdited(true);
       if (key === 'salePrice' && typeof suggestion.value === 'number') {
         const val = Math.round(suggestion.value);
         setSalePrice(val);
@@ -1367,13 +1385,15 @@ export function MortgageLimitCalculatorForm({
     return items;
   }, [applySuggestionItem, dismissSuggestionItem, suggestions]);
 
-  const asOfDate = useMemo(() => getKstIsoDate(), []);
+  const dsrPolicy = asOfDate ? getDsrPolicyFor(asOfDate) : null;
+  const held = incomeCriterion === 'dsr' && !!dsrPolicy?.isOutdated;
+
   const permit = resolveLandPermit(regionCode, asOfDate);
 
   const canCalculate = collateralValue > 0 && annualIncome > 0;
 
   const result = useMemo(() => {
-    if (!canCalculate) return null;
+    if (!canCalculate || !asOfDate || held) return null;
 
     return calculateMortgageLimit({
       salePrice,
@@ -1401,6 +1421,7 @@ export function MortgageLimitCalculatorForm({
   }, [
     annualIncome,
     applyPriceCap,
+    held,
     asOfDate,
     canCalculate,
     collateralValue,
@@ -1423,14 +1444,12 @@ export function MortgageLimitCalculatorForm({
     useDti,
   ]);
 
-  useEffect(() => {
-    if (!result || hasTrackedCalculationRef.current) return;
-    hasTrackedCalculationRef.current = true;
-    trackGaEvent('tool_calculation_complete', {
-      tool_id: 'mortgage-limit-calculator',
-      entry_source: entrySourceRef.current,
-    });
-  }, [result]);
+  useCalculationCompleteEvent({
+    toolId: TOOL_ID,
+    hasEdited,
+    hasResult: result !== null,
+    entrySourceRef,
+  });
 
   const repaymentMethodLabel =
     REPAYMENT_METHOD_OPTIONS.find(option => option.value === repaymentMethod)
@@ -1466,28 +1485,45 @@ export function MortgageLimitCalculatorForm({
           <div role="note" className="flex items-start gap-2.5 text-xs">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary-deep" />
             <p className="leading-relaxed text-muted-foreground">
-              {loanPreset === 'policy' ? (
-                <>
-                  <strong className="text-foreground">
-                    정부 정책대출(디딤돌·보금자리론·신생아 특례 등) 참고 기준
-                  </strong>
-                  으로 LTV 80%·DTI 60%(DSR·총액 상한 미적용)를 적용합니다.
-                  상품별 주택가격·소득·최대 대출한도 요건은 별도로 확인하세요.
-                </>
+              {incomeCriterion === 'dsr' ? (
+                held ? (
+                  '오늘 적용할 은행 심사 기준을 확인 중이에요.'
+                ) : (
+                  <>
+                    연소득과 기존 대출로 갚을 수 있는 금액을 계산해요.{' '}
+                    {dsrPolicy
+                      ? `은행권 DSR ${dsrPolicy.preset.regulatoryLimit}% 가정`
+                      : ''}
+                    {useDti ? ` · DTI ${dtiLimitPercent}% 함께 적용` : ''}
+                  </>
+                )
               ) : (
                 <>
-                  <strong className="text-foreground">
-                    주택구입 목적 은행권 주담대 기준
-                  </strong>
-                  으로 계산합니다. 정부 정책대출처럼 LTV 80%나 DTI 기준으로
-                  보려면 위에서 <strong>정책대출</strong>을 선택하거나 아래에서
-                  LTV·소득 심사 기준을 직접 바꾸세요.
+                  주택담보대출 원리금과 다른 빚의 이자를 반영해요. DTI{' '}
+                  {dtiLimitPercent}% 가정
                 </>
               )}
+              {' · '}LTV{' '}
+              {customLtvPercent !== null
+                ? `직접 설정 ${customLtvPercent}%`
+                : autoLtv.label}
+              {applyPriceCap ? ' · 지역별 총액 상한 검토' : ' · 총액 상한 제외'}
             </p>
           </div>
+          {loanPreset === 'policy' || incomeCriterion === 'dti' ? (
+            <p className="text-xs leading-relaxed break-keep">
+              비율을 설정해 보는 예시예요. 상품별 자격과 최대 대출금은 따로
+              확인하세요.{' '}
+              <Link
+                href="/tools/purchase-policy-loan-eligibility"
+                className="text-primary-deep font-semibold underline underline-offset-4"
+              >
+                주택구입 정책대출 조건 확인
+              </Link>
+            </p>
+          ) : null}
+          <LoanCriteria asOfDate={asOfDate} />
         </div>
-
         {/* 1. 집 정보 */}
         <Card>
           <CardHeader className="border-b border-hairline-soft">
@@ -1713,13 +1749,13 @@ export function MortgageLimitCalculatorForm({
                 label="현재 보유 주택 수"
                 value={String(ownedHouseCount) as '0' | '1' | '2'}
                 options={HOUSE_COUNT_OPTIONS}
-                onChange={next => {
+                onChange={editUnsavedField(next => {
                   const nextCount = Number(next);
                   setOwnedHouseCount(nextCount);
                   if (nextCount > 0) {
                     setIsFirstTime(false);
                   }
-                }}
+                })}
               />
             </div>
 
@@ -1728,7 +1764,9 @@ export function MortgageLimitCalculatorForm({
                 id="mortgage-first-time"
                 checked={ownedHouseCount === 0 && isFirstTime}
                 disabled={ownedHouseCount > 0}
-                onCheckedChange={checked => setIsFirstTime(Boolean(checked))}
+                onCheckedChange={editUnsavedField(checked =>
+                  setIsFirstTime(Boolean(checked))
+                )}
               />
               <div className="space-y-1">
                 <Label
@@ -1739,8 +1777,8 @@ export function MortgageLimitCalculatorForm({
                 </Label>
                 <p className="text-xs text-muted-foreground">
                   {ownedHouseCount > 0
-                    ? '생애최초 특례 LTV 70%는 무주택(0채)일 때만 적용됩니다.'
-                    : '무주택 생애최초는 규제지역에서도 은행권 LTV 70%를 적용합니다(정책대출 LTV 80%는 아래에서 선택 가능).'}
+                    ? '생애최초 특례는 무주택일 때만 적용돼요.'
+                    : '생애최초 여부에 따라 적용되는 담보 비율이 달라져요.'}
                 </p>
               </div>
             </div>
@@ -1820,9 +1858,8 @@ export function MortgageLimitCalculatorForm({
               </div>
               <p className="text-xs leading-relaxed text-muted-foreground">
                 기본값은 소재지·주택 수·생애최초 규정에 따라 자동 계산됩니다.
-                생애최초 디딤돌·보금자리론·신생아 특례 등 정책대출(최대 LTV
-                80%)을 확인하려면 <strong>LTV 80%</strong>를 선택하거나 원하는
-                비율을 입력하세요.
+                직접 설정한 비율은 지역과 보유 주택에 따른 자동 계산보다
+                우선해요.
               </p>
             </div>
           </CardContent>
@@ -2059,16 +2096,14 @@ export function MortgageLimitCalculatorForm({
                     <span className="shrink-0 text-sm font-semibold">%</span>
                   </div>
                   <p className="text-xs leading-relaxed text-muted-foreground">
-                    정부 정책대출(보금자리론·디딤돌·신생아 특례 등)은 스트레스
-                    DSR 대신 DTI(보통 60%)를 적용합니다. 기존 신용대출·마이너스
-                    통장은 원금이 아닌 연간 이자만 반영됩니다.
+                    DTI 가정에서는 기존 신용대출과 마이너스통장의 연간 이자를
+                    반영해요. 실제 상품의 심사 방식은 다를 수 있어요.
                   </p>
                 </div>
               ) : (
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  은행권 주담대는 스트레스 DSR 40%를 적용합니다. 정책대출처럼
-                  DTI 기준으로 계산하려면 <strong>DTI 기준 (정책대출)</strong>을
-                  선택하세요.
+                  은행권 주담대는 스트레스 DSR을 반영해요. DTI 기준으로
+                  계산하려면 <strong>DTI 기준 (정책대출)</strong>을 선택하세요.
                 </p>
               )}
             </div>
@@ -2121,7 +2156,9 @@ export function MortgageLimitCalculatorForm({
                 </Label>
                 <Select
                   value={rateType}
-                  onValueChange={value => setRateType(value as DsrRateType)}
+                  onValueChange={editUnsavedField(value =>
+                    setRateType(value as DsrRateType)
+                  )}
                 >
                   <SelectTrigger
                     id="mortgage-rate-type"
@@ -2160,11 +2197,11 @@ export function MortgageLimitCalculatorForm({
                     min={1}
                     max={termMonths}
                     value={introductoryPeriodMonths}
-                    onChange={event =>
+                    onChange={editUnsavedField(event =>
                       setIntroductoryPeriodMonths(
                         Math.max(1, event.currentTarget.valueAsNumber)
                       )
-                    }
+                    )}
                     className="h-10"
                   />
                   <span className="shrink-0 text-sm font-semibold">개월</span>
@@ -2259,8 +2296,8 @@ export function MortgageLimitCalculatorForm({
                       고급 설정 (선순위 채권 · 방공제 보증보험 · DTI)
                     </CardTitle>
                     <CardDescription>
-                      세입자 보증금, MCI·MCG 보증보험 가입 여부, DTI 40% 함께
-                      보기를 설정합니다.
+                      세입자 보증금, MCI·MCG 보증보험 가입 여부, DTI 함께 보기를
+                      설정합니다.
                     </CardDescription>
                   </div>
                   <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground">
@@ -2280,7 +2317,9 @@ export function MortgageLimitCalculatorForm({
                   id="mortgage-senior-debt"
                   label="선순위 채권 (임대보증금·선순위 근저당)"
                   value={formatNumberWithCommas(seniorDebt)}
-                  onChange={raw => setSeniorDebt(parseFormattedNumber(raw))}
+                  onChange={raw =>
+                    handleSeniorDebtChange(parseFormattedNumber(raw))
+                  }
                   placeholder="0"
                   unitText="원"
                   summaryText={
@@ -2293,17 +2332,19 @@ export function MortgageLimitCalculatorForm({
                     {
                       label: '+5천만',
                       amount: 50_000_000,
-                      onSelect: () => setSeniorDebt(seniorDebt + 50_000_000),
+                      onSelect: () =>
+                        handleSeniorDebtChange(seniorDebt + 50_000_000),
                     },
                     {
                       label: '+1억',
                       amount: 100_000_000,
-                      onSelect: () => setSeniorDebt(seniorDebt + 100_000_000),
+                      onSelect: () =>
+                        handleSeniorDebtChange(seniorDebt + 100_000_000),
                     },
                     {
                       label: '지우기',
                       amount: 0,
-                      onSelect: () => setSeniorDebt(0),
+                      onSelect: () => handleSeniorDebtChange(0),
                     },
                   ]}
                 />
@@ -2312,9 +2353,9 @@ export function MortgageLimitCalculatorForm({
                   <Checkbox
                     id="mortgage-defense-insurance"
                     checked={hasDefenseFundInsurance}
-                    onCheckedChange={checked =>
+                    onCheckedChange={editUnsavedField(checked =>
                       setHasDefenseFundInsurance(Boolean(checked))
-                    }
+                    )}
                   />
                   <div className="space-y-1">
                     <Label
@@ -2334,9 +2375,9 @@ export function MortgageLimitCalculatorForm({
                   <Checkbox
                     id="mortgage-apply-price-cap"
                     checked={applyPriceCap}
-                    onCheckedChange={checked =>
+                    onCheckedChange={editUnsavedField(checked =>
                       setApplyPriceCap(Boolean(checked))
-                    }
+                    )}
                   />
                   <div className="space-y-1">
                     <Label
@@ -2357,7 +2398,9 @@ export function MortgageLimitCalculatorForm({
                     <Checkbox
                       id="mortgage-use-dti"
                       checked={useDti}
-                      onCheckedChange={checked => setUseDti(Boolean(checked))}
+                      onCheckedChange={editUnsavedField(checked =>
+                        setUseDti(Boolean(checked))
+                      )}
                     />
                     <div className="space-y-1">
                       <Label
@@ -2388,6 +2431,7 @@ export function MortgageLimitCalculatorForm({
 
         <MortgageLimitResultCard
           result={result}
+          held={held}
           annualIncome={annualIncome}
           existingLoans={existingLoans}
           ownedHouseCount={ownedHouseCount}

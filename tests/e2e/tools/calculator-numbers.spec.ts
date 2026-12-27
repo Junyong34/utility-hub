@@ -26,9 +26,7 @@ test('주담대 금리와 대출 기간을 지우고 한 글자씩 다시 쓸 �
   await retype(page.getByLabel('대출 기간', { exact: true }), '240');
   await retype(page.getByLabel('적용 LTV 비율', { exact: true }), '65');
   await expect(page.getByTestId('applied-ltv-badge')).toContainText('65%');
-  await page
-    .getByRole('radio', { name: '정책대출 (LTV 80% · DTI 60%)' })
-    .click();
+  await page.getByRole('radio', { name: '정책대출 가정' }).click();
   await retype(page.getByLabel('DTI 한도 비율', { exact: true }), '45');
   await page.getByRole('button', { name: 'DTI 40%', exact: true }).click();
   await expect(page.getByLabel('DTI 한도 비율', { exact: true })).toHaveValue(

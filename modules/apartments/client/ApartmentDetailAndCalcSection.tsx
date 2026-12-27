@@ -130,6 +130,7 @@ export default function ApartmentDetailAndCalcSection({
     reliefType,
     setReliefType,
     defaultLoanWon,
+    loanSource,
     desiredLoanWon,
     annualRateText,
     setAnnualRateText,
@@ -390,6 +391,7 @@ export default function ApartmentDetailAndCalcSection({
               priceSourceLabel={priceSourceLabel}
               priceModified={priceModified}
               defaultLoanWon={defaultLoanWon}
+              loanSource={loanSource}
               heldCashWon={budget?.heldCashWon ?? null}
               desiredLoanWon={desiredLoanWon}
               ownedHouseCount={ownedHouseCount}

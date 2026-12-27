@@ -11,6 +11,7 @@ tags:
   - '한국소비자원'
 category: '소비자 정보'
 categorySlug: 'consumer'
+thumbnail: '/images/blog/kca-dishwasher-detergent-comparison/thumbnail-v1.webp'
 ---
 
 ![식기세척기 세제 품질비교 핵심 요약](/images/blog/dishwasher-detergent-quality-comparison/01-cover.webp)

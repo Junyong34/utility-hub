@@ -10,6 +10,7 @@ tags:
   - '아이와 갈 곳'
 category: '아이와 갈 곳'
 categorySlug: 'places'
+thumbnail: '/images/blog/capital-area-rainy-day-indoor-places/thumbnail-v1.webp'
 placeIds:
   - 'national-children-museum'
   - 'seoul-national-museum-of-korea'

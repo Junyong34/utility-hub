@@ -11,7 +11,7 @@ export const LOAN_PRESET_OPTIONS: Array<{
   label: string;
 }> = [
   { value: 'bank', label: '은행권 일반 주담대' },
-  { value: 'policy', label: '정책대출 (LTV 80% · DTI 60%)' },
+  { value: 'policy', label: '정책대출 가정' },
 ];
 
 export const INCOME_CRITERION_OPTIONS: Array<{

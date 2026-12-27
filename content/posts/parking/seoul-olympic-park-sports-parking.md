@@ -11,6 +11,7 @@ tags:
   - '올림픽공원 공연 주차'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/seoul-olympic-park-sports-parking/thumbnail-v1.webp'
 ---
 
 ## TL;DR

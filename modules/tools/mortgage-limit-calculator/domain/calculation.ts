@@ -16,6 +16,8 @@ import { calculateDefenseFundAmount } from '../../home-buying-funds-calculator/p
 import { calculateLoan } from '../../loan-calculator/public.ts';
 import {
   MORTGAGE_LIMIT_POLICY,
+  getMortgagePolicyFor,
+  type MortgagePolicy,
   getImprovementTip,
   resolveLtvRatio,
   resolvePriceCapLimit,
@@ -71,8 +73,11 @@ export interface MortgageLimitResult {
   netDisbursementAmount: number;
   firstMonthPayment: number;
   blockingReason: BlockingReason;
+  bindingReasons: BlockingReason[];
   improvementTip: string;
   appliedStressRate: number;
+  policyVerified: boolean;
+  mortgagePolicy: MortgagePolicy;
   policySelection: DsrPolicySelection;
   regionCode: string;
   region: HousingRegion;
@@ -216,6 +221,8 @@ export function calculateMortgageLimit(
     );
   }
 
+  const selectedPolicy = getMortgagePolicyFor(input.asOfDate);
+  const mortgagePolicy = selectedPolicy ?? MORTGAGE_LIMIT_POLICY;
   const salePrice = Math.max(0, roundCurrency(input.salePrice));
   const collateralValue = Math.max(
     0,
@@ -234,8 +241,8 @@ export function calculateMortgageLimit(
     input.incomeCriterion ?? 'dsr';
   const defaultDtiPercent =
     incomeCriterion === 'dti'
-      ? MORTGAGE_LIMIT_POLICY.policyLoanDefaultDtiPercent
-      : MORTGAGE_LIMIT_POLICY.dtiLimitPercent;
+      ? mortgagePolicy.policyLoanDefaultDtiPercent
+      : mortgagePolicy.dtiLimitPercent;
   const dtiLimitPercent = Math.min(
     100,
     Math.max(1, input.dtiLimitPercent ?? defaultDtiPercent)
@@ -258,6 +265,7 @@ export function calculateMortgageLimit(
         }
       : resolveLtvRatio({
           region,
+          policy: mortgagePolicy,
           ownedHouseCount,
           isFirstTime: input.isFirstTime,
         });
@@ -266,7 +274,7 @@ export function calculateMortgageLimit(
     Math.floor(collateralValue * ltv.ratio) - seniorDebt
   );
   const priceCapLimit = applyPriceCap
-    ? resolvePriceCapLimit({ region, collateralValue })
+    ? resolvePriceCapLimit({ region, collateralValue, policy: mortgagePolicy })
     : null;
 
   const dsrRegionType: Exclude<DsrRegionType, 'none'> =
@@ -375,12 +383,19 @@ export function calculateMortgageLimit(
     netDisbursementAmount,
     firstMonthPayment,
     blockingReason,
+    bindingReasons: candidates
+      .filter(c => c.limit === commitmentAmount)
+      .map(c => c.reason),
     improvementTip: getImprovementTip(blockingReason, {
       ltvRatio: ltv.ratio,
       dtiLimitPercent,
     }),
     appliedStressRate:
       incomeCriterion === 'dsr' ? resolvedPolicy.appliedStressRate : 0,
+    mortgagePolicy,
+    policyVerified:
+      selectedPolicy !== null &&
+      (incomeCriterion === 'dti' || !policySelection.isOutdated),
     policySelection,
     regionCode: input.regionCode,
     region,

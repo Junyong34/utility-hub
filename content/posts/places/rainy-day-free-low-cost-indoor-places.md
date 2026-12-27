@@ -10,6 +10,7 @@ tags:
   - '아이와 갈 곳'
 category: '아이와 갈 곳'
 categorySlug: 'places'
+thumbnail: '/images/blog/rainy-day-free-low-cost-indoor-places/thumbnail-v1.webp'
 placeIds:
   - 'seoul-life-museum-ompang'
   - 'songpa-book-museum-bookium'

@@ -13,6 +13,7 @@ tags:
   ]
 category: '투자'
 categorySlug: 'investment'
+thumbnail: '/images/blog/savings-calculator-guide/thumbnail-v1.webp'
 ---
 
 ## TL;DR

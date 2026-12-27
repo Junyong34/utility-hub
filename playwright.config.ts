@@ -21,7 +21,9 @@ export default defineConfig({
       name: 'chrome-public',
       use: {
         browserName: 'chromium',
-        channel: 'chrome',
+        // 설치된 Chrome은 자동 업데이트 프로세스가 남아 테스트가 끝나지 않는다.
+        // 기본 headless shell은 3D 화면을 제대로 그리지 못해 전체 Chromium을 쓴다.
+        channel: 'chromium',
       },
     },
   ],

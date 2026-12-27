@@ -32,6 +32,7 @@ import {
   type SharedFieldKey,
 } from '@/modules/calculator-session/public';
 import { useHydrated } from '@/shared/client/use-hydrated';
+import { getKstDate, useKstDate } from '@/shared/client/use-kst-date';
 import {
   formatCurrencyToKoreanUnits,
   parseWonAmount,
@@ -53,7 +54,6 @@ import {
   evaluatePurchasePolicyLoans,
   type PurchaseEligibilityReport,
 } from '../domain/calculation';
-import { PURCHASE_POLICY } from '../domain/policies';
 import {
   PurchasePolicyLoanResults,
   type PurchaseRelatedTool,
@@ -261,7 +261,7 @@ function hasSameCriterionDate(
   if (typeof sourceDate === 'string' && sourceDate !== '') {
     return sourceDate === currentAppDate;
   }
-  return currentAppDate === PURCHASE_POLICY.checkedAt;
+  return currentAppDate === getKstDate();
 }
 
 export function PurchasePolicyLoanForm({
@@ -270,6 +270,7 @@ export function PurchasePolicyLoanForm({
   relatedTools: readonly PurchaseRelatedTool[];
 }) {
   const hydrated = useHydrated();
+  const today = useKstDate();
   const [report, setReport] = useState<PurchaseEligibilityReport | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const resultsRef = useRef<HTMLElement>(null);
@@ -349,7 +350,7 @@ export function PurchasePolicyLoanForm({
         typeof draftValues['application-date'] === 'string' &&
         draftValues['application-date'] !== ''
           ? draftValues['application-date']
-          : PURCHASE_POLICY.checkedAt;
+          : getKstDate();
 
       const nextAutoFilled: PurchaseAutoFilledFields = {};
       const nextSuggestions: PurchaseSuggestionsState = {};
@@ -927,7 +928,7 @@ export function PurchasePolicyLoanForm({
                   name="application-date"
                   type="date"
                   required
-                  defaultValue={PURCHASE_POLICY.checkedAt}
+                  defaultValue={today}
                 />
               </Field>
               <FieldSet>

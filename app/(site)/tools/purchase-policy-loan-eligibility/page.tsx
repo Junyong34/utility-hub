@@ -20,6 +20,7 @@ import {
   PURCHASE_POLICY_LOAN_ELIGIBILITY_MANIFEST as tool,
 } from '@/modules/tools/purchase-policy-loan-eligibility/public';
 import { PurchasePolicyLoanGuide } from '@/modules/tools/purchase-policy-loan-eligibility/ui';
+import { formatCurrencyToKoreanUnits } from '@/shared/domain/money-formatting';
 import { pageContainerClassName } from '@/shared/ui/page-container';
 import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
@@ -58,7 +59,21 @@ export default function PurchasePolicyLoanEligibilityPage() {
               </h1>
               <p className="text-muted-foreground">{tool.description}</p>
               <p className="text-sm text-muted-foreground">
-                2026년 기준 · 원문 확인 {PURCHASE_POLICY.checkedAt}
+                디딤돌과 신생아 특례의 순자산 기준은 2026년 12월 31일 접수분까지{' '}
+                {formatCurrencyToKoreanUnits(PURCHASE_POLICY.fundAssets.before)}{' '}
+                이하, 2027년 1월 1일 접수분부터{' '}
+                {formatCurrencyToKoreanUnits(PURCHASE_POLICY.fundAssets.after)}{' '}
+                이하예요.{' '}
+                <a
+                  href={PURCHASE_POLICY.fundAssets.href}
+                  className="text-primary-deep underline underline-offset-4 dark:text-primary"
+                >
+                  기금 공지
+                </a>
+              </p>
+              <p className="text-sm text-muted-foreground">
+                원문 확인: 순자산 {PURCHASE_POLICY.fundAssets.checkedAt}, 그
+                밖의 요건 {PURCHASE_POLICY.checkedAt}
               </p>
               <p className="text-sm text-muted-foreground">
                 2025년 6월 28일 이후 계약한 일반 구입용도 기준입니다. 이전 계약,

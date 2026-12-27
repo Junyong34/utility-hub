@@ -1,17 +1,6 @@
-export type ProbabilityStrategy =
-  | 'high-frequency'
-  | 'low-frequency'
-  | 'undrawn'
-  | 'balanced'
-  | 'hot'
-  | 'cold';
+import type { LottoDrawStrategy } from '@/modules/tools/lotto/public';
 
-export interface StrategyConfig {
-  poolSize?: number;
-  recentWindow?: number;
-  coldThreshold?: number;
-  hotThreshold?: number;
-}
+export type ProbabilityStrategy = LottoDrawStrategy;
 
 export interface NumberFrequency {
   number: number;
@@ -40,18 +29,11 @@ export interface CoOccurrenceData {
   rate: number;
 }
 
-export interface HotColdNumbers {
-  hot: number[];
-  cold: number[];
-  neutral: number[];
-}
-
 export interface LottoStatistics {
   totalRounds: number;
   frequencyMap: Map<number, NumberFrequency>;
   mostFrequent: NumberFrequency[];
   leastFrequent: NumberFrequency[];
-  hotColdNumbers: HotColdNumbers;
   averageSum: number;
   oddEvenDistribution: Map<string, number>;
   rangeDistribution: RangeDistribution[];
@@ -75,7 +57,6 @@ export interface AIRecommendationConfig {
   coOccurrenceRatio: number;
   balanceRatio: number;
   recentWindow: number;
-  strictValidation: boolean;
 }
 
 export type LottoStatsStrategy = 'ai' | ProbabilityStrategy;
@@ -96,10 +77,4 @@ export interface LottoStatsSummary {
   hotNumbers: number[];
   coldNumbers: number[];
   totalRounds: number;
-  recentRoundWindow: number;
-}
-
-export interface ValidationResult {
-  isValid: boolean;
-  errors: string[];
 }

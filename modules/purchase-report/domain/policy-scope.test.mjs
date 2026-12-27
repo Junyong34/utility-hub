@@ -117,3 +117,16 @@ test('evaluatePolicyScope does not treat internal nextReviewDate as statutory ex
   assert.equal(scope.dsrStatus, 'verified');
   assert.equal(scope.canJudgeMortgageLimit, true);
 });
+
+test('report_shows_sources_for_the_application_period_instead_of_the_latest_period', () => {
+  const scope = evaluatePolicyScope({
+    applicationDate: '2026-06-10',
+    regionCode: '11500',
+    ownedHouseCount: 0,
+  });
+  const entry = scope.registry.find(item => item.id === 'dsr');
+  assert.deepEqual(
+    [entry.effectiveFrom, entry.explicitEndDate],
+    ['2026-01-01', '2026-06-30']
+  );
+});

@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { ExternalLink } from 'lucide-react';
+import { JANGBOL_PATHS, buildJangbolUrl } from '@/shared/domain/jangbol';
 import { Card } from '@/shared/ui/card';
 
 interface LottoInfoPanelProps {
@@ -28,7 +30,7 @@ function LottoInfoCards({ latestRound }: { latestRound?: number }) {
           <li>• 추천 방식과 개수를 선택하세요</li>
           <li>• 번호 생성 버튼을 클릭하세요</li>
           <li>• 번호 복사 또는 공유 링크 복사를 사용하세요</li>
-          <li>• 마음에 드는 번호는 저장해 반복 방문에 활용하세요</li>
+          <li>• 화면을 닫으면 번호가 사라지니 복사해 보관하세요</li>
         </ul>
       </Card>
 
@@ -44,9 +46,9 @@ function LottoInfoCards({ latestRound }: { latestRound?: number }) {
             <p className="text-muted-foreground">중복되지 않는 6개의 번호</p>
           </div>
           <div>
-            <p className="font-semibold mb-1 text-foreground">저장 기능</p>
+            <p className="font-semibold mb-1 text-foreground">보관 방법</p>
             <p className="text-muted-foreground">
-              생성한 번호를 로컬에 저장할 수 있습니다
+              번호 복사나 공유 링크로 보관할 수 있습니다
             </p>
           </div>
         </div>
@@ -81,6 +83,19 @@ function LottoInfoCards({ latestRound }: { latestRound?: number }) {
               로또 {latestRound}회 분석 보기
             </Link>
           )}
+          <a
+            href={buildJangbolUrl({
+              path: JANGBOL_PATHS.seasonalDownloads,
+              campaign: 'seasonal_calendar_2027',
+              content: 'lotto_sidebar',
+            })}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 pt-1 text-primary hover:underline"
+          >
+            <span>2027년 제철 달력 무료 PDF (장볼날)</span>
+            <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
+          </a>
         </div>
       </Card>
     </>

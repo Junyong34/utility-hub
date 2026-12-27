@@ -10,6 +10,7 @@ tags:
   - '부천로보파크 아이와'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/bucheon-robopark-parking/thumbnail-v1.webp'
 placeIds:
   - 'bucheon-robopark'
 regions:

@@ -23,6 +23,11 @@ import {
   type SharedFieldKey,
 } from '@/modules/calculator-session/public';
 import { stripSensitiveParamsFromCurrentUrl } from '@/shared/client/analytics';
+import { readHandoff } from '@/shared/client/session-handoff';
+import {
+  useCalculationCompleteEvent,
+  type CalculatorEntrySource,
+} from '@/shared/client/use-calculation-complete-event';
 import { formatCurrencyToKoreanUnits } from '@/shared/domain/money-formatting';
 import {
   calculateDsrSummary,
@@ -221,6 +226,7 @@ export function useDsrCalculator() {
   const [sessionGeneration, setSessionGeneration] = useState(0);
 
   const didHydrateRef = useRef(false);
+  const entrySourceRef = useRef<CalculatorEntrySource>('direct');
   const generationRef = useRef(0);
 
   const hydrateNormalSession = useCallback(() => {
@@ -474,6 +480,10 @@ export function useDsrCalculator() {
         return;
       }
 
+      // 약정액은 한도를 계산한 도구만 남긴다. DSR이 직접 넘긴 값에는 없다.
+      if (readHandoff('zento:loan-handoff:v1')?.loanCommitment !== undefined) {
+        entrySourceRef.current = 'handoff';
+      }
       hydrateNormalSession();
     });
 
@@ -482,8 +492,10 @@ export function useDsrCalculator() {
     };
   }, [hydrateNormalSession]);
 
+  const [hasEdited, setHasEdited] = useState(false);
   const updateDraft = useCallback(
     (updater: (prev: DsrDraftState) => DsrDraftState) => {
+      setHasEdited(true);
       if (isSharePreview) {
         setPreviewDraft(prev => (prev ? updater(prev) : prev));
         return;
@@ -529,6 +541,13 @@ export function useDsrCalculator() {
       newLoan,
     });
   }, [annualIncome, canCalculate, existingLoans, newLoan, policyVersion]);
+
+  useCalculationCompleteEvent({
+    toolId: TOOL_ID,
+    hasEdited,
+    hasResult: hasCalculated && summary !== null,
+    entrySourceRef,
+  });
 
   const commitFieldToSession = useCallback(
     (
@@ -971,6 +990,7 @@ export function useDsrCalculator() {
     mortgageAutoFillSource,
     setAnnualIncome,
     setPolicyVersion: (value: typeof policyVersion) => {
+      setHasEdited(true);
       if (isSharePreview) {
         setPreviewPolicy(value);
         return;

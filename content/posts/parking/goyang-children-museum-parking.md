@@ -10,6 +10,7 @@ tags:
   - '고양어린이박물관 아이와'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/goyang-children-museum-parking/thumbnail-v1.webp'
 placeIds:
   - 'goyang-children-museum'
 regions:

@@ -12,6 +12,7 @@ tags:
   - '강서구 아이와 갈만한 곳'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/seoul-botanic-park-parking/thumbnail-v1.webp'
 ---
 
 ## P1 서울식물원 주차장

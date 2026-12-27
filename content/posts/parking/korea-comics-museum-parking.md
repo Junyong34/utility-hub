@@ -10,6 +10,7 @@ tags:
   - '한국만화박물관 아이와'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/korea-comics-museum-parking/thumbnail-v1.webp'
 placeIds:
   - 'korea-comics-museum'
 regions:

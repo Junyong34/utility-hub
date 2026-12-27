@@ -18,11 +18,16 @@ import {
   getHousingRegionLabel,
   listRegionOptions,
 } from '@/modules/housing-region/public';
-import { getKstIsoDate } from '@/modules/tools/mortgage-limit-calculator/public';
-import { writeHandoff } from '@/shared/client/session-handoff';
+import { useKstDate } from '@/shared/client/use-kst-date';
+import {
+  consumeHandoff,
+  writeHandoff,
+  type AffordableBudgetHandoff,
+} from '@/shared/client/session-handoff';
 import { useHydrated } from '@/shared/client/use-hydrated';
 import {
   formatCurrencyToKoreanUnits,
+  formatNumberWithCommas,
   parseWonAmount,
 } from '@/shared/domain/money-formatting';
 import { Button } from '@/shared/ui/button';
@@ -103,9 +108,17 @@ export function AffordableHomePriceForm({
     term: '30',
   }));
   const [values, setValues] = useState(defaults);
+  const [suggestion, setSuggestion] = useState<AffordableBudgetHandoff | null>(
+    null
+  );
   // 금액 입력란은 직접 값을 다루므로 복원·초기화할 때만 새로 그린다.
   const [formVersion, setFormVersion] = useState(0);
-  const [result, setResult] = useState<AffordableHomePriceResult | null>(null);
+  const asOfDate = useKstDate();
+  const [calculated, setResult] = useState<AffordableHomePriceResult | null>(
+    null
+  );
+  const [calculatedOn, setCalculatedOn] = useState('');
+  const result = calculatedOn === asOfDate ? calculated : null;
   const [moveError, setMoveError] = useState(false);
   const resultRef = useRef<HTMLDivElement>(null);
   const generationRef = useRef(0);
@@ -114,6 +127,10 @@ export function AffordableHomePriceForm({
     const load = () => {
       generationRef.current = readCalculatorSession().generation;
       setValues(readDraft(defaults));
+      const incoming = consumeHandoff('zento:affordable-budget-handoff:v1');
+      setSuggestion(
+        incoming && getHousingRegionLabel(incoming.regionCode) ? incoming : null
+      );
       setFormVersion(version => version + 1);
       setResult(null);
     };
@@ -150,11 +167,33 @@ export function AffordableHomePriceForm({
       current => resetSingleTool(current, { toolId: TOOL_ID }),
       generationRef.current
     );
+    setSuggestion(null);
     setValues(defaults);
     setFormVersion(version => version + 1);
     setResult(null);
   };
 
+  const applyBudget = (incoming: AffordableBudgetHandoff) => {
+    const region = incoming.regionCode;
+    const sido = REGIONS.find(item =>
+      item.districts.some(district => district.code === region)
+    );
+    if (!sido) return;
+    change({
+      sido: sido.code,
+      region,
+      buyer: incoming.buyer,
+      debt: 'has-debt',
+      ...(incoming.heldCashWon
+        ? { cash: formatNumberWithCommas(incoming.heldCashWon) }
+        : {}),
+      ...(incoming.annualIncomeWon
+        ? { income: formatNumberWithCommas(incoming.annualIncomeWon) }
+        : {}),
+    });
+    setSuggestion(null);
+    setFormVersion(version => version + 1);
+  };
   const amount = (name: string) => parseWonAmount(values[name]) ?? 0;
   const hasDebt = values.debt === 'has-debt';
   const districts =
@@ -163,6 +202,7 @@ export function AffordableHomePriceForm({
   const calculate = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setMoveError(false);
+    setCalculatedOn(asOfDate);
     setResult(
       calculateAffordableHomePrice({
         regionCode: values.region,
@@ -181,7 +221,7 @@ export function AffordableHomePriceForm({
           : null,
         annualRatePercent: Number(values.rate),
         termYears: Number(values.term),
-        asOfDate: getKstIsoDate(),
+        asOfDate,
       })
     );
     requestAnimationFrame(() =>
@@ -237,7 +277,7 @@ export function AffordableHomePriceForm({
   );
 
   const searchablePriceWon =
-    result && searchableRegionCodes.includes(values.region)
+    result?.safe && searchableRegionCodes.includes(values.region)
       ? result.safe.priceWon
       : 0;
 
@@ -255,6 +295,50 @@ export function AffordableHomePriceForm({
               disabled={!hydrated}
             />
           </div>
+          <p className="text-sm text-muted-foreground break-keep">
+            은행 주택담보대출 한도와 매달 갚을 여유를 함께 봐요.
+          </p>
+          {suggestion ? (
+            <div className="rounded-lg bg-surface px-3 py-2 text-sm break-keep">
+              <p className="font-semibold">아파트 지도에서 입력한 조건</p>
+              <p className="my-1 text-muted-foreground">
+                {[
+                  getHousingRegionLabel(suggestion.regionCode),
+                  suggestion.buyer === 'no-house'
+                    ? '무주택'
+                    : suggestion.buyer === 'owner'
+                      ? '1주택'
+                      : '생애최초',
+                  suggestion.heldCashWon
+                    ? `현금 ${formatCurrencyToKoreanUnits(suggestion.heldCashWon)}`
+                    : null,
+                  suggestion.annualIncomeWon
+                    ? `연소득 ${formatCurrencyToKoreanUnits(suggestion.annualIncomeWon)}`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+              <p>표시한 조건을 적용하고 기존 대출 입력란을 열어요.</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => applyBudget(suggestion)}
+                >
+                  지도 예산 적용
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setSuggestion(null)}
+                >
+                  기존 입력 유지
+                </Button>
+              </div>
+            </div>
+          ) : null}
           <form
             key={formVersion}
             method="dialog"
@@ -313,9 +397,10 @@ export function AffordableHomePriceForm({
               <FieldSection title="소득과 생활비">
                 {wonField('income', '연소득, 세전', {
                   required: true,
-                  hint: '대출받을 사람의 소득이에요.',
+                  hint: '대출 심사에 쓰는 차주의 연소득이에요. 0원이면 현금만 계산해요.',
                 })}
                 {wonField('net-income', '가구 월 실수령액', {
+                  hint: '생활비를 빼고 매달 갚을 수 있는 돈을 계산해요.',
                   required: true,
                   min: 1,
                 })}

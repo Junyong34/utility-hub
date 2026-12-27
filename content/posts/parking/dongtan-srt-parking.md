@@ -13,6 +13,7 @@ tags:
   ]
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/dongtan-srt-parking/thumbnail-v1.webp'
 ---
 
 ## 동탄역 주차장 요금 비교

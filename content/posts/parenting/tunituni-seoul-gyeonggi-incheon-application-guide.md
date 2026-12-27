@@ -14,6 +14,7 @@ tags:
   - '영유아 놀이체육'
 category: '육아'
 categorySlug: 'parenting'
+thumbnail: '/images/blog/tunituni-seoul-gyeonggi-incheon-application-guide/thumbnail-v1.webp'
 regions:
   - 'seoul'
   - 'gyeonggi-south'

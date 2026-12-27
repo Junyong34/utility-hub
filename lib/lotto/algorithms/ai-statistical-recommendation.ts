@@ -7,16 +7,15 @@
  *    - 전체 출현 빈도 (40%)
  *    - 최근 100회차 출현 빈도 (35%)
  *    - 동반 출현 패턴 보정 (15%)
- *    - 홀짝/구간 균형 보정 (10%)
- * 2. 가중치 기반 확률적 샘플링
- * 3. 후처리: 유효성 검증
+ *    - 번호대 보정 (10%)
+ * 2. 가중치에 따라 6개를 뽑고, 홀짝이나 번호대가 치우친 조합은 다시 뽑는다
  */
 
+import { drawNumbers, isEvenlySpread } from '@/modules/tools/lotto/public';
 import {
   analyzeLottoStatistics,
   getRecentStatistics,
 } from './statistics-analyzer';
-import { validateLottoNumbers } from './validation';
 import { getLottoRoundResults } from '../round-data';
 import type { AIRecommendationConfig, NumberWeight } from '../types';
 
@@ -26,7 +25,6 @@ const DEFAULT_CONFIG: AIRecommendationConfig = {
   coOccurrenceRatio: 0.15,
   balanceRatio: 0.1,
   recentWindow: 100,
-  strictValidation: false,
 };
 
 /**
@@ -148,98 +146,15 @@ function calculateBalanceWeight(num: number): number {
   return oddBonus + rangeBonus;
 }
 
-/**
- * 가중치 기반으로 번호를 샘플링합니다.
- */
-function weightedRandomSample(
-  weights: Map<number, NumberWeight>,
-  excludeNumbers: Set<number> = new Set()
-): number {
-  const availableNumbers = Array.from(weights.values()).filter(
-    w => !excludeNumbers.has(w.number)
-  );
-
-  if (availableNumbers.length === 0) {
-    throw new Error('사용 가능한 번호가 없습니다.');
-  }
-
-  const totalWeight = availableNumbers.reduce((sum, w) => sum + w.weight, 0);
-  let random = Math.random() * totalWeight;
-
-  for (const { number, weight } of availableNumbers) {
-    random -= weight;
-    if (random <= 0) {
-      return number;
-    }
-  }
-
-  return availableNumbers[0]!.number;
-}
-
-/**
- * AI 기반 통계 추천 번호를 생성합니다.
- */
+/** 번호별 가중치로 뽑되, 홀짝이나 번호대가 치우친 조합은 제외한다. */
 export function generateAIStatisticalNumbers(
-  config: AIRecommendationConfig = DEFAULT_CONFIG,
-  maxRetries = 50
+  config: AIRecommendationConfig = DEFAULT_CONFIG
 ): number[] {
-  const weights = calculateNumberWeights(config);
-
-  for (let attempt = 0; attempt < maxRetries; attempt++) {
-    const selected = new Set<number>();
-
-    // 가중치 기반 샘플링으로 6개 번호 선택
-    while (selected.size < 6) {
-      const number = weightedRandomSample(weights, selected);
-      selected.add(number);
-    }
-
-    const numbers = Array.from(selected).sort((a, b) => a - b);
-
-    // 유효성 검증
-    const validation = validateLottoNumbers(numbers, {
-      checkSum: false, // 합계 범위는 너무 제한적
-      checkOddEven: true,
-      checkRange: true,
-      checkConsecutive: true,
-    });
-
-    if (validation.isValid || !config.strictValidation) {
-      return numbers;
-    }
-  }
-
-  // 최대 재시도 후에도 실패하면 순수 랜덤 생성
-  console.warn('AI 추천 생성 실패, 랜덤 번호로 대체합니다.');
-  const fallback = new Set<number>();
-  while (fallback.size < 6) {
-    fallback.add(Math.floor(Math.random() * 45) + 1);
-  }
-  return Array.from(fallback).sort((a, b) => a - b);
-}
-
-/**
- * 여러 게임의 AI 로또 번호 추천을 생성합니다.
- */
-export function generateMultipleAINumbers(
-  count: number,
-  config: AIRecommendationConfig = DEFAULT_CONFIG
-): number[][] {
-  const games: number[][] = [];
-
-  for (let i = 0; i < count; i++) {
-    games.push(generateAIStatisticalNumbers(config));
-  }
-
-  return games;
-}
-
-/**
- * 가중치 정보를 디버깅용으로 출력합니다.
- */
-export function getWeightBreakdown(
-  config: AIRecommendationConfig = DEFAULT_CONFIG
-): NumberWeight[] {
-  const weights = calculateNumberWeights(config);
-  return Array.from(weights.values()).sort((a, b) => b.weight - a.weight);
+  const weights = new Map(
+    Array.from(calculateNumberWeights(config), ([number, { weight }]) => [
+      number,
+      weight,
+    ])
+  );
+  return drawNumbers(weights, Math.random, isEvenlySpread);
 }

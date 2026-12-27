@@ -10,6 +10,7 @@ tags:
   - '아이와 갈 곳'
 category: '아이와 갈 곳'
 categorySlug: 'places'
+thumbnail: '/images/blog/incheon-rainy-day-indoor-places/thumbnail-v1.webp'
 placeIds:
   - 'incheon-children-science-museum'
   - 'national-museum-of-world-writing'

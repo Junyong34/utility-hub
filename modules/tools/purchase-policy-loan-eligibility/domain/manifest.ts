@@ -4,14 +4,14 @@ export const PURCHASE_POLICY_LOAN_ELIGIBILITY_MANIFEST = {
   id: 'purchase-policy-loan-eligibility',
   name: '주택구입 정책대출 조건 확인',
   seoTitle:
-    '주택구입 정책대출 조건 확인 – 2026 디딤돌·신생아 특례·보금자리론 자격',
+    '주택구입 정책대출 조건 확인 – 2026·2027 디딤돌·신생아 특례·보금자리론 자격',
   shortName: '주택구입 정책대출',
   description:
-    '2026년 내집마련 디딤돌대출, 신생아 특례 구입자금대출, 보금자리론의 부부합산 소득·순자산·주택가격·면적 자격 요건을 항목별로 비교하고 확인하세요.',
+    '디딤돌대출과 신생아 특례 구입자금대출의 소득·순자산·주택가격·면적 요건을 2026·2027년 접수일에 맞춰 확인하고, 2026년 보금자리론 요건도 함께 비교하세요.',
   category: 'calculator',
   icon: 'Home',
   publishedAt: '2026-12-12',
-  updatedAt: '2026-12-12',
+  updatedAt: '2026-12-26',
   applicationCategory: 'FinanceApplication',
   estimatedTime: 'PT2M',
   keywords: [
@@ -21,6 +21,7 @@ export const PURCHASE_POLICY_LOAN_ELIGIBILITY_MANIFEST = {
     '보금자리론 조건',
     '2026 디딤돌대출 소득 기준',
     '디딤돌대출 자산 기준',
+    '2027 디딤돌대출 순자산 기준',
     '신생아 특례대출 자격 요건',
     '생애최초 디딤돌대출 한도',
     '신혼부부 디딤돌대출 조건',
@@ -55,7 +56,7 @@ export const PURCHASE_POLICY_LOAN_ELIGIBILITY_MANIFEST = {
   howTo: [
     {
       name: '신청 기준일과 가구 정보 입력',
-      text: '2026년 신청 기준일을 고른 뒤 아는 가구 조건을 입력하세요.',
+      text: '신청 기준일을 고른 뒤 아는 가구 조건을 입력하세요.',
     },
     {
       name: '소득·보유 주택과 구입할 주택 정보 입력',

@@ -10,6 +10,7 @@ tags:
   - '시흥시 곤충전시체험관 벅스리움 아이와'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/gyeonggi-south-siheung-bugsrium-parking/thumbnail-v1.webp'
 placeIds:
   - 'gyeonggi-south-siheung-bugsrium'
 regions:

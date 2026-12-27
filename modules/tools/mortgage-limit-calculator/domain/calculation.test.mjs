@@ -5,6 +5,7 @@ import { solveMaxPrincipalByDsr } from '../../dsr-calculator/public.ts';
 import { calculateLoan } from '../../loan-calculator/public.ts';
 import {
   MORTGAGE_LIMIT_POLICY,
+  MORTGAGE_POLICY_PERIODS,
   buildHomeBuyingFundsHandoffPath,
   calculateMortgageLimit,
   getBlockingReasonLabel,
@@ -540,4 +541,57 @@ test('dti_income_criterion_disables_dsr_and_price_cap_by_default_and_uses_dti_li
   assert.equal(withCap.priceCapLimit, 600_000_000);
   assert.equal(withCap.commitmentAmount, 600_000_000);
   assert.equal(withCap.blockingReason, 'price-cap');
+});
+
+test('all_equal_lowest_active_limits_are_identified_before_display_rounding', () => {
+  const result = calculateMortgageLimit(
+    createInput({ salePrice: 1500000000, annualIncome: 300000000 })
+  );
+  assert.deepEqual(result.bindingReasons, ['ltv', 'price-cap']);
+});
+test('loan_estimate_never_exceeds_an_active_limit_or_yields_negative_proceeds', () => {
+  for (let i = 1; i <= 50; i++) {
+    const result = calculateMortgageLimit(
+      createInput({
+        salePrice: i * 60000000,
+        annualIncome: (51 - i) * 5000000,
+        useDti: i % 2 === 0,
+        regionCode: i % 3 ? SEOUL_GANGNAM : BUSAN_HAEUNDAE,
+      })
+    );
+    const amounts = [
+      result.ltvLimit,
+      result.priceCapLimit,
+      result.dsrLimit,
+      result.dtiLimit,
+    ].filter(x => x !== null);
+    assert.equal(result.commitmentAmount, Math.min(...amounts));
+    assert.ok(
+      result.netDisbursementAmount >= 0 &&
+        result.netDisbursementAmount <= result.commitmentAmount
+    );
+  }
+});
+
+test('mortgage_rules_start_on_the_verified_effective_date', () => {
+  const observed = ['2025-10-15', '2025-10-16'].map(
+    asOfDate => calculateMortgageLimit(createInput({ asOfDate })).policyVerified
+  );
+  assert.deepEqual(observed, [false, true]);
+});
+
+test('mortgage_policy_records_cover_every_price_and_have_dated_sources', () => {
+  let previous = '';
+  for (const policy of MORTGAGE_POLICY_PERIODS) {
+    assert.ok(previous < policy.effectiveFrom);
+    assert.ok(policy.checkedAt <= policy.reviewBy);
+    assert.ok(policy.sources.length > 0);
+    let max = 0;
+    for (const tier of policy.priceCapTiers) {
+      assert.ok(tier.maxCollateralValue > max);
+      max = tier.maxCollateralValue;
+    }
+    assert.equal(max, Infinity);
+    previous = policy.effectiveFrom;
+  }
 });

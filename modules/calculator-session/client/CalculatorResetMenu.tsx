@@ -20,6 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu';
+import { cn } from '@/shared/ui/class-names';
 import { resetAllCalculatorSessions } from './session-store.ts';
 
 export interface CalculatorResetMenuProps {
@@ -27,6 +28,7 @@ export interface CalculatorResetMenuProps {
   onResetAll?: () => void;
   scopeLabel?: string;
   disabled?: boolean;
+  triggerClassName?: string;
 }
 
 export function CalculatorResetMenu({
@@ -34,6 +36,7 @@ export function CalculatorResetMenu({
   onResetAll,
   scopeLabel,
   disabled = false,
+  triggerClassName,
 }: CalculatorResetMenuProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
@@ -69,7 +72,7 @@ export function CalculatorResetMenu({
             size="sm"
             disabled={disabled}
             aria-label="초기화 메뉴"
-            className="gap-1.5"
+            className={cn('gap-1.5', triggerClassName)}
           >
             <RotateCcw aria-hidden="true" className="size-3.5" />
             <span>초기화</span>

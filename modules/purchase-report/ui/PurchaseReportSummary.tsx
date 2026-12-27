@@ -55,8 +55,10 @@ export function PurchaseReportSummary({
               ) : null}
             </div>
             <CardDescription className="mt-1">
-              가격 출처: {priceSourceLabel} · DSR 기준 확인일{' '}
-              {report.policyScope.dsrEffectiveTo}까지 유효
+              가격 출처: {priceSourceLabel} · DSR 기준{' '}
+              {report.policyScope.dsrStatus === 'verified'
+                ? `${report.policyScope.dsrEffectiveTo}까지 유효`
+                : '확인 필요'}
             </CardDescription>
           </div>
           <Badge variant="dark" className="text-[11px]">

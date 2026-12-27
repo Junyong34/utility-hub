@@ -97,6 +97,7 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/tools/capital-gains-tax-calculator',
   '/tools/holding-tax-calculator',
   '/tools/affordable-home-price-calculator',
+  '/tools/moving-truck-calculator',
   '/tools/rental-yield-calculator',
   '/tools/savings-calculator',
 ].sort();
@@ -105,10 +106,10 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
   'loan-calculator':
     '0bc623ffdf71ba5762fdb72b384b44c717b35ea261c9e7e7759e4385a6bc8071',
   'dsr-calculator':
-    'c94b3d1277515d00fe6c8679924081737887881d541a1a73a5d49da58ab4f718',
+    '003900a6d66c12028bb787d3887f0eeece95530d1456c6648cee74994c8daf84',
   'savings-calculator':
     '11fae35081f8be3935c5b1fa4f3e3ef359928e0ea38f9005575fc755a41d476b',
-  lotto: 'd90054ddd39965f4ef306b66fc95cb640d7c786411bae198e6f5794e76ac314a',
+  lotto: '2fd87f1e4b263e6f001ef5731e7e3548be24d7527bedcee34d0205d3ddcbb6a9',
   'last-digit-game':
     '5f1e1c61a9ed2579b4212c7decec99340bc227fca523296bc458e1fefddfa567',
   'home-buying-funds-calculator':
@@ -118,7 +119,7 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
   'rent-conversion-calculator':
     '14ebed5359f944e4c084033d061238c3faf3d7ceb4c88426a1283b215577f004',
   'mortgage-limit-calculator':
-    '973b27b48fb89ae73bcf86a829cb69b93c7b91d7e555dbc0bc02aba3da2e17ae',
+    'dab26e07572941868b977619dd3748722b8886297ddee1cdbe8a010d706d037f',
   'acquisition-tax-calculator':
     'd8f1a02dfa1ebbfeb1077ddb1572488c64ad2c4451f1196fa5bf750ba95dd61b',
   'brokerage-fee-calculator':
@@ -130,9 +131,9 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
   'rental-yield-calculator':
     '9fb9da607202318bb73572934568b646dfc2d0119e90951f229982c9788b4164',
   'purchase-policy-loan-eligibility':
-    '2732e01ca528516e3f4eb5e72bb166ad6ab95ea3a7d0126d905c593aa1af7adb',
+    '1cdec307f8bec343438e11764f7324c068a7e49c3324648e73a326fe49656247',
   'jeonse-policy-loan-eligibility':
-    '88fb3c2cf4c0f6dea56e422561b5156ef1ebbea986cc1ba34b715ae83d4de171',
+    '09a963a1952cdae0a809dd1fbbf2f35069648f344bdc18ea210407f30696399d',
   'subscription-score-calculator':
     'e822eef9a9667b53f8fc28af2938b27762115e08031f739a05a2fc235c161672',
   'subscription-priority-checker':
@@ -147,6 +148,8 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
     'a4167ff9d197f1a41026aaa5bcbe1431919c945939c6d5984e450ec32b77c5e4',
   'affordable-home-price-calculator':
     'fc0e418555c5c0b627dc5ea4468fabad0746dec3358d23715a84fb550ded61e7',
+  'moving-truck-calculator':
+    '6e371d69eb398371446f4f11a0935d38a091502f7ee6092619f69145a47e8215',
 };
 
 function listFiles(directory) {
@@ -732,6 +735,24 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
         'mortgage-limit-calculator',
         'home-buying-funds-calculator',
         'purchase-policy-loan-eligibility',
+      ],
+    },
+    {
+      id: 'moving-truck-calculator',
+      href: '/tools/moving-truck-calculator',
+      name: '3D 이삿짐 톤수 계산기',
+      publishedAt: '2026-12-24',
+      category: 'calculator',
+      ogImage: null,
+      badge: 'NEW',
+      faqCount: 6,
+      howToCount: 4,
+      applicationCategory: 'UtilityApplication',
+      estimatedTime: 'PT3M',
+      relatedTools: [
+        'home-buying-funds-calculator',
+        'pyeong-calculator',
+        'brokerage-fee-calculator',
       ],
     },
   ]);

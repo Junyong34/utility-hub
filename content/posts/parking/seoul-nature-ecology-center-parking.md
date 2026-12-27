@@ -10,6 +10,7 @@ tags:
   - '서울 아이와 갈 곳'
 category: '주차'
 categorySlug: 'parking'
+thumbnail: '/images/blog/seoul-nature-ecology-center-parking/thumbnail-v1.webp'
 placeIds:
   - 'seoul-nature-ecology-center'
 regions:

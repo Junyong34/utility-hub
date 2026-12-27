@@ -2,6 +2,7 @@ import {
   BALANCE_GROUPS,
   formatDday,
   formatShortDate,
+  hasTransferDetails,
   maskAccountNumber,
 } from '../../public';
 import { formatWon } from '../planner/format';
@@ -37,9 +38,8 @@ export function PrintAmountsPage({
   const costs = options.hideCompleted
     ? data.costs.filter(item => !item.done)
     : data.costs;
-  const upcomingAccounts = data.balanceGroups.upcoming.filter(
-    item => item.bank || item.accountNumber
-  );
+  const upcomingAccounts =
+    data.balanceGroups.upcoming.filter(hasTransferDetails);
   const accountNote =
     options.accountMode === 'last4'
       ? '계좌번호 끝 4자리 표시'
@@ -131,7 +131,7 @@ export function PrintAmountsPage({
           </p>
         ) : null}
         {upcomingAccounts.length > 0 ? (
-          <table className={`${PRINT_TABLE_CLASS} mt-2`}>
+          <table className={`${PRINT_TABLE_CLASS} mt-2 wrap-anywhere`}>
             <caption className="pb-1 text-left text-xs text-slate">
               ③ 앞으로 낼 금액의 납부 계좌 · {accountNote}
             </caption>
@@ -139,7 +139,7 @@ export function PrintAmountsPage({
               <tr>
                 <th scope="col">항목</th>
                 <th scope="col">은행</th>
-                <th scope="col">계좌</th>
+                <th scope="col">계좌·송금 정보</th>
                 <th scope="col" className="text-right">
                   금액
                 </th>
@@ -150,11 +150,29 @@ export function PrintAmountsPage({
                 <tr key={item.id}>
                   <td>{item.label || '-'}</td>
                   <td>{item.bank || '-'}</td>
-                  <td className="tabular-nums" data-balance-account>
-                    {maskAccountNumber(
-                      item.accountNumber,
-                      options.accountMode
-                    ) || '-'}
+                  <td>
+                    <span className="tabular-nums" data-balance-account>
+                      {maskAccountNumber(
+                        item.accountNumber,
+                        options.accountMode
+                      ) || '-'}
+                    </span>
+                    {item.accountHolder || item.depositorName ? (
+                      <div className="flex flex-wrap gap-x-3 text-xs">
+                        {item.accountHolder ? (
+                          <span>
+                            <span className="text-slate">예금주</span>{' '}
+                            {item.accountHolder}
+                          </span>
+                        ) : null}
+                        {item.depositorName ? (
+                          <span>
+                            <span className="text-slate">입금자명</span>{' '}
+                            {item.depositorName}
+                          </span>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </td>
                   <td className="text-right tabular-nums">
                     {formatWon(item.amount)}

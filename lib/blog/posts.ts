@@ -124,6 +124,10 @@ function readAllPosts(): BlogPostSummary[] {
         category,
         categorySlug,
         ogImage: data.ogImage,
+        thumbnail:
+          typeof data.thumbnail === 'string' && data.thumbnail.trim().length > 0
+            ? data.thumbnail.trim()
+            : undefined,
         homeFeatured: data.homeFeatured,
         placeIds: data.placeIds || [],
         regions: data.regions || [],
@@ -187,6 +191,10 @@ export function getPostBySlug(
       category,
       categorySlug: finalCategorySlug,
       ogImage: data.ogImage,
+      thumbnail:
+        typeof data.thumbnail === 'string' && data.thumbnail.trim().length > 0
+          ? data.thumbnail.trim()
+          : undefined,
       homeFeatured: data.homeFeatured,
       placeIds: data.placeIds || [],
       regions: data.regions || [],

@@ -18,7 +18,6 @@ export { LOTTO_STATS_STRATEGIES } from './statistics';
 export type {
   AIRecommendationConfig,
   CoOccurrenceData,
-  HotColdNumbers,
   LottoStatistics,
   LottoStatsStrategy,
   LottoStatsSummary,
@@ -27,6 +26,4 @@ export type {
   OddEvenRatio,
   ProbabilityStrategy,
   RangeDistribution,
-  StrategyConfig,
-  ValidationResult,
 } from './statistics';

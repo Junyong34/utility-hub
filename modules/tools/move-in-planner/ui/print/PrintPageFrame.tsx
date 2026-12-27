@@ -29,7 +29,7 @@ export function PrintPageFrame({
             {unitLabel ? `${unitLabel} · ` : ''}출력일 {printedOn}
           </p>
         </div>
-        <p className="shrink-0 text-xs text-slate">
+        <p className="shrink-0 text-xs text-slate print:hidden">
           {pageNumber} / {pageCount}쪽
         </p>
       </div>

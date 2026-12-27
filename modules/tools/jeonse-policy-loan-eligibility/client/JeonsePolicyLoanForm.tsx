@@ -36,6 +36,7 @@ import {
   resolveHousingRegion,
 } from '@/modules/housing-region/public';
 import { useHydrated } from '@/shared/client/use-hydrated';
+import { getKstDate, useKstDate } from '@/shared/client/use-kst-date';
 import {
   formatCurrencyToKoreanUnits,
   parseWonAmount,
@@ -57,7 +58,6 @@ import {
   evaluateJeonsePolicyLoans,
   type JeonseEligibilityReport,
 } from '../domain/calculation';
-import { JEONSE_POLICY } from '../domain/policies';
 import {
   JeonsePolicyLoanResults,
   type JeonseRelatedTool,
@@ -294,7 +294,7 @@ function hasSameCriterionDate(
   if (typeof sourceDate === 'string' && sourceDate !== '') {
     return sourceDate === currentAppDate;
   }
-  return currentAppDate === JEONSE_POLICY.checkedAt;
+  return currentAppDate === getKstDate();
 }
 
 export function JeonsePolicyLoanForm({
@@ -303,6 +303,7 @@ export function JeonsePolicyLoanForm({
   relatedTools: readonly JeonseRelatedTool[];
 }) {
   const hydrated = useHydrated();
+  const today = useKstDate();
   const [report, setReport] = useState<JeonseEligibilityReport | null>(null);
   const [sido, setSido] = useState('');
   const [district, setDistrict] = useState('');
@@ -406,7 +407,7 @@ export function JeonsePolicyLoanForm({
         typeof draftValues['application-date'] === 'string' &&
         draftValues['application-date'] !== ''
           ? draftValues['application-date']
-          : JEONSE_POLICY.checkedAt;
+          : getKstDate();
 
       const nextAutoFilled: JeonseAutoFilledFields = {};
       const nextSuggestions: JeonseSuggestionsState = {};
@@ -1117,7 +1118,7 @@ export function JeonsePolicyLoanForm({
                   name="application-date"
                   type="date"
                   required
-                  defaultValue={JEONSE_POLICY.checkedAt}
+                  defaultValue={today}
                 />
               </Field>
               <FieldSet>

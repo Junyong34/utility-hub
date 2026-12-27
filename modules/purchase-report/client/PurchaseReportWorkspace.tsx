@@ -14,7 +14,7 @@ import type {
 } from '@/modules/tools/dsr-calculator/public';
 import type { AcquisitionTaxReliefType } from '@/modules/tools/home-buying-funds-calculator/public';
 import type { RepaymentMethod } from '@/modules/tools/loan-calculator/public';
-import { getKstIsoDate } from '@/modules/tools/mortgage-limit-calculator/public';
+import { useKstDate } from '@/shared/client/use-kst-date';
 import { consumeHandoff } from '@/shared/client/session-handoff';
 import {
   formatCurrencyToKoreanUnits,
@@ -187,7 +187,7 @@ function createBlankInput(): PurchaseReportInput {
     disposalPlan: 'none',
     isFirstTime: false,
     acquisitionTaxReliefType: 'none',
-    applicationDate: '2026-12-15',
+    applicationDate: '',
 
     heldCashWon: null,
     emergencyFundWon: 0,
@@ -263,7 +263,7 @@ function buildLimitSummary(report: PurchaseReportResult): React.ReactNode {
 }
 
 export function PurchaseReportWorkspace() {
-  const [input, setInput] =
+  const [draftInput, setInput] =
     React.useState<PurchaseReportInput>(createBlankInput);
   const [activeStep, setActiveStep] = React.useState<StepId>(1);
   const [showCrisis, setShowCrisis] = React.useState(false);
@@ -308,15 +308,19 @@ export function PurchaseReportWorkspace() {
   const [sessionSuggestion, setSessionSuggestion] =
     React.useState<SessionImportSuggestion | null>(null);
   const [existingDebtRateText, setExistingDebtRateText] = React.useState('4.5');
-  const [today, setToday] = React.useState('');
+  const today = useKstDate();
+  const [useToday, setUseToday] = React.useState(true);
 
+  const input = React.useMemo(
+    () => (useToday ? { ...draftInput, applicationDate: today } : draftInput),
+    [useToday, draftInput, today]
+  );
   const inputSectionRef = React.useRef<HTMLDivElement | null>(null);
   const questionRef = React.useRef<HTMLHeadingElement | null>(null);
   const answersRef = React.useRef<HTMLDivElement | null>(null);
   const resultsRef = React.useRef<HTMLDivElement | null>(null);
 
   React.useEffect(() => {
-    setToday(getKstIsoDate());
     const handoff = consumeHandoff('zento:apartment-report-handoff:v1');
     if (handoff) {
       setHandoffImported(true);
@@ -516,6 +520,7 @@ export function PurchaseReportWorkspace() {
     setConfirmedSteps(new Set([1, 4]));
     setResetNotice(false);
     editedFieldsRef.current.clear();
+    setUseToday(false);
     setInput(SAMPLE_FEASIBILITY_INPUT);
     setExistingDebtRateText('4.5');
     setFormVersion(prev => prev + 1);
@@ -529,6 +534,7 @@ export function PurchaseReportWorkspace() {
     setHandoffImported(false);
     setShowCrisis(false);
     setResetNotice(true);
+    setUseToday(true);
     setInput(createBlankInput());
     setConfirmedSteps(new Set());
     setExistingDebtRateText('4.5');
@@ -1092,16 +1098,16 @@ export function PurchaseReportWorkspace() {
                       id="report-application-date"
                       type="date"
                       value={input.applicationDate}
-                      onChange={event =>
-                        setInput(prev => ({
-                          ...prev,
-                          applicationDate: event.target.value,
-                        }))
-                      }
+                      onChange={event => {
+                        const applicationDate = event.target.value;
+                        setUseToday(false);
+                        setInput(prev => ({ ...prev, applicationDate }));
+                      }}
                     />
                     <p className="text-xs text-muted-foreground">
-                      현재 DSR 기준은 2026-12-31까지 확인되어 있으며, 2027년
-                      이후 날짜는 한도 판정을 보류합니다.
+                      신청 예정일에 적용할 DSR 기준을 확인할 수 없으면 한도
+                      판정을 보류해요. 직접 입력한 대출액으로 월 상환액은 볼 수
+                      있어요.
                     </p>
                   </div>
                 </MoreInputs>
@@ -1995,8 +2001,8 @@ export function PurchaseReportWorkspace() {
               summary={buildLimitSummary(report)}
               description={
                 <>
-                  신청 예정일 {report.policyScope.applicationDate} · 정책 확인일{' '}
-                  {report.policyScope.dsrEffectiveTo}
+                  신청 예정일 {report.policyScope.applicationDate} · DSR 기준
+                  종료일 {report.policyScope.dsrEffectiveTo}
                 </>
               }
               action={

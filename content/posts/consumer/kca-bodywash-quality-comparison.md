@@ -11,6 +11,7 @@ tags:
   - '한국소비자원'
 category: '소비자 정보'
 categorySlug: 'consumer'
+thumbnail: '/images/blog/kca-bodywash-quality-comparison/thumbnail-v1.webp'
 ---
 
 ![바디워시 종합 비교 요약표](/images/blog/bodywash-quality-comparison/01-cover.webp)

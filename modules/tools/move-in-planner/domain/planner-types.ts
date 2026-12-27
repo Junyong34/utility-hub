@@ -13,9 +13,11 @@ export interface BalanceItem {
   id: string;
   label: string;
   amount: number;
-  /** 낼 곳의 은행·계좌번호. 화면에서는 ③ 앞으로 낼 금액에서만 입력한다. */
+  /** 송금 정보는 ③ 앞으로 낼 금액에서만 입력한다. */
   bank: string;
   accountNumber: string;
+  accountHolder: string;
+  depositorName: string;
 }
 
 export type PaymentPayer = 'loan' | 'self';
@@ -92,6 +94,7 @@ export interface PlannerState {
   events: ScheduleEvent[];
   costs: CostItem[];
   checklist: {
+    memo: string;
     completedIds: string[];
     customItems: ChecklistCustomItem[];
     /** 사용자가 목록에서 삭제한 기본 항목 id */

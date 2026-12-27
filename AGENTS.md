@@ -18,7 +18,7 @@ Zento는 집을 사고 옮기는 사람이 필요한 현금·대출·이사 비�
 
 - **홈·매매·금리·이사**: `/`, `/home-buying`, `/mortgage-rates`, `/moving`
 - **아파트 탐색·리포트(1차 구현 중)**: `/home-buying/apartments`, `/home-buying/apartments/report`, API `/api/apartments/{search,detail,section,district-sales}`
-- **도구**: `/tools`와 `/tools/<tool-id>`. 부동산·세금·대출·청약 계산기와 생활 도구(로또, 끝자리 게임)
+- **도구**: `/tools`와 `/tools/<tool-id>`. 부동산·세금·대출·청약 계산기와 이삿짐 톤수 계산기, 생활 도구(로또, 끝자리 게임)
 - **블로그**: `/blog`, `/blog/[category]`, `/blog/[category]/[slug]`, `/api/posts`, `/rss.xml`
 - **보조 페이지**: `/benefits`(푸터에서만 연결), `/about`, `/faq`
 - **내부용 OG 제작**: `/tools/og-image-studio`, `/api/og/custom`
@@ -59,6 +59,7 @@ Zento는 집을 사고 옮기는 사람이 필요한 현금·대출·이사 비�
 - **[공공데이터 API 구조](docs/architecture/public-data-api.md)** — 실거래·관리비·주소·좌표 API를 다룰 때
 - **[아파트 검색·리포트 스펙](docs/specs/2026-12-15-apartment-search-and-report-spec.md)과 [실행 계획](docs/plans/2026-12-15-apartment-search-and-report-plan.md)** — `modules/apartments`, `modules/purchase-report`, `modules/public-data`를 다룰 때
 - **[계산기 입력값 공유 스펙](docs/specs/tools/calculator-input-sharing/README.md)** — 계산기 간 입력 연결, `modules/calculator-session`을 다룰 때
+- **[이삿짐 톤수 계산기 화면 스펙](docs/specs/tools/moving-truck-calculator-screen.md)** — `modules/tools/moving-truck-calculator` 화면을 고칠 때
 - **[도구 페이지 작성 가이드](docs/implementation/create-tools-page.md)** — 새 도구를 추가할 때
 - **[블로그 구조](docs/implementation/blog-page-structure.md)와 [브레드크럼·콘텐츠 유지 가이드](docs/breadcrumb-and-content-maintenance-guide.md)** — 포스트나 카테고리를 바꿀 때
 - **[SEO 감사 스펙](docs/specs/2026-12-13-zento-seo-audit-and-optimization-spec.md)** — 메타데이터, sitemap, 구조화 데이터를 바꿀 때
@@ -129,7 +130,7 @@ Zento는 집을 사고 옮기는 사람이 필요한 현금·대출·이사 비�
 - 아파트·금리 원천 데이터는 `data/apartments`, `data/mortgage-rates`에 있고 `pnpm collect-apartments`, `pnpm collect-rates`로 갱신합니다. 탐색 화면의 단지·좌표는 `pnpm collect-apartments -- --districts=<시군구코드>`로 `data/apartments/districts`에 수집하고, 실거래가·관리비·주변시설은 사용자가 펼칠 때 조회합니다. 비공개 데이터는 `data/private`에 둡니다.
 - 공공데이터·지도 키(`DATA_GO_KR_SERVICE_KEY`, `JUSO_SEARCH_KEY`, `JUSO_COORD_KEY`, `NEXT_PUBLIC_NAVER_MAP_CLIENT_ID`, `ECOS_API_KEY`)는 `.env.example`과 `config/env/*`로 확인합니다.
 - GA4(`lib/analytics/ga4.ts`)는 fresh cache와 stale fallback을 함께 씁니다. 단순 fetch 함수처럼 다루지 않고 `GA4_PROPERTY_ID`, `GA4_CLIENT_EMAIL`, `GA4_PRIVATE_KEY`를 함께 확인합니다.
-- 로또 데이터는 `pnpm update-lotto`가 `lib/lotto/lotto_draws.json`을 갱신합니다.
+- 로또 데이터는 `pnpm update-lotto`가 당첨번호(`lib/lotto/lotto_draws.json`)와 1등 당첨 정보(`data/lotto/first-prizes.json`)의 빠진 회차를 채웁니다. GitHub Actions가 매주 토요일 밤과 일요일 아침에 실행해 `main`에 커밋합니다.
 
 ### Testing
 
@@ -138,6 +139,10 @@ Zento는 집을 사고 옮기는 사람이 필요한 현금·대출·이사 비�
 - 파일시스템·외부 경계: `pnpm test:integration`
 - 순수 계산 로직: 파일 옆 `*.test.mjs`를 `node --test <path>`로 실행
 - UI 흐름: `tests/e2e/<domain>/*.spec.ts` Playwright. 계산기·URL state·폼처럼 상호작용이 많은 기능을 먼저 검증합니다.
+  - 작업 중과 커밋 전: `pnpm test:e2e:changed`. 커밋하지 않은 변경과 연결된 화면의 테스트만 빌드 후 실행합니다. `--dry-run`은 고른 목록만 보여 주고, `--base=main`은 브랜치에서 커밋한 변경까지 포함합니다.
+  - PR 전: `pnpm test:e2e`로 전체를 한 번 실행합니다. 변경 파일 추적은 정적 분석이라 전체 실행을 대신하지 않습니다.
+  - 처음 실행하거나 Playwright 버전을 올린 뒤: `pnpm exec playwright install chromium`으로 전용 브라우저를 설치합니다.
+  - 실패를 고칠 때: `pnpm test:e2e <spec 경로>`로 해당 파일만 다시 실행합니다.
 - 실제 외부 네트워크 검증은 `tests/live/<domain>`에 두고 명시적 환경 플래그와 별도 명령으로만 실행합니다.
 
 ## Before Committing
@@ -147,8 +152,12 @@ Zento는 집을 사고 옮기는 사람이 필요한 현금·대출·이사 비�
 3. `pnpm lint:check`
 4. `pnpm test:architecture`, `pnpm test:contracts`, `pnpm test:integration`
 5. 관련 `node --test ...`
-6. UI·상호작용 변경: `pnpm test:e2e`
+6. UI·상호작용 변경: `pnpm test:e2e:changed`(전체 `pnpm test:e2e`는 커밋마다 돌리지 않습니다)
 7. 배포 영향이 있는 변경: `pnpm build`
+
+## Before Opening a PR
+
+- UI·상호작용 변경이 있으면 전체 `pnpm test:e2e`를 한 번 실행합니다.
 
 ## Maintenance
 

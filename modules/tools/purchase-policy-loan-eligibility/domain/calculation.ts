@@ -295,6 +295,16 @@ function incomeWithNewlywedException(
   );
 }
 
+function fundAssetsCheck(input: PurchasePolicyInput): PurchaseCondition {
+  const { changedFrom, before, after } = PURCHASE_POLICY.fundAssets;
+  return ceilingCheck(
+    'assets',
+    '순자산',
+    input.netAssets,
+    input.applicationDate < changedFrom ? before : after
+  );
+}
+
 function didimdolIncome(input: PurchasePolicyInput): PurchaseCondition {
   if (input.annualIncome === 0) return fundIncomeReview();
   const { income } = didimdol;
@@ -497,7 +507,7 @@ function newbornChecks(input: PurchasePolicyInput): PurchaseCondition[] {
         ),
     newbornIncome(input),
     parentsScopeConfirmed
-      ? ceilingCheck('assets', '순자산', input.netAssets, newborn.assets)
+      ? fundAssetsCheck(input)
       : check(
           'assets',
           '순자산',
@@ -579,7 +589,7 @@ export function evaluatePurchasePolicyLoans(
   ) {
     return {
       kind: 'unsupported',
-      reason: '2026년 신규 신청 기준으로만 확인할 수 있어요.',
+      reason: '2026년과 2027년 신규 신청 기준으로만 확인할 수 있어요.',
     };
   }
   return {
@@ -596,7 +606,7 @@ export function evaluatePurchasePolicyLoans(
           fundHomesCheck(input),
           existingLoanCheck(input),
           didimdolIncome(input),
-          ceilingCheck('assets', '순자산', input.netAssets, didimdol.assets),
+          fundAssetsCheck(input),
           didimdolPrice(input),
           didimdolArea(input),
           fundReview(),
@@ -617,12 +627,19 @@ export function evaluatePurchasePolicyLoans(
             reason:
               '2026년 7월 20일 이전 신청의 보금자리론 기준은 확인 범위에서 제외했어요. HF에서 당시 요건을 확인해 주세요.',
           }
-        : {
-            ...HF_INFO,
-            kind: 'supported',
-            limits: bogeumjari.limits,
-            checks: bogeumjariChecks(input),
-          },
+        : applicationDate > bogeumjari.effectiveThrough
+          ? {
+              ...HF_INFO,
+              kind: 'unsupported',
+              reason:
+                '2027년 신청분의 보금자리론 요건은 아직 확인하지 못해 판정하지 않아요. HF에서 요건을 확인해 주세요.',
+            }
+          : {
+              ...HF_INFO,
+              kind: 'supported',
+              limits: bogeumjari.limits,
+              checks: bogeumjariChecks(input),
+            },
     ],
   };
 }
