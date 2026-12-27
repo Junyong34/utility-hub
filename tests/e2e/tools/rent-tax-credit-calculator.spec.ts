@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { chooseSelectOption } from '../../support/radix-select';
 
-test('2026년 월세 공제액과 미지원 연도를 확인할 수 있다', async ({ page }) => {
+test('2026년과 2027년 월세 공제액, 미지원 연도를 확인할 수 있다', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/tools/rent-tax-credit-calculator');
   const salary = page.getByLabel('총급여 (원)', { exact: true });
@@ -53,7 +55,18 @@ test('2026년 월세 공제액과 미지원 연도를 확인할 수 있다', asy
   ).toBeVisible();
   await expect(page).toHaveURL(/\/tools\/rent-tax-credit-calculator$/);
 
-  await chooseSelectOption(page, page.getByLabel('월세를 낸 연도'), '2027');
+  const year = page.getByLabel('월세를 낸 연도');
+  await chooseSelectOption(page, year, '2027');
+  await salary.fill('60000000');
+  await page.getByLabel('월세 (원)', { exact: true }).fill('1200000');
+  await calculate.click();
+  await expect(result).toContainText('210만원');
+  await expect(result).toContainText('청년이면 238만원까지');
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth)
+  ).toBeLessThanOrEqual(390);
+
+  await chooseSelectOption(page, year, 'other');
   await expect(page.getByRole('status')).toContainText(
     '아직 지원하지 않는 기간'
   );

@@ -49,6 +49,7 @@ import { FormSelect } from '@/shared/ui/select';
 import { formatAndValidateWonInput, WonInput } from '@/shared/ui/won-input';
 import {
   calculateRentTaxCredit,
+  isRentTaxCreditYear,
   RENT_TAX_CREDIT_POLICY,
   type RentTaxCreditResult,
   type RentTaxHousehold,
@@ -57,7 +58,7 @@ import {
 import { RentTaxCreditResultView } from '../ui.ts';
 
 const TOOL_ID: CalculatorToolId = 'rent-tax-credit-calculator';
-const POLICY_YEAR = String(RENT_TAX_CREDIT_POLICY.year);
+const DEFAULT_YEAR = String(RENT_TAX_CREDIT_POLICY.defaultYear);
 
 const NUMERIC_FIELD_NAMES = [
   'gross-salary',
@@ -210,7 +211,8 @@ export function RentTaxCreditForm({ relatedTools }: RentTaxCreditFormProps) {
   const hydrated = useHydrated();
   const formRef = useRef<HTMLFormElement>(null);
   const [formResetKey, setFormResetKey] = useState(0);
-  const [year, setYear] = useState(POLICY_YEAR);
+  const [year, setYear] = useState(DEFAULT_YEAR);
+  const yearSupported = isRentTaxCreditYear(Number(year));
   const [incomeType, setIncomeType] = useState('');
   const [householdType, setHouseholdType] = useState('');
   const [expandedArea, setExpandedArea] = useState('');
@@ -224,7 +226,7 @@ export function RentTaxCreditForm({ relatedTools }: RentTaxCreditFormProps) {
   const generationRef = useRef(0);
 
   const clearAllLocalState = useCallback(() => {
-    setYear(POLICY_YEAR);
+    setYear(DEFAULT_YEAR);
     setIncomeType('');
     setHouseholdType('');
     setExpandedArea('');
@@ -343,7 +345,7 @@ export function RentTaxCreditForm({ relatedTools }: RentTaxCreditFormProps) {
 
         let sharedKey: SharedFieldKey | undefined;
         let sharedValue: number | undefined;
-        if (name === 'monthly-rent' && year === POLICY_YEAR) {
+        if (name === 'monthly-rent' && yearSupported) {
           const parsedRent = parseWonAmount(el.value);
           if (parsedRent !== null && parsedRent > 0) {
             sharedKey = 'lease.monthlyRentWon';
@@ -380,7 +382,7 @@ export function RentTaxCreditForm({ relatedTools }: RentTaxCreditFormProps) {
       }
       return next;
     }, generationRef.current);
-  }, [year]);
+  }, [yearSupported]);
 
   const handleSelectCommit = (fieldName: string, value: string) => {
     updateCalculatorSession(
@@ -577,23 +579,27 @@ export function RentTaxCreditForm({ relatedTools }: RentTaxCreditFormProps) {
                   handleSelectCommit('year', value);
                 }}
                 options={[
-                  [POLICY_YEAR, `${POLICY_YEAR}년`],
-                  ['2027', '2027년'],
+                  ...Object.keys(RENT_TAX_CREDIT_POLICY.years).map(
+                    value => [value, `${value}년`] as const
+                  ),
                   ['other', '그 밖의 연도'],
                 ]}
+                description={
+                  yearSupported
+                    ? `${year}년에 낸 월세는 ${Number(year) + 1}년 초 연말정산에서 공제받아요.`
+                    : undefined
+                }
               />
-              {year !== POLICY_YEAR ? (
+              {!yearSupported ? (
                 <p role="status" className="rounded-md bg-surface p-4 text-sm">
-                  아직 지원하지 않는 기간입니다. 2026년에 낸 월세만 계산할 수
-                  있어요.
+                  아직 지원하지 않는 기간이에요. 2026년과 2027년에 낸 월세만
+                  계산할 수 있어요.
                 </p>
               ) : null}
               <fieldset
-                disabled={year !== POLICY_YEAR}
+                disabled={!yearSupported}
                 className={
-                  year === POLICY_YEAR
-                    ? 'flex min-w-0 flex-col gap-6'
-                    : 'hidden'
+                  yearSupported ? 'flex min-w-0 flex-col gap-6' : 'hidden'
                 }
               >
                 <FieldSet>
@@ -733,7 +739,7 @@ export function RentTaxCreditForm({ relatedTools }: RentTaxCreditFormProps) {
           </form>
         </CardContent>
       </Card>
-      {year === POLICY_YEAR ? (
+      {yearSupported ? (
         <RentTaxCreditResultView result={result} relatedTools={relatedTools} />
       ) : null}
     </div>

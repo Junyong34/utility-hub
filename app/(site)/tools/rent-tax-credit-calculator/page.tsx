@@ -57,7 +57,7 @@ export default function RentTaxCreditCalculatorPage() {
               </h1>
               <p className="text-muted-foreground">{tool.description}</p>
               <p className="text-sm text-muted-foreground">
-                2026년 귀속 · 기준 확인 {RENT_TAX_CREDIT_POLICY.checkedAt}
+                2026·2027년 귀속 · 기준 확인 {RENT_TAX_CREDIT_POLICY.checkedAt}
               </p>
             </header>
             <RentTaxCreditForm relatedTools={relatedTools} />

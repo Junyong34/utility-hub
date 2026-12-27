@@ -111,7 +111,59 @@ test('확인하지 않은 전입이나 소득 조건은 충족으로 판정하�
   );
 });
 
-test('2027년 월세에는 2026년 기준을 적용하지 않는다', () => {
-  const result = calculateRentTaxCredit({ ...standard, year: 2027 });
-  assert.equal(result.kind, 'unsupported');
+test('같은 월세라도 낸 해에 따라 2026년은 1천만원, 2027년은 1,400만원까지 공제한다', () => {
+  for (const [year, credit, excludedRent] of [
+    [2026, 1_700_000, 4_400_000],
+    [2027, 2_380_000, 400_000],
+  ]) {
+    const result = calculateRentTaxCredit({
+      ...standard,
+      year,
+      monthlyRent: 1_200_000,
+    });
+    assert.equal(result.kind, 'calculated');
+    assert.equal(result.credit, credit);
+    assert.equal(result.excludedRent, excludedRent);
+  }
+});
+
+test('2027년 별거 배우자의 한도는 1,400만원에서 세대주가 적용한 월세액을 뺀다', () => {
+  const result = calculateRentTaxCredit({
+    ...standard,
+    year: 2027,
+    household: { kind: 'spouse', headRent: 9_000_000 },
+  });
+  assert.equal(result.kind, 'calculated');
+  assert.equal(result.rentLimit, 5_000_000);
+});
+
+test('2027년 15% 구간이면 15%로 계산하고 청년일 때의 공제액을 따로 알린다', () => {
+  const youthCredit = changes =>
+    calculateRentTaxCredit({
+      ...standard,
+      monthlyRent: 1_200_000,
+      grossSalary: 60_000_000,
+      year: 2027,
+      ...changes,
+    }).youthCredit;
+  const result = calculateRentTaxCredit({
+    ...standard,
+    monthlyRent: 1_200_000,
+    grossSalary: 60_000_000,
+    year: 2027,
+  });
+  assert.equal(result.kind, 'calculated');
+  assert.equal(result.credit, 2_100_000);
+  assert.equal(youthCredit({}), 2_380_000);
+  assert.equal(youthCredit({ grossSalary: 55_000_000 }), null);
+  assert.equal(youthCredit({ year: 2026 }), null);
+});
+
+test('기준을 확인하지 않은 연도의 월세는 계산하지 않는다', () => {
+  for (const year of [2025, 2028, NaN]) {
+    assert.equal(
+      calculateRentTaxCredit({ ...standard, year }).kind,
+      'unsupported'
+    );
+  }
 });

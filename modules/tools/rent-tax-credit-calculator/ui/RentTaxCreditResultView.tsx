@@ -101,6 +101,18 @@ function ResultDetails({ result }: { result: RentTaxCreditResult }) {
               </div>
             )}
           </dl>
+          {result.youthCredit === null ? null : (
+            <div className="flex flex-col gap-1 rounded-lg bg-cream-soft p-4 text-sm leading-relaxed break-keep dark:bg-primary/10">
+              <p className="font-semibold">
+                청년이면 {formatCurrencyToKoreanUnits(result.youthCredit)}까지
+                늘 수 있어요
+              </p>
+              <p>
+                2027년부터 청년은 총급여가 5,500만 원을 넘어도 17%를 적용받아요.
+                나이 기준을 정하는 시행령이 아직 나오지 않아 15%로 계산했어요.
+              </p>
+            </div>
+          )}
           <p className="text-sm text-muted-foreground">
             월세와 낸 개월 수로 추정했습니다. 실제 공제는 임차 일수로 산정하며,
             부속 토지 기준과 다른 감면·공제는 별도로 확인해야 합니다.
