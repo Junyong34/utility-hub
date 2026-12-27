@@ -83,7 +83,7 @@ test('통장 가입기간이 길어져도 배점이 떨어지거나 상한을 �
 });
 test('지원 기간 밖이거나 날짜와 인원에 오류가 있으면 점수를 내지 않는다', () => {
   for (const extra of [
-    { notice: '2027-01-01' },
+    { notice: '2027-07-01' },
     { joined: '2026-12-13' },
     { birth: '2001-02-29' },
     { parents: -1 },
@@ -97,4 +97,9 @@ test('지원 기간 밖이거나 날짜와 인원에 오류가 있으면 점수�
 test('만 18세 전 혼인신고일은 직접 확인하도록 점수를 보류한다', () => {
   const result = calculateScore({ ...base, married: '2003-12-01' });
   assert.equal(result.kind, 'unsupported');
+});
+test('2027년 상반기 공고도 같은 별표 기준으로 가점을 계산한다', () => {
+  for (const notice of ['2027-01-01', '2027-06-30']) {
+    assert.equal(calculateScore({ ...base, notice }).kind, 'scored');
+  }
 });

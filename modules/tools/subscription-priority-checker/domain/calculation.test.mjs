@@ -123,7 +123,7 @@ test('청약저축과 청약부금은 각각 대상 주택과 면적 제한을 �
 });
 test('지원하지 않는 공고일과 잘못된 지역은 판정을 내리지 않는다', () => {
   for (const extra of [
-    { notice: '2027-01-01' },
+    { notice: '2027-07-01' },
     { district: '00000' },
     { joined: '2026-12-13' },
     { payments: -1 },
@@ -143,4 +143,10 @@ test('민영주택은 공고일에 예치금이 모자라면 추가 납입을 �
 test('지역 구분을 직접 확인했다면 자동 추정과 구별한다', () => {
   assert.equal(evaluate().estimatedZone, true);
   assert.equal(evaluate({ designation: 'ordinary' }).estimatedZone, false);
+});
+
+test('2027년 상반기 공고도 같은 1순위 요건으로 판정한다', () => {
+  for (const notice of ['2027-01-01', '2027-06-30']) {
+    assert.equal(checkPriority({ ...base, notice }).kind, 'evaluated');
+  }
 });

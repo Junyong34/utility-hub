@@ -1,8 +1,8 @@
 // 주택공급에 관한 규칙 제10조, 제27·28조, 별표 2 및 국토교통부령 제1391호 부칙 제4조
 export const PRIORITY_POLICY = {
   from: '2026-07-01',
-  through: '2026-12-31',
-  checkedAt: '2026-12-12',
+  through: '2027-06-30',
+  checkedAt: '2026-12-27',
   zones: {
     regulated: { name: '투기과열지구·청약과열지역', months: 24, payments: 24 },
     capital: { name: '수도권 일반지역', months: 12, payments: 12 },
