@@ -95,7 +95,7 @@ test('year_end_policy_boundaries_distinguish_2026_12_31_and_2027_01_01', () => {
 
   // 4. 청약 가점
   const scoreBase = {
-    notice: '2026-12-31',
+    notice: '2027-06-30',
     birth: '1998-12-15',
     joined: '2026-06-13',
     married: null,
@@ -105,16 +105,16 @@ test('year_end_policy_boundaries_distinguish_2026_12_31_and_2027_01_01', () => {
     young: 0,
     older: 0,
   };
-  assert.equal(SCORE_POLICY.through, '2026-12-31');
+  assert.equal(SCORE_POLICY.through, '2027-06-30');
   assert.equal(calculateScore(scoreBase).kind, 'scored');
   assert.equal(
-    calculateScore({ ...scoreBase, notice: '2027-01-01' }).kind,
+    calculateScore({ ...scoreBase, notice: '2027-07-01' }).kind,
     'unsupported'
   );
 
   // 5. 청약 1순위
   const priorityBase = {
-    notice: '2026-12-31',
+    notice: '2027-06-30',
     joined: '2024-12-13',
     account: 'combined',
     payments: 24,
@@ -128,10 +128,10 @@ test('year_end_policy_boundaries_distinguish_2026_12_31_and_2027_01_01', () => {
     won: false,
     nextPayment: null,
   };
-  assert.equal(PRIORITY_POLICY.through, '2026-12-31');
+  assert.equal(PRIORITY_POLICY.through, '2027-06-30');
   assert.equal(checkPriority(priorityBase).kind, 'evaluated');
   assert.equal(
-    checkPriority({ ...priorityBase, notice: '2027-01-01' }).kind,
+    checkPriority({ ...priorityBase, notice: '2027-07-01' }).kind,
     'unsupported'
   );
 
