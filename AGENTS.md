@@ -130,7 +130,7 @@ Zento는 집을 사고 옮기는 사람이 필요한 현금·대출·이사 비�
 - 아파트·금리 원천 데이터는 `data/apartments`, `data/mortgage-rates`에 있고 `pnpm collect-apartments`, `pnpm collect-rates`로 갱신합니다. 탐색 화면의 단지·좌표는 `pnpm collect-apartments -- --districts=<시군구코드>`로 `data/apartments/districts`에 수집하고, 실거래가·관리비·주변시설은 사용자가 펼칠 때 조회합니다. 비공개 데이터는 `data/private`에 둡니다.
 - 공공데이터·지도 키(`DATA_GO_KR_SERVICE_KEY`, `JUSO_SEARCH_KEY`, `JUSO_COORD_KEY`, `NEXT_PUBLIC_NAVER_MAP_CLIENT_ID`, `ECOS_API_KEY`)는 `.env.example`과 `config/env/*`로 확인합니다.
 - GA4(`lib/analytics/ga4.ts`)는 fresh cache와 stale fallback을 함께 씁니다. 단순 fetch 함수처럼 다루지 않고 `GA4_PROPERTY_ID`, `GA4_CLIENT_EMAIL`, `GA4_PRIVATE_KEY`를 함께 확인합니다.
-- 로또 데이터는 `pnpm update-lotto`가 `lib/lotto/lotto_draws.json`을 갱신합니다.
+- 로또 데이터는 `pnpm update-lotto`가 당첨번호(`lib/lotto/lotto_draws.json`)와 1등 당첨 정보(`data/lotto/first-prizes.json`)의 빠진 회차를 채웁니다. GitHub Actions가 매주 토요일 밤과 일요일 아침에 실행해 `main`에 커밋합니다.
 
 ### Testing
 

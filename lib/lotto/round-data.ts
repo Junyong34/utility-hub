@@ -1,21 +1,14 @@
+import { getLottoDrawDate } from '@/modules/tools/lotto/public';
 import lottoDraws from './lotto_draws.json';
 import type { LottoRoundResult } from './types';
 
 type LottoDrawRow = Omit<LottoRoundResult, 'drawDate'>;
 
-// function toDrawDate(drawYear: string): string {
-//   const year = Number.parseInt(drawYear, 10);
-//   if (!Number.isInteger(year) || year < 1000 || year > 9999) {
-//     return '2000-01-01';
-//   }
-//   return `${String(year).padStart(4, '0')}-01-01`;
-// }
-
 const LOTTO_ROUND_RESULTS: LottoRoundResult[] = (
   lottoDraws as LottoDrawRow[]
 ).map(item => ({
   ...item,
-  drawDate: item.drawYear,
+  drawDate: getLottoDrawDate(item.round),
 }));
 
 const SORTED_LOTTO_ROUND_RESULTS = [...LOTTO_ROUND_RESULTS].sort(

@@ -121,7 +121,7 @@ export default async function LottoRoundPage({ params }: PageProps) {
                   로또 {roundData.round}회 번호 분석
                 </h1>
                 <p className="mt-1 text-muted-foreground">
-                  추첨 연도: {roundData.drawYear}년 · 출처:{' '}
+                  추첨일: {roundData.drawDate} · 출처:{' '}
                   {roundData.source ?? '동행복권'}
                 </p>
               </div>
