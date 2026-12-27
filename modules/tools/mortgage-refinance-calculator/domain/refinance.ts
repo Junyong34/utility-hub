@@ -37,6 +37,10 @@ export interface RefinanceInput {
   /** 처음 약정한 기간 */
   termYears: number;
   feeRatePercent: number;
+  /** 처음 빌린 금액. 수수료 없이 갚는 한도의 기준이다. */
+  originalAmountWon: number;
+  /** 처음 빌린 금액에서 수수료 없이 갚을 수 있는 비율. 없으면 0 */
+  freeRepaymentPercent: number;
   newRatePercent: number;
   switchingCostsWon: number;
   /** 비교를 시작하는 날, YYYY-MM-DD */
@@ -128,6 +132,27 @@ function payOneMonth(loan: LoanState, method: RefinanceMethod): number {
 
 const toMonthlyRate = (ratePercent: number) => ratePercent / 100 / 12;
 
+/** 정해진 상환액만 갚아 왔다고 보고 지금 남은 금액에서 처음 빌린 금액을 거꾸로 구한다. */
+export function estimateOriginalAmount(
+  input: LoanPeriod &
+    Pick<RefinanceInput, 'balanceWon' | 'ratePercent' | 'method'>
+): number {
+  const { termMonths, remainingMonths } = readTimeline(input);
+  const monthlyRate = toMonthlyRate(input.ratePercent);
+  const ratio =
+    input.method === 'equal-principal' || monthlyRate === 0
+      ? termMonths / remainingMonths
+      : (1 - (1 + monthlyRate) ** -termMonths) /
+        (1 - (1 + monthlyRate) ** -remainingMonths);
+  return Math.round(input.balanceWon * ratio);
+}
+
+/** 전액을 갚을 때도 한도를 뺀다고 본다. 남은 한도는 해마다 다시 차므로 갚는 달과 상관없다. */
+function getChargeableWon(input: RefinanceInput, balanceWon: number): number {
+  const freeWon = (input.originalAmountWon * input.freeRepaymentPercent) / 100;
+  return Math.max(0, balanceWon - freeWon);
+}
+
 function feeAfter(
   input: RefinanceInput,
   balanceWon: number,
@@ -135,7 +160,7 @@ function feeAfter(
 ): number {
   const { start, today, maturity } = readTimeline(input);
   return calculatePrepaymentFee(
-    balanceWon,
+    getChargeableWon(input, balanceWon),
     input.feeRatePercent,
     start,
     addMonths(today, month),
@@ -239,7 +264,9 @@ export function compareRefinance(input: RefinanceInput): RefinanceComparison {
     monthlyFeeDropWon:
       waitMonths > 0
         ? Math.round(
-            (input.balanceWon * input.feeRatePercent) / 100 / (FEE_YEARS * 12)
+            (getChargeableWon(input, input.balanceWon) * input.feeRatePercent) /
+              100 /
+              (FEE_YEARS * 12)
           )
         : 0,
     recoveryMonth,
@@ -273,7 +300,7 @@ export function findRateCeiling(
   return Math.floor(low * 100 + 1e-6) / 100;
 }
 
-/** 그달에 대출을 모두 갚으면 내는 중도상환수수료. 새 수수료율은 지금과 같다고 본다. */
+/** 그달에 대출을 모두 갚으면 내는 중도상환수수료. 새 대출의 수수료 조건은 지금과 같다고 본다. */
 export function getExitFees(
   input: RefinanceInput,
   month: number
@@ -282,7 +309,11 @@ export function getExitFees(
   const now = followPath(input, 0, month).balances[month];
   return {
     keepWon: feeAfter(input, keep, month),
-    nowWon: feeAfter({ ...input, loanDate: input.asOf }, now, month),
+    nowWon: feeAfter(
+      { ...input, loanDate: input.asOf, originalAmountWon: input.balanceWon },
+      now,
+      month
+    ),
   };
 }
 

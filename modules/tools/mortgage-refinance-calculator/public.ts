@@ -7,6 +7,7 @@ export {
   checkLoanTimeline,
   compareRefinance,
   compareRepaymentTerms,
+  estimateOriginalAmount,
   estimateSwitchingCosts,
   findRateCeiling,
   getExitFees,

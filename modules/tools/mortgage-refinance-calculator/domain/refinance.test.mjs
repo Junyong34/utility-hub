@@ -5,6 +5,7 @@ import {
   checkLoanTimeline,
   compareRefinance,
   compareRepaymentTerms,
+  estimateOriginalAmount,
   estimateSwitchingCosts,
   findRateCeiling,
   getExitFees,
@@ -18,6 +19,8 @@ const EXAMPLE = {
   loanDate: '2025-12-27',
   termYears: 30,
   feeRatePercent: 0.75,
+  originalAmountWon: 304_500_000,
+  freeRepaymentPercent: 0,
   newRatePercent: 4.48,
   switchingCostsWon: 630_000,
   asOf: '2026-12-27',
@@ -201,6 +204,53 @@ test('fee_remains_until_the_day_before_the_third_anniversary', () => {
 
   assert.equal(waitMonths, 1);
   assert.ok(prepaymentFeeWon > 0);
+});
+
+test('fee_applies_only_above_the_free_share_of_the_original_loan', () => {
+  // (3억 − 3억 450만 × 30%) × 0.55% × 731일 ÷ 1,096일
+  const input = example({ feeRatePercent: 0.55, freeRepaymentPercent: 30 });
+  const { prepaymentFeeWon, monthlyFeeDropWon } = compareRefinance(input);
+
+  assert.deepEqual([prepaymentFeeWon, monthlyFeeDropWon], [765_399, 31_877]);
+});
+
+test('no_fee_or_waiting_remains_when_the_free_share_covers_the_balance', () => {
+  const { prepaymentFeeWon, waitMonths, monthlyFeeDropWon } = compareRefinance(
+    example({
+      balanceWon: 80_000_000,
+      originalAmountWon: 300_000_000,
+      freeRepaymentPercent: 30,
+    })
+  );
+
+  assert.deepEqual(
+    [prepaymentFeeWon, waitMonths, monthlyFeeDropWon],
+    [0, 0, 0]
+  );
+});
+
+test('larger_free_share_never_raises_the_cost_of_switching', () => {
+  for (const input of randomInputs(60)) {
+    const originalAmountWon = estimateOriginalAmount(input);
+    const costs = [0, 10, 30, 50].map(
+      freeRepaymentPercent =>
+        compareRefinance({ ...input, originalAmountWon, freeRepaymentPercent })
+          .months[12].nowWon
+    );
+    assert.deepEqual(
+      costs,
+      [...costs].sort((a, b) => b - a)
+    );
+  }
+});
+
+test('original_amount_is_estimated_from_scheduled_repayments', () => {
+  assert.deepEqual(
+    ['equal-payment', 'equal-principal'].map(method =>
+      manWon(estimateOriginalAmount(example({ method })))
+    ),
+    [30_451, 31_034]
+  );
 });
 
 test('no_recovery_month_exists_when_the_new_rate_is_higher', () => {
