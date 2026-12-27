@@ -80,7 +80,7 @@
 | `domain/repayment-series.ts`(신규)                                                                                       | 월별 표를 연차별 값과 원금이 이자를 넘는 해로 변환                                                                             |
 | `domain/loan-scenario.ts`(신규)                                                                                          | 바꿀 수 있는 범위와 조건 합치기                                                                                                |
 | `client/LoanScenarioSection.tsx`, `client/LoanRepaymentCharts.tsx`(신규)                                                 | 바꾼 조건 상태, 그래프 지연 로드                                                                                               |
-| `ui/ScenarioSlider.tsx`, `ui/RepaymentMethodTable.tsx`(신규)                                                             | 표시 컴포넌트                                                                                                                  |
+| `shared/ui/scenario-slider.tsx`(공용), `ui/RepaymentMethodTable.tsx`(신규)                                               | 표시 컴포넌트                                                                                                                  |
 | `client/useLoanCalculator.ts`, `client/LoanCalculatorSection.tsx`, `client/LoanResultsView.tsx`, `ui/LoanResultCard.tsx` | 입력 제한, 배치, 공유 주소, 상환 방법별 문구                                                                                   |
 
 공개 주소, 주소의 입력값 형식, 도구 순서는 바꾸지 않는다. 슬라이더는 이 도구에 먼저 두고 전세와 매매 비교에서도 쓰게 되면 `shared/ui`로 옮긴다. 구현할 때 `docs/specs/tools/loan-calculator.md`도 갱신한다.

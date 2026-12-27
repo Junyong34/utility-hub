@@ -1,15 +1,10 @@
 'use client';
 
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
+import { useSettledText } from '@/shared/client/use-settled-text';
 import { Button } from '@/shared/ui/button';
+import { ScenarioSlider } from '@/shared/ui/scenario-slider';
 import { SegmentedControl } from '@/shared/ui/segmented-control';
 import {
   applyLoanScenario,
@@ -22,11 +17,7 @@ import {
   type RepaymentMethod,
   type RepaymentSeries,
 } from '../public.ts';
-import {
-  RepaymentMethodTable,
-  RepaymentPeriodTable,
-  ScenarioSlider,
-} from '../ui.ts';
+import { RepaymentMethodTable, RepaymentPeriodTable } from '../ui.ts';
 import { formatRoundedWon } from '../ui/display-formatting.ts';
 import type { RepaymentTrendView } from './LoanRepaymentCharts.tsx';
 
@@ -131,16 +122,6 @@ function LegendItem({
       {children}
     </li>
   );
-}
-
-/** 빠르게 움직이는 동안은 읽지 않고, 멈춘 뒤 결과를 한 번만 알린다. */
-function useSettledText(text: string): string {
-  const [settled, setSettled] = useState('');
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSettled(text), 700);
-    return () => window.clearTimeout(timer);
-  }, [text]);
-  return settled;
 }
 
 interface LoanScenarioSectionProps {
