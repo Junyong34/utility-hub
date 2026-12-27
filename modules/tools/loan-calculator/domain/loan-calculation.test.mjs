@@ -222,3 +222,24 @@ test('월별 스케줄은 기존 길이와 첫·마지막 금액 및 반올림 �
     },
   });
 });
+
+test('29~31일에 계산해도 상환표는 모든 상환 방식에서 달을 건너뛰지 않는다', t => {
+  const labels = method =>
+    calculateLoan(12_000_000, 4, 4, method, true).schedule.map(
+      item => `${item.year}-${item.month}`
+    );
+
+  for (const day of [29, 30, 31]) {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, day, 12) });
+
+    for (const method of ['equal-payment', 'equal-principal', 'lump-sum']) {
+      assert.deepEqual(
+        labels(method),
+        ['2026-12', '2027-1', '2027-2', '2027-3'],
+        `${day}일, ${method}`
+      );
+    }
+
+    t.mock.timers.reset();
+  }
+});

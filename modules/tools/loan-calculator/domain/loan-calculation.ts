@@ -3,6 +3,8 @@
  * 원리금균등, 원금균등, 만기일시상환 3가지 상환 방식 지원
  */
 
+import { startOfMonth } from 'date-fns';
+
 /**
  * 월별 상환 계획 아이템
  */
@@ -37,7 +39,7 @@ function generateEqualPaymentSchedule(
 ): MonthlyScheduleItem[] {
   const schedule: MonthlyScheduleItem[] = [];
   let remainingBalance = principal;
-  const currentDate = new Date();
+  const currentDate = startOfMonth(new Date());
 
   for (let month = 1; month <= months; month++) {
     const interestPayment = Math.round(remainingBalance * monthlyRate);
@@ -125,7 +127,7 @@ function generateEqualPrincipalSchedule(
 ): MonthlyScheduleItem[] {
   const schedule: MonthlyScheduleItem[] = [];
   const monthlyPrincipal = principal / months;
-  const currentDate = new Date();
+  const currentDate = startOfMonth(new Date());
 
   for (let month = 1; month <= months; month++) {
     const remainingPrincipal = principal - monthlyPrincipal * (month - 1);
@@ -215,7 +217,7 @@ function generateLumpSumSchedule(
 ): MonthlyScheduleItem[] {
   const schedule: MonthlyScheduleItem[] = [];
   const monthlyInterest = principal * monthlyRate;
-  const currentDate = new Date();
+  const currentDate = startOfMonth(new Date());
 
   for (let month = 1; month <= months; month++) {
     schedule.push({

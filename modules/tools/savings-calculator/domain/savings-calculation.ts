@@ -4,6 +4,8 @@
  * 단리/복리, 과세방식(일반과세, 세금우대, 비과세) 지원
  */
 
+import { startOfMonth } from 'date-fns';
+
 /**
  * 이자 계산 방식
  */
@@ -143,7 +145,7 @@ function generateDepositSchedule(
   interestType: InterestType
 ): MonthlyInterestItem[] {
   const schedule: MonthlyInterestItem[] = [];
-  const currentDate = new Date();
+  const currentDate = startOfMonth(new Date());
   let accumulatedInterest = 0;
 
   for (let month = 1; month <= months; month++) {
@@ -257,7 +259,7 @@ function generateInstallmentSchedule(
   interestType: InterestType
 ): MonthlyInterestItem[] {
   const schedule: MonthlyInterestItem[] = [];
-  const currentDate = new Date();
+  const currentDate = startOfMonth(new Date());
   let accumulatedPrincipal = 0;
   let accumulatedInterest = 0;
 
