@@ -64,6 +64,7 @@ test('그룹 내부 도구 순서는 입력 items 순서가 아니라 그룹 too
       'acquisition-tax-calculator',
       'brokerage-fee-calculator',
       'rental-yield-calculator',
+      'jeonse-vs-purchase-calculator',
     ]
   );
   const renting = result.otherGroups.find(group => group.groupId === 'renting');

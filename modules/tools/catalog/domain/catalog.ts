@@ -9,6 +9,7 @@ import { HOME_BUYING_FUNDS_CALCULATOR_MANIFEST } from '../../home-buying-funds-c
 import { INHERITANCE_TAX_CALCULATOR_MANIFEST } from '../../inheritance-tax-calculator/public.ts';
 import { JEONSE_GUARANTEE_CALCULATOR_MANIFEST } from '../../jeonse-guarantee-calculator/public.ts';
 import { JEONSE_POLICY_LOAN_ELIGIBILITY_MANIFEST } from '../../jeonse-policy-loan-eligibility/public.ts';
+import { JEONSE_VS_PURCHASE_CALCULATOR_MANIFEST } from '../../jeonse-vs-purchase-calculator/public.ts';
 import { LAST_DIGIT_GAME_MANIFEST } from '../../last-digit-game/public.ts';
 import { LOAN_CALCULATOR_MANIFEST } from '../../loan-calculator/public.ts';
 import { LOTTO_MANIFEST } from '../../lotto/public.ts';
@@ -58,6 +59,7 @@ export const TOOL_MANIFESTS = [
   HOLDING_TAX_CALCULATOR_MANIFEST,
   AFFORDABLE_HOME_PRICE_CALCULATOR_MANIFEST,
   MOVING_TRUCK_CALCULATOR_MANIFEST,
+  JEONSE_VS_PURCHASE_CALCULATOR_MANIFEST,
 ] as const satisfies readonly ToolManifest[];
 
 export type ToolId = (typeof TOOL_MANIFESTS)[number]['id'];
@@ -95,6 +97,8 @@ export const TOOL_CONFIGS: Record<string, ToolManifest> = {
   [AFFORDABLE_HOME_PRICE_CALCULATOR_MANIFEST.id]:
     AFFORDABLE_HOME_PRICE_CALCULATOR_MANIFEST,
   [MOVING_TRUCK_CALCULATOR_MANIFEST.id]: MOVING_TRUCK_CALCULATOR_MANIFEST,
+  [JEONSE_VS_PURCHASE_CALCULATOR_MANIFEST.id]:
+    JEONSE_VS_PURCHASE_CALCULATOR_MANIFEST,
 };
 
 export type ToolSectionId = 'real-estate' | 'living';
@@ -144,6 +148,7 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
       'acquisition-tax-calculator',
       'brokerage-fee-calculator',
       'rental-yield-calculator',
+      'jeonse-vs-purchase-calculator',
     ],
   },
   {

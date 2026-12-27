@@ -55,6 +55,7 @@ legacy 경로 없이 처음부터 `modules/**` 경계로 도입되어 별도 leg
 | `modules/tools/mortgage-limit-calculator`        | `public.ts`, `client.ts`, `ui.ts`                         | `T1` 주담대 한도 계산기 (`TOOL_MANIFESTS` 등록, `E9` sessionStorage handoff)               |
 | `modules/tools/affordable-home-price-calculator` | `public.ts`, `client.ts`, `ui.ts`                         | 살 수 있는 집값 계산기 (`TOOL_MANIFESTS` 등록, 안전·빠듯·최대 역산)                        |
 | `modules/tools/moving-truck-calculator`          | `public.ts`, `client.ts`, `ui.ts`                         | 3D 이삿짐 톤수 계산기 (`TOOL_MANIFESTS` 등록, 차량별 배치·비교)                            |
+| `modules/tools/jeonse-vs-purchase-calculator`    | `public.ts`, `client.ts`, `ui.ts`                         | 전세와 매매 비용 비교 (`TOOL_MANIFESTS` 등록, 같아지는 집값 상승률 역산)                   |
 | `modules/tools/acquisition-tax-calculator`       | `public.ts`, `client.ts`, `ui.ts`                         | `T2` 취득세 계산기 (`TOOL_MANIFESTS` 등록, `home-buying-funds-calculator/public` 재사용)   |
 | `modules/tools/brokerage-fee-calculator`         | `public.ts`, `client.ts`, `ui.ts`                         | `T3` 중개보수 계산기 (`TOOL_MANIFESTS` 등록, `domain/brokerage-fee.ts` 매매·임대차 재사용) |
 
