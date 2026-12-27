@@ -7,7 +7,7 @@
 ## 입력 데이터
 
 - 소스: `lib/lotto/lotto_draws.json`
-- 단위 데이터: 회차, 당첨번호 6개, 보너스번호, 추첨일
+- 단위 데이터: 회차, 당첨번호 6개, 보너스번호, 추첨 연도. 추첨일은 회차 번호로 계산한다(`modules/tools/lotto/domain/rounds.ts`)
 - 분석 범위:
   - 전체 통계: 전체 회차
   - 최근 통계: 최근 N회차(기본 100)
@@ -30,7 +30,7 @@
 - 산식:
   - `recentCount(number, N)`
 - 활용:
-  - 핫넘버 전략
+  - 핫넘버 전략(최근 10회차), 콜드넘버 전략(최근 30회차)
   - AI 가중치의 최근 빈도 항목
 
 ### 3. 연속 미출현 회차
@@ -39,8 +39,7 @@
 - 산식:
   - `absence(number) = latestRound - lastAppearanceRound`
 - 활용:
-  - 콜드넘버 전략
-  - 미출현 전략 보조 지표
+  - 미출현 전략
 
 ### 4. 홀짝 비율 분포
 
@@ -78,23 +77,23 @@
 
 ## 검증 규칙
 
-추천 결과 번호에 대해 다음 규칙을 적용할 수 있습니다.
+AI 추천에는 다음 규칙을 모두 적용합니다.
 
 - 기본 규칙:
   - 6개 번호
   - 1~45 범위
   - 중복 없음
-- 선택 규칙:
-  - 홀짝 균형(권장 2:4 ~ 4:2)
-  - 구간 과밀 방지(단일 구간 4개 이상 지양)
-  - 연속번호 과밀 방지(3개 이상 연속 지양)
+- 균형 규칙:
+  - 홀짝 균형(2:4 ~ 4:2)
+  - 구간 과밀 방지(단일 구간 4개 이상 제외)
+  - 연속번호 과밀 방지(3개 이상 연속 제외)
 
 ## 구현 파일 매핑
 
 - 통계 분석 엔진: `lib/lotto/algorithms/statistics-analyzer.ts`
 - AI 추천 엔진: `lib/lotto/algorithms/ai-statistical-recommendation.ts`
 - 확률통계 전략: `lib/lotto/algorithms/probability-statistical-recommendation.ts`
-- 유효성 검증: `lib/lotto/algorithms/validation.ts`
+- 가중치 추첨과 균형 규칙: `modules/tools/lotto/domain/draw.ts`
 
 ## 주의사항
 

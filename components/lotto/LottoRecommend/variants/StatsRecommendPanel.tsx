@@ -92,8 +92,8 @@ export function StatsRecommendPanel() {
       </p>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-muted-foreground">
-        <p>최근 핫번호: {stats.hotNumbers.join(', ')}</p>
-        <p>최근 콜드번호: {stats.coldNumbers.join(', ')}</p>
+        <p>최근 10회 핫번호: {stats.hotNumbers.join(', ')}</p>
+        <p>최근 30회 콜드번호: {stats.coldNumbers.join(', ')}</p>
       </div>
     </div>
   );

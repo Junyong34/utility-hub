@@ -4,23 +4,22 @@
  * - 알고리즘 모듈 래퍼 (AI 통계, 확률통계 전략)
  */
 
+import {
+  drawDistinctGames,
+  rankNumbersByStrategy,
+} from '@/modules/tools/lotto/public';
 import { generateAIStatisticalNumbers } from './algorithms/ai-statistical-recommendation';
 import {
   generateNumbersByStrategy,
   getStrategyDescription,
 } from './algorithms/probability-statistical-recommendation';
+import { analyzeLottoStatistics } from './algorithms/statistics-analyzer';
+import { getLottoRoundResults } from './round-data';
 import {
-  analyzeLottoStatistics,
-  getRecentStatistics,
-} from './algorithms/statistics-analyzer';
-import {
-  type AIRecommendationConfig,
   type LottoGameSet,
   type LottoNumbers,
   type LottoStatsStrategy,
   type LottoStatsSummary,
-  type ProbabilityStrategy,
-  type StrategyConfig,
 } from './types';
 
 export { LOTTO_STATS_STRATEGIES } from './types';
@@ -31,13 +30,7 @@ export type {
   LottoStatsStrategy,
   LottoStatsSummary,
   ProbabilityStrategy,
-  StrategyConfig,
 } from './types';
-
-interface StatsGenerateOptions {
-  aiConfig?: AIRecommendationConfig;
-  probabilityConfig?: StrategyConfig;
-}
 
 /**
  * 1~45 사이의 중복되지 않는 로또 번호 6개를 생성합니다.
@@ -74,19 +67,13 @@ export function generateMultipleLottoNumbers(count: number = 5): LottoGameSet {
 }
 
 /**
- * 생성 함수를 기반으로 여러 게임 번호를 생성합니다.
+ * 생성 함수를 기반으로 서로 다른 여러 게임 번호를 생성합니다.
  */
 export function generateLottoGames(
   count: number,
   generator: (index: number) => number[]
 ): number[][] {
-  const games: number[][] = [];
-
-  for (let i = 0; i < count; i++) {
-    games.push(generator(i));
-  }
-
-  return games;
+  return drawDistinctGames(count, generator);
 }
 
 /**
@@ -97,34 +84,17 @@ export function generateLottoNumbersFromSeed(seed: string): number[] {
   return generateLottoNumbersByRng(rng);
 }
 
-function isProbabilityStrategy(
-  strategy: LottoStatsStrategy
-): strategy is ProbabilityStrategy {
-  return strategy !== 'ai';
-}
-
 /**
  * 통계 전략 기반 번호를 생성합니다.
  * - ai: 가중치 기반 AI 통계 추천
  * - 나머지: 6가지 확률통계 전략
  */
 export function generateStatsBasedLottoNumbers(
-  strategy: LottoStatsStrategy,
-  options: StatsGenerateOptions = {}
+  strategy: LottoStatsStrategy
 ): number[] {
-  try {
-    if (strategy === 'ai') {
-      return generateAIStatisticalNumbers(options.aiConfig);
-    }
-
-    if (isProbabilityStrategy(strategy)) {
-      return generateNumbersByStrategy(strategy, options.probabilityConfig);
-    }
-  } catch {
-    // 알고리즘 예외 발생 시 랜덤 폴백
-  }
-
-  return generateLottoNumbers();
+  return strategy === 'ai'
+    ? generateAIStatisticalNumbers()
+    : generateNumbersByStrategy(strategy);
 }
 
 /**
@@ -273,17 +243,16 @@ export function formatLottoNumbers(numbers: number[]): string {
 /**
  * 최근 통계 요약 데이터를 반환합니다.
  */
-export function getRecentStats(recentRoundWindow = 100): LottoStatsSummary {
+export function getRecentStats(): LottoStatsSummary {
   const allStats = analyzeLottoStatistics();
-  const recentStats = getRecentStatistics(recentRoundWindow);
+  const rounds = getLottoRoundResults();
 
   return {
     mostFrequent: allStats.mostFrequent.slice(0, 5).map(item => item.number),
     leastFrequent: allStats.leastFrequent.slice(0, 5).map(item => item.number),
-    hotNumbers: recentStats.hotColdNumbers.hot.slice(0, 5),
-    coldNumbers: recentStats.hotColdNumbers.cold.slice(0, 5),
+    hotNumbers: rankNumbersByStrategy('hot', rounds, 5),
+    coldNumbers: rankNumbersByStrategy('cold', rounds, 5),
     totalRounds: allStats.totalRounds,
-    recentRoundWindow,
   };
 }
 

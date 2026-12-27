@@ -53,6 +53,7 @@ import {
   isLottoRecommendMode,
   isLottoRecommendCount,
 } from '@/lib/lotto/recommendation-spec';
+import { trackGaEvent } from '@/shared/client/analytics';
 import { copyTextToClipboard } from '@/shared/client/clipboard';
 
 /**
@@ -353,7 +354,7 @@ function buildAnalysisStages(
 
   const modeSpecificStage =
     mode === 'stats'
-      ? `${STATS_STRATEGY_LABELS[statsStrategy]} 통계 분포 적용중`
+      ? `${STATS_STRATEGY_LABELS[statsStrategy]} 기준으로 번호별 가중치 계산중`
       : mode === 'date'
         ? `기준 날짜(${recommendDate}) 시드 확장중`
         : mode === 'mbti'
@@ -367,9 +368,7 @@ function buildAnalysisStages(
   return [
     `선택 추천방식 확인중: ${summary.label}`,
     modeSpecificStage,
-    'AI 활용 분석중',
-    '수학적 알고리즘 적용중',
-    '최종 번호 조합 검증중',
+    '같은 조합이 없는지 확인중',
   ];
 }
 
@@ -433,9 +432,7 @@ export function LottoRecommendProvider({
   const [mbti, setMbtiState] = useState<LottoMbtiType>('INTJ');
   const [luckyNumber, setLuckyNumberState] = useState<number>(7);
   const [analysisStages, setAnalysisStages] = useState<string[]>([
-    'AI 활용 분석중',
-    '수학적 알고리즘 적용중',
-    '최종 번호 조합 검증중',
+    '번호 조합 준비중',
   ]);
   const [analysisStage, setAnalysisStage] = useState<string>(analysisStages[0]);
   const [analysisStepIndex, setAnalysisStepIndex] = useState(0);
@@ -683,6 +680,11 @@ export function LottoRecommendProvider({
       setAnalysisStepIndex(lastStepIndex);
       setAnalysisStage(analysisStepMessages[lastStepIndex]);
       setResultSheetOpen(true);
+      trackGaEvent('lotto_generate', {
+        mode,
+        strategy: mode === 'stats' ? statsStrategy : undefined,
+        game_count: count,
+      });
     }, ANALYSIS_DURATION_MS);
   }, [
     buildGamesByMode,
@@ -714,7 +716,15 @@ export function LottoRecommendProvider({
       }
 
       const shareUrl = getShareUrl(mode, shareCount, targetGames);
-      return copyTextToClipboard(shareUrl);
+      const copied = await copyTextToClipboard(shareUrl);
+      if (copied) {
+        trackGaEvent('lotto_share', {
+          mode,
+          method: 'link',
+          game_count: shareCount,
+        });
+      }
+      return copied;
     },
     [count, currentGames, mode]
   );

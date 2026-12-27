@@ -58,7 +58,7 @@ const EXPECTED_MANIFEST_DIGESTS = {
     '003900a6d66c12028bb787d3887f0eeece95530d1456c6648cee74994c8daf84',
   'savings-calculator':
     '11fae35081f8be3935c5b1fa4f3e3ef359928e0ea38f9005575fc755a41d476b',
-  lotto: 'd90054ddd39965f4ef306b66fc95cb640d7c786411bae198e6f5794e76ac314a',
+  lotto: '2fd87f1e4b263e6f001ef5731e7e3548be24d7527bedcee34d0205d3ddcbb6a9',
   'last-digit-game':
     '5f1e1c61a9ed2579b4212c7decec99340bc227fca523296bc458e1fefddfa567',
   'home-buying-funds-calculator':

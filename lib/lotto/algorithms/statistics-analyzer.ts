@@ -6,7 +6,6 @@
 import { getLottoRoundResults } from '../round-data';
 import type {
   CoOccurrenceData,
-  HotColdNumbers,
   LottoStatistics,
   LottoRoundResult,
   NumberFrequency,
@@ -66,58 +65,6 @@ export function analyzeNumberFrequency(
   });
 
   return frequencyMap;
-}
-
-/**
- * 최근 N회차 기준 Hot/Cold 번호를 분류합니다.
- */
-export function classifyHotColdNumbers(
-  rounds: LottoRoundResult[],
-  recentWindow = 10,
-  coldThreshold = 30
-): HotColdNumbers {
-  const sortedRounds = [...rounds].sort((a, b) => b.round - a.round);
-  const recentRounds = sortedRounds.slice(0, recentWindow);
-  const latestRound = sortedRounds[0]?.round ?? 0;
-
-  const recentFrequency = new Map<number, number>();
-  const lastAppearance = new Map<number, number>();
-
-  // 초기화
-  for (let num = 1; num <= 45; num++) {
-    recentFrequency.set(num, 0);
-    lastAppearance.set(num, 0);
-  }
-
-  // 최근 N회차 빈도 계산
-  recentRounds.forEach(round => {
-    round.numbers.forEach(num => {
-      recentFrequency.set(num, (recentFrequency.get(num) ?? 0) + 1);
-      if ((lastAppearance.get(num) ?? 0) === 0) {
-        lastAppearance.set(num, round.round);
-      }
-    });
-  });
-
-  const hot: number[] = [];
-  const cold: number[] = [];
-  const neutral: number[] = [];
-
-  for (let num = 1; num <= 45; num++) {
-    const recentCount = recentFrequency.get(num) ?? 0;
-    const lastSeen = lastAppearance.get(num) ?? 0;
-    const absence = lastSeen > 0 ? latestRound - lastSeen : latestRound;
-
-    if (recentCount >= 2) {
-      hot.push(num);
-    } else if (absence >= coldThreshold) {
-      cold.push(num);
-    } else {
-      neutral.push(num);
-    }
-  }
-
-  return { hot, cold, neutral };
 }
 
 /**
@@ -250,7 +197,6 @@ export function analyzeLottoStatistics(
     frequencyMap,
     mostFrequent,
     leastFrequent,
-    hotColdNumbers: classifyHotColdNumbers(rounds),
     averageSum: calculateAverageSum(rounds),
     oddEvenDistribution: analyzeOddEvenDistribution(rounds),
     rangeDistribution: analyzeRangeDistribution(rounds),
