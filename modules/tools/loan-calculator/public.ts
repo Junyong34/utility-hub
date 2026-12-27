@@ -11,6 +11,26 @@ export type {
   RepaymentMethod,
 } from './domain/loan-calculation.ts';
 export {
+  LOAN_LIMITS,
+  applyLoanScenario,
+  clampLoanPrincipal,
+  clampLoanTerm,
+  getLoanScenarioBounds,
+} from './domain/loan-scenario.ts';
+export type {
+  LoanConditions,
+  LoanScenarioChange,
+} from './domain/loan-scenario.ts';
+export {
+  buildRepaymentSeries,
+  getRepaymentUnit,
+} from './domain/repayment-series.ts';
+export type {
+  RepaymentPeriod,
+  RepaymentSeries,
+  RepaymentUnit,
+} from './domain/repayment-series.ts';
+export {
   calculatePrepaymentFee,
   formatDate,
   parseDate,

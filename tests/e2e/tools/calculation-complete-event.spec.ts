@@ -55,6 +55,24 @@ const CALCULATORS = [
       await page.getByRole('button', { name: 'DSR 계산하기' }).click();
     },
   },
+  {
+    toolId: 'loan-calculator',
+    calculate: async (page: Page) => {
+      await page.getByPlaceholder('대출 원금을 입력하세요').fill('400000000');
+      await page.getByPlaceholder('이자율을 입력하세요').fill('4.5');
+      await page.getByLabel('년', { exact: true }).click();
+      await page.getByPlaceholder('상환 기간을 입력하세요').fill('30');
+      await page.getByRole('button', { name: '계산하기' }).click();
+    },
+    expectResult: (page: Page) =>
+      expect(page.getByTestId('loan-scenario-result')).toBeVisible(),
+    editAgain: async (page: Page) => {
+      // 조건을 바꿔 보는 것은 세지 않고, 입력으로 적용하면 직접 고친 것으로 센다.
+      await page.getByRole('button', { name: '금리 높이기' }).click();
+      await page.getByRole('button', { name: '금리 높이기' }).click();
+      await page.getByRole('button', { name: '이 조건으로 바꾸기' }).click();
+    },
+  },
 ];
 
 for (const { toolId, calculate, expectResult, editAgain } of CALCULATORS) {

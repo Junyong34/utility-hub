@@ -53,7 +53,7 @@ const EXPECTED_TOOL_IDS = [
 
 const EXPECTED_MANIFEST_DIGESTS = {
   'loan-calculator':
-    '0bc623ffdf71ba5762fdb72b384b44c717b35ea261c9e7e7759e4385a6bc8071',
+    '96f77789f518f9e99d1ae19f28970b0a2cf537c03885e87d6f7f5ef7b5c2a398',
   'dsr-calculator':
     '003900a6d66c12028bb787d3887f0eeece95530d1456c6648cee74994c8daf84',
   'savings-calculator':

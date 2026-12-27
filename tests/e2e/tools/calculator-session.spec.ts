@@ -455,10 +455,6 @@ test.describe('Phase 4 대출 흐름 (DSR·주담대 한도·대출 계산기)',
     await page.getByPlaceholder('대출 원금을 입력하세요').fill('200000000');
     await page.getByPlaceholder('이자율을 입력하세요').fill('4.1');
     await page.getByRole('button', { name: '계산하기' }).click();
-    await page
-      .getByRole('dialog', { name: '상환 계획 상세' })
-      .getByRole('button', { name: '닫기' })
-      .click();
 
     const currentUrl = new URL(page.url());
     expect(currentUrl.searchParams.has('principal')).toBe(false);
