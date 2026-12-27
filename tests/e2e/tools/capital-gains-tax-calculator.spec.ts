@@ -39,8 +39,16 @@ test('390px에서 주택 양도세와 신고 기한을 확인하고 미지원 �
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(390);
-  await sold.fill('2027-01-01');
+  await sold.fill('2027-12-01');
   await expect(result).not.toContainText('7,365,600원');
+  await submit.press('Enter');
+  await expect(result).toContainText('7,365,600원');
+  await expect(result).toContainText('2028-02-29');
+  await page.getByLabel('실거주 기간 (년)').fill('10');
+  await submit.press('Enter');
+  await expect(result).toContainText('시행령이 아직 나오지 않아');
+  await expect(result).not.toContainText('예상 납부액');
+  await sold.fill('2028-01-01');
   await submit.press('Enter');
   await expect(result).toContainText('아직 지원하지 않는 기간');
 });

@@ -365,8 +365,8 @@ export function CapitalGainsTaxForm({ children }: { children: ReactNode }) {
               aria-label="양도세 계산 입력"
             >
               <p className="text-sm text-muted-foreground">
-                국내 거주자가 2026년에 등기된 국내 주택 한 채만 팔고, 연간
-                기본공제를 아직 쓰지 않은 경우입니다.
+                국내 거주자가 2026년이나 2027년에 등기된 국내 주택 한 채만 팔고,
+                연간 기본공제를 아직 쓰지 않은 경우입니다.
               </p>
               <Choice
                 required

@@ -297,8 +297,8 @@ export function calculateHoldingTax(input: HoldingTaxInput): HoldingTaxResult {
       payer,
       deadlines: schedule.deadlines,
       reasons: [
-        '재산세는 2027년 1세대 1주택 특례세율과 공정시장가액비율을 확인해야 합니다.',
-        '종합부동산세는 2027년 공제액과 세율, 공정시장가액비율을 확인해야 합니다.',
+        '재산세는 2027년에 적용할 1세대 1주택 특례세율과 공정시장가액비율이 확정된 뒤 계산할 수 있어요.',
+        '종합부동산세는 2027년부터 거주 여부에 따라 공제액이 달라져요. 공정시장가액비율과 거주 판정 기준을 정하는 시행령이 나온 뒤 계산할 수 있어요.',
       ],
     };
   if (!property)
