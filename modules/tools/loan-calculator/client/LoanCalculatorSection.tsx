@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import {
   CalculatorResetMenu,
   SharePreviewBanner,
@@ -8,6 +9,7 @@ import {
 import { BottomSheet } from '@/shared/client/bottom-sheet';
 import { TooltipProvider } from '@/shared/ui/tooltip';
 import { LoanInputForm, LoanResultCard } from '../ui.ts';
+import { LoanScenarioSection } from './LoanScenarioSection.tsx';
 import { LoanResultsView } from './LoanResultsView.tsx';
 import { ShareButton } from './ShareButton.tsx';
 import { useLoanCalculator } from './useLoanCalculator.ts';
@@ -20,7 +22,9 @@ export function LoanCalculatorSection() {
     termMode,
     termValue,
     method,
+    months,
     showResults,
+    resultFocusRequest,
     hasCalculated,
     canCalculate,
     result,
@@ -36,12 +40,20 @@ export function LoanCalculatorSection() {
     resetAll,
     returnToMine,
     applySharePreview,
+    applyConditions,
     handlePrincipalChange,
     handleCalculate,
     addToPrincipal,
     addToRate,
     addToTerm,
   } = useLoanCalculator();
+  const resultRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (resultFocusRequest === 0) return;
+    resultRef.current?.scrollIntoView({ block: 'start' });
+    resultRef.current?.focus({ preventScroll: true });
+  }, [resultFocusRequest]);
 
   return (
     <TooltipProvider delayDuration={0} skipDelayDuration={0}>
@@ -86,20 +98,36 @@ export function LoanCalculatorSection() {
         />
 
         {hasCalculated && result && (
-          <LoanResultCard
-            result={result}
-            principal={principal}
-            annualRate={annualRate}
-            method={method}
-            action={
-              <ShareButton
-                variant="outline"
-                size="sm"
-                showLabel={false}
-                url={shareUrl}
+          <section
+            ref={resultRef}
+            tabIndex={-1}
+            aria-label="대출 계산 결과"
+            className="scroll-mt-28 outline-none"
+          >
+            <LoanScenarioSection
+              principal={Number(principal)}
+              annualRate={Number(annualRate)}
+              months={months}
+              method={method}
+              onApply={applyConditions}
+              onOpenSchedule={() => setShowResults(true)}
+            >
+              <LoanResultCard
+                result={result}
+                principal={principal}
+                annualRate={annualRate}
+                method={method}
+                action={
+                  <ShareButton
+                    variant="outline"
+                    size="sm"
+                    showLabel={false}
+                    url={shareUrl}
+                  />
+                }
               />
-            }
-          />
+            </LoanScenarioSection>
+          </section>
         )}
 
         <BottomSheet
@@ -114,6 +142,7 @@ export function LoanCalculatorSection() {
               principal={principal}
               annualRate={annualRate}
               method={method}
+              shareUrl={shareUrl}
             />
           )}
         </BottomSheet>

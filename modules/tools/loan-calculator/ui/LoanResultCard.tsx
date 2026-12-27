@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { splitMonths } from '@/shared/domain/duration';
 import { formatCurrencyToKoreanUnits } from '@/shared/domain/money-formatting';
-import type { RepaymentMethod } from '../public.ts';
+import type { MonthlyScheduleItem, RepaymentMethod } from '../public.ts';
 import { getNumberInput } from '../domain/numeric-input.ts';
 import { currencyFormatter } from './display-formatting.ts';
 import { REPAYMENT_METHODS } from './repayment-method-options.ts';
@@ -13,12 +13,19 @@ interface LoanResultCardProps {
     monthlyPayment: number;
     totalInterest: number;
     totalPayment: number;
+    schedule?: MonthlyScheduleItem[];
   };
   principal: string;
   annualRate: string;
   method: RepaymentMethod;
   action?: ReactNode;
 }
+
+const PAYMENT_LABELS: Record<RepaymentMethod, string> = {
+  'equal-payment': '매월 상환금액',
+  'equal-principal': '첫 달 상환금액',
+  'lump-sum': '매월 이자',
+};
 
 export function LoanResultCard({
   result,
@@ -28,6 +35,8 @@ export function LoanResultCard({
   action,
 }: LoanResultCardProps) {
   const { years, months } = splitMonths(result.months);
+  const paymentLabel = PAYMENT_LABELS[method];
+  const lastPayment = result.schedule?.at(-1)?.monthlyPayment;
   const repaymentMethodLabel = REPAYMENT_METHODS.find(
     repaymentMethod => repaymentMethod.value === method
   )?.label;
@@ -46,8 +55,8 @@ export function LoanResultCard({
             <span className="font-medium">
               {formatCurrencyToKoreanUnits(getNumberInput(principal))}
             </span>
-            을 <span className="font-medium">{years}년</span>
-            {months > 0 && <span className="font-medium"> {months}개월</span>}
+            을 {years > 0 && <span className="font-medium">{years}년 </span>}
+            {months > 0 && <span className="font-medium">{months}개월 </span>}
             동안
             <br />
             <span className="font-medium">{annualRate}%</span>{' '}
@@ -57,11 +66,15 @@ export function LoanResultCard({
             으로 대출 받았을 때
           </p>
           <p className="text-base font-medium text-foreground">
-            매월{' '}
+            {method === 'equal-payment'
+              ? '매월 '
+              : method === 'equal-principal'
+                ? '첫 달에 '
+                : '매월 이자로 '}
             <span className="text-primary">
               {formatCurrencyToKoreanUnits(result.monthlyPayment)}
             </span>
-            을 갚아야합니다.
+            을 갚아야 합니다.
           </p>
         </div>
 
@@ -92,7 +105,7 @@ export function LoanResultCard({
 
         <div className="text-center space-y-2 py-2">
           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-            매월 상환금액
+            {paymentLabel}
           </p>
           <p className="text-4xl font-bold text-primary">
             {currencyFormatter.format(result.monthlyPayment)}
@@ -100,6 +113,13 @@ export function LoanResultCard({
           <p className="text-sm text-muted-foreground">
             {formatCurrencyToKoreanUnits(result.monthlyPayment)}
           </p>
+          {method !== 'equal-payment' && lastPayment !== undefined ? (
+            <p className="text-sm break-keep text-foreground">
+              {method === 'equal-principal'
+                ? `매달 조금씩 줄어 마지막 달에는 ${formatCurrencyToKoreanUnits(lastPayment)}을 갚아요.`
+                : `만기에는 원금을 더해 ${formatCurrencyToKoreanUnits(lastPayment)}을 갚아요.`}
+            </p>
+          ) : null}
         </div>
       </CardContent>
     </Card>
