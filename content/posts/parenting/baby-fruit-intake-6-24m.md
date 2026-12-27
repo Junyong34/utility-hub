@@ -143,6 +143,8 @@ ageBands:
 
 아이가 12~24개월이라 외출 간식까지 같이 고민한다면 [1~3세 아이와 비 오는 날 갈 만한 실내 장소](/blog/places/toddlers-rainy-day-indoor-places)를 함께 보세요. 0~24개월 부모라면 [2026년 부모급여·아동수당·보육 지원](/blog/benefits/2026-parenting-benefits-guide)도 확인하세요.
 
+월령별 과일 시작 시기와 손질법, 이유식 재료 궁합을 한눈에 보거나 무료 A4 PDF로 인쇄해 두고 싶다면 [장볼날 월령별 아기 과일 도감](https://jangbol.kr/baby-food/fruits?utm_source=zento&utm_medium=referral&utm_campaign=baby_food_fruits&utm_content=blog_baby_fruit_inline)과 [이유식 재료 궁합표](https://jangbol.kr/baby-food/pairings?utm_source=zento&utm_medium=referral&utm_campaign=baby_food_fruits&utm_content=blog_baby_fruit_pairings_inline)도 함께 참고해 보세요.
+
 ## FAQ
 
 ### 아기 과일은 생후 몇 개월부터 먹일 수 있나요?

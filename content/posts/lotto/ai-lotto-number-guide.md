@@ -153,6 +153,7 @@ MBTI 추천은 성격 유형과 오늘 날짜를 조합해 번호를 뽑는 방�
 
 - [AI 로또 번호 추천 다시 열기](/tools/lotto)
 - [로또 통계 페이지 보기](/tools/lotto/stats)
+- [2027년 제철 달력 무료 A4 PDF 받기 (장볼날)](https://jangbol.kr/seasonal/downloads?utm_source=zento&utm_medium=referral&utm_campaign=seasonal_calendar_2027&utm_content=blog_lotto_guide_inline)
 
 ---
 

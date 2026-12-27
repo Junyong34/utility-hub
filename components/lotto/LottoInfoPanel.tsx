@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { ExternalLink } from 'lucide-react';
+import { JANGBOL_PATHS, buildJangbolUrl } from '@/shared/domain/jangbol';
 import { Card } from '@/shared/ui/card';
 
 interface LottoInfoPanelProps {
@@ -81,6 +83,19 @@ function LottoInfoCards({ latestRound }: { latestRound?: number }) {
               로또 {latestRound}회 분석 보기
             </Link>
           )}
+          <a
+            href={buildJangbolUrl({
+              path: JANGBOL_PATHS.seasonalDownloads,
+              campaign: 'seasonal_calendar_2027',
+              content: 'lotto_sidebar',
+            })}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 pt-1 text-primary hover:underline"
+          >
+            <span>2027년 제철 달력 무료 PDF (장볼날)</span>
+            <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
+          </a>
         </div>
       </Card>
     </>

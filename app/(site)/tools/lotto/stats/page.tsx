@@ -18,6 +18,7 @@ import {
   getLottoRoundResults,
   getLatestLottoRoundResult,
 } from '@/lib/lotto/round-data';
+import { JangbolCallout } from '@/shared/ui/jangbol-callout';
 import { pageContainerClassName } from '@/shared/ui/page-container';
 import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
@@ -173,6 +174,12 @@ export default function LottoStatsPage() {
               ))}
             </div>
           </Card>
+
+          <JangbolCallout
+            variant="seasonal-calendar"
+            utmContent="lotto_stats"
+            compact
+          />
         </div>
       </PaperPageShell>
     </>

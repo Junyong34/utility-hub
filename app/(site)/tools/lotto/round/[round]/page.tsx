@@ -20,6 +20,7 @@ import {
   assertToolStructuredData,
   getToolSubPageStructuredDataArray,
 } from '@/modules/tools/catalog/server';
+import { JangbolCallout } from '@/shared/ui/jangbol-callout';
 import { pageContainerClassName } from '@/shared/ui/page-container';
 import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
@@ -201,6 +202,12 @@ export default async function LottoRoundPage({ params }: PageProps) {
               currentRound={roundData.round}
             />
           </Card>
+
+          <JangbolCallout
+            variant="seasonal-calendar"
+            utmContent="lotto_round"
+            compact
+          />
         </div>
       </PaperPageShell>
     </>

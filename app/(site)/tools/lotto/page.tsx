@@ -21,6 +21,7 @@ import {
   getToolStructuredDataArray,
 } from '@/modules/tools/catalog/server';
 import { getLatestLottoRoundResult } from '@/lib/lotto/round-data';
+import { JangbolCallout } from '@/shared/ui/jangbol-callout';
 import { pageContainerClassName } from '@/shared/ui/page-container';
 import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
@@ -86,6 +87,10 @@ export default function LottoPage() {
             </div>
 
             <div className="mt-12 space-y-10">
+              <JangbolCallout
+                variant="seasonal-calendar"
+                utmContent="lotto_main"
+              />
               <LottoContentSection
                 latestRound={latestRound?.round}
                 latestDrawDate={latestRound?.drawDate}

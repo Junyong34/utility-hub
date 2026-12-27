@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { ExternalLink } from 'lucide-react';
+import { JANGBOL_PATHS, buildJangbolUrl } from '@/shared/domain/jangbol';
 import { pageContainerClassName } from '@/shared/ui/page-container';
 import { Logo } from './logo';
 import { FOOTER_ITEMS } from './nav-config';
@@ -35,6 +37,19 @@ export function SiteFooter() {
               {item.name}
             </Link>
           ))}
+          <a
+            href={buildJangbolUrl({
+              path: JANGBOL_PATHS.home,
+              campaign: 'sister_service',
+              content: 'footer',
+            })}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 transition-colors hover:text-foreground"
+          >
+            <span>장볼날</span>
+            <ExternalLink aria-hidden="true" className="size-3" />
+          </a>
         </nav>
 
         <p className="text-xs text-slate">

@@ -20,6 +20,8 @@ import { extractFaqItems } from '@/lib/blog/markdown';
 import { extractTableOfContents } from '@/lib/blog/markdown-processor';
 import { resolveBlogPostOgImage } from '@/lib/seo/og-policy';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { getJangbolBlogCallout } from '@/shared/domain/jangbol';
+import { JangbolCallout } from '@/shared/ui/jangbol-callout';
 import { pageContainerClassName } from '@/shared/ui/page-container';
 import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 
@@ -121,6 +123,7 @@ export default async function BlogPostPage({ params }: PageProps) {
     slug: p.slug,
     title: p.title,
   }));
+  const jangbolCallout = getJangbolBlogCallout(post.categorySlug);
 
   return (
     <>
@@ -159,6 +162,14 @@ export default async function BlogPostPage({ params }: PageProps) {
                   ogImage={displayOgImage}
                 />
               </article>
+
+              {jangbolCallout ? (
+                <JangbolCallout
+                  variant={jangbolCallout.variant}
+                  utmContent={jangbolCallout.utmContent}
+                  className="mt-8"
+                />
+              ) : null}
 
               {/* 네비게이션 - 이전/다음 포스트 */}
               <nav className="mt-12 border-t pt-8">
