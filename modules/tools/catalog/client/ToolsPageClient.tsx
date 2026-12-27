@@ -358,7 +358,7 @@ export function ToolsPageClient({
             Zento Tools · 부동산 계산기와 생활 도구
           </span>
 
-          <h1 className="font-editorial mb-2 text-3xl font-normal tracking-[-0.02em] sm:text-4xl">
+          <h1 className="mb-2 text-3xl font-bold tracking-tight sm:text-4xl">
             필요한 계산과 비교를{' '}
             <span className="text-primary">찾아보세요</span>
           </h1>
