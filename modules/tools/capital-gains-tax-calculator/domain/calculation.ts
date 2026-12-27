@@ -197,12 +197,21 @@ export function calculateCapitalGainsTax(input: CapitalGainsTaxInput) {
   const progressive =
     calculateProgressiveTax(taxable, policy.brackets) +
     (taxable * surcharge) / 100;
+  const shortTax = (taxable * shortRate) / 100;
+  // 대상 주택이 확정되지 않아 세액에는 반영하지 않고 안내에만 쓴다.
+  const lowerSurcharge =
+    surcharge && sold > policy.reliefThrough && progressive > shortTax
+      ? {
+          rate:
+            homes === 2
+              ? policy.lowerSurcharge.twoHomes
+              : policy.lowerSurcharge.threeHomes,
+          dueIn2027: deadline >= policy.lowerSurcharge.filedFrom,
+        }
+      : null;
   // 2년 미만 주택은 중과와 단기세율로 계산한 금액 중 큰 세액을 쓴다.
   const tax =
-    Math.floor(
-      Math.round(Math.max(progressive, (taxable * shortRate) / 100) * 100) /
-        1000
-    ) * 10;
+    Math.floor(Math.round(Math.max(progressive, shortTax) * 100) / 1000) * 10;
   const local = Math.floor(tax / 100) * 10;
   return {
     kind: 'calculated' as const,
@@ -218,6 +227,7 @@ export function calculateCapitalGainsTax(input: CapitalGainsTaxInput) {
     basic,
     taxable,
     surcharge,
+    lowerSurcharge,
     shortRate,
     tax,
     local,

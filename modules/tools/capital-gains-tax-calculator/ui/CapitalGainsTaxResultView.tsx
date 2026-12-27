@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
-import type { CapitalGainsTaxResult } from '../public.ts';
+import {
+  CAPITAL_GAINS_TAX_POLICY,
+  type CapitalGainsTaxResult,
+} from '../public.ts';
 
 const won = (amount: number) => amount.toLocaleString('ko-KR') + '원';
 
@@ -31,6 +34,36 @@ export function CapitalGainsTaxResultView({
         <p>{result.message}</p>
       ) : (
         <>
+          {result.lowerSurcharge && (
+            <section
+              aria-labelledby="gains-2027-filing"
+              className="flex flex-col gap-2 rounded-lg bg-cream-soft p-4 text-sm leading-relaxed break-keep dark:bg-primary/10"
+            >
+              <h3 id="gains-2027-filing" className="text-base font-semibold">
+                2027년에 신고하면 세금이 줄 수 있어요
+              </h3>
+              <p>
+                2026년 5월 10일부터 12월 31일 사이에 판 집도 2027년 1월 1일 이후
+                신고하면 다주택 중과가 {result.surcharge}%p에서{' '}
+                {result.lowerSurcharge.rate}%p로 낮아질 수 있어요. 어떤 집이
+                대상인지 정하는 시행령이 아직 나오지 않아 아래 금액에는 반영하지
+                않았어요.
+              </p>
+              <p>
+                {result.lowerSurcharge.dueIn2027
+                  ? `예정신고 기한은 ${result.deadline}이에요. 신고하기 전에 세무서나 세무사에게 적용 여부를 확인하세요.`
+                  : `예정신고 기한은 ${result.deadline}이에요. 신고를 미루면 가산세가 붙을 수 있으니 낮은 세율을 기다리지 마세요. 이미 신고했다면 2027년 확정신고 때 적용받을 수 있는지 세무서에 확인하세요.`}
+              </p>
+              <a
+                href={CAPITAL_GAINS_TAX_POLICY.lowerSurcharge.source}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="self-start font-medium text-primary-deep underline underline-offset-4 dark:text-primary"
+              >
+                개정 소득세법 부칙 제14조 보기
+              </a>
+            </section>
+          )}
           <p>
             지방소득세 포함 예상 납부액
             <strong className="mt-1 block text-3xl font-bold wrap-anywhere tabular-nums">
@@ -113,7 +146,8 @@ export function CapitalGainsTaxResultView({
             ))}
           </dl>
           <p className="text-sm text-muted-foreground">
-            2027~2029년은 적용할 개정 조문을 확인하기 전까지 계산하지 않습니다.
+            2027~2029년은 개정 세법의 적용 대상을 확인하기 전까지 계산하지
+            않습니다.
           </p>
           {children}
         </>
