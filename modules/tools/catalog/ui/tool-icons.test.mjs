@@ -11,6 +11,7 @@ const REGISTERED_TOOL_ICONS = [
   'Home',
   'PiggyBank',
   'Ruler',
+  'Scale',
   'Timer',
   'Truck',
 ];

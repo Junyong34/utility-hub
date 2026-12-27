@@ -30,6 +30,7 @@ export const CALCULATOR_TOOL_IDS = [
   'holding-tax-calculator',
   'savings-calculator',
   'moving-truck-calculator',
+  'jeonse-vs-purchase-calculator',
 ] as const;
 
 export type CalculatorToolId = (typeof CALCULATOR_TOOL_IDS)[number];
@@ -58,6 +59,7 @@ export const CALCULATOR_TOOL_LABELS: Record<CalculatorToolId, string> = {
   'holding-tax-calculator': '보유세 계산기',
   'savings-calculator': '예적금 이자 계산기',
   'moving-truck-calculator': '3D 이삿짐 톤수 계산기',
+  'jeonse-vs-purchase-calculator': '전세와 매매 비용 비교',
 };
 
 export interface SharedFieldValueMap {
