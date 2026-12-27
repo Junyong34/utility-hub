@@ -23,12 +23,42 @@ test('정상 중도상환은 잔존일 비율로 수수료를 반환한다', () 
       3
     ),
     {
-      prepaymentFee: 718_793,
-      remainingDays: 3_501,
-      totalDays: 3_653,
+      prepaymentFee: 645_985,
+      remainingDays: 944,
+      totalDays: 1_096,
       appliedFeeRate: 1.5,
       isExempted: false,
     }
+  );
+});
+
+test('30년 대출도 수수료가 붙는 3년만 나누어 1년 뒤에는 처음의 3분의 2를 낸다', () => {
+  const { prepaymentFee, remainingDays, totalDays } = calculatePrepaymentFee(
+    300_000_000,
+    1.2,
+    new Date('2025-01-01T00:00:00.000Z'),
+    new Date('2026-01-01T00:00:00.000Z'),
+    new Date('2055-01-01T00:00:00.000Z')
+  );
+
+  assert.deepEqual(
+    { prepaymentFee, remainingDays, totalDays },
+    { prepaymentFee: 2_400_000, remainingDays: 730, totalDays: 1_095 }
+  );
+});
+
+test('만기가 면제기간보다 빠르면 만기까지의 일수로 나눈다', () => {
+  const { prepaymentFee, totalDays } = calculatePrepaymentFee(
+    100_000_000,
+    1,
+    new Date('2025-01-01T00:00:00.000Z'),
+    new Date('2025-07-02T12:00:00.000Z'),
+    new Date('2026-01-01T00:00:00.000Z')
+  );
+
+  assert.deepEqual(
+    { prepaymentFee, totalDays },
+    { prepaymentFee: 498_630, totalDays: 365 }
   );
 });
 
@@ -79,8 +109,8 @@ test('면제기간 0년은 정상 상환을 즉시 면제로 판정한다', () =
     ),
     {
       prepaymentFee: 0,
-      remainingDays: 3_501,
-      totalDays: 3_653,
+      remainingDays: 0,
+      totalDays: 0,
       appliedFeeRate: 0,
       isExempted: true,
     }
@@ -126,8 +156,8 @@ test('면제기간은 대출일 기준 달력 날짜(+N년)로 경계를 판정�
   assert.ok(beforeBoundary.prepaymentFee > 0);
   assert.deepEqual(atBoundary, {
     prepaymentFee: 0,
-    remainingDays: 731,
-    totalDays: 1_826,
+    remainingDays: 0,
+    totalDays: 1_095,
     appliedFeeRate: 0,
     isExempted: true,
   });
