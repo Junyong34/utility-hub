@@ -24,6 +24,7 @@ import {
   type SharedFieldKey,
 } from '@/modules/calculator-session/public';
 import { stripSensitiveParamsFromCurrentUrl } from '@/shared/client/analytics';
+import { useCalculationCompleteEvent } from '@/shared/client/use-calculation-complete-event';
 import {
   formatCurrencyToKoreanUnits,
   formatNumberWithCommas,
@@ -31,10 +32,14 @@ import {
 } from '@/shared/domain/money-formatting';
 import {
   LOAN_CALCULATOR_PARAM_KEYS,
+  LOAN_LIMITS,
   LOAN_QUERY_PARSERS,
   LOAN_SHARE_QUERY_KEYS,
   buildLoanShareUrl,
   calculateLoan,
+  clampLoanPrincipal,
+  clampLoanTerm,
+  type LoanConditions,
   type RepaymentMethod,
 } from '../public.ts';
 
@@ -67,6 +72,16 @@ interface LoanSuggestionsState {
   method?: FieldSuggestion;
 }
 
+/** 예전에 저장한 값이나 공유 링크도 직접 입력과 같은 상한을 따른다. */
+function clampLoanState(state: LoanFormState): LoanFormState {
+  return {
+    ...state,
+    principal: clampLoanPrincipal(state.principal),
+    rate: Math.min(Math.max(state.rate, 0), LOAN_LIMITS.annualRate),
+    term: clampLoanTerm(state.term, state.termMode ?? 'month'),
+  };
+}
+
 function stripLoanUrlParams(): void {
   stripSensitiveParamsFromCurrentUrl([...LOAN_SHARE_QUERY_KEYS]);
 }
@@ -94,6 +109,8 @@ export function useLoanCalculator() {
     DEFAULT_LOAN_FORM_STATE
   );
   const [showResults, setShowResults] = useState(false);
+  const [resultFocusRequest, setResultFocusRequest] = useState(0);
+  const [hasEdited, setHasEdited] = useState(false);
   const [isSharePreview, setIsSharePreview] = useState(false);
   const [previewState, setPreviewState] = useState<LoanFormState | null>(null);
   const [suggestions, setSuggestions] = useState<LoanSuggestionsState>({});
@@ -187,7 +204,7 @@ export function useLoanCalculator() {
       nextSuggestions.method = methodRes.suggestion;
     }
 
-    setFormState(nextState);
+    setFormState(clampLoanState(nextState));
     setSuggestions(nextSuggestions);
   }, []);
 
@@ -261,14 +278,16 @@ export function useLoanCalculator() {
           Boolean(parsedTermMode);
 
         stripLoanUrlParams();
-        setPreviewState({
-          principal: Math.max(0, Math.round(parsedPrincipal)),
-          rate: Math.max(0, parsedRate),
-          term: Math.max(0, Math.round(parsedTerm)),
-          termMode: parsedTermMode ?? undefined,
-          method: parsedMethod,
-          hasCalculated: valid,
-        });
+        setPreviewState(
+          clampLoanState({
+            principal: parsedPrincipal,
+            rate: parsedRate,
+            term: parsedTerm,
+            termMode: parsedTermMode ?? undefined,
+            method: parsedMethod,
+            hasCalculated: valid,
+          })
+        );
         setIsSharePreview(true);
         return;
       }
@@ -314,18 +333,24 @@ export function useLoanCalculator() {
     return principalValue > 0 && rateValue >= 0 && termNumValue > 0;
   }, [principalValue, rateValue, termNumValue, termMode]);
 
-  const result = useMemo(() => {
-    if (!canCalculate || !termMode) {
-      return null;
-    }
+  const months =
+    termMode === 'year'
+      ? (yearsToMonths(termNumValue) ?? Math.round(termNumValue * 12))
+      : Math.round(termNumValue);
 
-    const months =
-      termMode === 'year'
-        ? (yearsToMonths(termNumValue) ?? Math.round(termNumValue * 12))
-        : Math.round(termNumValue);
+  const result = useMemo(
+    () =>
+      canCalculate
+        ? calculateLoan(principalValue, rateValue, months, method, true)
+        : null,
+    [canCalculate, principalValue, rateValue, months, method]
+  );
 
-    return calculateLoan(principalValue, rateValue, months, method, true);
-  }, [canCalculate, principalValue, rateValue, termNumValue, termMode, method]);
+  useCalculationCompleteEvent({
+    toolId: TOOL_ID,
+    hasEdited,
+    hasResult: hasCalculated && result !== null,
+  });
 
   const commitDraftField = useCallback(
     (
@@ -361,6 +386,7 @@ export function useLoanCalculator() {
 
   const patchState = useCallback(
     (updater: (prev: LoanFormState) => LoanFormState) => {
+      setHasEdited(true);
       if (isSharePreview) {
         setPreviewState(prev => (prev ? updater(prev) : prev));
         return;
@@ -444,7 +470,7 @@ export function useLoanCalculator() {
   };
 
   const handlePrincipalChange = (value: string) => {
-    const numValue = Math.max(0, parseFormattedNumber(value));
+    const numValue = clampLoanPrincipal(parseFormattedNumber(value));
     patchState(prev => ({ ...prev, principal: numValue }));
     if (!isSharePreview) {
       setSuggestions(prev => ({ ...prev, principal: undefined }));
@@ -477,7 +503,7 @@ export function useLoanCalculator() {
   const handleTermValueChange = (value: string) => {
     const parsed = Number(value);
     const numValue = Number.isFinite(parsed)
-      ? Math.max(0, Math.round(parsed))
+      ? clampLoanTerm(parsed, termMode ?? 'month')
       : 0;
     patchState(prev => ({ ...prev, term: numValue }));
     if (!isSharePreview) {
@@ -517,13 +543,13 @@ export function useLoanCalculator() {
       if (!isSharePreview) {
         commitDraftField('hasCalculated', true);
       }
-      setShowResults(true);
+      setResultFocusRequest(request => request + 1);
     }
   };
 
   const addToPrincipal = (amount: number) => {
     const current = principalValue || 0;
-    const newValue = Math.min(current + amount, 1000000000000);
+    const newValue = clampLoanPrincipal(current + amount);
     patchState(prev => ({ ...prev, principal: newValue }));
     if (!isSharePreview) {
       setSuggestions(prev => ({ ...prev, principal: undefined }));
@@ -557,10 +583,7 @@ export function useLoanCalculator() {
     if (!termMode) return;
 
     const current = termNumValue || 0;
-    const newValue =
-      termMode === 'year'
-        ? Math.min(Math.max(current + amount, 0), 50)
-        : Math.min(Math.max(current + amount, 0), 600);
+    const newValue = clampLoanTerm(current + amount, termMode);
     patchState(prev => ({ ...prev, term: newValue }));
     if (!isSharePreview) {
       setSuggestions(prev => ({ ...prev, termMonths: undefined }));
@@ -578,6 +601,14 @@ export function useLoanCalculator() {
         );
       }
     }
+  };
+
+  /** 바꿔 본 금리와 기간을 직접 입력한 값처럼 반영한다. */
+  const applyConditions = (next: LoanConditions) => {
+    handleAnnualRateChange(String(next.annualRate));
+    handleTermValueChange(
+      String(termMode === 'year' ? next.months / 12 : next.months)
+    );
   };
 
   const returnToMine = () => {
@@ -662,7 +693,7 @@ export function useLoanCalculator() {
   const applySuggestionItem = useCallback(
     (key: keyof LoanSuggestionsState, suggestion: FieldSuggestion) => {
       if (key === 'principal' && typeof suggestion.value === 'number') {
-        const val = Math.max(0, Math.round(suggestion.value));
+        const val = clampLoanPrincipal(suggestion.value);
         setFormState(prev => ({ ...prev, principal: val }));
         updateCalculatorSession(
           current =>
@@ -692,7 +723,7 @@ export function useLoanCalculator() {
           sessionGeneration
         );
       } else if (key === 'termMonths' && typeof suggestion.value === 'number') {
-        const months = Math.max(1, Math.round(suggestion.value));
+        const months = Math.max(1, clampLoanTerm(suggestion.value, 'month'));
         const exactYears = monthsToExactYears(months);
         const nextMode: 'year' | 'month' =
           exactYears !== null ? 'year' : 'month';
@@ -858,7 +889,9 @@ export function useLoanCalculator() {
     termMode,
     termValue,
     method,
+    months,
     showResults,
+    resultFocusRequest,
     hasCalculated,
     canCalculate,
     result,
@@ -874,6 +907,7 @@ export function useLoanCalculator() {
     resetAll,
     returnToMine,
     applySharePreview,
+    applyConditions,
     handlePrincipalChange,
     handleCalculate,
     addToPrincipal,

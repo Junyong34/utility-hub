@@ -1,4 +1,14 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+async function fillLoan(
+  page: Page,
+  { principal, rate, years }: { principal: string; rate: string; years: string }
+) {
+  await page.getByPlaceholder('대출 원금을 입력하세요').fill(principal);
+  await page.getByPlaceholder('이자율을 입력하세요').fill(rate);
+  await page.getByLabel('년', { exact: true }).click();
+  await page.getByPlaceholder('상환 기간을 입력하세요').fill(years);
+}
 
 test.describe('/tools/loan-calculator', () => {
   test('뒤로 가면 상환 계획만 닫고 대출 원금은 유지한다', async ({ page }) => {
@@ -11,6 +21,9 @@ test.describe('/tools/loan-calculator', () => {
     await page.getByLabel('년', { exact: true }).click();
     await page.getByPlaceholder('상환 기간을 입력하세요').fill('30');
     await page.getByRole('button', { name: '계산하기' }).click();
+    await page
+      .getByRole('button', { name: '처음 조건의 월별 상환표 보기' })
+      .click();
     const sheet = page.getByRole('dialog', { name: '상환 계획 상세' });
     await expect(sheet).toBeVisible();
     await page.goBack();
@@ -51,15 +64,11 @@ test.describe('/tools/loan-calculator', () => {
     await page.getByPlaceholder('상환 기간을 입력하세요').fill('30');
     await page.getByRole('button', { name: '계산하기' }).click();
 
-    const repaymentPlanDialog = page.getByRole('dialog', {
-      name: '상환 계획 상세',
-    });
+    const result = page.getByRole('region', { name: '대출 계산 결과' });
+    await expect(result).toBeFocused();
     await expect(
-      repaymentPlanDialog
-        .getByText('매월 상환금액', { exact: true })
-        .locator('..')
+      result.getByText('매월 상환금액', { exact: true }).locator('..')
     ).toContainText('₩449,045');
-    await repaymentPlanDialog.getByRole('button', { name: '닫기' }).click();
 
     await page.getByRole('tab', { name: '중도상환 수수료' }).click();
     await expect(
@@ -73,6 +82,94 @@ test.describe('/tools/loan-calculator', () => {
     await expect(
       page.getByText('매월 상환금액', { exact: true }).first().locator('..')
     ).toContainText('₩449,045');
+  });
+
+  test('390px에서 금리를 올려 비교하고, 적용하기 전에는 입력과 저장값이 그대로다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/tools/loan-calculator');
+    await fillLoan(page, { principal: '400000000', rate: '4.5', years: '30' });
+    await page.getByRole('button', { name: '계산하기' }).click();
+
+    const scenario = page.getByTestId('loan-scenario-result');
+    await expect(scenario).toContainText('203만원');
+    const raise = page.getByRole('button', { name: '금리 높이기' });
+    for (let step = 0; step < 5; step++) await raise.click();
+    await expect(scenario).toContainText('처음 조건보다 12만원 늘어요');
+    await expect(scenario).toContainText('처음 조건보다 4,340만원 늘어요');
+    await expect(page.getByRole('slider', { name: '금리' })).toHaveAttribute(
+      'aria-valuetext',
+      '연 5%, 처음보다 0.5%p 높아요'
+    );
+    const methods = page.getByRole('region', { name: '상환 방법 비교' });
+    await expect(methods).toContainText('연 5%, 30년 기준');
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(390);
+
+    const rate = page.getByPlaceholder('이자율을 입력하세요');
+    await expect(rate).toHaveValue('4.5');
+    await page.reload();
+    await expect(rate).toHaveValue('4.5');
+    await expect(scenario).toContainText('처음 조건과 같아요');
+
+    await page.getByRole('slider', { name: '금리' }).press('ArrowRight');
+    await page.getByRole('button', { name: '기간 낮추기' }).click();
+    await page.getByRole('button', { name: '이 조건으로 바꾸기' }).click();
+    await expect(rate).toHaveValue('4.6');
+    await expect(page.getByPlaceholder('상환 기간을 입력하세요')).toHaveValue(
+      '29'
+    );
+    await expect(scenario).toContainText('처음 조건과 같아요');
+    expect(new URL(page.url()).search).toBe('');
+  });
+
+  test('월별 상환표에서 복사한 링크를 새 탭에서 열면 같은 결과가 나온다', async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/tools/loan-calculator');
+    await fillLoan(page, { principal: '100000000', rate: '3.5', years: '30' });
+    await page.getByRole('button', { name: '계산하기' }).click();
+    await page
+      .getByRole('button', { name: '처음 조건의 월별 상환표 보기' })
+      .click();
+    await page
+      .getByRole('dialog', { name: '상환 계획 상세' })
+      .getByRole('button', { name: '계산 결과 링크 복사' })
+      .click();
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+
+    const shared = await context.newPage();
+    await shared.goto(link);
+    await expect(
+      shared
+        .getByRole('region', { name: '대출 계산 결과' })
+        .getByText('매월 상환금액', { exact: true })
+        .locator('..')
+    ).toContainText('₩449,045');
+  });
+
+  test('직접 입력한 기간은 50년을 넘지 않고, 1개월 대출은 그래프 없이 표로 보여 준다', async ({
+    page,
+  }) => {
+    await page.goto('/tools/loan-calculator');
+    await fillLoan(page, { principal: '100000000', rate: '3.5', years: '70' });
+    const term = page.getByPlaceholder('상환 기간을 입력하세요');
+    await term.blur();
+    await expect(term).toHaveValue('50');
+
+    await page.getByLabel('월', { exact: true }).click();
+    await term.fill('1');
+    await page.getByRole('button', { name: '계산하기' }).click();
+    await expect(
+      page.getByRole('region', { name: '상환 방법 비교' })
+    ).toBeVisible();
+    await expect(page.getByRole('group', { name: '그래프 종류' })).toHaveCount(
+      0
+    );
   });
 
   test('중도상환수수료 계산기는 기본 면제기간 3년으로 수수료를 계산한다', async ({

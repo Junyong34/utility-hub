@@ -21,6 +21,7 @@ interface LoanResultsViewProps {
   principal: string;
   annualRate: string;
   method: RepaymentMethod;
+  shareUrl: string;
 }
 
 export function LoanResultsView({
@@ -28,6 +29,7 @@ export function LoanResultsView({
   principal,
   annualRate,
   method,
+  shareUrl,
 }: LoanResultsViewProps) {
   const schedule = useMemo(() => result.schedule || [], [result.schedule]);
   const [yearlyOpen, setYearlyOpen] = useState(false);
@@ -57,7 +59,14 @@ export function LoanResultsView({
         principal={principal}
         annualRate={annualRate}
         method={method}
-        action={<ShareButton variant="outline" size="sm" showLabel={false} />}
+        action={
+          <ShareButton
+            variant="outline"
+            size="sm"
+            showLabel={false}
+            url={shareUrl}
+          />
+        }
       />
 
       {/* 년도별 상환 현황 */}
