@@ -127,7 +127,6 @@ lib/
       ai-statistical-recommendation.ts
       probability-statistical-recommendation.ts
       statistics-analyzer.ts
-      validation.ts
   tools/
     tool-config.ts
     tool-breadcrumb.ts
@@ -137,24 +136,26 @@ lib/
 
 ### 책임 분리
 
-| 영역                 | 파일                                                                       | 책임                                                            |
-| -------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| 도메인 메타/SEO 소스 | `lib/tools/tool-config.ts`                                                 | lotto tool 설명, FAQ, HowTo, 키워드, badge, 아이콘 등 중앙 설정 |
-| 메인 페이지 셸       | `app/tools/lotto/page.tsx`                                                 | Tool SEO 주입, 생성기/사이드바/하단 설명 섹션 조립              |
-| 생성기 엔트리        | `components/lotto/LottoGenerator.tsx`                                      | Provider + compound component 조합                              |
-| 상태 오케스트레이션  | `components/lotto/LottoRecommend/LottoRecommendProvider.tsx`               | mode/count/query sync, 분석 진행 상태, 공유 URL, 주간 추천      |
-| 생성 타이밍 훅       | `hooks/useLotto.ts`                                                        | `currentGames`, `isGenerating`, 결과 반영 딜레이                |
-| 번호 생성 로직       | `lib/lotto/generator.ts`                                                   | 랜덤/시드/행운번호/통계 추천 분기 및 공통 유틸                  |
-| 통계 엔진            | `lib/lotto/algorithms/*`                                                   | AI 가중치, 확률통계 전략, 빈도/분포 분석, 검증                  |
-| 회차 데이터          | `lib/lotto/round-data.ts` + `lotto_draws.json`                             | 회차 조회, hot/cold, 패턴 분석                                  |
-| 서브페이지           | `app/tools/lotto/stats/page.tsx`, `app/tools/lotto/round/[round]/page.tsx` | 통계/회차 보기 전용 읽기 페이지                                 |
+| 영역                 | 파일                                                                       | 책임                                                                                          |
+| -------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| 도메인 메타/SEO 소스 | `lib/tools/tool-config.ts`                                                 | lotto tool 설명, FAQ, HowTo, 키워드, badge, 아이콘 등 중앙 설정                               |
+| 메인 페이지 셸       | `app/tools/lotto/page.tsx`                                                 | Tool SEO 주입, 생성기/사이드바/하단 설명 섹션 조립                                            |
+| 생성기 엔트리        | `components/lotto/LottoGenerator.tsx`                                      | Provider + compound component 조합                                                            |
+| 상태 오케스트레이션  | `components/lotto/LottoRecommend/LottoRecommendProvider.tsx`               | mode/count/query sync, 분석 진행 상태, 공유 URL, 주간 추천                                    |
+| 생성 타이밍 훅       | `hooks/useLotto.ts`                                                        | `currentGames`, `isGenerating`, 결과 반영 딜레이                                              |
+| 번호 생성 로직       | `lib/lotto/generator.ts`                                                   | 랜덤/시드/행운번호/통계 추천 분기 및 공통 유틸                                                |
+| 통계 엔진            | `lib/lotto/algorithms/*`                                                   | AI 가중치, 저장된 회차 연결, 빈도/분포 분석. 추첨 규칙은 `modules/tools/lotto/domain/draw.ts` |
+| 회차 데이터          | `lib/lotto/round-data.ts` + `lotto_draws.json`                             | 회차 조회, hot/cold, 패턴 분석                                                                |
+| 서브페이지           | `app/tools/lotto/stats/page.tsx`, `app/tools/lotto/round/[round]/page.tsx` | 통계/회차 보기 전용 읽기 페이지                                                               |
 
 ## 4. 데이터 모델과 저장 방식
 
 ### 저장소
 
 - 추천기 원본 데이터 저장소는 데이터베이스가 아니다.
-- 회차 데이터는 `lib/lotto/lotto_draws.json` 정적 JSON 파일이다.
+- 회차 데이터는 `lib/lotto/lotto_draws.json` 정적 JSON 파일이다. 브라우저의 번호 추천도 이 파일을 읽는다.
+- 회차별 1등 당첨자 수와 1인당 당첨금은 서버에서만 쓸 `data/lotto/first-prizes.json`에 둔다. 아직 읽는 화면은 없다.
+- 두 파일은 `pnpm update-lotto`(`scripts/lotto/**`)가 빠진 회차까지 채운다. GitHub Actions가 토요일 밤과 일요일 아침에 실행하고, 바뀐 자료를 `main`에 바로 커밋한다. 번호·추첨일·기존 값이 어긋나면 파일을 바꾸지 않고 실패한다.
 - tool 메타 정보는 `lib/tools/tool-config.ts`의 `TOOL_CONFIGS.lotto`가 소스 오브 트루스다.
 
 ### 핵심 타입 계약
@@ -187,8 +188,8 @@ lib/
 - `getLottoRoundResults()`는 JSON 데이터를 읽어 회차 내림차순으로 반환한다.
 - `getLatestLottoRoundResult()`는 최신 회차 1건을 반환한다.
 - `getLottoHotColdNumbers()`는 1~45 출현 빈도 집계 후 hot/cold를 만든다.
-- `generateLottoGames()`는 count만큼 게임 배열을 생성하는 공통 wrapper다.
-- `generateStatsBasedLottoNumbers()`는 `ai`와 확률통계 전략을 분기하고, 오류 시 랜덤으로 폴백한다.
+- `generateLottoGames()`는 count만큼 서로 다른 게임을 생성하는 공통 wrapper다.
+- `generateStatsBasedLottoNumbers()`는 `ai`와 확률통계 전략을 분기한다. 모든 전략은 45개 번호에 가중치를 주고 뽑는다.
 
 ## 5. 상태 관리, 데이터 흐름, 사용 라이브러리
 
@@ -233,11 +234,16 @@ lib/
 - 공유 링크는 “생성 조건 전체”가 아니라 “현재 mode/count와 생성된 숫자 결과”를 보존하는 방식이다.
 - `pendingGamesQuerySyncRef`가 query-state와 local-state 사이 무한 루프를 막는다.
 
-### 로컬 저장 관련 실제 구현
+### 로컬 저장
 
-- 현재 `localStorage`를 쓰는 항목은 주간 추천 번호(`lotto-weekly-pick`)뿐이다.
-- 생성된 추천 결과 전체를 영속 저장하는 별도 구현은 검색 기준 존재하지 않는다.
-- 따라서 “번호 저장”은 현재 기준으로 공유 URL 또는 메모리 상태에 가깝고, 영속 저장 기능으로 보면 과장된 설명이 포함돼 있을 수 있다.
+- `localStorage`를 쓰는 항목은 주간 추천 번호(`lotto-weekly-pick`)뿐이다.
+- 생성한 번호를 저장하는 기능은 없고, 화면에도 번호나 공유 링크를 복사해 보관하라고 안내한다.
+
+### 이용 기록(GA4)
+
+- `lotto_generate`: 결과가 화면에 나오면 추천 방식, 통계 전략, 게임 수를 보낸다. 공유 링크로 연 번호는 세지 않는다.
+- `lotto_share`: 공유 링크를 복사하면 추천 방식과 게임 수를 보낸다.
+- 뽑은 번호, 날짜, MBTI, 행운 번호는 보내지 않는다.
 
 ### 현재 사용 라이브러리
 
@@ -357,30 +363,11 @@ lib/
 
 ## 8. Known Issues / 현재 리스크
 
-### 8.1 생성 결과 영속 저장에 대한 설명과 실제 구현이 다를 수 있음
-
-현재 코드 검색 기준:
-
-- `localStorage` 사용은 `lotto-weekly-pick` 주간 추천 캐시뿐이다.
-- 생성된 `currentGames`를 영속 저장하는 구현은 없다.
-- 하지만 `TOOL_CONFIGS.lotto.features`, `faq`, `LottoInfoPanel` 문구에는 “저장” 또는 “로컬 저장”처럼 읽히는 설명이 포함돼 있다.
-
-영향:
-
-- 문서/카피를 근거로 기능 수정 시 저장소가 존재한다고 오해할 수 있다.
-- 실제 데이터 보존 방식은 URL 공유와 현재 세션 메모리 상태에 더 가깝다.
-
 ### 8.2 공유 URL은 전체 생성 조건을 복원하지 않음
 
 - URL에 저장되는 것은 `mode`, `count`, `numbers`뿐이다.
 - `statsStrategy`, `recommendDate`, `mbti`, `luckyNumber`는 쿼리에 없다.
 - 따라서 같은 공유 링크를 받아도 “어떤 입력으로 이 번호가 생성됐는지”는 완전 복원되지 않는다.
-
-### 8.3 `drawDate`가 실제 추첨일이 아니라 `drawYear` 값으로 채워짐
-
-- `lib/lotto/round-data.ts`는 JSON row를 매핑할 때 `drawDate: item.drawYear`로 넣는다.
-- 실제 샘플 데이터도 `"drawYear": "2002"`처럼 연도만 가진다.
-- 결과적으로 UI의 `latestDrawDate`, 회차 상세 `추첨일`, SEO 설명 문구는 실제 날짜가 아니라 연도 문자열만 표시한다.
 
 ### 8.4 sitemap에 회차 상세 페이지가 포함되지 않음
 
@@ -452,7 +439,7 @@ pnpm build
   - 라우트 구조, 상태 흐름, query contract, SEO 파이프라인, 회차 데이터 흐름은 실제 코드 기준이다.
 - 중간
   - 일부 카피와 기능 의도는 코드만으로 확정할 수 없어 “현재 구현상 동작”으로 기록했다.
-  - 저장 기능 설명, `drawDate` 해석, 회차 sitemap 제외가 의도인지 여부는 코드만으로 확정할 수 없다.
+  - 회차 sitemap 제외가 의도인지 여부는 코드만으로 확정할 수 없다.
 
 ## 결론
 
