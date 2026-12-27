@@ -134,21 +134,20 @@ export function CapitalGainsTaxResultView({
               반영하지 않은 추정치입니다.
             </p>
           </div>
-          <h3 className="font-semibold">양도 연도별 예상 납부액</h3>
-          <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-            {[2026, 2027, 2028, 2029].map(year => (
-              <div key={year}>
-                <dt>{year}년</dt>
-                <dd className="font-medium wrap-anywhere">
-                  {year === 2026 ? won(result.total) : '미지원'}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className="text-sm text-muted-foreground">
-            2027~2029년은 개정 세법의 적용 대상을 확인하기 전까지 계산하지
-            않습니다.
-          </p>
+          <div className="space-y-2 text-sm leading-relaxed text-muted-foreground">
+            <h3 className="text-base font-semibold text-foreground">
+              다른 해에 판다면
+            </h3>
+            <p>
+              2026년과 2027년은 양도일을 바꿔 다시 계산할 수 있어요. 2027년에
+              조정대상지역 다주택을 팔거나, 10년 이상 거주한 1주택을 12억 원
+              초과 30억 원 이하에 팔 때는 시행령이 나온 뒤 계산할 수 있어요.
+            </p>
+            <p>
+              2028년부터는 1주택 장기보유특별공제에서 거주 기간의 비중이 커져요.
+              2028년 이후 세액은 아직 계산하지 않아요.
+            </p>
+          </div>
           {children}
         </>
       )}

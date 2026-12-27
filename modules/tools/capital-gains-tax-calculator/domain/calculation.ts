@@ -89,7 +89,7 @@ export function calculateCapitalGainsTax(input: CapitalGainsTaxInput) {
   const deadline = getTaxFilingDeadline(sold, 2);
   if (!deadline || sold < policy.from || sold > policy.through)
     return unsupported(
-      '아직 지원하지 않는 기간입니다. 2026년 양도분만 계산합니다.'
+      '아직 지원하지 않는 기간입니다. 2026년과 2027년 양도분만 계산합니다.'
     );
   if (
     ![price, purchase, expenses, purchase + expenses].every(
@@ -116,6 +116,11 @@ export function calculateCapitalGainsTax(input: CapitalGainsTaxInput) {
       '주택 수와 취득·양도 당시 조정대상지역 여부를 확인해 주세요.'
     );
   const multiple = homes > 1 && regulatedAtSale;
+  const awaitingDecree = sold >= policy.awaitingDecree.from;
+  if (awaitingDecree && multiple)
+    return unsupported(
+      '2027년부터 조정대상지역 다주택의 중과율이 낮아질 수 있어요. 어떤 집이 대상인지 정하는 시행령이 아직 나오지 않아 세액을 계산하지 않았어요.'
+    );
   if (
     multiple &&
     exception !== 'none' &&
@@ -178,6 +183,16 @@ export function calculateCapitalGainsTax(input: CapitalGainsTaxInput) {
     years >= 2 &&
     (!regulatedAtPurchase || bought < policy.residenceFrom || residence >= 2);
   const exempt = qualifies && price <= policy.exemption;
+  if (
+    awaitingDecree &&
+    qualifies &&
+    !exempt &&
+    residence >= policy.awaitingDecree.longResidenceYears &&
+    price <= policy.awaitingDecree.longResidenceMaxPrice
+  )
+    return unsupported(
+      '2027년부터 10년 이상 거주한 1세대 1주택을 30억 원 이하에 팔면 기본공제가 250만 원에서 2,500만 원으로 늘 수 있어요. 대상을 정하는 시행령이 아직 나오지 않아 세액을 계산하지 않았어요.'
+    );
   const gain = price - purchase - expenses;
   // 국세청 고가주택 계산식에 따라 차익과 장기보유공제액을 각각 안분한다.
   // 중간에 원 단위로 버리지 않고, 마지막 나눗셈에만 정수 나눗셈을 사용한다.

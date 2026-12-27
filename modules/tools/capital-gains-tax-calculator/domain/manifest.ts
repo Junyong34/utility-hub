@@ -4,10 +4,10 @@ export const CAPITAL_GAINS_TAX_CALCULATOR_MANIFEST = {
   id: 'capital-gains-tax-calculator',
   name: '양도소득세 계산기',
   seoTitle:
-    '양도소득세 계산기 – 2026 1세대 1주택 비과세·장기보유특별공제·다주택 중과 계산',
+    '양도소득세 계산기 – 2026·2027 1세대 1주택 비과세·장기보유특별공제·다주택 중과 계산',
   shortName: '양도세',
   description:
-    '2026년 국내 주택을 팔 때 1세대 1주택 비과세와 장기보유특별공제, 다주택 중과를 반영해 양도소득세와 지방소득세, 예정신고 기한을 확인하세요.',
+    '2026년과 2027년에 국내 주택을 팔 때 1세대 1주택 비과세와 장기보유특별공제, 다주택 중과를 반영해 양도소득세와 지방소득세, 예정신고 기한을 확인하세요.',
   publishedAt: '2026-12-13',
   updatedAt: CAPITAL_GAINS_TAX_POLICY.checkedAt,
   category: 'calculator',
@@ -18,6 +18,7 @@ export const CAPITAL_GAINS_TAX_CALCULATOR_MANIFEST = {
     '양도소득세 계산기',
     '양도세 계산기',
     '2026 양도소득세 계산',
+    '2027 양도소득세 계산',
     '1세대 1주택 비과세 12억',
     '장기보유특별공제 계산',
     '다주택자 양도세 중과',

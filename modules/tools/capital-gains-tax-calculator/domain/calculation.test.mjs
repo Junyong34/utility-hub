@@ -161,7 +161,7 @@ test('단기 보유 주택은 1년 경계로 세율이 바뀌고 중과세액이
 test('지원 연도 경계와 특수 거래, 모순되는 입력은 금액 없이 안내한다', () => {
   assert.equal(estimate({ sold: '2026-12-31' }).deductionRate, 60);
   for (const changes of [
-    { sold: '2027-01-01' },
+    { sold: '2028-01-01' },
     { sold: '2025-12-31' },
     { sold: '2026-02-29' },
     { residence: 11 },
@@ -242,5 +242,39 @@ test('고가주택의 차익과 장기보유공제는 각각 전체 금액에서
       [result.assessable, result.deduction],
       [Math.floor(gain / 5), Math.floor((gain * 3) / 25)]
     );
+  }
+});
+
+test('2027년 양도분은 1주택과 비조정지역 다주택을 2026년과 같은 기준으로 계산한다', () => {
+  const rows = [
+    ['거주 5년 고가주택', {}],
+    ['12억 원 이하 비과세', { price: 1_200_000_000, residence: 10 }],
+    ['30억 원 초과 10년 거주', { price: 3_000_000_001, residence: 10 }],
+    ['비조정지역 2주택', { homes: 2 }],
+  ];
+  for (const [name, changes] of rows) {
+    const current = estimate(changes);
+    const next = estimate({ ...changes, sold: '2027-01-01' });
+    assert.equal(next.kind, 'calculated', name);
+    assert.deepEqual(
+      next,
+      {
+        ...current,
+        deadline: next.exempt ? null : '2027-03-31',
+      },
+      name
+    );
+  }
+});
+test('2027년 양도분 중 시행령이 필요한 조정지역 다주택과 10년 거주 고가주택은 세액을 내지 않는다', () => {
+  for (const changes of [
+    { ...multi, exception: 'none' },
+    { ...multi, homes: 3, exception: 'none' },
+    { residence: 10 },
+    { residence: 10, price: 3_000_000_000 },
+  ]) {
+    const result = estimate({ ...changes, sold: '2027-01-01' });
+    assert.equal(result.kind, 'unsupported');
+    assert.match(result.message, /시행령/);
   }
 });

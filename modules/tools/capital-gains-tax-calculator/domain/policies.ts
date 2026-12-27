@@ -1,6 +1,6 @@
 export const CAPITAL_GAINS_TAX_POLICY = {
   from: '2026-01-01',
-  through: '2026-12-31',
+  through: '2027-12-31',
   checkedAt: '2026-12-13',
   residenceFrom: '2017-08-03',
   reliefThrough: '2026-05-09',
@@ -18,6 +18,13 @@ export const CAPITAL_GAINS_TAX_POLICY = {
     twoHomes: 5,
     threeHomes: 10,
     source: 'https://www.law.go.kr/LSW/lsRvsDocInfoR.do?lsiSeq=292829',
+  },
+  // 소득세법 제103조제1항 단서·제104조제8항(2027-01-01 시행). 대상 주택을 정하는
+  // 시행령이 나오기 전까지 두 경우의 세액은 계산하지 않는다.
+  awaitingDecree: {
+    from: '2027-01-01',
+    longResidenceYears: 10,
+    longResidenceMaxPrice: 3_000_000_000,
   },
   specialAnnual: 4,
   specialMaxYears: 10,

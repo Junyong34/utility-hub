@@ -139,7 +139,7 @@ test('year_end_policy_boundaries_distinguish_2026_12_31_and_2027_01_01', () => {
   const cgtBase = {
     type: 'ordinary',
     bought: '2016-12-01',
-    sold: '2026-12-31',
+    sold: '2027-12-31',
     purchase: 800_000_000,
     price: 1_500_000_000,
     expenses: 20_000_000,
@@ -148,10 +148,10 @@ test('year_end_policy_boundaries_distinguish_2026_12_31_and_2027_01_01', () => {
     regulatedAtPurchase: false,
     regulatedAtSale: false,
   };
-  assert.equal(CAPITAL_GAINS_TAX_POLICY.through, '2026-12-31');
+  assert.equal(CAPITAL_GAINS_TAX_POLICY.through, '2027-12-31');
   assert.equal(calculateCapitalGainsTax(cgtBase).kind, 'calculated');
   assert.equal(
-    calculateCapitalGainsTax({ ...cgtBase, sold: '2027-01-01' }).kind,
+    calculateCapitalGainsTax({ ...cgtBase, sold: '2028-01-01' }).kind,
     'unsupported'
   );
 

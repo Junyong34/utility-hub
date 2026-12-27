@@ -143,7 +143,7 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
   'inheritance-tax-calculator':
     'c048e6f761c60ec9e05c6d8d5c7e1b59241f53e9d6bb105ba8e8e1fbc299b212',
   'capital-gains-tax-calculator':
-    'c07ea549be99daa2ada2bea5a6088866af063fe1370b69c270e4dae634d631d0',
+    '9e0b4e75a0d8544114074951bdb224f6c2ef1cdf0bdf034d64b9441fc079c50d',
   'holding-tax-calculator':
     'a4167ff9d197f1a41026aaa5bcbe1431919c945939c6d5984e450ec32b77c5e4',
   'affordable-home-price-calculator':
