@@ -32,6 +32,7 @@ test('15억 원 1주택 매도 시 안분한 차익에 보유 10년과 거주 5�
     basic: 2500000,
     taxable: 51900000,
     surcharge: 0,
+    lowerSurcharge: null,
     shortRate: 0,
     tax: 6696000,
     local: 669600,
@@ -80,6 +81,67 @@ test('다주택은 5월 9일까지 2년 이상 보유하면 중과하지 않고 
     estimate({ ...multi, homes: 3, exception: 'none' }).deduction,
     0
   );
+});
+test('2026년 5월 10일 이후 중과된 주택은 현재 세액을 유지하고 2027년 신고 때의 낮은 중과율을 알린다', () => {
+  const twoHomes = {
+    ...multi,
+    bought: '2021-10-01',
+    purchase: 600000000,
+    price: 900000000,
+    residence: 0,
+    exception: 'none',
+  };
+  const notice = changes => {
+    const { total, lowerSurcharge } = estimate({ ...twoHomes, ...changes });
+    return { total, lowerSurcharge };
+  };
+
+  assert.deepEqual(notice({ sold: '2026-11-20' }), {
+    total: 155111000,
+    lowerSurcharge: { rate: 5, dueIn2027: true },
+  });
+  assert.deepEqual(notice({ sold: '2026-11-20', homes: 3 }).lowerSurcharge, {
+    rate: 10,
+    dueIn2027: true,
+  });
+  // 10월 양도분까지는 예정신고 기한이 2026년 안에 끝난다.
+  assert.deepEqual(notice({ sold: '2026-10-31' }).lowerSurcharge, {
+    rate: 5,
+    dueIn2027: false,
+  });
+  assert.deepEqual(notice({ sold: '2026-05-10' }).lowerSurcharge, {
+    rate: 5,
+    dueIn2027: false,
+  });
+});
+test('중과가 세액을 정하지 않으면 2027년 신고 때의 낮은 중과율을 알리지 않는다', () => {
+  const cases = {
+    유예기간: { ...multi, sold: '2026-05-09' },
+    비조정지역: { homes: 2 },
+    경과조치: {
+      ...multi,
+      sold: '2026-07-01',
+      exception: 'transition',
+      transition: {
+        contract: '2026-04-20',
+        proof: 'standard',
+        extended: false,
+      },
+    },
+    양도차손: { ...multi, exception: 'none', price: 810000000 },
+    단기세율: {
+      ...multi,
+      exception: 'none',
+      bought: '2026-02-13',
+      residence: 0,
+      price: 900000000,
+    },
+  };
+  for (const [name, changes] of Object.entries(cases)) {
+    const result = estimate(changes);
+    assert.equal(result.kind, 'calculated', name);
+    assert.equal(result.lowerSurcharge, null, name);
+  }
 });
 test('단기 보유 주택은 1년 경계로 세율이 바뀌고 중과세액이 더 크면 중과한다', () => {
   const quick = { bought: '2025-12-02', residence: 0 };
