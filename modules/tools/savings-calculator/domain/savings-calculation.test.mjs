@@ -267,3 +267,28 @@ test('적금 단리 스케줄은 요약 이자와 다른 기존 누적이자 값
     }
   );
 });
+
+test('29~31일에 계산해도 예금과 적금의 월별 표는 달을 건너뛰지 않는다', t => {
+  const labels = result =>
+    result.schedule.map(item => `${item.year}-${item.month}`);
+  const expected = ['2026-12', '2027-1', '2027-2', '2027-3'];
+
+  for (const day of [29, 30, 31]) {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, day, 12) });
+
+    assert.deepEqual(
+      {
+        deposit: labels(
+          calculateDeposit(10_000_000, 3.5, 4, 'simple', 'general', true)
+        ),
+        installment: labels(
+          calculateInstallment(500_000, 4, 4, 'simple', 'general', true)
+        ),
+      },
+      { deposit: expected, installment: expected },
+      `${day}일`
+    );
+
+    t.mock.timers.reset();
+  }
+});
