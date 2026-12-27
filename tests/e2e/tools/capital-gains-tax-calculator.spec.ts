@@ -87,3 +87,50 @@ test('다주택 매매계약의 경과조치 기한이 지나면 세액을 제�
   await expect(result).toContainText('경과조치 적용');
   await expect(page).toHaveURL(/capital-gains-tax-calculator$/);
 });
+
+test('390px에서 2026년 중과 대상에게 2027년 신고 안내를 보여 주고 세액은 그대로 둔다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/tools/capital-gains-tax-calculator');
+  await chooseSelectOption(page, page.getByLabel('거래 유형'), 'ordinary');
+  await page.getByLabel('취득일', { exact: true }).fill('2021-10-01');
+  const sold = page.getByLabel('양도일', { exact: true });
+  await sold.fill('2026-11-20');
+  await page.getByLabel('취득가액 (원)').fill('600000000');
+  await page.getByLabel('양도가액 (원)').fill('900000000');
+  await page.getByLabel('필요경비 (원)').fill('20000000');
+  await page.getByLabel('실거주 기간 (년)').fill('0');
+  await chooseSelectOption(page, page.getByLabel('세대 보유 주택 수'), '2');
+  await chooseSelectOption(
+    page,
+    page.getByLabel('취득 당시 조정대상지역'),
+    'no'
+  );
+  await chooseSelectOption(
+    page,
+    page.getByLabel('양도 당시 조정대상지역'),
+    'yes'
+  );
+  await chooseSelectOption(
+    page,
+    page.getByRole('combobox', { name: '다주택 중과 예외', exact: true }),
+    'none'
+  );
+  const submit = page.getByRole('button', { name: '양도세 계산하기' });
+  await submit.click();
+  const result = page.getByRole('region', { name: '양도세 계산 결과' });
+  const notice = result.getByRole('region', {
+    name: '2027년에 신고하면 세금이 줄 수 있어요',
+  });
+  await expect(notice).toContainText('20%p에서 5%p로');
+  await expect(notice).toContainText('예정신고 기한은 2027-02-01');
+  await expect(result).toContainText('155,111,000원');
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth)
+  ).toBeLessThanOrEqual(390);
+
+  await sold.fill('2026-06-20');
+  await submit.click();
+  await expect(notice).toContainText('낮은 세율을 기다리지 마세요');
+});

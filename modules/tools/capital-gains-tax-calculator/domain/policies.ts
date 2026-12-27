@@ -11,6 +11,14 @@ export const CAPITAL_GAINS_TAX_POLICY = {
   short: [70, 60],
   twoHomes: 20,
   threeHomes: 30,
+  // 소득세법 법률 제22151호 부칙 제14조제2항. 2026-05-10~12-31 양도분을 시행 후
+  // 신고할 때의 중과율이며, 대상 주택은 시행령으로 정한다(2026-12-27 확인).
+  lowerSurcharge: {
+    filedFrom: '2027-01-01',
+    twoHomes: 5,
+    threeHomes: 10,
+    source: 'https://www.law.go.kr/LSW/lsRvsDocInfoR.do?lsiSeq=292829',
+  },
   specialAnnual: 4,
   specialMaxYears: 10,
   ordinaryAnnual: 2,
