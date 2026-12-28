@@ -48,16 +48,17 @@ Facade는 새 구현을 가리키는 단방향 compatibility adapter다. 새 mod
 
 legacy 경로 없이 처음부터 `modules/**` 경계로 도입되어 별도 legacy facade가 없는 모듈 목록이다.
 
-| 모듈 경로                                        | 공개 인터페이스                                           | 비고                                                                                       |
-| ------------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `modules/housing-region`                         | `public.ts` (`resolveHousingRegion`, `listRegionOptions`) | `W0-REGION` 주택 소재지 3종 판정표(대출 규제·취득세 중과·방공제 구역)                      |
-| `modules/tools/rent-conversion-calculator`       | `public.ts`, `client.ts`, `ui.ts`                         | `T4` 전월세 전환 계산기 (`TOOL_MANIFESTS` 등록)                                            |
-| `modules/tools/mortgage-limit-calculator`        | `public.ts`, `client.ts`, `ui.ts`                         | `T1` 주담대 한도 계산기 (`TOOL_MANIFESTS` 등록, `E9` sessionStorage handoff)               |
-| `modules/tools/affordable-home-price-calculator` | `public.ts`, `client.ts`, `ui.ts`                         | 살 수 있는 집값 계산기 (`TOOL_MANIFESTS` 등록, 안전·빠듯·최대 역산)                        |
-| `modules/tools/moving-truck-calculator`          | `public.ts`, `client.ts`, `ui.ts`                         | 3D 이삿짐 톤수 계산기 (`TOOL_MANIFESTS` 등록, 차량별 배치·비교)                            |
-| `modules/tools/jeonse-vs-purchase-calculator`    | `public.ts`, `client.ts`, `ui.ts`                         | 전세와 매매 비용 비교 (`TOOL_MANIFESTS` 등록, 같아지는 집값 상승률 역산)                   |
-| `modules/tools/acquisition-tax-calculator`       | `public.ts`, `client.ts`, `ui.ts`                         | `T2` 취득세 계산기 (`TOOL_MANIFESTS` 등록, `home-buying-funds-calculator/public` 재사용)   |
-| `modules/tools/brokerage-fee-calculator`         | `public.ts`, `client.ts`, `ui.ts`                         | `T3` 중개보수 계산기 (`TOOL_MANIFESTS` 등록, `domain/brokerage-fee.ts` 매매·임대차 재사용) |
+| 모듈 경로                                        | 공개 인터페이스                                           | 비고                                                                                             |
+| ------------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `modules/housing-region`                         | `public.ts` (`resolveHousingRegion`, `listRegionOptions`) | `W0-REGION` 주택 소재지 3종 판정표(대출 규제·취득세 중과·방공제 구역)                            |
+| `modules/tools/rent-conversion-calculator`       | `public.ts`, `client.ts`, `ui.ts`                         | `T4` 전월세 전환 계산기 (`TOOL_MANIFESTS` 등록)                                                  |
+| `modules/tools/mortgage-limit-calculator`        | `public.ts`, `client.ts`, `ui.ts`                         | `T1` 주담대 한도 계산기 (`TOOL_MANIFESTS` 등록, `E9` sessionStorage handoff)                     |
+| `modules/tools/affordable-home-price-calculator` | `public.ts`, `client.ts`, `ui.ts`                         | 살 수 있는 집값 계산기 (`TOOL_MANIFESTS` 등록, 안전·빠듯·최대 역산)                              |
+| `modules/tools/moving-truck-calculator`          | `public.ts`, `client.ts`, `ui.ts`                         | 3D 이삿짐 톤수 계산기 (`TOOL_MANIFESTS` 등록, 차량별 배치·비교)                                  |
+| `modules/tools/jeonse-vs-purchase-calculator`    | `public.ts`, `client.ts`, `ui.ts`                         | 전세와 매매 비용 비교 (`TOOL_MANIFESTS` 등록, 같아지는 집값 상승률 역산)                         |
+| `modules/tools/mortgage-refinance-calculator`    | `public.ts`, `client.ts`, `ui.ts`                         | 유지·지금·기다렸다 갈아타기 비용 비교 (`TOOL_MANIFESTS` 등록, 비용을 돌려받는 달과 새 금리 상한) |
+| `modules/tools/acquisition-tax-calculator`       | `public.ts`, `client.ts`, `ui.ts`                         | `T2` 취득세 계산기 (`TOOL_MANIFESTS` 등록, `home-buying-funds-calculator/public` 재사용)         |
+| `modules/tools/brokerage-fee-calculator`         | `public.ts`, `client.ts`, `ui.ts`                         | `T3` 중개보수 계산기 (`TOOL_MANIFESTS` 등록, `domain/brokerage-fee.ts` 매매·임대차 재사용)       |
 
 ## 정적 분석 밖 소비자
 

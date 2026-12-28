@@ -12,6 +12,7 @@ const loanTools = [
   'mortgage-limit-calculator',
   'dsr-calculator',
   'loan-calculator',
+  'mortgage-refinance-calculator',
   'purchase-policy-loan-eligibility',
 ];
 

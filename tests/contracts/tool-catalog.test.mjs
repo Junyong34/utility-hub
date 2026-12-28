@@ -50,6 +50,7 @@ const EXPECTED_TOOL_IDS = [
   'affordable-home-price-calculator',
   'moving-truck-calculator',
   'jeonse-vs-purchase-calculator',
+  'mortgage-refinance-calculator',
 ];
 
 const EXPECTED_MANIFEST_DIGESTS = {
@@ -102,6 +103,8 @@ const EXPECTED_MANIFEST_DIGESTS = {
     '6e371d69eb398371446f4f11a0935d38a091502f7ee6092619f69145a47e8215',
   'jeonse-vs-purchase-calculator':
     '680b9513feed8c160298e156375839132092f413f13ca3a54a36d8ca56d09590',
+  'mortgage-refinance-calculator':
+    '5d5f523c9e5f0a45edf6d5421db37220848db273acc7c888dd1938757948999b',
 };
 
 function sortSerializableValue(value) {
@@ -361,6 +364,13 @@ test('client navigation DTO는 전체 FAQ와 HowTo를 노출하지 않는다', (
       shortName: '전세·매매 비교',
       category: 'calculator',
       href: '/tools/jeonse-vs-purchase-calculator',
+    },
+    {
+      id: 'mortgage-refinance-calculator',
+      name: '주담대 갈아타기 계산기',
+      shortName: '주담대 갈아타기',
+      category: 'calculator',
+      href: '/tools/mortgage-refinance-calculator',
     },
   ]);
 });
