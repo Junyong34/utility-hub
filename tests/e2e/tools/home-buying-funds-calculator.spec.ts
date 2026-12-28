@@ -84,6 +84,93 @@ test.describe('/tools/home-buying-funds-calculator', () => {
     await expect(cashResult).toBeInViewport();
   });
 
+  test('모바일에서 금액 버튼을 같은 자리에서 연달아 누르면 누른 만큼 더한다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/tools/home-buying-funds-calculator');
+    const salePrice = page.getByLabel('매매가', { exact: true });
+    await expect(salePrice).toBeEnabled();
+    const addButton = page
+      .getByRole('button', { name: '+1억', exact: true })
+      .first();
+    const { x, y, width, height } = (await addButton.boundingBox())!;
+
+    for (const total of ['100,000,000', '200,000,000', '300,000,000']) {
+      await page.mouse.click(x + width / 2, y + height / 2);
+      await expect(salePrice).toHaveValue(total);
+    }
+  });
+
+  test('링크 복사에 실패한 뒤 금액을 고치면 이전 금액이 담긴 주소를 지운다', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: () => Promise.reject(new Error('blocked')) },
+      });
+      document.execCommand = () => false;
+    });
+    await page.goto('/tools/home-buying-funds-calculator');
+    const salePrice = page.getByLabel('매매가', { exact: true });
+    const currentCash = page.getByLabel('보유 현금', { exact: true });
+    const copyResult = page.getByRole('button', {
+      name: '금액 포함 링크 복사',
+    });
+    const manualUrl = page.getByLabel('금액 포함 링크 주소');
+
+    await salePrice.fill('500000000');
+    await currentCash.fill('120000000');
+    await copyResult.click();
+    await expect(manualUrl).toHaveValue(/currentCash=120000000/);
+
+    await currentCash.fill('');
+    await expect(manualUrl).toHaveCount(0);
+
+    await copyResult.click();
+    await expect(manualUrl).toHaveValue(/salePrice=500000000/);
+    await expect(manualUrl).not.toHaveValue(/currentCash/);
+  });
+
+  test('링크를 복사한 뒤 금액을 고치면 복사 완료 안내를 지운다', async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/tools/home-buying-funds-calculator');
+    const salePrice = page.getByLabel('매매가', { exact: true });
+    const copied = page.getByText('입력한 금액이 담긴 링크를 복사했어요.');
+
+    await salePrice.fill('500000000');
+    await page.getByRole('button', { name: '금액 포함 링크 복사' }).click();
+    await expect(copied).toBeVisible();
+
+    await salePrice.fill('700000000');
+    await expect(copied).toHaveCount(0);
+  });
+
+  test('계약금과 대출금의 합이 매매가를 넘으면 대출금 옆에서 알리고 잔금을 정확하다고 표시하지 않는다', async ({
+    page,
+  }) => {
+    await page.goto('/tools/home-buying-funds-calculator');
+    const loanInput = page.getByLabel('대출금', { exact: true });
+    const balanceItem = page
+      .getByRole('listitem')
+      .filter({ has: page.getByText('잔금', { exact: true }) });
+
+    await page.getByLabel('매매가', { exact: true }).fill('300000000');
+    await loanInput.fill('290000000');
+    await expect(loanInput).toHaveAccessibleDescription(
+      /계약금과 대출금을 더하면 매매가보다 20,000,000원 많아요/
+    );
+    await expect(balanceItem).toContainText('확인 필요');
+    await expect(balanceItem).not.toContainText('정확');
+
+    await loanInput.fill('270000000');
+    await expect(loanInput).toHaveAccessibleDescription('');
+    await expect(balanceItem).toContainText('정확');
+  });
+
   test('보유 현금을 입력한 뒤에만 부족 여부를 판정하고, 대출금이 매매가를 넘으면 위아래 합계를 맞춘 채 수정을 안내한다', async ({
     page,
   }) => {

@@ -661,12 +661,7 @@ export function MovingTruckForm(props: MovingTruckFormProps) {
       {showBar ? (
         <div
           ref={stickyBarRef}
-          className={cn(
-            'sticky z-30 flex flex-wrap items-stretch gap-2 rounded-xl border border-hairline bg-canvas p-1.5 shadow-lg group-has-[input:focus]/form:pointer-coarse:hidden md:bottom-4 lg:hidden',
-            expanded
-              ? 'bottom-[calc(1rem+env(safe-area-inset-bottom))]'
-              : 'bottom-[calc(5.5rem+env(safe-area-inset-bottom))]'
-          )}
+          className="sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex flex-wrap items-stretch gap-2 rounded-xl border border-hairline bg-canvas p-1.5 shadow-lg group-has-[input:focus]/form:pointer-coarse:hidden md:bottom-4 lg:hidden"
         >
           <InventoryActions
             draft={draft}
@@ -826,7 +821,7 @@ function Workspace({
           scrollContainerRef={sectionRef}
           compact={!isXl}
         />
-        <div className="mt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-4 lg:hidden">
+        <div className="mt-5 pb-4 lg:hidden">
           <Button
             type="button"
             variant="dark"

@@ -2,6 +2,8 @@
  * 접근성 레이블 및 헬퍼 함수
  */
 
+import type { Confidence } from '../public';
+
 // ARIA 레이블
 export const ARIA_LABELS = {
   // 입력 필드
@@ -81,12 +83,13 @@ export function formatPercentForScreenReader(percent: number): string {
  * 신뢰도를 접근성 친화적인 텍스트로 변환
  */
 export function formatConfidenceForScreenReader(
-  confidence: 'high' | 'medium' | 'low'
+  confidence: Confidence
 ): string {
   const labels = {
     high: '높은 신뢰도',
     medium: '중간 신뢰도',
     low: '낮은 신뢰도',
+    review: '입력 조건 확인 필요',
   };
   return labels[confidence];
 }

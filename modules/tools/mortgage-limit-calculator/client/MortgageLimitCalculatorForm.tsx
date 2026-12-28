@@ -1647,7 +1647,8 @@ export function MortgageLimitCalculatorForm({
           </CardHeader>
           <CardContent className="space-y-6 pt-5">
             <div className="space-y-2 rounded-xl border border-hairline-soft bg-surface/65 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* '매매가와 같게'가 나타나도 아래 금액 버튼이 밀리지 않게 높이를 둔다. */}
+              <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-muted-foreground">
                   담보 시가 안내
                 </span>

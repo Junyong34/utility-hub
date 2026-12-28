@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { NAV_ITEMS } from './nav-config';
 import { NavLinkPending } from './nav-link-pending';
 import {
+  hasCalculatorToolbar,
   hasOwnTabBar,
   isNavRouteActive,
 } from '@/shared/domain/app-shell-routes';
@@ -14,6 +15,8 @@ import { cn } from '@/shared/ui/class-names';
  * Zento 사이트 전역 모바일 하단 플로팅 탭바 (양끝 라운드 필 형태).
  * 플래너 탭바(`PlannerTabBar`)와 같은 플로팅 필 구조에 맞추되,
  * 밝은 `canvas` 표면 + 오렌지 틴트 활성 캡슐(`bg-primary/12`)로 사이트 탐색 모드를 구분한다.
+ *
+ * 계산 화면에서는 입력칸과 금액 버튼을 가리지 않도록 띄우지 않고 푸터 끝에 둔다.
  */
 export function BottomNav() {
   const pathname = usePathname();
@@ -25,7 +28,13 @@ export function BottomNav() {
     <nav
       aria-label="주 메뉴"
       data-site-bottom-nav
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden print:hidden"
+      className={cn(
+        'pointer-events-none px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden print:hidden',
+        hasCalculatorToolbar(pathname)
+          ? // 푸터가 메뉴 자리로 비워 둔 아래 여백에 겹쳐 놓는다.
+            'relative -mt-[calc(4.75rem+env(safe-area-inset-bottom))]'
+          : 'fixed inset-x-0 bottom-0 z-50'
+      )}
     >
       <ul className="pointer-events-auto mx-auto grid max-w-md grid-cols-5 items-center rounded-full border border-beige-deep/60 bg-canvas/90 p-1.5 shadow-[0_14px_34px_-14px_rgba(33,23,18,0.22),0_2px_8px_-2px_rgba(33,23,18,0.08)] backdrop-blur-xl supports-backdrop-filter:bg-canvas/82 dark:border-hairline dark:bg-card/90">
         {NAV_ITEMS.map(item => {

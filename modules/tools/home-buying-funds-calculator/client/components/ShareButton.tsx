@@ -29,7 +29,7 @@ type CopyTarget = 'result' | 'blank';
 
 type CopyStatus =
   | { kind: 'idle' }
-  | { kind: 'copied'; target: CopyTarget }
+  | { kind: 'copied'; target: CopyTarget; url: string }
   | { kind: 'failed'; target: CopyTarget; url: string };
 
 const COPIED_MESSAGE: Record<CopyTarget, string> = {
@@ -42,14 +42,20 @@ export function ShareButton() {
   const [status, setStatus] = useState<CopyStatus>({ kind: 'idle' });
   const buildShareUrl = useContext(HomeBuyingShareUrlContext);
 
+  const createUrl = (target: CopyTarget) =>
+    target === 'result' && buildShareUrl
+      ? buildShareUrl()
+      : `${window.location.origin}${window.location.pathname}`;
+
+  // 금액이 바뀌면 이전 금액이 담긴 주소와 복사 안내를 남기지 않는다.
+  if (status.kind !== 'idle' && status.url !== createUrl(status.target)) {
+    setStatus({ kind: 'idle' });
+  }
+
   const copy = async (target: CopyTarget) => {
-    const blankUrl = `${window.location.origin}${window.location.pathname}`;
-    const url =
-      target === 'result' ? (buildShareUrl?.() ?? blankUrl) : blankUrl;
+    const url = createUrl(target);
     const copied = await copyTextToClipboard(url);
-    setStatus(
-      copied ? { kind: 'copied', target } : { kind: 'failed', target, url }
-    );
+    setStatus({ kind: copied ? 'copied' : 'failed', target, url });
   };
 
   return (
