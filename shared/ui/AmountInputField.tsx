@@ -14,9 +14,11 @@ interface AmountInputQuickAction {
 
 interface AmountInputFieldProps {
   className?: string;
+  errorText?: string;
   id: string;
   inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
-  label: string;
+  /** 바깥에서 레이블을 연결했으면 생략한다. */
+  label?: string;
   onChange: (value: string) => void;
   placeholder: string;
   quickActions: AmountInputQuickAction[];
@@ -28,6 +30,7 @@ interface AmountInputFieldProps {
 
 function AmountInputField({
   className,
+  errorText,
   id,
   inputMode = 'numeric',
   label,
@@ -41,32 +44,34 @@ function AmountInputField({
 }: AmountInputFieldProps) {
   return (
     <div className={cn('space-y-2', className)}>
-      <div className="flex items-baseline justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <Label htmlFor={id} className="text-base font-bold">
-            {label}
-          </Label>
-          {tooltipContent ? (
-            <Popover>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  aria-label={`${label} 도움말`}
-                  className="inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-hairline-strong bg-surface text-[11px] font-semibold leading-none text-muted-foreground transition-colors duration-150 hover:border-primary/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+      {label ? (
+        <div className="flex items-baseline justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <Label htmlFor={id} className="text-base font-bold">
+              {label}
+            </Label>
+            {tooltipContent ? (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={`${label} 도움말`}
+                    className="inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-hairline-strong bg-surface text-[11px] font-semibold leading-none text-muted-foreground transition-colors duration-150 hover:border-primary/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  >
+                    ?
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  className="w-64 p-3 text-xs leading-relaxed text-foreground shadow-card"
                 >
-                  ?
-                </button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                className="w-64 p-3 text-xs leading-relaxed text-foreground shadow-card"
-              >
-                <p className="whitespace-pre-line">{tooltipContent}</p>
-              </PopoverContent>
-            </Popover>
-          ) : null}
+                  <p className="whitespace-pre-line">{tooltipContent}</p>
+                </PopoverContent>
+              </Popover>
+            ) : null}
+          </div>
         </div>
-      </div>
+      ) : null}
 
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <div className="flex min-w-0 flex-[1_1_13rem] items-center gap-2">
@@ -77,6 +82,8 @@ function AmountInputField({
             value={value}
             onChange={event => onChange(event.target.value)}
             placeholder={placeholder}
+            aria-invalid={errorText ? true : undefined}
+            aria-describedby={errorText ? `${id}-error` : undefined}
             className="text-lg max-w-full md:max-w-md"
           />
           {unitText ? (
@@ -93,6 +100,16 @@ function AmountInputField({
           </div>
         ) : null}
       </div>
+
+      {errorText ? (
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="text-sm leading-relaxed text-destructive"
+        >
+          {errorText}
+        </p>
+      ) : null}
 
       {quickActions.length > 0 ? (
         <div className="min-w-0">

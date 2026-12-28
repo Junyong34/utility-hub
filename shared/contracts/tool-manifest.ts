@@ -39,6 +39,8 @@ export interface ToolManifest {
   /** 세법·요율 등 기준 데이터의 최종 확인일 (ISO YYYY-MM-DD) */
   updatedAt?: string;
   keywords: string[];
+  /** 도구 목록 검색용 별칭. 이름·설명에 없지만 실제로 찾는 말만 넣는다. */
+  searchAliases?: string[];
   category: ToolCategory;
   ogImage?: string;
   badge?: string;
@@ -67,6 +69,7 @@ export interface ToolListItem {
   badge?: string;
   color: string;
   category?: ToolCategory;
+  searchAliases?: string[];
 }
 
 /**

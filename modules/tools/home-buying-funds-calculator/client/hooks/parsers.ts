@@ -316,6 +316,8 @@ export interface HomeBuyingPersonalAmountsState {
   optionFee: number;
   loanAmount: number;
   currentCash: number;
+  /** 보유 현금을 직접 입력했는지. 0원과 미입력을 구분한다. */
+  isCurrentCashEntered?: boolean;
   paidDownPayment: number;
   paidOptionAmount: number;
   paidInterimPayments: number[];
@@ -364,7 +366,10 @@ export type HomeBuyingCalculatorState = {
   [K in keyof typeof ALL_FUNDS_QUERY_PARSERS]: ReturnType<
     (typeof ALL_FUNDS_QUERY_PARSERS)[K]['parseServerSide']
   >;
-} & Pick<HomeBuyingPersonalAmountsState, 'paidBeforeLandPermit'>;
+} & Pick<
+  HomeBuyingPersonalAmountsState,
+  'paidBeforeLandPermit' | 'isCurrentCashEntered'
+>;
 
 export function parseSensitiveFundsFromSearchParams(
   searchParams: URLSearchParams
@@ -384,6 +389,8 @@ export function parseSensitiveFundsFromSearchParams(
       raw ?? undefined
     );
   }
+
+  if (searchParams.has('currentCash')) patch.isCurrentCashEntered = true;
 
   return { patch, hasSensitiveParams };
 }
@@ -469,6 +476,10 @@ export function parsePersonalAmountsDraft(
       ) {
         next[key] = Math.floor(value);
       }
+    }
+
+    if (typeof candidate.isCurrentCashEntered === 'boolean') {
+      next.isCurrentCashEntered = candidate.isCurrentCashEntered;
     }
 
     if (typeof candidate.paidBeforeLandPermit === 'boolean') {
@@ -608,7 +619,10 @@ export function buildHomeBuyingShareUrl(
       continue;
     }
     const value = (state as Record<string, unknown>)[key];
-    if (isDefaultParserValue(parser, value)) {
+    // 직접 입력한 보유 현금 0원은 미입력과 다르므로 주소에 남긴다.
+    const isExplicitZeroCash =
+      key === 'currentCash' && value === 0 && state.isCurrentCashEntered;
+    if (!isExplicitZeroCash && isDefaultParserValue(parser, value)) {
       continue;
     }
     const serialized = (parser.serialize as (v: unknown) => string)(value);

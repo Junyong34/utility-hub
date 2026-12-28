@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  AlertTriangle,
-  Calculator,
-  ExternalLink,
-  Info,
-  Plus,
-} from 'lucide-react';
+import { AlertTriangle, Calculator, ExternalLink, Plus } from 'lucide-react';
 import {
   AutoFillProvenanceHint,
   CalculatorResetMenu,
@@ -113,34 +107,29 @@ export function DsrCalculatorForm({
           <SharedSuggestionBanner items={suggestionItems} />
         ) : null}
 
-        <Card className="border-primary/20 bg-primary/5">
-          <CardHeader className="border-b border-primary/10">
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Info className="h-5 w-5 text-primary" />
-              DSR이란?
-            </CardTitle>
-            <CardDescription className="text-sm leading-relaxed text-foreground/80">
-              DSR은 연소득 대비 1년 동안 갚아야 하는 모든 대출 원리금의
-              비율입니다. 비율이 높을수록 추가 대출 한도는 더 보수적으로
-              계산됩니다.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3 pt-4 md:flex-row md:items-center md:justify-between">
-            <p className="text-sm text-muted-foreground">
-              처음 보는 분이라면 공식 정의를 먼저 확인한 뒤 계산기를 사용해
-              보세요.
+        <div className="space-y-1 text-sm leading-relaxed text-muted-foreground">
+          <p>
+            DSR은 연소득에서 1년 동안 갚는 모든 대출 원리금이 차지하는
+            비율이에요.
+          </p>
+          <details>
+            <summary className="w-fit cursor-pointer rounded-sm font-medium text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+              자세한 뜻과 출처
+            </summary>
+            <p className="mt-1">
+              비율이 높을수록 추가 대출 한도는 더 보수적으로 계산됩니다.{' '}
+              <a
+                href={DSR_DEFINITION_REFERENCE.href}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 font-medium text-primary-deep underline-offset-4 hover:underline dark:text-primary"
+              >
+                {DSR_DEFINITION_REFERENCE.label}
+                <ExternalLink aria-hidden="true" className="h-4 w-4" />
+              </a>
             </p>
-            <a
-              href={DSR_DEFINITION_REFERENCE.href}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
-            >
-              {DSR_DEFINITION_REFERENCE.label}
-              <ExternalLink className="h-4 w-4" />
-            </a>
-          </CardContent>
-        </Card>
+          </details>
+        </div>
 
         <Card>
           <CardHeader className="border-b">
@@ -207,6 +196,7 @@ export function DsrCalculatorForm({
             <div className="grid gap-4 md:grid-cols-2">
               <FormFieldGroup
                 label="정책 버전"
+                htmlFor="dsr-policy-version"
                 icon={<Calculator className="h-4 w-4" />}
                 description="선택한 정책 기준의 요약과 공식 자료를 함께 확인할 수 있습니다."
               >
@@ -216,7 +206,10 @@ export function DsrCalculatorForm({
                     setPolicyVersion(value as typeof policyVersion)
                   }
                 >
-                  <SelectTrigger className="h-10 w-full">
+                  <SelectTrigger
+                    id="dsr-policy-version"
+                    className="h-10 w-full"
+                  >
                     <SelectValue placeholder="정책 버전 선택" />
                   </SelectTrigger>
                   <SelectContent>
@@ -243,7 +236,7 @@ export function DsrCalculatorForm({
                       href={reference.href}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+                      className="inline-flex items-center gap-1 text-sm font-medium text-primary-deep underline-offset-4 hover:underline dark:text-primary"
                     >
                       {reference.label}
                       <ExternalLink className="h-4 w-4" />

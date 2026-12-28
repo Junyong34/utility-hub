@@ -19,7 +19,9 @@ export function AdvancedOptionsCard({
   return (
     <Card aria-label={ARIA_LABELS.advancedOptionsCard}>
       <CardHeader>
-        <CardTitle>고급 옵션</CardTitle>
+        <CardTitle role="heading" aria-level={2}>
+          고급 옵션
+        </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
         {/* 예비비 비율 */}

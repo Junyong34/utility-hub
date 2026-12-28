@@ -86,7 +86,7 @@ export function CalculatorPage({
                 </h2>
                 <Link
                   href="/tools"
-                  className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+                  className="text-xs font-medium text-primary-deep underline-offset-4 hover:underline dark:text-primary"
                 >
                   전체 도구 보기 →
                 </Link>

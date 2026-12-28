@@ -51,8 +51,27 @@ test.describe('주거·생활비 홈', () => {
     );
     await expect(resultBox).toContainText('취득세·지방교육세 등 세금');
     await expect(resultBox).toContainText('5,650,000원');
+    // 소계에 들어간 항목을 빠짐없이 보여 준다.
+    await expect(resultBox).toContainText('인지세(매매계약서) 150,000원');
     await expect(resultBox).toContainText('중개보수·채권 등 기타 부대비용');
     await expect(resultBox).toContainText('예상 부대비용 합계');
+  });
+
+  test('모바일에서 매매가를 넣으면 화면을 내리지 않아도 합계가 보인다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await page.locator('#home-hero-sale-price').fill('500000000');
+
+    const summary = page.getByTestId('home-hero-summary');
+    const total = page
+      .getByTestId('home-hero-result')
+      .getByText('예상 부대비용 합계', { exact: true })
+      .locator('..')
+      .locator('dd');
+    await expect(summary).toBeInViewport();
+    await expect(summary).toContainText(await total.innerText());
   });
 
   test('H1에서 필요한 현금 전체 보기와 대출 한도 보기 링크로 이동하면 매매가가 반영된다', async ({

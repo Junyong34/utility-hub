@@ -88,6 +88,12 @@ type FundsSuggestionsMap = {
   >;
 };
 
+/** 주소에 싣지 않고 개인 초안에만 저장하는 상태 */
+const PERSONAL_FLAG_KEYS = new Set<string>([
+  'paidBeforeLandPermit',
+  'isCurrentCashEntered',
+]);
+
 const TAX_DATE_FIELDS = ['acquisitionDate', 'registrationDate'] as const;
 
 const CLEARABLE_NULLABLE_KEYS = [
@@ -200,6 +206,7 @@ function buildInputFromState(
     optionFee: state.optionFee,
     loanAmount: state.loanAmount,
     currentCash: state.currentCash,
+    isCurrentCashEntered: state.isCurrentCashEntered,
     downPaymentRatio: state.downPaymentRatio,
     hasDefenseFund: state.hasDefenseFund,
     hasDownPaymentPaid: state.hasDownPaymentPaid,
@@ -1102,7 +1109,7 @@ export function useHomeBuyingFundsCalculator() {
         for (const [k, v] of Object.entries(patch)) {
           if (
             SENSITIVE_KEY_SET.has(k) ||
-            k === 'paidBeforeLandPermit' ||
+            PERSONAL_FLAG_KEYS.has(k) ||
             k === 'salePrice' ||
             k === 'regionCode' ||
             k === 'isOver85m2' ||
@@ -1164,7 +1171,7 @@ export function useHomeBuyingFundsCalculator() {
       const personalPatch: Partial<HomeBuyingPersonalAmountsState> = {};
 
       for (const [key, value] of Object.entries(patch)) {
-        if (SENSITIVE_KEY_SET.has(key) || key === 'paidBeforeLandPermit') {
+        if (SENSITIVE_KEY_SET.has(key) || PERSONAL_FLAG_KEYS.has(key)) {
           (personalPatch as Record<string, unknown>)[key] = value;
         } else {
           urlPatch[key] = value;
@@ -1288,6 +1295,7 @@ export function useHomeBuyingFundsCalculator() {
       optionFee: full.optionFee,
       loanAmount: full.loanAmount,
       currentCash: full.currentCash,
+      isCurrentCashEntered: full.isCurrentCashEntered,
       paidDownPayment: full.paidDownPayment,
       paidOptionAmount: full.paidOptionAmount,
       paidInterimPayments: full.paidInterimPayments,

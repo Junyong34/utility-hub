@@ -106,7 +106,7 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
 
 const EXPECTED_TOOL_CONFIG_DIGESTS = {
   'loan-calculator':
-    '96f77789f518f9e99d1ae19f28970b0a2cf537c03885e87d6f7f5ef7b5c2a398',
+    '3d4686c92755e0068ee1354d0414d1520b5cfb55863aa77c6c6c8983043a0fba',
   'dsr-calculator':
     '003900a6d66c12028bb787d3887f0eeece95530d1456c6648cee74994c8daf84',
   'savings-calculator':
@@ -121,11 +121,11 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
   'rent-conversion-calculator':
     '14ebed5359f944e4c084033d061238c3faf3d7ceb4c88426a1283b215577f004',
   'mortgage-limit-calculator':
-    'dab26e07572941868b977619dd3748722b8886297ddee1cdbe8a010d706d037f',
+    '87a05a8519d59b515829b6dd0d232c3a04a2051ef1d70dbc29e19e409ce5098c',
   'acquisition-tax-calculator':
-    'd8f1a02dfa1ebbfeb1077ddb1572488c64ad2c4451f1196fa5bf750ba95dd61b',
+    '1a53ab0cf603b8a737fa485c1f9cb0e97c608eebb2f4c17e79ccf4e209a7765e',
   'brokerage-fee-calculator':
-    '367574b5735ecbc2dd2c462df93f186bda7c578708970d8eab4ef0ee9c004f75',
+    'e04f0a69b05351f34ffbea3762a79c4a26e546c57a0f2f552ecd0dff0a5c9d65',
   'rent-tax-credit-calculator':
     '327aaf853fd8bc60fd8ffc0402fe00f8b88a0a7362cff4a37434f4723c51635b',
   'jeonse-guarantee-calculator':
@@ -145,9 +145,9 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
   'inheritance-tax-calculator':
     'c048e6f761c60ec9e05c6d8d5c7e1b59241f53e9d6bb105ba8e8e1fbc299b212',
   'capital-gains-tax-calculator':
-    '9e0b4e75a0d8544114074951bdb224f6c2ef1cdf0bdf034d64b9441fc079c50d',
+    '59ec341d005ccd30ad885f36efb26026497ffc4efb72e5bcc5b91c2a47f86a6d',
   'holding-tax-calculator':
-    'a4167ff9d197f1a41026aaa5bcbe1431919c945939c6d5984e450ec32b77c5e4',
+    '6afd33b4baddd9417e21d3f698fd46c188ffce1294f0bb657fb478bb5a9884c3',
   'affordable-home-price-calculator':
     'fc0e418555c5c0b627dc5ea4468fabad0746dec3358d23715a84fb550ded61e7',
   'moving-truck-calculator':

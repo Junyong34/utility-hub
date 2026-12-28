@@ -69,7 +69,7 @@ export default function SavingsCalculatorPage() {
                 <li>
                   <Link
                     href="/blog/investment/savings-calculator-guide"
-                    className="text-primary underline-offset-4 hover:underline"
+                    className="text-primary-deep underline-offset-4 hover:underline dark:text-primary"
                   >
                     예금·적금 이자 차이, 왜 같은 금리라도 만기 실수령액이
                     다를까?

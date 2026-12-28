@@ -52,6 +52,7 @@ import {
   buildHomeHeroCostCalculatorHref,
   buildHomeHeroMortgageLimitHref,
   calculateHomeHeroExtraCosts,
+  type HomeHeroCostItem,
 } from '../domain/hero-estimate.ts';
 
 const TOOL_ID: CalculatorToolId = 'home-hero';
@@ -69,6 +70,12 @@ const DEFENSE_FUND_ZONE_LABELS: Record<DefenseFundZone, string> = {
   metro: '방공제 2,800만',
   other: '방공제 2,500만',
 };
+
+function formatCostItems(items: readonly HomeHeroCostItem[]): string {
+  return items
+    .map(item => `${item.label} ${item.amount.toLocaleString('ko-KR')}원`)
+    .join(' · ');
+}
 
 function findSidoCodeForRegion(regionCode: string): string {
   if (!regionCode) return '';
@@ -532,8 +539,8 @@ export function HomeHeroCalculator({
             <span className="block text-xs font-bold text-foreground sm:text-sm">
               매매가로 부대비용 간편 계산
             </span>
-            <span className="block text-[11px] text-muted-foreground">
-              계약금·잔금을 뺀 세금·중개·채권 합계만 먼저 계산합니다
+            <span className="block text-caption text-muted-foreground">
+              계약금·잔금을 뺀 세금, 중개보수, 이사비, 예비비를 더합니다
             </span>
           </div>
           <CalculatorResetMenu
@@ -610,6 +617,22 @@ export function HomeHeroCalculator({
               </Button>
             ) : null}
           </div>
+
+          {/* 자세한 결과가 화면 밖에 있는 모바일에서도 바뀐 합계를 바로 보여 준다. */}
+          <p
+            role="status"
+            data-testid="home-hero-summary"
+            className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-lg bg-cream-soft px-3 py-2 text-sm text-foreground empty:hidden lg:sr-only dark:bg-cream/25"
+          >
+            {estimate ? (
+              <>
+                <span>예상 부대비용 합계</span>{' '}
+                <strong className="text-base tabular-nums">
+                  {estimate.totalExtraCosts.toLocaleString('ko-KR')}원
+                </strong>
+              </>
+            ) : null}
+          </p>
         </div>
 
         <div className="space-y-2">
@@ -701,7 +724,7 @@ export function HomeHeroCalculator({
                 </Badge>
               </div>
               {selectedDistrict?.defenseFundZoneSplit ? (
-                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                <p className="text-caption leading-relaxed text-muted-foreground">
                   일부 읍·면 지역({selectedDistrict.defenseFundZoneSplit.areas}
                   )은 방공제 기준이 다를 수 있습니다.
                 </p>
@@ -719,7 +742,7 @@ export function HomeHeroCalculator({
               <span className="text-xs font-semibold text-primary-deep dark:text-primary">
                 예상 부대비용 계산 결과
               </span>
-              <span className="rounded-full border border-hairline bg-card px-2.5 py-0.5 text-[11px] font-semibold text-foreground">
+              <span className="rounded-full border border-hairline bg-card px-2.5 py-0.5 text-xs font-semibold text-foreground">
                 {estimate.assumptionLabel}
               </span>
             </div>
@@ -730,10 +753,8 @@ export function HomeHeroCalculator({
                   <span className="block font-medium text-foreground">
                     취득세·지방교육세 등 세금
                   </span>
-                  <span className="block text-[11px] text-muted-foreground">
-                    취득세 {estimate.acquisitionTax.toLocaleString('ko-KR')}원 ·
-                    지방교육세{' '}
-                    {estimate.localEducationTax.toLocaleString('ko-KR')}원
+                  <span className="block text-caption text-muted-foreground">
+                    {formatCostItems(estimate.taxItems)}
                   </span>
                 </dt>
                 <dd className="shrink-0 font-semibold text-foreground tabular-nums">
@@ -746,10 +767,8 @@ export function HomeHeroCalculator({
                   <span className="block font-medium text-foreground">
                     중개보수·채권 등 기타 부대비용
                   </span>
-                  <span className="block text-[11px] text-muted-foreground">
-                    중개보수 {estimate.brokerageFee.toLocaleString('ko-KR')}원 ·
-                    채권(추정){' '}
-                    {estimate.nationalHousingBond.toLocaleString('ko-KR')}원 등
+                  <span className="block text-caption text-muted-foreground">
+                    {formatCostItems(estimate.otherItems)}
                   </span>
                 </dt>
                 <dd className="shrink-0 font-semibold text-foreground tabular-nums">
@@ -767,7 +786,7 @@ export function HomeHeroCalculator({
               </div>
             </dl>
 
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
+            <p className="text-caption leading-relaxed text-muted-foreground">
               * 시가표준액은 매매가의 70% 가정, 중개보수(부가세 10%
               포함)·법무사(보수기준 상한)·기본 이사비(100만원)·예비비(5%)를
               포함한 추정치입니다.

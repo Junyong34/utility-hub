@@ -100,7 +100,9 @@ export function PracticalCostCard({ input, onChange }: PracticalCostCardProps) {
   return (
     <Card aria-label={ARIA_LABELS.practicalCostCard}>
       <CardHeader>
-        <CardTitle>실무 비용</CardTitle>
+        <CardTitle role="heading" aria-level={2}>
+          실무 비용
+        </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
         {/* 중개보수 */}

@@ -10,10 +10,14 @@ interface LoanBreakdownCardProps {
   loanAmount: number;
   hasDefenseFund: boolean;
   defenseFundAmount: number;
+  /** 실제 받는 대출금이 취득가액을 넘어 계산에서 뺀 금액 */
+  loanExcessAmount: number;
   housingCash: number;
   totalTaxes: number;
   totalPracticalCosts: number;
   totalOtherCosts: number;
+  /** 상단 결과 카드와 같은 값 */
+  requiredCash: number;
   paidSummary: PaidAmountsSummary;
 }
 
@@ -26,10 +30,12 @@ export function LoanBreakdownCard({
   loanAmount,
   hasDefenseFund,
   defenseFundAmount,
+  loanExcessAmount,
   housingCash,
   totalTaxes,
   totalPracticalCosts,
   totalOtherCosts,
+  requiredCash,
   paidSummary,
 }: LoanBreakdownCardProps) {
   const [isOpen, setIsOpen] = useState(true);
@@ -38,15 +44,8 @@ export function LoanBreakdownCard({
     ? Math.max(0, loanAmount - defenseFundAmount)
     : loanAmount;
   const totalExtraCosts = totalTaxes + totalPracticalCosts + totalOtherCosts;
-  const totalFunding = Math.max(
-    0,
-    actualLoanAmount + housingCash + totalExtraCosts
-  );
-  const totalRequiredCash = housingCash + totalExtraCosts;
-  const remainingRequiredCash = Math.max(
-    0,
-    totalRequiredCash - paidSummary.totalPaidAmount
-  );
+  const appliedLoanAmount = actualLoanAmount - loanExcessAmount;
+  const totalFunding = appliedLoanAmount + housingCash + totalExtraCosts;
 
   const dealLabel = priceSummary.isPresale ? '분양' : '매매';
 
@@ -66,7 +65,7 @@ export function LoanBreakdownCard({
     {
       id: 'loan',
       label: '대출금',
-      amount: actualLoanAmount,
+      amount: appliedLoanAmount,
       barClass: 'bg-charcoal dark:bg-stone',
       dotClass: 'bg-charcoal dark:bg-stone',
     },
@@ -96,7 +95,9 @@ export function LoanBreakdownCard({
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <CardTitle className="text-base">자금 구성 한눈에 보기</CardTitle>
+            <CardTitle role="heading" aria-level={2} className="text-base">
+              자금 구성 한눈에 보기
+            </CardTitle>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {priceSummary.isPresale ? '분양 대금' : '매매 대금'}, 대출,
               세금·부대비용을 그룹별로 나누어 정리했습니다.
@@ -250,6 +251,18 @@ export function LoanBreakdownCard({
                       </div>
                     </>
                   ) : null}
+
+                  {loanExcessAmount > 0 ? (
+                    <div className="flex items-baseline justify-between gap-2 text-xs">
+                      <span className="text-destructive">
+                        {priceSummary.isPresale ? '총 분양가' : '매매가'} 초과분
+                        제외
+                      </span>
+                      <span className="wrap-anywhere text-destructive tabular-nums">
+                        {formatWon(loanExcessAmount)}
+                      </span>
+                    </div>
+                  ) : null}
                 </div>
               </div>
 
@@ -368,7 +381,7 @@ export function LoanBreakdownCard({
                     : '총 필요 현금'}
                 </span>
                 <span className="text-lg font-bold wrap-anywhere text-primary-deep tabular-nums dark:text-primary">
-                  {formatWon(remainingRequiredCash)}
+                  {formatWon(requiredCash)}
                 </span>
               </div>
             </div>

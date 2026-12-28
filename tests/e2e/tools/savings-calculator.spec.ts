@@ -32,4 +32,29 @@ test.describe('/tools/savings-calculator', () => {
       installmentDialog.getByText('총 수령액', { exact: true }).locator('..')
     ).toContainText('₩12,423,000');
   });
+
+  for (const { tab, amount, period } of [
+    { tab: '예금 계산기', amount: '예치금액', period: '예금 기간' },
+    { tab: '적금 계산기', amount: '월 납입금액', period: '적립 기간' },
+  ]) {
+    test(`${tab}는 기간 단위를 바꿔도 23개월이 그대로 남고, 입력마다 이름이 있다`, async ({
+      page,
+    }) => {
+      await page.goto('/tools/savings-calculator');
+      await page.getByRole('tab', { name: tab }).click();
+      await expect(page.getByRole('textbox', { name: amount })).toBeVisible();
+      await expect(
+        page.getByRole('spinbutton', { name: '연 이자율' })
+      ).toBeVisible();
+
+      const term = page.getByRole('spinbutton', { name: period });
+      await page.getByLabel('월', { exact: true }).click();
+      await term.fill('23');
+      await page.getByLabel('년', { exact: true }).click();
+      await expect(term).toHaveValue('1');
+      await expect(term).toHaveAccessibleDescription(/총 23개월로 계산해요/);
+      await page.getByLabel('월', { exact: true }).click();
+      await expect(term).toHaveValue('23');
+    });
+  }
 });

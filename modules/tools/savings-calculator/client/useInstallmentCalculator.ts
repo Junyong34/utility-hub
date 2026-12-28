@@ -17,7 +17,6 @@ import {
   recordAutoFilledField,
   resetSingleTool,
   resolveFieldHydration,
-  yearsToMonths,
   type CalculatorSessionState,
   type CalculatorToolId,
   type FieldSuggestion,
@@ -28,6 +27,14 @@ import {
   formatNumberWithCommas,
   parseFormattedNumber,
 } from '@/shared/domain/money-formatting';
+import {
+  monthsToTerm,
+  normalizeExtraMonths,
+  termToMonths,
+  toShareableTerm,
+  type TermInput,
+  type TermUnit,
+} from '@/shared/domain/term-input';
 import {
   INSTALLMENT_CALCULATOR_PARAM_KEYS,
   INSTALLMENT_QUERY_PARSERS,
@@ -45,7 +52,9 @@ const INSTALLMENT_MODE = 'installment';
 interface InstallmentFormState {
   monthly: number;
   period: number;
-  periodMode?: 'year' | 'month';
+  /** 연 단위로 볼 때 1년이 안 되는 나머지 개월 */
+  periodExtraMonths: number;
+  periodMode?: TermUnit;
   rate: number;
   interestType: InterestType;
   taxType: TaxType;
@@ -56,6 +65,7 @@ interface InstallmentFormState {
 const DEFAULT_INSTALLMENT_STATE: InstallmentFormState = {
   monthly: 0,
   period: 0,
+  periodExtraMonths: 0,
   periodMode: undefined,
   rate: 0,
   interestType: 'simple',
@@ -125,6 +135,10 @@ export function useInstallmentCalculator() {
         draft.periodMode === 'year' || draft.periodMode === 'month'
           ? draft.periodMode
           : undefined,
+      periodExtraMonths: normalizeExtraMonths(
+        draft.periodExtraMonths,
+        draft.periodMode === 'year' ? 'year' : undefined
+      ),
       rate:
         typeof draft.rate === 'number' &&
         Number.isFinite(draft.rate) &&
@@ -206,6 +220,7 @@ export function useInstallmentCalculator() {
         otherDraft.periodMode === 'year' || otherDraft.periodMode === 'month'
           ? otherDraft.periodMode
           : null;
+      nextState.periodExtraMonths = 0;
       if (preferredMode === 'month') {
         nextState.periodMode = 'month';
         nextState.period = months;
@@ -418,6 +433,7 @@ export function useInstallmentCalculator() {
         setPreviewState({
           monthly: Math.max(0, Math.round(parsedMonthly)),
           period: Math.max(0, Math.round(parsedPeriod)),
+          periodExtraMonths: 0,
           periodMode: parsedPeriodMode ?? undefined,
           rate: Math.max(0, parsedRate),
           interestType: parsedInterestType,
@@ -451,6 +467,7 @@ export function useInstallmentCalculator() {
   const rate = String(activeState.rate);
   const periodMode = activeState.periodMode;
   const period = String(activeState.period);
+  const periodExtraMonths = activeState.periodExtraMonths;
   const interestType = activeState.interestType;
   const taxType = activeState.taxType;
   const customTaxRate = String(activeState.customTaxRate);
@@ -458,21 +475,23 @@ export function useInstallmentCalculator() {
 
   const monthlyValue = activeState.monthly;
   const rateValue = activeState.rate;
-  const periodValue = activeState.period;
+  const periodInput = useMemo<TermInput>(
+    () => ({
+      value: activeState.period,
+      extraMonths: activeState.periodExtraMonths,
+    }),
+    [activeState.period, activeState.periodExtraMonths]
+  );
+  const months = termToMonths(periodInput, periodMode ?? 'month');
   const customTaxRateValue = activeState.customTaxRate;
 
   const canCalculate = useMemo(() => {
     if (!periodMode) return false;
-    return monthlyValue > 0 && rateValue >= 0 && periodValue > 0;
-  }, [monthlyValue, rateValue, periodValue, periodMode]);
+    return monthlyValue > 0 && rateValue >= 0 && months > 0;
+  }, [monthlyValue, rateValue, months, periodMode]);
 
   const result = useMemo(() => {
     if (!canCalculate || !periodMode) return null;
-
-    const months =
-      periodMode === 'year'
-        ? (yearsToMonths(periodValue) ?? Math.round(periodValue * 12))
-        : Math.round(periodValue);
 
     return calculateInstallment(
       monthlyValue,
@@ -487,7 +506,7 @@ export function useInstallmentCalculator() {
     canCalculate,
     monthlyValue,
     rateValue,
-    periodValue,
+    months,
     periodMode,
     interestType,
     taxType,
@@ -537,35 +556,34 @@ export function useInstallmentCalculator() {
     [isSharePreview]
   );
 
-  const handlePeriodModeChange = (newMode: 'year' | 'month') => {
-    if (newMode === periodMode) return;
-
-    let nextPeriod = periodValue;
-    if (periodMode && periodValue > 0) {
-      if (newMode === 'month') {
-        nextPeriod = yearsToMonths(periodValue) ?? Math.round(periodValue * 12);
-      } else {
-        nextPeriod = Math.floor(periodValue / 12);
-      }
-    }
-
+  const commitPeriod = (next: TermInput, unit: TermUnit | undefined) => {
     patchState(prev => ({
       ...prev,
-      periodMode: newMode,
-      period: nextPeriod,
+      period: next.value,
+      periodExtraMonths: next.extraMonths,
     }));
-
-    if (!isSharePreview) {
-      commitField('periodMode', newMode);
-      commitField('period', nextPeriod);
-      if (nextPeriod > 0) {
-        const months =
-          newMode === 'year'
-            ? (yearsToMonths(nextPeriod) ?? Math.round(nextPeriod * 12))
-            : Math.round(nextPeriod);
-        commitField('periodMonths', months, 'savings.periodMonths', months);
-      }
+    commitField('period', next.value);
+    commitField('periodExtraMonths', next.extraMonths);
+    const nextMonths = unit ? termToMonths(next, unit) : 0;
+    if (nextMonths > 0) {
+      commitField(
+        'periodMonths',
+        nextMonths,
+        'savings.periodMonths',
+        nextMonths
+      );
     }
+  };
+
+  const handlePeriodModeChange = (newMode: TermUnit) => {
+    if (newMode === periodMode) return;
+
+    patchState(prev => ({ ...prev, periodMode: newMode }));
+    commitField('periodMode', newMode);
+    commitPeriod(
+      periodMode ? monthsToTerm(months, newMode) : periodInput,
+      newMode
+    );
   };
 
   const resetCurrentTool = () => {
@@ -621,19 +639,14 @@ export function useInstallmentCalculator() {
 
   const handlePeriodChange = (value: string) => {
     const parsed = Number(value);
-    const numValue = Number.isFinite(parsed)
-      ? Math.max(0, Math.round(parsed))
-      : 0;
-    patchState(prev => ({ ...prev, period: numValue }));
     setSuggestions(prev => ({ ...prev, periodMonths: undefined }));
-    commitField('period', numValue);
-    if (periodMode && numValue > 0) {
-      const months =
-        periodMode === 'year'
-          ? (yearsToMonths(numValue) ?? Math.round(numValue * 12))
-          : Math.round(numValue);
-      commitField('periodMonths', months, 'savings.periodMonths', months);
-    }
+    commitPeriod(
+      {
+        value: Number.isFinite(parsed) ? Math.max(0, Math.round(parsed)) : 0,
+        extraMonths: 0,
+      },
+      periodMode
+    );
   };
 
   const handleCalculate = () => {
@@ -661,20 +674,12 @@ export function useInstallmentCalculator() {
 
   const addToPeriod = (add: number) => {
     if (!periodMode) return;
-    const newValue =
-      periodMode === 'year'
-        ? Math.min(Math.max((periodValue || 0) + add, 0), 50)
-        : Math.min(Math.max((periodValue || 0) + add, 0), 600);
-    patchState(prev => ({ ...prev, period: newValue }));
+    const added = periodMode === 'year' ? add * 12 : add;
     setSuggestions(prev => ({ ...prev, periodMonths: undefined }));
-    commitField('period', newValue);
-    if (newValue > 0) {
-      const months =
-        periodMode === 'year'
-          ? (yearsToMonths(newValue) ?? Math.round(newValue * 12))
-          : Math.round(newValue);
-      commitField('periodMonths', months, 'savings.periodMonths', months);
-    }
+    commitPeriod(
+      monthsToTerm(Math.min(Math.max(months + added, 0), 600), periodMode),
+      periodMode
+    );
   };
 
   const returnToMine = () => {
@@ -717,11 +722,19 @@ export function useInstallmentCalculator() {
         fieldName: 'period',
         value: applied.period,
       });
-      if (applied.period > 0 && applied.periodMode) {
-        const months =
-          applied.periodMode === 'year'
-            ? (yearsToMonths(applied.period) ?? Math.round(applied.period * 12))
-            : Math.round(applied.period);
+      next = commitToolField(next, {
+        toolId: TOOL_ID,
+        mode: INSTALLMENT_MODE,
+        fieldName: 'periodExtraMonths',
+        value: applied.periodExtraMonths,
+      });
+      const months = applied.periodMode
+        ? termToMonths(
+            { value: applied.period, extraMonths: applied.periodExtraMonths },
+            applied.periodMode
+          )
+        : 0;
+      if (months > 0) {
         next = commitToolField(next, {
           toolId: TOOL_ID,
           mode: INSTALLMENT_MODE,
@@ -791,6 +804,7 @@ export function useInstallmentCalculator() {
           ...prev,
           periodMode: nextMode,
           period: nextPeriod,
+          periodExtraMonths: 0,
         }));
       } else if (
         key === 'interestType' &&
@@ -887,27 +901,26 @@ export function useInstallmentCalculator() {
     return items;
   }, [applySuggestionItem, dismissSuggestionItem, isSharePreview, suggestions]);
 
-  const shareUrl = useMemo(
-    () =>
-      buildInstallmentShareUrl('/tools/savings-calculator', {
-        monthly: monthlyValue,
-        period: periodValue,
-        periodMode,
-        rate: rateValue,
-        interestType,
-        taxType,
-        customTaxRate: customTaxRateValue,
-      }),
-    [
-      monthlyValue,
-      periodValue,
-      periodMode,
-      rateValue,
+  const shareUrl = useMemo(() => {
+    const shareable = toShareableTerm(periodInput, periodMode);
+    return buildInstallmentShareUrl('/tools/savings-calculator', {
+      monthly: monthlyValue,
+      period: shareable.value,
+      periodMode: shareable.unit,
+      rate: rateValue,
       interestType,
       taxType,
-      customTaxRateValue,
-    ]
-  );
+      customTaxRate: customTaxRateValue,
+    });
+  }, [
+    monthlyValue,
+    periodInput,
+    periodMode,
+    rateValue,
+    interestType,
+    taxType,
+    customTaxRateValue,
+  ]);
 
   return {
     monthly,
@@ -915,6 +928,7 @@ export function useInstallmentCalculator() {
     rate,
     periodMode,
     period,
+    periodExtraMonths,
     interestType,
     taxType,
     customTaxRate,

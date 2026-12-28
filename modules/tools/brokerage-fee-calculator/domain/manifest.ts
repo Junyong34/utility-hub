@@ -57,6 +57,13 @@ export const BROKERAGE_FEE_CALCULATOR_MANIFEST = {
     '주택 중개보수 상한요율',
     '중개보수 부가세',
   ],
+  searchAliases: [
+    '복비',
+    '부동산 수수료',
+    '중개수수료',
+    '전세 중개보수',
+    '월세 중개보수',
+  ],
   category: 'calculator',
   badge: 'NEW',
   color: 'from-sunshine-500 to-sunshine-800',

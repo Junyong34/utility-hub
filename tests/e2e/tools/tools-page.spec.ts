@@ -136,6 +136,14 @@ test.describe('/tools 허브', () => {
       0
     );
 
+    await searchInput.fill('복비');
+    await expect(page.getByRole('status')).toContainText('1개');
+    await expect(
+      page
+        .locator('#section-real-estate')
+        .locator('a[href="/tools/brokerage-fee-calculator"]')
+    ).toHaveCount(1);
+
     await searchInput.fill('존재하지않는도구');
     await expect(page.getByText('검색 결과가 없습니다')).toBeVisible();
     await expect(page.getByText('다른 검색어를 시도해 보세요.')).toBeVisible();

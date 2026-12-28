@@ -89,7 +89,7 @@ export default function AcquisitionTaxCalculatorPage() {
                 <li>
                   <Link
                     href="/blog/investment/first-time-buyer-acquisition-tax-guide"
-                    className="text-primary underline-offset-4 hover:underline"
+                    className="text-primary-deep underline-offset-4 hover:underline dark:text-primary"
                   >
                     생애최초 취득세 감면, 조건·한도·추징 주의사항 총정리
                   </Link>
@@ -97,7 +97,7 @@ export default function AcquisitionTaxCalculatorPage() {
                 <li>
                   <Link
                     href="/blog/investment/apartment-purchase-extra-costs-checklist"
-                    className="text-primary underline-offset-4 hover:underline"
+                    className="text-primary-deep underline-offset-4 hover:underline dark:text-primary"
                   >
                     아파트 매매 부대비용 총정리: 취득세·중개보수·등기비용 계산
                   </Link>
@@ -105,7 +105,7 @@ export default function AcquisitionTaxCalculatorPage() {
                 <li>
                   <Link
                     href="/blog/investment/national-housing-bond-cost-guide"
-                    className="text-primary underline-offset-4 hover:underline"
+                    className="text-primary-deep underline-offset-4 hover:underline dark:text-primary"
                   >
                     국민주택채권 실부담액, 매입액보다 적은 이유와 계산법
                   </Link>

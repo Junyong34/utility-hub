@@ -76,7 +76,7 @@ export function MortgageLimitGuideSection() {
                 href={source.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-primary underline underline-offset-4"
+                className="text-primary-deep underline underline-offset-4 dark:text-primary"
               >
                 {source.label}
               </a>

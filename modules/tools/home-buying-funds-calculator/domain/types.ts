@@ -49,6 +49,7 @@ export interface HomeBuyingInput {
   optionFee?: number; // 분양 아파트: 옵션비용
   loanAmount: number;
   currentCash: number;
+  isCurrentCashEntered?: boolean; // 보유 현금을 직접 입력했는지 (0원과 미입력 구분)
   downPaymentRatio: number;
   hasDefenseFund: boolean; // 방공제 적용 여부
   hasDownPaymentPaid: boolean; // (레거시 URL 호환) 계약금 지불 여부
@@ -106,6 +107,8 @@ export interface HomeBuyingResult {
   recommendedCash: number;
   cashWithoutLoan: number;
   cashGap: number;
+  /** 실제 받는 대출금이 취득가액을 넘는 금액 (정상 조건이면 0) */
+  loanExcessAmount: number;
   breakdown: CostBreakdownItem[];
 }
 

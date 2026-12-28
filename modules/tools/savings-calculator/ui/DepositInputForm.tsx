@@ -7,7 +7,8 @@ import {
 } from '@/shared/ui/card';
 import { EditableNumberInput } from '@/shared/ui/editable-number-input';
 import { AmountInputField } from '@/shared/ui/AmountInputField';
-import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group';
+import { MissingFieldsHint } from '@/shared/ui/MissingFieldsHint';
+import { TermInputField } from '@/shared/ui/TermInputField';
 import { Button } from '@/shared/ui/button';
 import { QuickActionButton } from '@/shared/ui/QuickActionButton';
 import { FormSectionGroup, FormFieldGroup } from '@/shared/ui/FormSectionGroup';
@@ -24,6 +25,8 @@ interface DepositInputFormProps {
   rate: string;
   periodMode?: 'year' | 'month' | null;
   period: string;
+  /** 연 단위에서 1년이 안 되는 나머지 개월 */
+  periodExtraMonths: number;
   interestType: InterestType;
   taxType: TaxType;
   customTaxRate: string;
@@ -48,6 +51,7 @@ export function DepositInputForm({
   rate,
   periodMode,
   period,
+  periodExtraMonths,
   interestType,
   taxType,
   customTaxRate,
@@ -65,6 +69,12 @@ export function DepositInputForm({
   addToRate,
   addToPeriod,
 }: DepositInputFormProps) {
+  const missingFields = [
+    getNumberInput(amount) > 0 ? null : '예치금액',
+    periodMode ? null : '예금 기간 단위(년·월)',
+    getNumberInput(period) > 0 || periodExtraMonths > 0 ? null : '예금 기간',
+  ].filter(field => field !== null);
+
   return (
     <Card>
       <CardHeader>
@@ -78,6 +88,7 @@ export function DepositInputForm({
         <FormSectionGroup>
           <FormFieldGroup
             label="예치금액"
+            htmlFor="deposit-amount"
             icon={
               <span className="flex w-4 h-4 items-center justify-center text-sm font-bold">
                 ₩
@@ -87,7 +98,6 @@ export function DepositInputForm({
           >
             <AmountInputField
               id="deposit-amount"
-              label=""
               value={amountDisplay}
               onChange={onAmountChange}
               placeholder="예치금액을 입력하세요"
@@ -129,6 +139,7 @@ export function DepositInputForm({
           <FormSectionGroup>
             <FormFieldGroup
               label="연 이자율"
+              htmlFor="deposit-rate"
               icon={<Percent className="w-4 h-4" />}
               description="0% ~ 100% 범위"
             >
@@ -167,93 +178,22 @@ export function DepositInputForm({
           <FormSectionGroup>
             <FormFieldGroup
               label="예금 기간"
+              htmlFor="deposit-term"
               icon={<Calendar className="w-4 h-4" />}
               description="년 또는 월 단위로 선택"
             >
-              <div className="space-y-3">
-                <ToggleGroup
-                  type="single"
-                  value={periodMode ?? ''}
-                  onValueChange={value => {
-                    if (value) onPeriodModeChange(value as 'year' | 'month');
-                  }}
-                  className="justify-start gap-2"
-                >
-                  <ToggleGroupItem
-                    value="year"
-                    variant="outline"
-                    aria-label="년"
-                  >
-                    년
-                  </ToggleGroupItem>
-                  <ToggleGroupItem
-                    value="month"
-                    variant="outline"
-                    aria-label="월"
-                  >
-                    월
-                  </ToggleGroupItem>
-                </ToggleGroup>
-                <div className="flex gap-2 items-center">
-                  <div className="flex-1">
-                    <EditableNumberInput
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      max={periodMode === 'year' ? 50 : 600}
-                      value={period}
-                      onChange={event => onPeriodChange(event.target.value)}
-                      placeholder={
-                        periodMode
-                          ? '예금 기간을 입력하세요'
-                          : '년/월 단위를 먼저 선택하세요'
-                      }
-                      disabled={!periodMode}
-                      className="text-base h-10 disabled:cursor-not-allowed disabled:opacity-60"
-                    />
-                  </div>
-                  {periodMode ? (
-                    <span className="text-base font-semibold text-foreground min-w-fit">
-                      {periodMode === 'year' ? '년' : '월'}
-                    </span>
-                  ) : null}
-                </div>
-                {periodMode ? (
-                  <div className="flex flex-wrap gap-2 pt-2">
-                    {periodMode === 'year' ? (
-                      <>
-                        <QuickActionButton
-                          label="+1년"
-                          onClick={() => addToPeriod(1)}
-                        />
-                        <QuickActionButton
-                          label="+3년"
-                          onClick={() => addToPeriod(3)}
-                        />
-                        <QuickActionButton
-                          label="+5년"
-                          onClick={() => addToPeriod(5)}
-                        />
-                      </>
-                    ) : (
-                      <>
-                        <QuickActionButton
-                          label="+6개월"
-                          onClick={() => addToPeriod(6)}
-                        />
-                        <QuickActionButton
-                          label="+12개월"
-                          onClick={() => addToPeriod(12)}
-                        />
-                        <QuickActionButton
-                          label="+24개월"
-                          onClick={() => addToPeriod(24)}
-                        />
-                      </>
-                    )}
-                  </div>
-                ) : null}
-              </div>
+              <TermInputField
+                id="deposit-term"
+                name="예금 기간"
+                unit={periodMode}
+                value={period}
+                extraMonths={periodExtraMonths}
+                yearSteps={[1, 3, 5]}
+                monthSteps={[6, 12, 24]}
+                onUnitChange={onPeriodModeChange}
+                onValueChange={onPeriodChange}
+                onAdd={addToPeriod}
+              />
             </FormFieldGroup>
           </FormSectionGroup>
         </div>
@@ -363,6 +303,7 @@ export function DepositInputForm({
         </FormSectionGroup>
 
         {/* 액션 버튼 */}
+        <MissingFieldsHint id="deposit-missing" fields={missingFields} />
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-3 pt-2">
           <Button
             variant="outline"
@@ -374,6 +315,9 @@ export function DepositInputForm({
           <Button
             onClick={onCalculate}
             disabled={!canCalculate}
+            aria-describedby={
+              missingFields.length > 0 ? 'deposit-missing' : undefined
+            }
             className="gap-2 h-auto min-h-11 py-2"
           >
             계산하기

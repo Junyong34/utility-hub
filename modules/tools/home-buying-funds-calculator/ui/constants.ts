@@ -29,7 +29,7 @@ export const FIELD_LABELS = {
   movingFee: '이사 비용',
   interiorFee: '인테리어 비용',
   managementDeposit: '관리비예치금',
-  defenseFund: '방위세공제 (방공제)',
+  defenseFund: '방공제 (소액임차인 보증금 공제)',
 
   // 고급 옵션
   contingencyRatio: '예비비 비율',
@@ -68,24 +68,22 @@ export const FIELD_TOOLTIPS = {
 } as const;
 
 // 빠른 입력 프리셋
+/** 누를 때마다 더하는 금액. 교체하는 버튼과 헷갈리지 않게 +를 붙인다. */
 export const QUICK_ACTIONS = {
   salePrice: [
-    { label: '3억', amount: 300_000_000 },
-    { label: '5억', amount: 500_000_000 },
-    { label: '7억', amount: 700_000_000 },
-    { label: '10억', amount: 1_000_000_000 },
+    { label: '+5천만', amount: 50_000_000 },
+    { label: '+1억', amount: 100_000_000 },
+    { label: '+5억', amount: 500_000_000 },
   ],
   loanAmount: [
-    { label: '1억', amount: 100_000_000 },
-    { label: '2억', amount: 200_000_000 },
-    { label: '3억', amount: 300_000_000 },
-    { label: '5억', amount: 500_000_000 },
+    { label: '+1천만', amount: 10_000_000 },
+    { label: '+5천만', amount: 50_000_000 },
+    { label: '+1억', amount: 100_000_000 },
   ],
   currentCash: [
-    { label: '5천만', amount: 50_000_000 },
-    { label: '1억', amount: 100_000_000 },
-    { label: '1.5억', amount: 150_000_000 },
-    { label: '2억', amount: 200_000_000 },
+    { label: '+1천만', amount: 10_000_000 },
+    { label: '+5천만', amount: 50_000_000 },
+    { label: '+1억', amount: 100_000_000 },
   ],
 } as const;
 

@@ -257,7 +257,7 @@ export function TodoScreen() {
             단계별로 체크해요. 행정 절차 설명과 공식 신청 링크는{' '}
             <Link
               href="/moving"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-primary-deep underline-offset-4 hover:underline dark:text-primary"
             >
               입주·이사 준비 안내
             </Link>

@@ -117,7 +117,7 @@ export default async function MortgageLimitCalculatorPage() {
                 <li>
                   <Link
                     href="/blog/investment/loan-calculator-total-interest-guide"
-                    className="text-primary underline-offset-4 hover:underline"
+                    className="text-primary-deep underline-offset-4 hover:underline dark:text-primary"
                   >
                     대출 계산기는 왜 월 상환액보다 총이자를 먼저 봐야 할까?
                   </Link>
@@ -125,7 +125,7 @@ export default async function MortgageLimitCalculatorPage() {
                 <li>
                   <Link
                     href="/blog/investment/apartment-purchase-extra-costs-checklist"
-                    className="text-primary underline-offset-4 hover:underline"
+                    className="text-primary-deep underline-offset-4 hover:underline dark:text-primary"
                   >
                     아파트 매매 부대비용 총정리: 취득세·중개보수·등기비용 계산
                   </Link>

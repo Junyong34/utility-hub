@@ -91,6 +91,7 @@ export function PrepaymentInputForm({
         <FormSectionGroup>
           <FormFieldGroup
             label="중도 상환 금액"
+            htmlFor="repayment-amount"
             icon={
               <span className="flex w-4 h-4 items-center justify-center text-sm font-bold">
                 ₩
@@ -100,7 +101,6 @@ export function PrepaymentInputForm({
           >
             <AmountInputField
               id="repayment-amount"
-              label=""
               value={repaymentAmountDisplay}
               onChange={onRepaymentAmountChange}
               placeholder="상환 금액을 입력하세요"
@@ -137,6 +137,7 @@ export function PrepaymentInputForm({
           <FormSectionGroup>
             <FormFieldGroup
               label="수수료율"
+              htmlFor="fee-rate"
               icon={<Percent className="w-4 h-4" />}
               description="대출계약서에 명시된 비율"
             >
@@ -180,6 +181,7 @@ export function PrepaymentInputForm({
           <FormSectionGroup>
             <FormFieldGroup
               label="면제기간"
+              htmlFor="exemption-years"
               icon={<Calendar className="w-4 h-4" />}
               description="대출일 기준 이 기간이 지나면 수수료 면제 (0년 입력 시 즉시 면제)"
             >

@@ -96,6 +96,11 @@ export function BasicInfoCard({
   const actualLoanAmount = input.hasDefenseFund
     ? Math.max(0, input.loanAmount - defenseFundAmount)
     : input.loanAmount;
+  const priceLabel = priceSummary.isPresale ? '총 분양가' : '매매가';
+  const loanErrorText =
+    priceSummary.totalPrice > 0 && actualLoanAmount > priceSummary.totalPrice
+      ? `대출금이 ${priceLabel}보다 ${(actualLoanAmount - priceSummary.totalPrice).toLocaleString('ko-KR')}원 많아요. 대출금이나 ${priceLabel}를 확인해 주세요.`
+      : undefined;
 
   const selectedSido = input.regionCode
     ? REGION_OPTIONS.find(sido =>
@@ -204,7 +209,9 @@ export function BasicInfoCard({
   return (
     <Card aria-label={ARIA_LABELS.basicInfoCard}>
       <CardHeader className="space-y-3">
-        <CardTitle>기본 정보</CardTitle>
+        <CardTitle role="heading" aria-level={2}>
+          기본 정보
+        </CardTitle>
         <div
           role="group"
           aria-label="구입 유형"
@@ -248,12 +255,18 @@ export function BasicInfoCard({
               placeholder="500000000"
               unitText="원"
               tooltipContent="분양 계약서에 적힌 순수 주택 분양 가격입니다."
-              quickActions={QUICK_ACTIONS.salePrice.map(action => ({
-                ...action,
-                label: action.label,
-                onSelect: () =>
-                  onChange({ salePrice: input.salePrice + action.amount }),
-              }))}
+              quickActions={[
+                ...QUICK_ACTIONS.salePrice.map(action => ({
+                  ...action,
+                  onSelect: () =>
+                    onChange({ salePrice: input.salePrice + action.amount }),
+                })),
+                {
+                  amount: 0,
+                  label: '지우기',
+                  onSelect: () => onChange({ salePrice: 0 }),
+                },
+              ]}
             />
 
             <AmountInputField
@@ -358,12 +371,18 @@ export function BasicInfoCard({
               placeholder="500000000"
               unitText="원"
               tooltipContent={FIELD_TOOLTIPS.salePrice}
-              quickActions={QUICK_ACTIONS.salePrice.map(action => ({
-                ...action,
-                label: action.label,
-                onSelect: () =>
-                  onChange({ salePrice: input.salePrice + action.amount }),
-              }))}
+              quickActions={[
+                ...QUICK_ACTIONS.salePrice.map(action => ({
+                  ...action,
+                  onSelect: () =>
+                    onChange({ salePrice: input.salePrice + action.amount }),
+                })),
+                {
+                  amount: 0,
+                  label: '지우기',
+                  onSelect: () => onChange({ salePrice: 0 }),
+                },
+              ]}
             />
             <AutoFillProvenanceHint
               sourceTool={autoFilledFields?.salePrice}
@@ -710,12 +729,19 @@ export function BasicInfoCard({
             placeholder="350000000"
             unitText="원"
             tooltipContent={FIELD_TOOLTIPS.loanAmount}
-            quickActions={QUICK_ACTIONS.loanAmount.map(action => ({
-              ...action,
-              label: action.label,
-              onSelect: () =>
-                onChange({ loanAmount: input.loanAmount + action.amount }),
-            }))}
+            errorText={loanErrorText}
+            quickActions={[
+              ...QUICK_ACTIONS.loanAmount.map(action => ({
+                ...action,
+                onSelect: () =>
+                  onChange({ loanAmount: input.loanAmount + action.amount }),
+              })),
+              {
+                amount: 0,
+                label: '지우기',
+                onSelect: () => onChange({ loanAmount: 0 }),
+              },
+            ]}
           />
           <p className="text-xs text-muted-foreground">
             * 대출 인지세는 은행과 절반씩 냅니다 (5천만원 이하 비과세, 1억 이하
@@ -784,17 +810,36 @@ export function BasicInfoCard({
           <AmountInputField
             id="currentCash"
             label={FIELD_LABELS.currentCash}
-            value={input.currentCash.toLocaleString('ko-KR')}
-            onChange={value => handleAmountChange('currentCash', value)}
+            value={
+              input.currentCash > 0 || input.isCurrentCashEntered
+                ? input.currentCash.toLocaleString('ko-KR')
+                : ''
+            }
+            onChange={value =>
+              onChange({
+                currentCash: parseWonInput(value),
+                isCurrentCashEntered: /\d/.test(value),
+              })
+            }
             placeholder="150000000"
             unitText="원"
             tooltipContent={FIELD_TOOLTIPS.currentCash}
-            quickActions={QUICK_ACTIONS.currentCash.map(action => ({
-              ...action,
-              label: action.label,
-              onSelect: () =>
-                onChange({ currentCash: input.currentCash + action.amount }),
-            }))}
+            quickActions={[
+              ...QUICK_ACTIONS.currentCash.map(action => ({
+                ...action,
+                onSelect: () =>
+                  onChange({
+                    currentCash: input.currentCash + action.amount,
+                    isCurrentCashEntered: true,
+                  }),
+              })),
+              {
+                amount: 0,
+                label: '지우기',
+                onSelect: () =>
+                  onChange({ currentCash: 0, isCurrentCashEntered: false }),
+              },
+            ]}
           />
           {giftTaxHref && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-hairline-soft bg-surface/65 px-3 py-2 text-xs">

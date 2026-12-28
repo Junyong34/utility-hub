@@ -18,7 +18,11 @@ test.describe('/tools/home-buying-funds-calculator', () => {
     const totalCost = page.getByText('총 비용', { exact: true }).locator('..');
 
     await expect(salePriceInput).toHaveValue('0');
-    await expect(totalCost).toContainText('1,050,000원');
+    // 매매가가 없으면 이사비·예비비만으로 부족하다고 판정하지 않는다.
+    await expect(page.getByTestId('home-buying-cash-result')).toContainText(
+      '매매가를 입력해 주세요'
+    );
+    await expect(totalCost).toHaveCount(0);
 
     await salePriceInput.fill('500000000');
 
@@ -37,7 +41,7 @@ test.describe('/tools/home-buying-funds-calculator', () => {
     const currentUrl = new URL(page.url());
     expect(currentUrl.searchParams.has('salePrice')).toBe(false);
 
-    await page.getByRole('button', { name: 'URL 복사하여 공유' }).click();
+    await page.getByRole('button', { name: '금액 포함 링크 복사' }).click();
     const sharedUrl = await page.evaluate(() => navigator.clipboard.readText());
     const parsedSharedUrl = new URL(sharedUrl);
     expect(parsedSharedUrl.searchParams.get('share')).toBe('1');
@@ -61,6 +65,54 @@ test.describe('/tools/home-buying-funds-calculator', () => {
     );
 
     await restoredPage.close();
+  });
+
+  test('모바일에서는 입력 위의 요약이 결과 카드와 같은 금액을 보여 주고 결과로 이동한다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/tools/home-buying-funds-calculator');
+    const summary = page.getByTestId('home-buying-mobile-summary');
+    const cashResult = page.getByTestId('home-buying-cash-result');
+    await expect(summary).toHaveCount(0);
+
+    await page.getByLabel('매매가', { exact: true }).fill('500000000');
+    await expect(summary).toContainText('511,512,200원');
+    await expect(cashResult).toContainText('511,512,200원');
+
+    await summary.click();
+    await expect(cashResult).toBeInViewport();
+  });
+
+  test('보유 현금을 입력한 뒤에만 부족 여부를 판정하고, 대출금이 매매가를 넘으면 위아래 합계를 맞춘 채 수정을 안내한다', async ({
+    page,
+  }) => {
+    await page.goto('/tools/home-buying-funds-calculator', {
+      waitUntil: 'domcontentloaded',
+    });
+    const cashResult = page.getByTestId('home-buying-cash-result');
+    const loanInput = page.getByLabel('대출금', { exact: true });
+    const cashInput = page.getByLabel('보유 현금', { exact: true });
+
+    await page.getByLabel('매매가', { exact: true }).fill('300000000');
+    await expect(cashResult).toContainText('보유 현금 입력 전');
+    await expect(cashResult).not.toContainText('부족한 현금');
+
+    await cashInput.fill('0');
+    await expect(cashResult).toContainText('부족한 현금');
+
+    await loanInput.fill('500000000');
+    await expect(loanInput).toHaveAccessibleDescription(
+      /매매가보다 200,000,000원 많아요/
+    );
+    await expect(cashResult).toContainText('판정 보류');
+    await expect(cashResult).toContainText('7,544,460원');
+    await expect(
+      page.getByText('= 총 필요 현금', { exact: true }).locator('..')
+    ).toContainText('7,544,460원');
+
+    await loanInput.fill('200000000');
+    await expect(cashResult).toContainText('부족한 현금');
   });
 
   test('분양 아파트 전환 시 주택가격·발코니 확장비·옵션비용 합계와 중개보수 0원을 반영하고 개인 금액은 URL에서 제외한다', async ({

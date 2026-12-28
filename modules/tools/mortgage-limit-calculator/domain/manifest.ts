@@ -102,6 +102,7 @@ export const MORTGAGE_LIMIT_CALCULATOR_MANIFEST = {
     '마이너스통장 주담대 한도',
     '생애최초 LTV',
   ],
+  searchAliases: ['주택담보대출', 'LTV', '담보대출 한도'],
   category: 'calculator',
   badge: 'NEW',
   color: 'from-primary to-sunshine-700',

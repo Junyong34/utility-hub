@@ -274,6 +274,9 @@ export function listToolItems(): ToolListItem[] {
     badge: manifest.badge,
     color: manifest.color ?? 'from-primary to-sunshine-900',
     category: manifest.category as ToolCategory,
+    ...(manifest.searchAliases
+      ? { searchAliases: manifest.searchAliases }
+      : {}),
   }));
 }
 

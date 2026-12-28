@@ -36,7 +36,7 @@ function ConfidenceTag({
     low: '참고',
   };
   return (
-    <span className="text-[11px] text-muted-foreground">{map[confidence]}</span>
+    <span className="text-xs text-muted-foreground">{map[confidence]}</span>
   );
 }
 
@@ -68,7 +68,9 @@ export function CostBreakdownTable({
   return (
     <Card className="border-hairline-soft shadow-subtle">
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">단계별 필요한 지출</CardTitle>
+        <CardTitle role="heading" aria-level={2} className="text-base">
+          단계별 필요한 지출
+        </CardTitle>
       </CardHeader>
       <CardContent className="pt-0">
         <div className="space-y-6">
@@ -109,7 +111,7 @@ export function CostBreakdownTable({
                               </span>
                               {item.id === 'down-payment' &&
                               hasPaidDownPayment ? (
-                                <span className="rounded bg-surface px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                                <span className="rounded bg-surface px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
                                   기납부 반영
                                 </span>
                               ) : null}
@@ -117,7 +119,7 @@ export function CostBreakdownTable({
                                 <NationalHousingBondInfoDialog />
                               ) : null}
                               {item.calculationMode === 'manual' ? (
-                                <span className="rounded border border-hairline-soft bg-surface px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                                <span className="rounded border border-hairline-soft bg-surface px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
                                   직접입력
                                 </span>
                               ) : null}
@@ -128,7 +130,7 @@ export function CostBreakdownTable({
                               </p>
                             ) : null}
                             {item.formula ? (
-                              <p className="mt-0.5 font-mono text-[11px] text-muted-foreground/80">
+                              <p className="mt-0.5 text-caption text-muted-foreground">
                                 {item.formula}
                               </p>
                             ) : null}
@@ -182,7 +184,7 @@ export function CostBreakdownTable({
                                           onClick={() =>
                                             onManualBondLossChange(undefined)
                                           }
-                                          className="h-7 px-1.5 text-[11px] text-primary-deep"
+                                          className="h-7 px-1.5 text-xs text-primary-deep"
                                         >
                                           자동({bondDiscountRatePercent}%)
                                         </Button>
@@ -194,7 +196,7 @@ export function CostBreakdownTable({
                                     </span>
                                   )}
                                 </div>
-                                <p className="text-[11px] text-muted-foreground">
+                                <p className="text-caption text-muted-foreground">
                                   할인율은 매일 바뀌므로 그날 은행·법무사에
                                   확인하세요.
                                 </p>
@@ -205,7 +207,7 @@ export function CostBreakdownTable({
                             {item.amount.toLocaleString('ko-KR')}원
                           </p>
                         </div>
-                        <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                           <span>
                             {
                               CATEGORY_LABELS[

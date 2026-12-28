@@ -237,6 +237,10 @@ export function MortgageLimitCalculatorForm({
   const entrySourceRef = useRef<CalculatorEntrySource>('direct');
   const [hasEdited, setHasEdited] = useState<boolean>(false);
   const [regionCode, setRegionCode] = useState<string>(initialRegionCode);
+  // 소재지를 고르거나 불러오기 전에는 기본 지역이 예시라는 것을 화면에 알린다.
+  const [isRegionExample, setIsRegionExample] = useState<boolean>(
+    !resolveHousingRegion(searchParams.get('regionCode') ?? '')
+  );
   const [ownedHouseCount, setOwnedHouseCount] = useState<number>(
     initialOwnedHouseCount
   );
@@ -285,6 +289,7 @@ export function MortgageLimitCalculatorForm({
     isCollateralManualRef.current = false;
     setIsCollateralManual(false);
     setRegionCode(DEFAULT_REGION_CODE);
+    setIsRegionExample(true);
     setOwnedHouseCount(0);
     setIsFirstTime(false);
     setAnnualIncome(0);
@@ -790,6 +795,13 @@ export function MortgageLimitCalculatorForm({
         ) {
           setRegionCode(nextRegionCode);
         }
+        if (
+          fundsHandoff?.regionCode ||
+          nextAutoFilled.regionCode ||
+          typeof draftValues.regionCode === 'string'
+        ) {
+          setIsRegionExample(false);
+        }
         if (typeof draftValues.ownedHouseCount === 'number') {
           setOwnedHouseCount(nextOwnedHouseCount);
         }
@@ -1054,6 +1066,7 @@ export function MortgageLimitCalculatorForm({
 
   const handleRegionCodeChange = (nextRegionCode: string) => {
     setRegionCode(nextRegionCode);
+    setIsRegionExample(false);
     setAutoFilledFields(prev => ({ ...prev, regionCode: undefined }));
     setSuggestions(prev => ({ ...prev, regionCode: undefined }));
     if (resolveHousingRegion(nextRegionCode)) {
@@ -1211,6 +1224,7 @@ export function MortgageLimitCalculatorForm({
         resolveHousingRegion(suggestion.value)
       ) {
         setRegionCode(suggestion.value);
+        setIsRegionExample(false);
         setAutoFilledFields(prev => ({
           ...prev,
           regionCode: suggestion.sourceTool,
@@ -1470,6 +1484,103 @@ export function MortgageLimitCalculatorForm({
           <SharedSuggestionBanner items={suggestionItems} />
         ) : null}
 
+        {/* 1. 결과를 내는 데 꼭 필요한 두 값 */}
+        <Card>
+          <CardHeader className="border-b border-hairline-soft">
+            <CardTitle>1. 매매가와 연소득</CardTitle>
+            <CardDescription>
+              두 값을 넣으면 한도를 바로 계산합니다. 연소득은 브라우저
+              주소(URL)에 넣지 않습니다.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6 pt-5">
+            <AmountInputField
+              id="mortgage-sale-price"
+              label="매매가"
+              value={formatNumberWithCommas(salePrice)}
+              onChange={raw => handleSalePriceChange(parseFormattedNumber(raw))}
+              placeholder="매매가를 입력하세요"
+              unitText="원"
+              summaryText={
+                salePrice > 0
+                  ? formatCurrencyToKoreanUnits(salePrice)
+                  : undefined
+              }
+              tooltipContent="계약서 기준 매매가입니다. 취득세·중개보수·비용계산기 연동에 이 금액을 씁니다."
+              quickActions={[
+                {
+                  label: '+5천만',
+                  amount: 50_000_000,
+                  onSelect: () => handleSalePriceChange(salePrice + 50_000_000),
+                },
+                {
+                  label: '+1억',
+                  amount: 100_000_000,
+                  onSelect: () =>
+                    handleSalePriceChange(salePrice + 100_000_000),
+                },
+                {
+                  label: '+5억',
+                  amount: 500_000_000,
+                  onSelect: () =>
+                    handleSalePriceChange(salePrice + 500_000_000),
+                },
+                {
+                  label: '지우기',
+                  amount: 0,
+                  onSelect: () => handleSalePriceChange(0),
+                },
+              ]}
+            />
+            <AutoFillProvenanceHint
+              sourceTool={autoFilledFields.salePrice}
+              fieldLabel="매매가"
+            />
+
+            <AmountInputField
+              id="mortgage-annual-income"
+              label="연소득 (세전 · 부부 합산 시 합산액)"
+              value={formatNumberWithCommas(annualIncome)}
+              onChange={raw =>
+                handleAnnualIncomeChange(parseFormattedNumber(raw))
+              }
+              placeholder="연소득을 입력하세요"
+              unitText="원"
+              summaryText={
+                annualIncome > 0
+                  ? formatCurrencyToKoreanUnits(annualIncome)
+                  : undefined
+              }
+              tooltipContent="소득 심사 기준이 되는 세전 연소득입니다. 부부 합산 심사 시 배우자 연소득을 합산해 입력하세요."
+              quickActions={[
+                {
+                  label: '+500만',
+                  amount: 5_000_000,
+                  onSelect: () =>
+                    handleAnnualIncomeChange(annualIncome + 5_000_000),
+                },
+                {
+                  label: '+1천만',
+                  amount: 10_000_000,
+                  onSelect: () =>
+                    handleAnnualIncomeChange(annualIncome + 10_000_000),
+                },
+                {
+                  label: '+5천만',
+                  amount: 50_000_000,
+                  onSelect: () =>
+                    handleAnnualIncomeChange(annualIncome + 50_000_000),
+                },
+                {
+                  label: '지우기',
+                  amount: 0,
+                  onSelect: () => handleAnnualIncomeChange(0),
+                },
+              ]}
+            />
+          </CardContent>
+        </Card>
+
         <div className="space-y-3 rounded-xl border border-hairline-soft bg-cream-soft/75 p-4 text-sm text-foreground">
           <div className="space-y-2">
             <Label className="text-xs font-semibold text-muted-foreground">
@@ -1524,59 +1635,17 @@ export function MortgageLimitCalculatorForm({
           ) : null}
           <LoanCriteria asOfDate={asOfDate} />
         </div>
-        {/* 1. 집 정보 */}
+
+        {/* 2. 집 정보 */}
         <Card>
           <CardHeader className="border-b border-hairline-soft">
-            <CardTitle>1. 집 정보와 소재지</CardTitle>
+            <CardTitle>2. 집 정보와 소재지</CardTitle>
             <CardDescription>
-              매매가·담보 시가와 소재지에 따라 LTV, 수도권·규제지역 총액 상한,
-              방공제 금액이 자동으로 정해집니다.
+              담보 시가와 소재지에 따라 LTV, 수도권·규제지역 총액 상한, 방공제
+              금액이 자동으로 정해집니다.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6 pt-5">
-            <AmountInputField
-              id="mortgage-sale-price"
-              label="매매가"
-              value={formatNumberWithCommas(salePrice)}
-              onChange={raw => handleSalePriceChange(parseFormattedNumber(raw))}
-              placeholder="매매가를 입력하세요"
-              unitText="원"
-              summaryText={
-                salePrice > 0
-                  ? formatCurrencyToKoreanUnits(salePrice)
-                  : undefined
-              }
-              tooltipContent="계약서 기준 매매가입니다. 취득세·중개보수·비용계산기 연동에 이 금액을 씁니다."
-              quickActions={[
-                {
-                  label: '+5천만',
-                  amount: 50_000_000,
-                  onSelect: () => handleSalePriceChange(salePrice + 50_000_000),
-                },
-                {
-                  label: '+1억',
-                  amount: 100_000_000,
-                  onSelect: () =>
-                    handleSalePriceChange(salePrice + 100_000_000),
-                },
-                {
-                  label: '+5억',
-                  amount: 500_000_000,
-                  onSelect: () =>
-                    handleSalePriceChange(salePrice + 500_000_000),
-                },
-                {
-                  label: '지우기',
-                  amount: 0,
-                  onSelect: () => handleSalePriceChange(0),
-                },
-              ]}
-            />
-            <AutoFillProvenanceHint
-              sourceTool={autoFilledFields.salePrice}
-              fieldLabel="매매가"
-            />
-
             <div className="space-y-2 rounded-xl border border-hairline-soft bg-surface/65 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-muted-foreground">
@@ -1694,6 +1763,15 @@ export function MortgageLimitCalculatorForm({
               sourceTool={autoFilledFields.regionCode}
               fieldLabel="소재지"
             />
+            {isRegionExample ? (
+              <p
+                data-testid="example-region-hint"
+                className="text-caption text-muted-foreground"
+              >
+                예시 지역({getDistrictDisplayLabel(regionCode)})으로 계산하고
+                있어요. 실제 소재지를 선택해 주세요.
+              </p>
+            ) : null}
 
             {resolvedRegion ? (
               <div
@@ -1865,58 +1943,16 @@ export function MortgageLimitCalculatorForm({
           </CardContent>
         </Card>
 
-        {/* 2. 소득과 기존 대출 */}
+        {/* 3. 기존 대출 */}
         <Card>
           <CardHeader className="border-b border-hairline-soft">
-            <CardTitle>2. 연소득과 기존 대출</CardTitle>
+            <CardTitle>3. 기존 대출</CardTitle>
             <CardDescription>
-              연소득·보유 대출·마이너스통장 한도는 브라우저 주소(URL)에 넣지
-              않고 이 화면에서만 계산합니다.
+              보유 대출·마이너스통장 한도는 브라우저 주소(URL)에 넣지 않고 이
+              화면에서만 계산합니다.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6 pt-5">
-            <AmountInputField
-              id="mortgage-annual-income"
-              label="연소득 (세전 · 부부 합산 시 합산액)"
-              value={formatNumberWithCommas(annualIncome)}
-              onChange={raw =>
-                handleAnnualIncomeChange(parseFormattedNumber(raw))
-              }
-              placeholder="연소득을 입력하세요"
-              unitText="원"
-              summaryText={
-                annualIncome > 0
-                  ? formatCurrencyToKoreanUnits(annualIncome)
-                  : undefined
-              }
-              tooltipContent="소득 심사 기준이 되는 세전 연소득입니다. 부부 합산 심사 시 배우자 연소득을 합산해 입력하세요."
-              quickActions={[
-                {
-                  label: '+500만',
-                  amount: 5_000_000,
-                  onSelect: () =>
-                    handleAnnualIncomeChange(annualIncome + 5_000_000),
-                },
-                {
-                  label: '+1천만',
-                  amount: 10_000_000,
-                  onSelect: () =>
-                    handleAnnualIncomeChange(annualIncome + 10_000_000),
-                },
-                {
-                  label: '+5천만',
-                  amount: 50_000_000,
-                  onSelect: () =>
-                    handleAnnualIncomeChange(annualIncome + 50_000_000),
-                },
-                {
-                  label: '지우기',
-                  amount: 0,
-                  onSelect: () => handleAnnualIncomeChange(0),
-                },
-              ]}
-            />
-
             <AmountInputField
               id="mortgage-overdraft-limit"
               label="마이너스통장 한도"
@@ -2021,10 +2057,10 @@ export function MortgageLimitCalculatorForm({
           </CardContent>
         </Card>
 
-        {/* 3. 새 대출 조건 */}
+        {/* 4. 새 대출 조건 */}
         <Card>
           <CardHeader className="border-b border-hairline-soft">
-            <CardTitle>3. 새 대출 조건</CardTitle>
+            <CardTitle>4. 새 대출 조건</CardTitle>
             <CardDescription>
               금리 유형과 만기에 따라 스트레스 금리 가산 비율과 월 상환액이
               달라집니다.
@@ -2139,7 +2175,7 @@ export function MortgageLimitCalculatorForm({
                   <span className="shrink-0 text-sm font-semibold">%</span>
                   <Link
                     href={mortgageRatesHref}
-                    className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary underline underline-offset-4"
+                    className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary-deep underline underline-offset-4 dark:text-primary"
                   >
                     금리 보기
                     <ExternalLink className="h-3.5 w-3.5" />

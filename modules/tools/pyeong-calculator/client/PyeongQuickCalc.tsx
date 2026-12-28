@@ -90,7 +90,7 @@ export function PyeongQuickCalc() {
 
       <Link
         href={buildPyeongCalculatorHref({ area, unit })}
-        className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+        className="inline-flex items-center gap-1 text-sm font-semibold text-primary-deep hover:underline dark:text-primary"
       >
         전용·공급면적까지 자세히 계산
         <ArrowRight aria-hidden="true" className="size-4" />

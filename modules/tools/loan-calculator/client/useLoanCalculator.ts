@@ -17,7 +17,6 @@ import {
   monthsToExactYears,
   resetSingleTool,
   resolveFieldHydration,
-  yearsToMonths,
   type CalculatorSessionState,
   type CalculatorToolId,
   type FieldSuggestion,
@@ -30,6 +29,14 @@ import {
   formatNumberWithCommas,
   parseFormattedNumber,
 } from '@/shared/domain/money-formatting';
+import {
+  monthsToTerm,
+  normalizeExtraMonths,
+  termToMonths,
+  toShareableTerm,
+  type TermInput,
+  type TermUnit,
+} from '@/shared/domain/term-input';
 import {
   LOAN_CALCULATOR_PARAM_KEYS,
   LOAN_LIMITS,
@@ -51,7 +58,9 @@ interface LoanFormState {
   principal: number;
   rate: number;
   term: number;
-  termMode?: 'year' | 'month';
+  /** 연 단위로 볼 때 1년이 안 되는 나머지 개월 */
+  termExtraMonths: number;
+  termMode?: TermUnit;
   method: RepaymentMethod;
   hasCalculated: boolean;
 }
@@ -60,6 +69,7 @@ const DEFAULT_LOAN_FORM_STATE: LoanFormState = {
   principal: 0,
   rate: 0,
   term: 0,
+  termExtraMonths: 0,
   termMode: undefined,
   method: 'equal-payment',
   hasCalculated: false,
@@ -74,11 +84,16 @@ interface LoanSuggestionsState {
 
 /** 예전에 저장한 값이나 공유 링크도 직접 입력과 같은 상한을 따른다. */
 function clampLoanState(state: LoanFormState): LoanFormState {
+  const term = clampLoanTerm(state.term, state.termMode ?? 'month');
   return {
     ...state,
     principal: clampLoanPrincipal(state.principal),
     rate: Math.min(Math.max(state.rate, 0), LOAN_LIMITS.annualRate),
-    term: clampLoanTerm(state.term, state.termMode ?? 'month'),
+    term,
+    termExtraMonths:
+      term < LOAN_LIMITS.years
+        ? normalizeExtraMonths(state.termExtraMonths, state.termMode)
+        : 0,
   };
 }
 
@@ -145,6 +160,8 @@ export function useLoanCalculator() {
         draft.term >= 0
           ? Math.round(draft.term)
           : 0,
+      termExtraMonths:
+        typeof draft.termExtraMonths === 'number' ? draft.termExtraMonths : 0,
       termMode:
         draft.termMode === 'year' || draft.termMode === 'month'
           ? draft.termMode
@@ -283,6 +300,7 @@ export function useLoanCalculator() {
             principal: parsedPrincipal,
             rate: parsedRate,
             term: parsedTerm,
+            termExtraMonths: 0,
             termMode: parsedTermMode ?? undefined,
             method: parsedMethod,
             hasCalculated: valid,
@@ -310,12 +328,20 @@ export function useLoanCalculator() {
   const annualRate = String(activeState.rate);
   const termMode = activeState.termMode;
   const termValue = String(activeState.term);
+  const termExtraMonths = activeState.termExtraMonths;
   const method = activeState.method;
   const hasCalculated = activeState.hasCalculated;
 
   const principalValue = activeState.principal;
   const rateValue = activeState.rate;
-  const termNumValue = activeState.term;
+  const termInput = useMemo<TermInput>(
+    () => ({
+      value: activeState.term,
+      extraMonths: activeState.termExtraMonths,
+    }),
+    [activeState.term, activeState.termExtraMonths]
+  );
+  const months = termToMonths(termInput, termMode ?? 'month');
 
   const canCalculate = useMemo(() => {
     if (!termMode) {
@@ -325,18 +351,13 @@ export function useLoanCalculator() {
     if (
       !Number.isFinite(principalValue) ||
       !Number.isFinite(rateValue) ||
-      !Number.isFinite(termNumValue)
+      !Number.isFinite(months)
     ) {
       return false;
     }
 
-    return principalValue > 0 && rateValue >= 0 && termNumValue > 0;
-  }, [principalValue, rateValue, termNumValue, termMode]);
-
-  const months =
-    termMode === 'year'
-      ? (yearsToMonths(termNumValue) ?? Math.round(termNumValue * 12))
-      : Math.round(termNumValue);
+    return principalValue > 0 && rateValue >= 0 && months > 0;
+  }, [principalValue, rateValue, months, termMode]);
 
   const result = useMemo(
     () =>
@@ -396,42 +417,39 @@ export function useLoanCalculator() {
     [isSharePreview]
   );
 
-  const handleTermModeChange = (newMode: 'year' | 'month') => {
-    if (newMode === termMode) return;
-
-    const currentValue = termNumValue;
-    let nextTerm = currentValue;
-
-    if (termMode && Number.isFinite(currentValue) && currentValue > 0) {
-      if (newMode === 'month') {
-        nextTerm = yearsToMonths(currentValue) ?? Math.round(currentValue * 12);
-      } else {
-        nextTerm = Math.floor(currentValue / 12);
-      }
+  const setTermSuggestionHandled = () => {
+    if (!isSharePreview) {
+      setSuggestions(prev => ({ ...prev, termMonths: undefined }));
     }
+  };
 
+  const commitTerm = (next: TermInput, unit: TermUnit | undefined) => {
     patchState(prev => ({
       ...prev,
-      termMode: newMode,
-      term: nextTerm,
+      term: next.value,
+      termExtraMonths: next.extraMonths,
     }));
+    if (isSharePreview) return;
 
-    if (!isSharePreview) {
-      commitDraftField('termMode', newMode);
-      commitDraftField('term', nextTerm);
-      if (nextTerm > 0) {
-        const months =
-          newMode === 'year'
-            ? (yearsToMonths(nextTerm) ?? Math.round(nextTerm * 12))
-            : Math.round(nextTerm);
-        commitDraftField(
-          'termMonths',
-          months,
-          'loan.newMortgage.termMonths',
-          months
-        );
-      }
+    commitDraftField('term', next.value);
+    commitDraftField('termExtraMonths', next.extraMonths);
+    const nextMonths = unit ? termToMonths(next, unit) : 0;
+    if (nextMonths > 0) {
+      commitDraftField(
+        'termMonths',
+        nextMonths,
+        'loan.newMortgage.termMonths',
+        nextMonths
+      );
     }
+  };
+
+  const handleTermModeChange = (newMode: TermUnit) => {
+    if (newMode === termMode) return;
+
+    patchState(prev => ({ ...prev, termMode: newMode }));
+    if (!isSharePreview) commitDraftField('termMode', newMode);
+    commitTerm(termMode ? monthsToTerm(months, newMode) : termInput, newMode);
   };
 
   const resetCurrentTool = () => {
@@ -502,26 +520,16 @@ export function useLoanCalculator() {
 
   const handleTermValueChange = (value: string) => {
     const parsed = Number(value);
-    const numValue = Number.isFinite(parsed)
-      ? clampLoanTerm(parsed, termMode ?? 'month')
-      : 0;
-    patchState(prev => ({ ...prev, term: numValue }));
-    if (!isSharePreview) {
-      setSuggestions(prev => ({ ...prev, termMonths: undefined }));
-      commitDraftField('term', numValue);
-      if (termMode && numValue > 0) {
-        const months =
-          termMode === 'year'
-            ? (yearsToMonths(numValue) ?? Math.round(numValue * 12))
-            : Math.round(numValue);
-        commitDraftField(
-          'termMonths',
-          months,
-          'loan.newMortgage.termMonths',
-          months
-        );
-      }
-    }
+    setTermSuggestionHandled();
+    commitTerm(
+      {
+        value: Number.isFinite(parsed)
+          ? clampLoanTerm(parsed, termMode ?? 'month')
+          : 0,
+        extraMonths: 0,
+      },
+      termMode
+    );
   };
 
   const handleMethodChange = (value: RepaymentMethod) => {
@@ -582,33 +590,19 @@ export function useLoanCalculator() {
   const addToTerm = (amount: number) => {
     if (!termMode) return;
 
-    const current = termNumValue || 0;
-    const newValue = clampLoanTerm(current + amount, termMode);
-    patchState(prev => ({ ...prev, term: newValue }));
-    if (!isSharePreview) {
-      setSuggestions(prev => ({ ...prev, termMonths: undefined }));
-      commitDraftField('term', newValue);
-      if (newValue > 0) {
-        const months =
-          termMode === 'year'
-            ? (yearsToMonths(newValue) ?? Math.round(newValue * 12))
-            : Math.round(newValue);
-        commitDraftField(
-          'termMonths',
-          months,
-          'loan.newMortgage.termMonths',
-          months
-        );
-      }
-    }
+    const added = termMode === 'year' ? amount * 12 : amount;
+    setTermSuggestionHandled();
+    commitTerm(
+      monthsToTerm(clampLoanTerm(months + added, 'month'), termMode),
+      termMode
+    );
   };
 
   /** 바꿔 본 금리와 기간을 직접 입력한 값처럼 반영한다. */
   const applyConditions = (next: LoanConditions) => {
     handleAnnualRateChange(String(next.annualRate));
-    handleTermValueChange(
-      String(termMode === 'year' ? next.months / 12 : next.months)
-    );
+    setTermSuggestionHandled();
+    commitTerm(monthsToTerm(next.months, termMode ?? 'month'), termMode);
   };
 
   const returnToMine = () => {
@@ -648,15 +642,21 @@ export function useLoanCalculator() {
           value: nextState.termMode,
         });
       }
-      const termMonths =
-        nextState.termMode === 'year'
-          ? (yearsToMonths(nextState.term) ?? Math.round(nextState.term * 12))
-          : Math.round(nextState.term);
+      const termMonths = termToMonths(
+        { value: nextState.term, extraMonths: nextState.termExtraMonths },
+        nextState.termMode ?? 'month'
+      );
       next = commitToolField(next, {
         toolId: TOOL_ID,
         mode: LOAN_MODE,
         fieldName: 'term',
         value: nextState.term,
+      });
+      next = commitToolField(next, {
+        toolId: TOOL_ID,
+        mode: LOAN_MODE,
+        fieldName: 'termExtraMonths',
+        value: nextState.termExtraMonths,
       });
       if (termMonths > 0) {
         next = commitToolField(next, {
@@ -732,6 +732,7 @@ export function useLoanCalculator() {
           ...prev,
           termMode: nextMode,
           term: nextTerm,
+          termExtraMonths: 0,
         }));
         updateCalculatorSession(current => {
           let next = applySuggestedField(current, {
@@ -753,6 +754,12 @@ export function useLoanCalculator() {
             mode: LOAN_MODE,
             fieldName: 'term',
             value: nextTerm,
+          });
+          next = commitToolField(next, {
+            toolId: TOOL_ID,
+            mode: LOAN_MODE,
+            fieldName: 'termExtraMonths',
+            value: 0,
           });
           return next;
         }, sessionGeneration);
@@ -870,17 +877,16 @@ export function useLoanCalculator() {
     return items;
   }, [applySuggestionItem, dismissSuggestionItem, isSharePreview, suggestions]);
 
-  const shareUrl = useMemo(
-    () =>
-      buildLoanShareUrl('/tools/loan-calculator', {
-        principal: principalValue,
-        rate: rateValue,
-        term: termNumValue,
-        termMode,
-        method,
-      }),
-    [principalValue, rateValue, termNumValue, termMode, method]
-  );
+  const shareUrl = useMemo(() => {
+    const shareable = toShareableTerm(termInput, termMode);
+    return buildLoanShareUrl('/tools/loan-calculator', {
+      principal: principalValue,
+      rate: rateValue,
+      term: shareable.value,
+      termMode: shareable.unit,
+      method,
+    });
+  }, [principalValue, rateValue, termInput, termMode, method]);
 
   return {
     principal,
@@ -888,6 +894,7 @@ export function useLoanCalculator() {
     annualRate,
     termMode,
     termValue,
+    termExtraMonths,
     method,
     months,
     showResults,

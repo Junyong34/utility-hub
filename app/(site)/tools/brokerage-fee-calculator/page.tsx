@@ -92,7 +92,7 @@ export default function BrokerageFeeCalculatorPage() {
                 <li>
                   <Link
                     href="/blog/investment/apartment-purchase-extra-costs-checklist"
-                    className="text-primary underline-offset-4 hover:underline"
+                    className="text-primary-deep underline-offset-4 hover:underline dark:text-primary"
                   >
                     아파트 매매 부대비용 총정리: 중개보수
                     상한요율·취득세·등기비용
@@ -101,7 +101,7 @@ export default function BrokerageFeeCalculatorPage() {
                 <li>
                   <Link
                     href="/moving"
-                    className="text-primary underline-offset-4 hover:underline"
+                    className="text-primary-deep underline-offset-4 hover:underline dark:text-primary"
                   >
                     계약부터 전입신고까지 입주·이사 준비 4단계 체크리스트
                   </Link>

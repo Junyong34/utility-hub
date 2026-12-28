@@ -16,7 +16,6 @@ import {
   ChevronDownIcon,
   RotateCcwIcon,
   SearchIcon,
-  WrenchIcon,
   XIcon,
 } from 'lucide-react';
 import { Breadcrumb } from '../../../../shared/ui/breadcrumb.tsx';
@@ -30,6 +29,7 @@ import type {
   ToolGroupWithTools,
   ToolSectionId,
 } from '../domain/catalog.ts';
+import { searchToolGroups } from '../domain/search.ts';
 import { getToolIcon } from '../ui.ts';
 import { cn } from '../../../../shared/ui/class-names.ts';
 import { JangbolCallout } from '../../../../shared/ui/jangbol-callout.tsx';
@@ -124,18 +124,6 @@ function LegacyCategoryQueryEffect({
   }, [category, onTargetSection]);
 
   return null;
-}
-
-function matchesSearchQuery(tool: ToolListItem, query: string): boolean {
-  if (!query) {
-    return true;
-  }
-
-  const lower = query.toLowerCase();
-  return (
-    tool.name.toLowerCase().includes(lower) ||
-    tool.description.toLowerCase().includes(lower)
-  );
 }
 
 function ToolCardLink({
@@ -243,59 +231,28 @@ export function ToolsPageClient({
     [realEstateGroups]
   );
   const livingToolCount = livingTools.length;
-  const totalToolCount = realEstateToolCount + livingToolCount;
 
-  const showRentalBrokerageChip = useMemo(() => {
-    if (!hasBrokerageCalculator) {
-      return false;
-    }
+  const filteredRealEstateGroups = useMemo(
+    () =>
+      isSearching
+        ? searchToolGroups<ToolListItem, ToolGroupWithTools>(
+            realEstateGroups,
+            trimmedSearchQuery
+          )
+        : realEstateGroups,
+    [realEstateGroups, isSearching, trimmedSearchQuery]
+  );
 
-    if (!isSearching) {
-      return true;
-    }
-
-    const q = trimmedSearchQuery.toLowerCase();
-    return (
-      BROKERAGE_CHIP.label.toLowerCase().includes(q) ||
-      '중개보수'.includes(q) ||
-      '복비'.includes(q)
-    );
-  }, [hasBrokerageCalculator, isSearching, trimmedSearchQuery]);
-
-  const filteredRealEstateGroups = useMemo(() => {
-    return realEstateGroups
-      .map(group => {
-        const filteredTools = isSearching
-          ? group.tools.filter(tool =>
-              matchesSearchQuery(tool, trimmedSearchQuery)
-            )
-          : group.tools;
-
-        const includeChip = group.id === 'renting' && showRentalBrokerageChip;
-
-        return {
-          ...group,
-          tools: filteredTools,
-          includeChip,
-        };
-      })
-      .filter(group => group.tools.length > 0 || group.includeChip);
-  }, [
-    realEstateGroups,
-    isSearching,
-    trimmedSearchQuery,
-    showRentalBrokerageChip,
-  ]);
-
-  const filteredLivingTools = useMemo(() => {
-    if (!isSearching) {
-      return livingTools;
-    }
-
-    return livingTools.filter(tool =>
-      matchesSearchQuery(tool, trimmedSearchQuery)
-    );
-  }, [livingTools, isSearching, trimmedSearchQuery]);
+  const filteredLivingTools = useMemo(
+    () =>
+      isSearching
+        ? searchToolGroups<ToolListItem, ToolGroupWithTools>(
+            livingGroups,
+            trimmedSearchQuery
+          ).flatMap(group => group.tools)
+        : livingTools,
+    [livingGroups, livingTools, isSearching, trimmedSearchQuery]
+  );
 
   const hasLivingSearchMatch = isSearching && filteredLivingTools.length > 0;
   const isLivingExpanded = isLivingOpen || hasLivingSearchMatch;
@@ -352,17 +309,12 @@ export function ToolsPageClient({
       <section className="pb-6 pt-0">
         <Breadcrumb items={[{ name: '도구' }]} className="mb-4" />
 
-        <div className="rounded-lg border border-hairline-soft bg-card/90 px-6 py-8 text-left shadow-subtle backdrop-blur-sm sm:text-center">
-          <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-beige-deep bg-cream px-3 py-1 text-xs text-slate">
-            <WrenchIcon className="h-3 w-3 text-primary" />
-            Zento Tools · 부동산 계산기와 생활 도구
-          </span>
-
+        <div className="rounded-lg border border-hairline-soft bg-card/90 px-5 py-5 text-left shadow-subtle sm:px-6 sm:py-8 backdrop-blur-sm sm:text-center">
           <h1 className="mb-2 text-3xl font-bold tracking-tight sm:text-4xl">
             필요한 계산과 비교를{' '}
             <span className="text-primary">찾아보세요</span>
           </h1>
-          <p className="mx-auto mb-6 w-full max-w-[38rem] text-sm leading-relaxed text-muted-foreground break-keep">
+          <p className="mx-auto mb-4 w-full max-w-[38rem] text-sm leading-relaxed text-muted-foreground break-keep">
             집값과 대출 한도 계산부터 잔금·이사, 생활 계산기까지 필요한 도구를
             바로 찾아 씁니다.
           </p>
@@ -396,7 +348,7 @@ export function ToolsPageClient({
 
           <nav
             aria-label="도구 묶음 이동"
-            className="mb-4 flex flex-wrap items-center justify-start gap-2 sm:justify-center"
+            className="flex flex-wrap items-center justify-start gap-2 sm:justify-center"
           >
             <button
               type="button"
@@ -419,32 +371,12 @@ export function ToolsPageClient({
               </span>
             </button>
           </nav>
-
-          <div className="flex flex-wrap items-center justify-start gap-x-3 gap-y-1 text-xs text-muted-foreground sm:justify-center">
-            <span>
-              전체{' '}
-              <strong className="text-foreground">{totalToolCount}개</strong>{' '}
-              도구
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              부동산 계산기{' '}
-              <strong className="text-foreground">
-                {realEstateToolCount}개
-              </strong>
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              생활 도구{' '}
-              <strong className="text-foreground">{livingToolCount}개</strong>
-            </span>
-          </div>
         </div>
       </section>
 
       {isSearching && !hasNoSearchResults ? (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline-soft bg-surface px-4 py-3 text-sm">
-          <p className="text-muted-foreground">
+          <p role="status" className="text-muted-foreground">
             <strong className="text-foreground">
               &ldquo;{trimmedSearchQuery}&rdquo;
             </strong>{' '}
@@ -526,6 +458,11 @@ export function ToolsPageClient({
               <div className="space-y-8">
                 {filteredRealEstateGroups.map(group => {
                   const hubLink = GROUP_HUB_LINKS[group.id];
+                  // 검색 중에는 중개보수 계산기가 카드로 나오므로 바로가기를 겹쳐 두지 않는다.
+                  const includeChip =
+                    group.id === 'renting' &&
+                    hasBrokerageCalculator &&
+                    !isSearching;
 
                   return (
                     <div
@@ -554,9 +491,9 @@ export function ToolsPageClient({
                         </div>
                       ) : null}
 
-                      {group.includeChip || hubLink ? (
+                      {includeChip || hubLink ? (
                         <div className="flex flex-wrap items-center gap-3 pt-1">
-                          {group.includeChip ? (
+                          {includeChip ? (
                             <Link
                               href={BROKERAGE_CHIP.href}
                               className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-cream-soft px-3.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/45 hover:bg-cream hover:text-primary-deep focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 dark:hover:text-primary"

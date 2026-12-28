@@ -138,7 +138,9 @@ export function TaxRuleCard({
   return (
     <Card aria-label={ARIA_LABELS.taxRuleCard}>
       <CardHeader>
-        <CardTitle>세금 및 규제 정보</CardTitle>
+        <CardTitle role="heading" aria-level={2}>
+          세금 및 규제 정보
+        </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
         {/* 조정대상지역 (소재지 자동 판정) */}

@@ -21,6 +21,7 @@ export function LoanCalculatorSection() {
     annualRate,
     termMode,
     termValue,
+    termExtraMonths,
     method,
     months,
     showResults,
@@ -83,6 +84,7 @@ export function LoanCalculatorSection() {
           annualRate={annualRate}
           termMode={termMode}
           termValue={termValue}
+          termExtraMonths={termExtraMonths}
           method={method}
           canCalculate={canCalculate}
           onPrincipalChange={handlePrincipalChange}

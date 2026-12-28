@@ -74,6 +74,15 @@ export {
   sumHomeAcquisitionCosts,
 } from './domain/calculation.ts';
 export {
+  resolveCashJudgement,
+  type CashJudgement,
+  type CashJudgementInput,
+} from './domain/cash-judgement.ts';
+export {
+  summarizeRequiredCash,
+  type RequiredCashSummary,
+} from './domain/cash-summary.ts';
+export {
   summarizePaidAmounts,
   type PaidAmountsInput,
   type PaidAmountsSummary,

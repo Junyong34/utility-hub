@@ -312,7 +312,7 @@ export function DsrResultCard({
                   to_tool: 'loan-calculator',
                 })
               }
-              className="inline-flex min-w-0 items-center gap-1 font-medium text-primary underline-offset-4 hover:underline"
+              className="inline-flex min-w-0 items-center gap-1 font-medium text-primary-deep underline-offset-4 dark:text-primary hover:underline"
             >
               대출 계산기에서 총 이자 확인하기
               <ArrowRight className="h-4 w-4" />
