@@ -10,7 +10,7 @@ export interface JeonseRelatedTool {
 }
 
 const linkClass =
-  'self-start text-sm font-medium text-primary-deep underline underline-offset-4 dark:text-primary';
+  'self-start text-sm font-medium text-primary-text underline underline-offset-4';
 
 export function JeonsePolicyLoanResults({
   report,

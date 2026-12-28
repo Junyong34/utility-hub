@@ -58,7 +58,7 @@ export function PlannerResumeCard() {
         </span>
         {digest.balanceDday ? (
           <>
-            <span className="font-semibold text-primary-deep tabular-nums dark:text-primary">
+            <span className="font-semibold text-primary-text tabular-nums">
               잔금 {digest.balanceDday}
             </span>
             <span className="hidden text-muted-foreground tabular-nums sm:inline">

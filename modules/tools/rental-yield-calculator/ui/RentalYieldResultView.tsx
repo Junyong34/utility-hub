@@ -88,7 +88,7 @@ export function RentalYieldResultView({
           {purchaseCostsHref ? (
             <Link
               href={purchaseCostsHref}
-              className="self-start text-sm font-medium text-primary-deep underline underline-offset-4 dark:text-primary"
+              className="self-start text-sm font-medium text-primary-text underline underline-offset-4"
             >
               주택 구입 비용 다시 계산
             </Link>

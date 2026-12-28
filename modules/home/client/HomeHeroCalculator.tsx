@@ -560,12 +560,12 @@ export function HomeHeroCalculator({
             >
               <CalculatorIcon
                 aria-hidden="true"
-                className="size-4 text-primary-deep dark:text-primary"
+                className="size-4 text-primary-text"
               />
               매매가
             </Label>
             {salePrice > 0 ? (
-              <span className="rounded-full border border-primary/20 bg-cream-soft px-2.5 py-0.5 text-xs font-semibold text-primary-deep tabular-nums dark:bg-cream/35 dark:text-primary">
+              <span className="rounded-full border border-primary/20 bg-cream-soft px-2.5 py-0.5 text-xs font-semibold text-primary-text tabular-nums dark:bg-cream/35">
                 {formatCurrencyToKoreanUnits(salePrice)}
               </span>
             ) : null}
@@ -739,7 +739,7 @@ export function HomeHeroCalculator({
             className="space-y-4 rounded-xl border border-beige-deep/80 bg-cream-soft/75 p-4 dark:border-hairline dark:bg-cream/25"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-primary-deep dark:text-primary">
+              <span className="text-xs font-semibold text-primary-text">
                 예상 부대비용 계산 결과
               </span>
               <span className="rounded-full border border-hairline bg-card px-2.5 py-0.5 text-xs font-semibold text-foreground">
@@ -780,7 +780,7 @@ export function HomeHeroCalculator({
                 <dt className="font-bold text-foreground">
                   예상 부대비용 합계
                 </dt>
-                <dd className="shrink-0 text-lg font-bold text-primary-deep tabular-nums dark:text-primary">
+                <dd className="shrink-0 text-lg font-bold text-primary-text tabular-nums">
                   {estimate.totalExtraCosts.toLocaleString('ko-KR')}원
                 </dd>
               </div>
@@ -840,7 +840,7 @@ export function HomeHeroCalculator({
                         target_tool: 'dsr-calculator',
                       })
                     }
-                    className="font-semibold text-primary-deep underline underline-offset-4 hover:text-primary dark:text-primary"
+                    className="font-semibold text-primary-text underline underline-offset-4"
                   >
                     소득 기준 대출 한도는 DSR 계산기에서
                   </Link>

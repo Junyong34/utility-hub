@@ -290,7 +290,7 @@ export function CashflowTimelineCard({
                   <td
                     className={`py-2 pe-3 text-right font-medium whitespace-nowrap ${
                       event.direction === 'inflow'
-                        ? 'text-primary'
+                        ? 'text-primary-text'
                         : 'text-foreground'
                     }`}
                   >

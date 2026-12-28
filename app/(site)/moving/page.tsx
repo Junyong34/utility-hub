@@ -155,7 +155,7 @@ function StageLinks({ stageId }: { stageId: ChecklistStageId }) {
             className="mt-0.5 size-4 shrink-0 text-primary"
           />
           <span>
-            <span className="font-semibold text-primary group-hover:underline">
+            <span className="font-semibold text-primary-text group-hover:underline">
               {link.label}
             </span>
             <span className="block text-xs text-muted-foreground">
@@ -168,7 +168,7 @@ function StageLinks({ stageId }: { stageId: ChecklistStageId }) {
         <Link
           key={link.href}
           href={link.href}
-          className="inline-flex items-center gap-1 text-sm font-medium hover:text-primary hover:underline"
+          className="inline-flex items-center gap-1 text-sm font-medium hover:text-primary-text hover:underline"
         >
           {link.label}
           <ArrowRight aria-hidden="true" className="size-4" />
@@ -220,7 +220,7 @@ export default function MovingGuidePage() {
                       href={`#stage-${stage.id}`}
                       className="inline-flex h-9 items-center gap-1.5 rounded-full border border-hairline-soft bg-card px-4 text-sm font-medium hover:border-primary/40"
                     >
-                      <span className="text-primary">{stage.order}</span>
+                      <span className="text-primary-text">{stage.order}</span>
                       {stage.title}
                     </a>
                   </li>
@@ -290,7 +290,7 @@ export default function MovingGuidePage() {
                           .map(item => item.label)
                           .join(', ')}
                         …{' '}
-                        <span className="font-semibold text-primary group-open:hidden">
+                        <span className="font-semibold text-primary-text group-open:hidden">
                           {stage.items.length}개 모두 보기
                         </span>
                       </summary>

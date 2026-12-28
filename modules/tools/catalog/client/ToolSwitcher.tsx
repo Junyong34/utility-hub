@@ -192,9 +192,9 @@ export function ToolSwitcher({
       >
         {hasCurrentGroup ? (
           <SelectGroup>
-            <SelectLabel className="flex items-center justify-between gap-2 px-2 py-1.5 text-xs font-semibold text-primary-deep dark:text-primary">
+            <SelectLabel className="flex items-center justify-between gap-2 px-2 py-1.5 text-xs font-semibold text-primary-text">
               <span>{currentGroup.groupName}</span>
-              <span className="rounded-full bg-cream-soft px-1.5 py-0.5 text-[10px] font-semibold text-primary-deep dark:bg-cream/40 dark:text-primary">
+              <span className="rounded-full bg-cream-soft px-1.5 py-0.5 text-[10px] font-semibold text-primary-text dark:bg-cream/40">
                 현재 그룹
               </span>
             </SelectLabel>

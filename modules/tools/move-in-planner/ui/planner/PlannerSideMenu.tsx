@@ -63,7 +63,10 @@ export function PlannerSideMenu({
               >
                 <Icon
                   aria-hidden="true"
-                  className={cn('size-4 shrink-0', active && 'text-primary')}
+                  className={cn(
+                    'size-4 shrink-0',
+                    active && 'text-primary-text'
+                  )}
                 />
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
                 {badge > 0 ? (

@@ -80,9 +80,7 @@ export function HousingHomeScreen({
         className="flex flex-col gap-2 rounded-xl border border-hairline-soft bg-surface/65 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5"
       >
         <div className="space-y-0.5">
-          <p className="text-xs font-semibold text-primary-deep dark:text-primary">
-            주거·생활비
-          </p>
+          <p className="text-xs font-semibold text-primary-text">주거·생활비</p>
           <p className="text-sm text-foreground break-keep">
             집을 찾는 단계부터 계약·대출·입주 이사까지 순서대로 계산하고
             정리합니다.

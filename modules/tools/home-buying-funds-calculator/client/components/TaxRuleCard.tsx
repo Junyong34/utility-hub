@@ -309,7 +309,7 @@ export function TaxRuleCard({
                   감면 금액 직접 입력
                 </Label>
                 {reliefSummary.appliedDeduction > 0 ? (
-                  <span className="text-xs font-semibold text-primary-deep tabular-nums dark:text-primary">
+                  <span className="text-xs font-semibold text-primary-text tabular-nums">
                     −{reliefSummary.appliedDeduction.toLocaleString('ko-KR')}원
                     적용
                   </span>
@@ -443,7 +443,7 @@ export function TaxRuleCard({
                   variant="ghost"
                   size="xs"
                   onClick={onResetStandardPriceAuto}
-                  className="h-6 px-2 text-[11px] text-primary-deep"
+                  className="h-6 px-2 text-[11px] text-primary-text"
                 >
                   매매가 70%로 자동 계산
                 </Button>
@@ -531,7 +531,7 @@ export function TaxRuleCard({
                     onClick={() =>
                       onChange({ manualNationalHousingBond: undefined })
                     }
-                    className="h-6 px-2 text-[11px] text-primary-deep"
+                    className="h-6 px-2 text-[11px] text-primary-text"
                   >
                     자동 계산({discountRatePercent}%)
                   </Button>
@@ -692,7 +692,7 @@ export function TaxRuleCard({
                 <span className="font-semibold text-foreground">
                   신고·납부 기한
                 </span>
-                <span className="text-sm font-bold text-primary-deep tabular-nums dark:text-primary">
+                <span className="text-sm font-bold text-primary-text tabular-nums">
                   {taxDeadline.dueDate}
                 </span>
               </div>

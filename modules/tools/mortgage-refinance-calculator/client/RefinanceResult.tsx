@@ -165,7 +165,7 @@ export function RefinanceResult({
             data-testid="recovery"
             className="text-[2.5rem] leading-[1.15] font-extrabold tracking-tight sm:text-[3.25rem]"
           >
-            <span className="text-primary-deep">{recovery.figure}</span>{' '}
+            <span className="text-primary-text">{recovery.figure}</span>{' '}
             {recovery.rest}
           </h3>
           <p className="leading-relaxed text-muted-foreground">
@@ -243,7 +243,7 @@ export function RefinanceResult({
                     className={cn(
                       'text-lg font-bold tracking-tight tabular-nums sm:text-xl',
                       kind === 'keep' && 'text-muted-foreground',
-                      kind === 'now' && isLess && 'text-primary-deep'
+                      kind === 'now' && isLess && 'text-primary-text'
                     )}
                   >
                     {kind === 'keep' ? '기준' : formatSavingWon(savingWon)}

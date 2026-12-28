@@ -80,7 +80,7 @@ export function CompactModeButton({
       <span
         className={cn(
           'text-xs font-semibold text-center leading-tight',
-          isSelected ? 'text-primary' : 'text-foreground'
+          isSelected ? 'text-primary-text' : 'text-foreground'
         )}
       >
         {label}

@@ -50,7 +50,7 @@ export function BottomNav() {
                   aria-hidden="true"
                   className={cn(
                     'relative z-10 size-[19px]',
-                    isActive && 'text-primary stroke-[2.2]'
+                    isActive && 'text-primary-text stroke-[2.2]'
                   )}
                 />
                 <span className="relative z-10">{item.name}</span>

@@ -67,7 +67,7 @@ function BalanceGroupSection({
         <div className="flex min-w-0 items-start gap-2.5">
           <span
             aria-hidden="true"
-            className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-cream text-xs leading-none font-bold text-primary-deep tabular-nums"
+            className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-cream text-xs leading-none font-bold text-primary-text tabular-nums"
           >
             {groupIndex + 1}
           </span>
@@ -311,7 +311,7 @@ function BalanceCalculator() {
             잔금 필요 현금 (③−④)
           </p>
           <p
-            className="mt-1 text-xl leading-[1.25] font-bold tracking-[-0.01em] whitespace-nowrap text-primary-deep tabular-nums"
+            className="mt-1 text-xl leading-[1.25] font-bold tracking-[-0.01em] whitespace-nowrap text-primary-text tabular-nums"
             data-testid="balance-cash-needed"
           >
             {formatWon(summary.cashNeeded)}

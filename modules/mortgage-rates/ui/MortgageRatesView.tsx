@@ -178,7 +178,7 @@ function MarketSection({
           href={BANK_BOND_RATES_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 shrink-0 items-center gap-1 self-start text-sm font-semibold text-primary hover:underline sm:self-auto"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 self-start text-sm font-semibold text-primary-text hover:underline sm:self-auto"
         >
           신한은행 시장금리에서 금융채 금리 보기
           <ExternalLinkIcon aria-hidden="true" className="size-4" />

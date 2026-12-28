@@ -23,7 +23,7 @@ export function GettingStarted({
         <div className="flex items-center gap-3">
           <Truck
             aria-hidden="true"
-            className="size-8 shrink-0 text-primary-deep dark:text-primary"
+            className="size-8 shrink-0 text-primary-text"
           />
           <h2
             id="truck-start-title"

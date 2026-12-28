@@ -67,7 +67,7 @@ export default function HomeBuyingFundsCalculatorPage() {
                 <p className="mt-2 text-sm break-keep">
                   아직 집값을 정하기 전이라면{' '}
                   <Link
-                    className="font-semibold text-primary-deep underline underline-offset-4"
+                    className="font-semibold text-primary-text underline underline-offset-4"
                     href="/tools/affordable-home-price-calculator"
                   >
                     내 소득으로 살 수 있는 집값 보기

@@ -55,7 +55,7 @@ export function AffordableHomePriceResultView({
           바꾸면 현금만으로 계산할 수 있어요.{' '}
           <a
             href="/tools/loan-calculator"
-            className="underline text-primary-deep"
+            className="underline text-primary-text"
           >
             대출액을 직접 입력해 월 상환액 보기
           </a>

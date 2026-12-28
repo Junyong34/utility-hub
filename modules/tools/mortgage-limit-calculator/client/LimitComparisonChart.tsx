@@ -82,7 +82,7 @@ function ChartTooltipContent({ row }: { row: ChartRow }) {
           : row.inactiveLabel}
       </p>
       {row.isBinding ? (
-        <p className="mt-0.5 font-semibold text-primary">
+        <p className="mt-0.5 font-semibold text-primary-text">
           가장 낮은 한도(막는 기준)
         </p>
       ) : null}

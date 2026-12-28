@@ -95,7 +95,7 @@ export const LottoResults = memo(function LottoResults({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-7 px-2 text-xs border hover:bg-primary/10 hover:text-primary hover:border-primary/50 transition-colors"
+                    className="h-7 px-2 text-xs border hover:bg-primary/10 hover:text-primary-text hover:border-primary/50 transition-colors"
                     aria-label={`게임 ${index + 1} 번호 복사`}
                     onClick={() => void handleCopyNumbers(index, numbers)}
                   >
@@ -107,7 +107,7 @@ export const LottoResults = memo(function LottoResults({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-7 px-2 text-xs border hover:bg-primary/10 hover:text-primary hover:border-primary/50 transition-colors"
+                    className="h-7 px-2 text-xs border hover:bg-primary/10 hover:text-primary-text hover:border-primary/50 transition-colors"
                     aria-label={`게임 ${index + 1} 공유 링크 복사`}
                     onClick={() => void handleCopyShareLink(index, numbers)}
                   >

@@ -53,7 +53,7 @@ export default function GlobalNotFound() {
                   <li key={item.href}>
                     <a
                       href={item.href}
-                      className="text-sm font-medium text-primary hover:underline"
+                      className="text-sm font-medium text-primary-text hover:underline"
                     >
                       {item.name}
                     </a>

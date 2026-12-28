@@ -34,7 +34,7 @@ export function LoanCriteria({ asOfDate }: { asOfDate: string }) {
           비교해요. 디딤돌과 보금자리론은 소득·집값 요건과 최대 금액이 달라요.
         </p>
         <a
-          className="inline-block font-semibold text-primary-deep underline underline-offset-4"
+          className="inline-block font-semibold text-primary-text underline underline-offset-4"
           href="/tools/purchase-policy-loan-eligibility"
         >
           주택구입 정책대출 조건 확인

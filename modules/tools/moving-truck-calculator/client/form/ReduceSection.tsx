@@ -114,7 +114,7 @@ export function ReduceSection({
                 className={cn(
                   'min-h-11 cursor-pointer rounded-full border px-3 text-caption font-medium tabular-nums transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                   selected
-                    ? 'border-primary bg-cream font-semibold text-primary-deep dark:bg-primary/15 dark:text-primary'
+                    ? 'border-primary bg-cream font-semibold text-primary-text dark:bg-primary/15'
                     : 'border-hairline bg-canvas text-muted-foreground hover:text-foreground'
                 )}
               >
@@ -222,7 +222,7 @@ export function ReduceSection({
                   전체 {row.quantity}개
                 </span>
                 {row.disposalPlanned && !row.separateTransport ? (
-                  <span className="ms-1.5 inline-flex items-center rounded-full border border-primary/40 bg-cream px-2 py-0.5 text-micro font-semibold text-primary-deep dark:bg-primary/15 dark:text-primary">
+                  <span className="ms-1.5 inline-flex items-center rounded-full border border-primary/40 bg-cream px-2 py-0.5 text-micro font-semibold text-primary-text dark:bg-primary/15">
                     폐기 예정
                   </span>
                 ) : null}

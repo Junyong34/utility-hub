@@ -224,7 +224,7 @@ export default function AboutPage() {
                   key={item.title}
                   className="border border-border/70 p-5 transition-shadow hover:shadow-md"
                 >
-                  <div className="inline-flex items-center gap-2 text-primary">
+                  <div className="inline-flex items-center gap-2 text-primary-text">
                     <Icon className="h-4 w-4" />
                     <h2 className="font-semibold">{item.title}</h2>
                   </div>
@@ -319,7 +319,7 @@ export default function AboutPage() {
                   <a
                     key={link.href}
                     href={link.href}
-                    className="text-primary underline-offset-4 hover:underline"
+                    className="text-primary-text underline-offset-4 hover:underline"
                   >
                     {link.label}
                   </a>
@@ -327,7 +327,7 @@ export default function AboutPage() {
                   <Link
                     key={link.href}
                     href={link.href}
-                    className="text-primary underline-offset-4 hover:underline"
+                    className="text-primary-text underline-offset-4 hover:underline"
                   >
                     {link.label}
                   </Link>

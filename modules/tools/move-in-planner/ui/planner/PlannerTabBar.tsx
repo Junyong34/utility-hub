@@ -34,7 +34,7 @@ export function PlannerTabBar({ activeId, badges = {} }: PlannerTabBarProps) {
                 className={cn(
                   'relative flex h-[50px] touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-full text-[0.6875rem] leading-none transition-[color,background-color,box-shadow,transform] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 motion-safe:active:scale-[0.96]',
                   active
-                    ? 'bg-canvas font-semibold text-primary-deep shadow-subtle ring-1 ring-hairline/90 dark:bg-canvas/95 dark:text-primary'
+                    ? 'bg-canvas font-semibold text-primary-text shadow-subtle ring-1 ring-hairline/90 dark:bg-canvas/95'
                     : 'font-medium text-muted-foreground hover:text-foreground'
                 )}
               >
@@ -43,7 +43,7 @@ export function PlannerTabBar({ activeId, badges = {} }: PlannerTabBarProps) {
                     aria-hidden="true"
                     className={cn(
                       'size-[19px]',
-                      active && 'text-primary stroke-[2.2]'
+                      active && 'text-primary-text stroke-[2.2]'
                     )}
                   />
                   {badge > 0 ? (

@@ -113,7 +113,7 @@ function EntryCard({
             <span
               className={cn(
                 'ml-0.5 text-[0.7rem] font-semibold',
-                dday.urgent ? 'text-primary-deep' : 'text-muted-foreground'
+                dday.urgent ? 'text-primary-text' : 'text-muted-foreground'
               )}
             >
               {dday.label}
@@ -357,7 +357,7 @@ function MonthView({
                         onSelectDate(day.date);
                         onOpenDay(day.date);
                       }}
-                      className="mt-0.5 self-start rounded-sm px-1 text-[0.68rem] font-semibold text-primary-deep hover:underline"
+                      className="mt-0.5 self-start rounded-sm px-1 text-[0.68rem] font-semibold text-primary-text hover:underline"
                       aria-label={`${formatShortDate(day.date)} 일정 ${hiddenCount}건 더 보기`}
                     >
                       +{hiddenCount}
@@ -455,7 +455,7 @@ function WeekView({
                 <span
                   className={cn(
                     'text-sm font-medium',
-                    day === today && 'text-primary'
+                    day === today && 'text-primary-text'
                   )}
                 >
                   {formatShortDate(day)}

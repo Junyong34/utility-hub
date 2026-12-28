@@ -363,17 +363,17 @@ export function BenefitsHub() {
               className="group flex flex-col justify-between rounded-[24px] border border-[#e3d7c6] bg-card p-5 shadow-[0_12px_32px_rgba(56,46,33,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/45"
             >
               <div className="space-y-2">
-                <span className="inline-flex rounded-full bg-cream-soft px-3 py-1 text-[11px] font-semibold text-primary-deep dark:text-primary">
+                <span className="inline-flex rounded-full bg-cream-soft px-3 py-1 text-[11px] font-semibold text-primary-text">
                   {item.badge}
                 </span>
-                <h3 className="text-base font-semibold text-foreground group-hover:text-primary">
+                <h3 className="text-base font-semibold text-foreground group-hover:text-primary-text">
                   {item.title}
                 </h3>
                 <p className="text-sm leading-6 text-muted-foreground">
                   {item.description}
                 </p>
               </div>
-              <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary-deep dark:text-primary">
+              <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary-text">
                 <span>바로 확인하기</span>
                 <ArrowRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
               </span>

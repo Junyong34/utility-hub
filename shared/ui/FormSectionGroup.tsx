@@ -45,7 +45,7 @@ export function FormFieldGroup({
       {...(htmlFor ? {} : { role: 'group', 'aria-labelledby': labelId })}
     >
       <div className="flex items-center gap-2">
-        {icon && <span className="text-primary">{icon}</span>}
+        {icon && <span className="text-primary-text">{icon}</span>}
         {htmlFor ? (
           <label htmlFor={htmlFor} className={labelClassName}>
             {label}

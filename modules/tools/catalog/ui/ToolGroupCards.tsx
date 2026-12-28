@@ -60,7 +60,7 @@ export function ToolGroupCards({
           </div>
           <Link
             href={`/tools#group-${group.id}`}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-primary-deep hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none dark:text-primary"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-primary-text hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             전체 도구 보기
             <ArrowRightIcon aria-hidden="true" className="size-3.5" />
@@ -79,13 +79,13 @@ export function ToolGroupCards({
                 href={tool.href}
                 className="group flex h-full items-start gap-3.5 rounded-lg border border-hairline-soft bg-card p-4 text-card-foreground shadow-subtle transition-[border-color,background-color,box-shadow] duration-200 hover:border-primary/45 hover:bg-cream-soft/40 hover:shadow-card focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:transition-none"
               >
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-cream-soft text-primary-deep transition-colors group-hover:bg-cream dark:bg-cream/40 dark:text-primary">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-cream-soft text-primary-text transition-colors group-hover:bg-cream dark:bg-cream/40">
                   <Icon aria-hidden="true" className="size-5" />
                 </span>
                 <span className="min-w-0 flex-1 space-y-1">
                   <span className="flex items-center justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-1.5">
-                      <span className="truncate text-sm font-semibold text-foreground transition-colors group-hover:text-primary-deep dark:group-hover:text-primary">
+                      <span className="truncate text-sm font-semibold text-foreground transition-colors group-hover:text-primary-text">
                         {tool.name}
                       </span>
                       {tool.badge ? (
@@ -99,7 +99,7 @@ export function ToolGroupCards({
                     </span>
                     <ArrowUpRightIcon
                       aria-hidden="true"
-                      className="size-4 shrink-0 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary-deep dark:group-hover:text-primary"
+                      className="size-4 shrink-0 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary-text"
                     />
                   </span>
                   <span className="line-clamp-2 block text-xs leading-relaxed text-muted-foreground break-keep">
@@ -116,7 +116,7 @@ export function ToolGroupCards({
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Link
             href={extraChip.href}
-            className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-card px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/45 hover:bg-cream-soft hover:text-primary-deep focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none dark:hover:text-primary"
+            className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-card px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/45 hover:bg-cream-soft hover:text-primary-text focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             {extraChip.label}
             <ArrowRightIcon aria-hidden="true" className="size-3" />

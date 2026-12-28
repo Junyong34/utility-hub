@@ -83,7 +83,7 @@ export function DefenseFundInfoDialog() {
                 <strong className="text-foreground">LTV 70%</strong> → 이론상
                 3.5억 대출 가능
               </p>
-              <p className="mt-2 text-primary-deep dark:text-primary">
+              <p className="mt-2 text-primary-text">
                 <strong>서울 기준</strong>: 3.5억 − 5,500만원 ={' '}
                 <strong>실제 대출 2.95억</strong>
               </p>

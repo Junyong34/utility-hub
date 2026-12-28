@@ -72,7 +72,7 @@ export function ApartmentSummaryCard({
             </Badge>
           ) : null}
           {selected ? (
-            <span className="rounded bg-cream px-1.5 py-0.5 text-[10px] font-semibold text-sunshine-900 dark:text-primary">
+            <span className="rounded bg-cream px-1.5 py-0.5 text-[10px] font-semibold text-sunshine-900 dark:text-primary-text">
               선택됨
             </span>
           ) : null}

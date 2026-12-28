@@ -271,7 +271,7 @@ export function LoanBreakdownCard({
                   <span className="text-foreground">
                     = {dealLabel} 현금 (대출 제외)
                   </span>
-                  <span className="wrap-anywhere text-primary-deep tabular-nums dark:text-primary">
+                  <span className="wrap-anywhere text-primary-text tabular-nums">
                     {formatWon(housingCash)}
                   </span>
                 </div>
@@ -380,7 +380,7 @@ export function LoanBreakdownCard({
                     ? '앞으로 필요한 현금'
                     : '총 필요 현금'}
                 </span>
-                <span className="text-lg font-bold wrap-anywhere text-primary-deep tabular-nums dark:text-primary">
+                <span className="text-lg font-bold wrap-anywhere text-primary-text tabular-nums">
                   {formatWon(requiredCash)}
                 </span>
               </div>

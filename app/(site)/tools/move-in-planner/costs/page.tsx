@@ -15,7 +15,7 @@ export default function MoveInPlannerCostsPage() {
       {calculator && (
         <Link
           href={calculator.href}
-          className="inline-flex min-h-11 items-center text-sm font-medium text-primary-deep underline underline-offset-4 dark:text-primary"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-primary-text underline underline-offset-4"
         >
           양도소득세 계산하기
         </Link>

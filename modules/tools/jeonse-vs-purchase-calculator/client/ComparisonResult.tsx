@@ -223,7 +223,7 @@ export function ComparisonResult({ input, plan }: ComparisonResultProps) {
                 : null}
             </p>
             <details>
-              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-primary-deep underline underline-offset-4 dark:text-primary">
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-primary-text underline underline-offset-4">
                 해마다 쌓이는 비용 표로 보기
               </summary>
               <table className="w-full text-right text-sm tabular-nums">
@@ -292,7 +292,7 @@ export function ComparisonResult({ input, plan }: ComparisonResultProps) {
               소득은 보지 않았어요. 실제로 이만큼 빌릴 수 있는지는{' '}
               <a
                 href="/tools/mortgage-limit-calculator"
-                className="font-medium text-primary-deep underline underline-offset-4 dark:text-primary"
+                className="font-medium text-primary-text underline underline-offset-4"
               >
                 주담대 한도 계산기
               </a>
@@ -325,7 +325,7 @@ export function ComparisonResult({ input, plan }: ComparisonResultProps) {
                 보증료를 넣지 않았어요. 전세 비용은 이보다 더 들 수 있으니{' '}
                 <a
                   href="/tools/jeonse-guarantee-calculator"
-                  className="font-medium text-primary-deep underline underline-offset-4 dark:text-primary"
+                  className="font-medium text-primary-text underline underline-offset-4"
                 >
                   보증 가입 조건
                 </a>

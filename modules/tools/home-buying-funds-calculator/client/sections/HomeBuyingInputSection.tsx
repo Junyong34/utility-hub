@@ -96,7 +96,7 @@ export function HomeBuyingInputSection({
               {requiredCash.toLocaleString('ko-KR')}원
             </span>
           </span>
-          <span className="shrink-0 text-sm font-semibold text-primary-deep dark:text-primary">
+          <span className="shrink-0 text-sm font-semibold text-primary-text">
             결과 보기
           </span>
         </a>

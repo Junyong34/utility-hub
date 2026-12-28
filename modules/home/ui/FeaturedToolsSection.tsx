@@ -33,7 +33,7 @@ export function FeaturedToolsSection({ tools }: { tools: HomeFeaturedTool[] }) {
 
         <Link
           href="/tools"
-          className="group inline-flex items-center gap-1 text-sm font-semibold text-primary-deep hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none dark:text-primary"
+          className="group inline-flex items-center gap-1 text-sm font-semibold text-primary-text hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           전체 도구 보기
           <ArrowRightIcon
@@ -54,12 +54,12 @@ export function FeaturedToolsSection({ tools }: { tools: HomeFeaturedTool[] }) {
                 className="group flex h-full flex-col justify-between gap-4 rounded-xl border border-hairline-soft bg-card p-4 shadow-subtle transition-[border-color,background-color,box-shadow] duration-200 hover:border-primary/45 hover:bg-surface/60 hover:shadow-card focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:transition-none sm:p-5"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <span className="flex size-10 items-center justify-center rounded-lg bg-cream-soft text-primary-deep transition-colors group-hover:bg-cream dark:bg-cream/40 dark:text-primary">
+                  <span className="flex size-10 items-center justify-center rounded-lg bg-cream-soft text-primary-text transition-colors group-hover:bg-cream dark:bg-cream/40">
                     <Icon aria-hidden="true" className="size-5" />
                   </span>
                   <ArrowUpRightIcon
                     aria-hidden="true"
-                    className="size-4 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary-deep dark:group-hover:text-primary"
+                    className="size-4 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary-text"
                   />
                 </div>
                 <div className="space-y-1">

@@ -77,7 +77,7 @@ export default function DsrCalculatorPage() {
                 <li>
                   <Link
                     href="/blog/investment/loan-calculator-total-interest-guide"
-                    className="text-primary-deep underline-offset-4 hover:underline dark:text-primary"
+                    className="text-primary-text underline-offset-4 hover:underline"
                   >
                     대출 계산기는 왜 월 상환액보다 총이자를 먼저 봐야 할까?
                   </Link>
@@ -85,7 +85,7 @@ export default function DsrCalculatorPage() {
                 <li>
                   <Link
                     href="/blog/investment/apartment-purchase-extra-costs-checklist"
-                    className="text-primary-deep underline-offset-4 hover:underline dark:text-primary"
+                    className="text-primary-text underline-offset-4 hover:underline"
                   >
                     아파트 매매 부대비용 총정리: 취득세부터 법무사 비용까지
                   </Link>

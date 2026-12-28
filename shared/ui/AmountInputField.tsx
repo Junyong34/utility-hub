@@ -94,7 +94,7 @@ function AmountInputField({
         </div>
         {summaryText ? (
           <div>
-            <span className="inline-flex min-h-8 items-center rounded-full border border-primary/15 bg-primary/8 px-3 py-1 text-sm font-medium text-primary wrap-anywhere">
+            <span className="inline-flex min-h-8 items-center rounded-full border border-primary/15 bg-primary/8 px-3 py-1 text-sm font-medium text-primary-text wrap-anywhere">
               {summaryText}
             </span>
           </div>

@@ -229,7 +229,7 @@ export function HomeBuyingResultSection({
           <div className="space-y-1 text-xs">
             <div className="flex items-center gap-1.5 font-semibold text-foreground">
               <CalendarDays
-                className="h-4 w-4 text-primary-deep"
+                className="h-4 w-4 text-primary-text"
                 aria-hidden="true"
               />
               <span>

@@ -659,7 +659,7 @@ export function NaverMap({
             <LocateFixed
               aria-hidden="true"
               className={
-                isLocating ? 'size-4 animate-pulse text-primary' : 'size-4'
+                isLocating ? 'size-4 animate-pulse text-primary-text' : 'size-4'
               }
             />
           </button>

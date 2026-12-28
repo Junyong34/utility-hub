@@ -364,7 +364,7 @@ function FaqSection({
         {section.toolHref ? (
           <Link
             href={section.toolHref}
-            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+            className="text-sm font-medium text-primary-text underline-offset-4 hover:underline"
           >
             도구 바로가기 →
           </Link>
@@ -546,7 +546,7 @@ export default function FaqPage() {
           <Card className="border-primary/30 from-primary/10 via-card to-card p-0 bg-gradient-to-br">
             <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between">
               <div className="space-y-3">
-                <span className="bg-primary/15 text-primary inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold">
+                <span className="bg-primary/15 text-primary-text inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold">
                   <MailIcon className="h-3.5 w-3.5" />
                   문의 및 협력
                 </span>
@@ -581,106 +581,112 @@ export default function FaqPage() {
             <div className="mt-4 flex flex-wrap gap-3 text-sm">
               <Link
                 href="/home-buying"
-                className="text-primary hover:underline"
+                className="text-primary-text hover:underline"
               >
                 매매 준비
               </Link>
               {/* 다중 루트 레이아웃 스크립트 격리를 위한 전체 문서 이동 */}
               <a
                 href="/home-buying/apartments"
-                className="text-primary hover:underline"
+                className="text-primary-text hover:underline"
               >
                 아파트 단지 탐색
               </a>
               {/* 다중 루트 레이아웃 스크립트 격리를 위한 전체 문서 이동 */}
               <a
                 href="/home-buying/apartments/report"
-                className="text-primary hover:underline"
+                className="text-primary-text hover:underline"
               >
                 매수 자금 리포트
               </a>
-              <Link href="/moving" className="text-primary hover:underline">
+              <Link
+                href="/moving"
+                className="text-primary-text hover:underline"
+              >
                 입주·이사 준비
               </Link>
-              <Link href="/benefits" className="text-primary hover:underline">
+              <Link
+                href="/benefits"
+                className="text-primary-text hover:underline"
+              >
                 생활·육아·주거 혜택
               </Link>
-              <Link href="/tools" className="text-primary hover:underline">
+              <Link href="/tools" className="text-primary-text hover:underline">
                 전체 도구 모음
               </Link>
               <Link
                 href="/tools/pyeong-calculator"
-                className="text-primary hover:underline"
+                className="text-primary-text hover:underline"
               >
                 평수 계산기
               </Link>
               <Link
                 href="/tools/home-buying-funds-calculator"
-                className="text-primary hover:underline"
+                className="text-primary-text hover:underline"
               >
                 주택 구입 비용 계산기
               </Link>
               <Link
                 href="/tools/acquisition-tax-calculator"
-                className="text-primary hover:underline"
+                className="text-primary-text hover:underline"
               >
                 취득세 계산기
               </Link>
               <Link
                 href="/tools/brokerage-fee-calculator"
-                className="text-primary hover:underline"
+                className="text-primary-text hover:underline"
               >
                 중개보수 계산기
               </Link>
               <Link
                 href="/tools/mortgage-limit-calculator"
-                className="text-primary hover:underline"
+                className="text-primary-text hover:underline"
               >
                 주담대 한도 계산기
               </Link>
               <Link
                 href="/tools/dsr-calculator"
-                className="text-primary hover:underline"
+                className="text-primary-text hover:underline"
               >
                 DSR 계산기
               </Link>
               <Link
                 href="/tools/loan-calculator"
-                className="text-primary hover:underline"
+                className="text-primary-text hover:underline"
               >
                 대출 계산기
               </Link>
               <Link
                 href="/tools/rent-conversion-calculator"
-                className="text-primary hover:underline"
+                className="text-primary-text hover:underline"
               >
                 전월세 전환 계산기
               </Link>
               <Link
                 href="/tools/subscription-score-calculator"
-                className="text-primary hover:underline"
+                className="text-primary-text hover:underline"
               >
                 청약가점 계산기
               </Link>
               <Link
                 href="/tools/gift-tax-calculator"
-                className="text-primary hover:underline"
+                className="text-primary-text hover:underline"
               >
                 증여세 계산기
               </Link>
               <Link
                 href="/tools/capital-gains-tax-calculator"
-                className="text-primary hover:underline"
+                className="text-primary-text hover:underline"
               >
                 양도소득세 계산기
               </Link>
               <Link
                 href="/tools/holding-tax-calculator"
-                className="text-primary hover:underline"
+                className="text-primary-text hover:underline"
               >
                 보유세 계산기
               </Link>
-              <Link href="/blog" className="text-primary hover:underline">
+              <Link href="/blog" className="text-primary-text hover:underline">
                 블로그 전체 보기
               </Link>
             </div>

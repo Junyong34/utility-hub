@@ -64,7 +64,7 @@ function getBadgeClassName(badge: string): string {
   const lowerBadge = badge.toLowerCase();
 
   if (lowerBadge === 'new' || lowerBadge === '신규') {
-    return 'border-primary/40 bg-primary/10 text-primary-deep dark:text-primary';
+    return 'border-primary/40 bg-primary/10 text-primary-text';
   }
   if (lowerBadge === 'popular' || lowerBadge === '인기') {
     return 'border-sunshine-700/50 bg-sunshine-700/12 text-sunshine-900 dark:text-sunshine-300';
@@ -143,7 +143,7 @@ function ToolCardLink({
       <Card className="relative h-full cursor-pointer overflow-hidden border-hairline-soft bg-card py-0 shadow-subtle transition-[border-color,background-color,box-shadow,transform] duration-200 group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:bg-cream-soft/30 group-hover:shadow-card motion-reduce:transform-none motion-reduce:transition-none">
         <CardContent className="flex h-full flex-col p-5">
           <div className="mb-3 flex items-start justify-between gap-2">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-cream-soft text-primary-deep transition-colors group-hover:bg-cream dark:bg-cream/40 dark:text-primary">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-cream-soft text-primary-text transition-colors group-hover:bg-cream dark:bg-cream/40">
               {createElement(getToolIcon(tool.iconName), {
                 'aria-hidden': true,
                 className: 'h-5 w-5',
@@ -163,14 +163,14 @@ function ToolCardLink({
             ) : null}
           </div>
 
-          <Heading className="mb-1.5 text-base font-bold text-foreground transition-colors group-hover:text-primary-deep dark:group-hover:text-primary">
+          <Heading className="mb-1.5 text-base font-bold text-foreground transition-colors group-hover:text-primary-text">
             {tool.name}
           </Heading>
           <p className="mb-4 line-clamp-2 flex-1 text-xs leading-relaxed text-muted-foreground break-keep">
             {tool.description}
           </p>
 
-          <div className="mt-auto inline-flex items-center gap-1 text-xs font-medium text-primary-deep dark:text-primary">
+          <div className="mt-auto inline-flex items-center gap-1 text-xs font-medium text-primary-text">
             사용하기
             <ArrowRightIcon
               aria-hidden="true"
@@ -312,7 +312,7 @@ export function ToolsPageClient({
         <div className="rounded-lg border border-hairline-soft bg-card/90 px-5 py-5 text-left shadow-subtle sm:px-6 sm:py-8 backdrop-blur-sm sm:text-center">
           <h1 className="mb-2 text-3xl font-bold tracking-tight sm:text-4xl">
             필요한 계산과 비교를{' '}
-            <span className="text-primary">찾아보세요</span>
+            <span className="text-primary-text">찾아보세요</span>
           </h1>
           <p className="mx-auto mb-4 w-full max-w-[38rem] text-sm leading-relaxed text-muted-foreground break-keep">
             집값과 대출 한도 계산부터 잔금·이사, 생활 계산기까지 필요한 도구를
@@ -353,20 +353,20 @@ export function ToolsPageClient({
             <button
               type="button"
               onClick={() => scrollToSection('real-estate')}
-              className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-background px-4 py-1.5 text-sm font-medium text-foreground transition-colors hover:border-primary/45 hover:bg-cream hover:text-primary-deep focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 dark:hover:text-primary"
+              className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-background px-4 py-1.5 text-sm font-medium text-foreground transition-colors hover:border-primary/45 hover:bg-cream hover:text-primary-text focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
             >
               <span>부동산 계산기</span>
-              <span className="rounded-full bg-cream-soft px-2 py-0.5 text-xs font-semibold text-primary-deep dark:bg-cream/40 dark:text-primary">
+              <span className="rounded-full bg-cream-soft px-2 py-0.5 text-xs font-semibold text-primary-text dark:bg-cream/40">
                 {realEstateToolCount}
               </span>
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('living')}
-              className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-background px-4 py-1.5 text-sm font-medium text-foreground transition-colors hover:border-primary/45 hover:bg-cream hover:text-primary-deep focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 dark:hover:text-primary"
+              className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-background px-4 py-1.5 text-sm font-medium text-foreground transition-colors hover:border-primary/45 hover:bg-cream hover:text-primary-text focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
             >
               <span>생활 도구</span>
-              <span className="rounded-full bg-cream-soft px-2 py-0.5 text-xs font-semibold text-primary-deep dark:bg-cream/40 dark:text-primary">
+              <span className="rounded-full bg-cream-soft px-2 py-0.5 text-xs font-semibold text-primary-text dark:bg-cream/40">
                 {livingToolCount}
               </span>
             </button>
@@ -381,9 +381,7 @@ export function ToolsPageClient({
               &ldquo;{trimmedSearchQuery}&rdquo;
             </strong>{' '}
             검색 결과{' '}
-            <strong className="text-primary-deep dark:text-primary">
-              {visibleMatchCount}개
-            </strong>
+            <strong className="text-primary-text">{visibleMatchCount}개</strong>
           </p>
           <Button
             type="button"
@@ -496,7 +494,7 @@ export function ToolsPageClient({
                           {includeChip ? (
                             <Link
                               href={BROKERAGE_CHIP.href}
-                              className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-cream-soft px-3.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/45 hover:bg-cream hover:text-primary-deep focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 dark:hover:text-primary"
+                              className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-cream-soft px-3.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/45 hover:bg-cream hover:text-primary-text focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
                             >
                               <span>{BROKERAGE_CHIP.label}</span>
                               <ArrowRightIcon
@@ -509,7 +507,7 @@ export function ToolsPageClient({
                           {hubLink ? (
                             <Link
                               href={hubLink.href}
-                              className="inline-flex items-center gap-1 text-sm font-semibold text-primary-deep hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 dark:text-primary"
+                              className="inline-flex items-center gap-1 text-sm font-semibold text-primary-text hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
                             >
                               <span>{hubLink.label}</span>
                               <ArrowRightIcon

@@ -242,7 +242,7 @@ export function SavingTrendChart({
                 dx={!isLess && isEarly ? 18 : -6}
                 dy={isLess || hasRoomAbove ? -8 : 28}
                 anchor={!isLess && isEarly ? 'start' : 'end'}
-                className="fill-primary-deep text-[13px] font-bold"
+                className="fill-primary-text text-[13px] font-bold"
               />
             }
           />

@@ -373,7 +373,7 @@ export function BlogContent({
                 <Link
                   key={category.slug}
                   href={`/blog/${category.slug}`}
-                  className="underline-offset-4 hover:text-primary hover:underline"
+                  className="underline-offset-4 hover:text-primary-text hover:underline"
                 >
                   {category.name}
                 </Link>

@@ -46,7 +46,7 @@ export function RentTaxCreditResultView({
             <li key={tool.href}>
               <Link
                 href={tool.href}
-                className="font-medium text-primary-deep underline underline-offset-4 dark:text-primary"
+                className="font-medium text-primary-text underline underline-offset-4"
               >
                 {tool.label}
               </Link>
@@ -127,7 +127,7 @@ function ResultDetails({ result }: { result: RentTaxCreditResult }) {
           </p>
           {result.kind === 'unmet' ? (
             <a
-              className="text-sm font-medium text-primary-deep underline underline-offset-4 dark:text-primary"
+              className="text-sm font-medium text-primary-text underline underline-offset-4"
               href={RENT_TAX_CREDIT_SOURCES.cashReceipt}
             >
               국세청 월세 현금영수증 소득공제 안내

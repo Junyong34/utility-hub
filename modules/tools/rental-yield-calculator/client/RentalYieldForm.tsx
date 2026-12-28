@@ -560,7 +560,7 @@ export function RentalYieldForm({
                   <p className="text-sm text-muted-foreground">
                     <Link
                       href={purchaseCostsHref}
-                      className="font-medium text-primary-deep underline underline-offset-4 dark:text-primary"
+                      className="font-medium text-primary-text underline underline-offset-4"
                     >
                       주택 구입 비용 계산기
                     </Link>{' '}

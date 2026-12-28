@@ -1594,7 +1594,7 @@ export function MortgageLimitCalculatorForm({
             />
           </div>
           <div role="note" className="flex items-start gap-2.5 text-xs">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary-deep" />
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary-text" />
             <p className="leading-relaxed text-muted-foreground">
               {incomeCriterion === 'dsr' ? (
                 held ? (
@@ -1627,7 +1627,7 @@ export function MortgageLimitCalculatorForm({
               확인하세요.{' '}
               <Link
                 href="/tools/purchase-policy-loan-eligibility"
-                className="text-primary-deep font-semibold underline underline-offset-4"
+                className="text-primary-text font-semibold underline underline-offset-4"
               >
                 주택구입 정책대출 조건 확인
               </Link>
@@ -2175,7 +2175,7 @@ export function MortgageLimitCalculatorForm({
                   <span className="shrink-0 text-sm font-semibold">%</span>
                   <Link
                     href={mortgageRatesHref}
-                    className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary-deep underline underline-offset-4 dark:text-primary"
+                    className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary-text underline underline-offset-4"
                   >
                     금리 보기
                     <ExternalLink className="h-3.5 w-3.5" />

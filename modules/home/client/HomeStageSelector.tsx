@@ -74,7 +74,7 @@ export function HomeStageSelector({ stages }: HomeStageSelectorProps) {
         className="space-y-4 rounded-2xl border border-hairline-soft bg-card p-5 shadow-subtle sm:p-6"
       >
         <div className="space-y-1">
-          <p className="text-xs font-semibold text-primary-deep dark:text-primary">
+          <p className="text-xs font-semibold text-primary-text">
             {activeStage.title}
           </p>
           <p className="text-sm leading-relaxed text-muted-foreground break-keep">
@@ -96,7 +96,7 @@ export function HomeStageSelector({ stages }: HomeStageSelectorProps) {
                   <span>{link.label}</span>
                   <ArrowRightIcon
                     aria-hidden="true"
-                    className="size-3.5 text-primary-deep dark:text-primary"
+                    className="size-3.5 text-primary-text"
                   />
                 </Link>
               </li>
@@ -116,12 +116,12 @@ export function HomeStageSelector({ stages }: HomeStageSelectorProps) {
                     href={guide.href}
                     className="group flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs font-medium text-foreground transition-colors hover:bg-card focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                   >
-                    <span className="line-clamp-1 group-hover:text-primary-deep dark:group-hover:text-primary">
+                    <span className="line-clamp-1 group-hover:text-primary-text">
                       {guide.title}
                     </span>
                     <ChevronRightIcon
                       aria-hidden="true"
-                      className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary-deep dark:group-hover:text-primary"
+                      className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary-text"
                     />
                   </Link>
                 </li>

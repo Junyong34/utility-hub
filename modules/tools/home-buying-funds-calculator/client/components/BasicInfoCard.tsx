@@ -557,7 +557,7 @@ export function BasicInfoCard({
             <span
               className={`text-sm font-bold wrap-anywhere tabular-nums ${
                 paidSummary.hasAnyPaidAmount
-                  ? 'text-primary-deep dark:text-primary'
+                  ? 'text-primary-text'
                   : 'text-muted-foreground'
               }`}
             >
@@ -715,7 +715,7 @@ export function BasicInfoCard({
                     to_tool: 'mortgage-limit-calculator',
                   })
                 }
-                className="shrink-0 font-semibold text-primary-deep underline underline-offset-4 hover:text-primary"
+                className="shrink-0 font-semibold text-primary-text underline underline-offset-4"
               >
                 주담대 한도 계산해 보기
               </Link>
@@ -848,7 +848,7 @@ export function BasicInfoCard({
               </span>
               <Link
                 href={giftTaxHref}
-                className="font-semibold text-primary-deep underline underline-offset-4 hover:text-primary"
+                className="font-semibold text-primary-text underline underline-offset-4"
               >
                 증여세 계산하기
               </Link>

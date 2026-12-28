@@ -143,7 +143,7 @@ export function DsrResultCard({
             <p className="text-xs font-semibold text-muted-foreground">
               스트레스 DSR
             </p>
-            <p className="mt-2 text-3xl font-bold text-primary">
+            <p className="mt-2 text-3xl font-bold text-primary-text">
               {result.stressedDsr}%
             </p>
           </div>
@@ -289,7 +289,7 @@ export function DsrResultCard({
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <span className="text-muted-foreground">연간 원리금 여유</span>
                 <span
-                  className={`font-semibold ${result.remainingCapacity >= 0 ? 'text-primary' : 'text-destructive'}`}
+                  className={`font-semibold ${result.remainingCapacity >= 0 ? 'text-primary-text' : 'text-destructive'}`}
                 >
                   {currencyFormatter.format(result.remainingCapacity)}
                 </span>
@@ -312,7 +312,7 @@ export function DsrResultCard({
                   to_tool: 'loan-calculator',
                 })
               }
-              className="inline-flex min-w-0 items-center gap-1 font-medium text-primary-deep underline-offset-4 dark:text-primary hover:underline"
+              className="inline-flex min-w-0 items-center gap-1 font-medium text-primary-text underline-offset-4 hover:underline"
             >
               대출 계산기에서 총 이자 확인하기
               <ArrowRight className="h-4 w-4" />

@@ -49,7 +49,7 @@ export function PrepaymentFeeResultCard({
           <p className="text-base font-medium text-foreground">
             예상되는 중도상환수수료는
             <br />약{' '}
-            <span className="text-primary">
+            <span className="text-primary-text">
               {formatCurrencyToKoreanUnits(result.prepaymentFee)}
             </span>
             입니다
@@ -91,7 +91,7 @@ export function PrepaymentFeeResultCard({
           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
             예상 중도상환수수료
           </p>
-          <p className="text-4xl font-bold text-primary">
+          <p className="text-4xl font-bold text-primary-text">
             {currencyFormatter.format(result.prepaymentFee)}
           </p>
           <p className="text-sm text-muted-foreground">
@@ -114,7 +114,7 @@ export function PrepaymentFeeResultCard({
           다른 은행으로 옮기려고 갚는다면{' '}
           <Link
             href="/tools/mortgage-refinance-calculator"
-            className="font-semibold text-primary-deep underline underline-offset-4 hover:text-primary dark:text-primary"
+            className="font-semibold text-primary-text underline underline-offset-4"
           >
             주담대 갈아타기 비교하기
           </Link>

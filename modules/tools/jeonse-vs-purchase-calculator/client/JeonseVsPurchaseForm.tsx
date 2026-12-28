@@ -450,7 +450,7 @@ export function JeonseVsPurchaseForm() {
                     className="max-w-xl"
                   />
                   <details className="text-sm">
-                    <summary className="flex min-h-11 cursor-pointer items-center font-medium text-primary-deep underline underline-offset-4 dark:text-primary">
+                    <summary className="flex min-h-11 cursor-pointer items-center font-medium text-primary-text underline underline-offset-4">
                       규제지역이 어디인지 보기
                     </summary>
                     <p className="leading-relaxed break-keep text-muted-foreground">
@@ -481,7 +481,7 @@ export function JeonseVsPurchaseForm() {
               </div>
 
               <details ref={assumptionsRef}>
-                <summary className="flex min-h-11 cursor-pointer items-center font-medium text-primary-deep underline underline-offset-4 dark:text-primary">
+                <summary className="flex min-h-11 cursor-pointer items-center font-medium text-primary-text underline underline-offset-4">
                   다른 가정도 바꾸기
                 </summary>
                 <div className="grid min-w-0 gap-4 pt-2 calculator-fields">

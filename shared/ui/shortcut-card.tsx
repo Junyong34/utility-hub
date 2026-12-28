@@ -32,7 +32,7 @@ export function ShortcutCard({
       {icon ? (
         <span
           aria-hidden="true"
-          className="flex size-11 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary [&>svg]:size-5"
+          className="flex size-11 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary-text [&>svg]:size-5"
         >
           {icon}
         </span>

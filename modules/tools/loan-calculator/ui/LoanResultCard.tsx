@@ -60,7 +60,7 @@ export function LoanResultCard({
             동안
             <br />
             <span className="font-medium">{annualRate}%</span>{' '}
-            <span className="font-medium text-primary">
+            <span className="font-medium text-primary-text">
               {repaymentMethodLabel}
             </span>
             으로 대출 받았을 때
@@ -71,7 +71,7 @@ export function LoanResultCard({
               : method === 'equal-principal'
                 ? '첫 달에 '
                 : '매월 이자로 '}
-            <span className="text-primary">
+            <span className="text-primary-text">
               {formatCurrencyToKoreanUnits(result.monthlyPayment)}
             </span>
             을 갚아야 합니다.
@@ -107,7 +107,7 @@ export function LoanResultCard({
           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
             {paymentLabel}
           </p>
-          <p className="text-4xl font-bold text-primary">
+          <p className="text-4xl font-bold text-primary-text">
             {currencyFormatter.format(result.monthlyPayment)}
           </p>
           <p className="text-sm text-muted-foreground">

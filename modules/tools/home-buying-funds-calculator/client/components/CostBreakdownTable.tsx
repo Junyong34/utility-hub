@@ -84,7 +84,7 @@ export function CostBreakdownTable({
                   {/* 단계 헤더 */}
                   <div className="flex items-baseline justify-between gap-2 border-b border-hairline-soft pb-1.5">
                     <div className="flex items-baseline gap-2">
-                      <span className="font-mono text-xs font-semibold text-primary-deep tabular-nums dark:text-primary">
+                      <span className="font-mono text-xs font-semibold text-primary-text tabular-nums">
                         {String(stageIndex + 1).padStart(2, '0')}
                       </span>
                       <h3 className="text-sm font-bold text-foreground">
@@ -184,7 +184,7 @@ export function CostBreakdownTable({
                                           onClick={() =>
                                             onManualBondLossChange(undefined)
                                           }
-                                          className="h-7 px-1.5 text-xs text-primary-deep"
+                                          className="h-7 px-1.5 text-xs text-primary-text"
                                         >
                                           자동({bondDiscountRatePercent}%)
                                         </Button>
@@ -231,7 +231,7 @@ export function CostBreakdownTable({
         <div className="mt-6 rounded-lg border border-beige-deep/80 bg-cream-soft/75 px-4 py-3.5 dark:border-hairline dark:bg-cream/25">
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-sm font-bold text-foreground">총 비용</span>
-            <span className="text-2xl font-bold wrap-anywhere text-primary-deep tabular-nums dark:text-primary">
+            <span className="text-2xl font-bold wrap-anywhere text-primary-text tabular-nums">
               {displayTotalAmount.toLocaleString('ko-KR')}
               <span className="ms-0.5 text-base font-semibold">원</span>
             </span>

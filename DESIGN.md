@@ -9,6 +9,7 @@ colors:
   primary: '#ff6a00'
   primary-deep: '#c94b00'
   on-primary: '#fffaf0'
+  primary-text: '#b84300'
   primary-action: '#c94b00'
   primary-action-active: '#a83a08'
   on-primary-action: '#fffdf8'
@@ -304,7 +305,8 @@ components:
 - **Primary (`#ff6a00`)**: 로고, 활성 표시선, 포커스 링, 진행 막대, 차트 1번 시리즈처럼 글자가 올라가지 않는 강조에 사용합니다.
 - **Primary Action (`#c94b00`)**: 핵심 CTA, 배지, 선택된 항목처럼 글자나 아이콘이 올라가는 오렌지 배경입니다. 누르거나 올렸을 때는 `primary-action-active (#a83a08)`를 씁니다.
 - **On Primary Action (`#fffdf8`)**: Primary Action 위의 텍스트와 아이콘 색상입니다. 라이트 4.60:1, 다크 6.91:1이며 `tests/contracts/color-contrast.test.mjs`가 4.5:1을 확인합니다.
-- **Primary Deep (`#c94b00`)**: 밝은 배경 위의 오렌지 글자와 테두리에 사용합니다.
+- **Primary Text (`#b84300`)**: 밝은 배경 위의 오렌지 글자, 링크, 상태를 나타내는 아이콘에 `text-primary-text`로 사용합니다. 크림 계열 배경에서도 4.5:1을 넘으며 다크 값이 따로 있어 `dark:text-primary`를 붙이지 않습니다. `text-primary`는 글자 옆 장식 아이콘에만 씁니다.
+- **Primary Deep (`#c94b00`)**: 테두리, 지도 표시, 차트 계열에 사용합니다. 크림 배경 위에서 4.5:1에 못 미치므로 글자에는 쓰지 않습니다.
 - **On Primary (`#fffaf0`)**: 로고 심볼처럼 Primary 위에 놓는 도형 색상입니다. 글자에는 쓰지 않습니다.
 - **Sunshine 보조 팔레트** (`app/globals.css`): `--sunshine-300 (#ffd58a)`, `--sunshine-500 (#ffb238)`, `--sunshine-700 (#f47b20)`, `--sunshine-800 (#dd5f0e)`, `--sunshine-900 (#a83a08)`, `--yellow-saturated (#ffd21f)`는 히어로 선셋 그라데이션(`--hero-sunset-gradient`), 스트라이프 밴드(`--sunset-stripe-gradient`), Recharts 차트 시리즈에 사용합니다.
 
@@ -345,6 +347,7 @@ components:
 | :----------------------------------------- | :-------------------- | :-------------------- |
 | `primary` / `primary-deep`                 | `#ff6a00` / `#c94b00` | `#ff7a18` / `#f05f00` |
 | `on-primary`                               | `#fffaf0`             | `#1f140d`             |
+| `primary-text`                             | `#b84300`             | `#ff7a18`             |
 | `primary-action` / `primary-action-active` | `#c94b00` / `#a83a08` | `#ff7a18` / `#f05f00` |
 | `on-primary-action`                        | `#fffdf8`             | `#1f140d`             |
 | `canvas` / `surface`                       | `#fffdf8` / `#faf7ef` | `#14100d` / `#1f1914` |

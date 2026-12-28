@@ -51,4 +51,23 @@ for (const [theme, selector] of [
       );
     });
   }
+
+  for (const surface of [
+    'canvas',
+    'surface',
+    'surface-cream',
+    'cream-soft',
+    'cream',
+    'footer-cream',
+  ]) {
+    test(`primary_text_meets_wcag_aa_on_${surface}_in_${theme}_theme`, () => {
+      const colors = readThemeColors(selector);
+      const ratio = contrast(colors['primary-text'], colors[surface]);
+
+      assert.ok(
+        ratio >= WCAG_AA_TEXT_CONTRAST,
+        `${theme} ${surface} 위 글자 대비가 ${ratio.toFixed(2)}:1입니다.`
+      );
+    });
+  }
 }

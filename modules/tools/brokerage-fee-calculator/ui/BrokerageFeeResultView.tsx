@@ -52,7 +52,7 @@ export function BrokerageFeeResultView({
           {won(result.totalWithVat)}
         </p>
         {result.taxType === 'unknown' ? (
-          <p className="text-sm font-medium text-primary">
+          <p className="text-sm font-medium text-primary-text">
             일반과세자라면 부가세 10%({won(result.vatMaxAmount)})가 추가돼 최대{' '}
             {won(result.maxTotalWithVat)}까지 나올 수 있어요.
           </p>

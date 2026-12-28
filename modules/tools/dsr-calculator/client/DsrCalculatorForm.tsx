@@ -122,7 +122,7 @@ export function DsrCalculatorForm({
                 href={DSR_DEFINITION_REFERENCE.href}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-primary-deep underline-offset-4 hover:underline dark:text-primary"
+                className="inline-flex items-center gap-1 font-medium text-primary-text underline-offset-4 hover:underline"
               >
                 {DSR_DEFINITION_REFERENCE.label}
                 <ExternalLink aria-hidden="true" className="h-4 w-4" />
@@ -236,7 +236,7 @@ export function DsrCalculatorForm({
                       href={reference.href}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-sm font-medium text-primary-deep underline-offset-4 hover:underline dark:text-primary"
+                      className="inline-flex items-center gap-1 text-sm font-medium text-primary-text underline-offset-4 hover:underline"
                     >
                       {reference.label}
                       <ExternalLink className="h-4 w-4" />

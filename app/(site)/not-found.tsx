@@ -41,7 +41,7 @@ export default function NotFound() {
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  className="text-sm font-medium text-primary hover:underline"
+                  className="text-sm font-medium text-primary-text hover:underline"
                 >
                   {item.name}
                 </Link>

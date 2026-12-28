@@ -178,7 +178,7 @@ export function ApartmentBudgetForm({
             const form = event.currentTarget.closest('form');
             if (form) onDetail(new FormData(form));
           }}
-          className="inline-block pt-1 font-semibold text-primary-deep underline underline-offset-4"
+          className="inline-block pt-1 font-semibold text-primary-text underline underline-offset-4"
         >
           기존 대출까지 넣고 계산하기
         </a>
@@ -306,7 +306,7 @@ function BudgetBreakdown({
           : ''}
       </p>
       <details>
-        <summary className="cursor-pointer py-1 font-semibold text-primary-deep">
+        <summary className="cursor-pointer py-1 font-semibold text-primary-text">
           이 가격이 나온 이유
         </summary>
         <div className="space-y-2 border-t border-hairline-soft pt-2">

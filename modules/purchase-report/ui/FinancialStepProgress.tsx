@@ -34,7 +34,7 @@ export function FinancialStepProgress({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="flex flex-wrap items-baseline gap-2">
-          <span className="text-xs font-bold tracking-wide text-primary">
+          <span className="text-xs font-bold tracking-wide text-primary-text">
             STEP {activeStep} / {steps.length}
           </span>
           {activeItem ? (
@@ -126,7 +126,7 @@ export function FinancialStepProgress({
                     className={cn(
                       'mt-0.5 hidden text-[11px] sm:block',
                       isActive
-                        ? 'font-medium text-primary'
+                        ? 'font-medium text-primary-text'
                         : showCheck
                           ? 'text-muted-foreground'
                           : 'text-muted-foreground/80'

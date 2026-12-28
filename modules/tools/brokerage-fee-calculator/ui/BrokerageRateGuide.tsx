@@ -138,7 +138,7 @@ export function BrokerageRateGuide() {
                 href={source.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-primary-deep underline underline-offset-4 dark:text-primary"
+                className="text-primary-text underline underline-offset-4"
               >
                 {source.label}
               </a>

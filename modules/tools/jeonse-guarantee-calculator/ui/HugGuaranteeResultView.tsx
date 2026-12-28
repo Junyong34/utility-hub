@@ -129,7 +129,7 @@ export function HugGuaranteeResultView({
             </ul>
             <a
               href={HUG_SOURCES.product}
-              className="font-medium text-primary-deep underline underline-offset-4 dark:text-primary"
+              className="font-medium text-primary-text underline underline-offset-4"
             >
               HUG의 가입 조건과 신청 방법 보기
             </a>

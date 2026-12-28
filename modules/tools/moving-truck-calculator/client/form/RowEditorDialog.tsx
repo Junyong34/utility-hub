@@ -366,7 +366,7 @@ export function RowEditorDialog({
                           className={cn(
                             'flex min-h-11 min-w-0 cursor-pointer flex-col items-start justify-center gap-0.5 rounded-lg border px-2.5 py-1.5 text-start transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                             active
-                              ? 'border-primary bg-cream text-primary-deep dark:bg-primary/15 dark:text-primary'
+                              ? 'border-primary bg-cream text-primary-text dark:bg-primary/15'
                               : 'border-hairline bg-canvas text-foreground hover:bg-cream-soft/70'
                           )}
                         >
