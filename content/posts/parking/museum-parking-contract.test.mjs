@@ -77,9 +77,10 @@ test('museum parking guides separate verified facts from recent visit tips', () 
     'TL;DR',
     '주차장 이용방법',
     '공식 주차 정보 표',
-    '아이 동반 주차 팁',
+    // 방문 후기가 없는 글은 팁 대신 확인할 정보를 안내한다.
+    '(?:아이 동반 주차 팁|방문 전에 확인할 정보)',
     '만차·대체 동선',
-    '방문 전 체크포인트',
+    '방문 전 (?:체크포인트|확인사항)',
     'FAQ',
     '출처',
     '결론',
@@ -92,7 +93,7 @@ test('museum parking guides separate verified facts from recent visit tips', () 
     let previousSectionIndex = -1;
 
     for (const section of requiredSections) {
-      const sectionIndex = content.indexOf(`## ${section}`);
+      const sectionIndex = content.search(new RegExp(`^## ${section}`, 'm'));
 
       assert.equal(
         sectionIndex > previousSectionIndex,
@@ -110,9 +111,9 @@ test('museum parking guides separate verified facts from recent visit tips', () 
     assert.equal(
       /\|\s*(?:2026\s*)?(?:방문\s*)?후기\s*\|[\s\S]*?\|\s*2026-\d{2}-\d{2}\s*\|/.test(
         content
-      ) || content.includes('2026년 방문 후기 미확보'),
+      ) || /^## 방문 전에 확인할 정보$/m.test(content),
       true,
-      `${slug} needs dated 2026 visit evidence or the official-only marker`
+      `${slug} needs dated 2026 visit evidence or the official-only section`
     );
     assert.equal(
       /!\[[^\]]*\]\(https?:\/\//.test(content),

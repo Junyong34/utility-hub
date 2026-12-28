@@ -1,6 +1,7 @@
 ---
 title: '서울어린이대공원 주차요금과 아이 동반 방문 팁'
 date: '2026-05-08'
+updatedAt: '2026-12-28'
 author: 'Zento 편집실'
 excerpt: '서울어린이대공원 정문·상상나라·후문·구의문 주차장 위치, 요금, 만차 시간대, 아이 동반 주차 동선을 공식 안내 기준으로 정리합니다.'
 tags:
@@ -50,7 +51,8 @@ thumbnail: '/images/blog/seoul-children-grand-park-parking/thumbnail-v1.webp'
 | 주요 감면      | 장애인·국가유공자 등 80%, 경차·저공해차·다둥이 행복카드 등 50% 항목 확인 필요 |
 | 만차 주의 시간 | 봄철 금·토·일·공휴일 10:30~16:30                                              |
 
-![서울어린이대공원 주차장 위치 약도](/images/blog/seoul-children-grand-park-parking/02-location-map.webp)
+<street-view position="37.55073,127.07678" pan="-20" place="서울어린이대공원 정문 주차장" caption="정문 쪽 지상 주차장입니다. 네 곳 가운데 규모가 가장 작아 먼저 찹니다.">
+</street-view>
 
 승용차 기준 2시간 주차는 약 3,600원, 3시간은 약 5,400원, 4시간은 약 7,200원입니다. 공식 주차안내에는 별도 최대요금 항목이 없습니다. 오래 머무를 계획이라면 예상 이용 시간을 기준으로 요금을 계산하세요.
 
@@ -181,6 +183,6 @@ thumbnail: '/images/blog/seoul-children-grand-park-parking/thumbnail-v1.webp'
 아이와 함께라면 어느 주차장을 고르는지보다 언제 도착하는지가 더 중요합니다. 봄철 주말·공휴일 10:30~16:30에는 공식 안내상 만차 가능성이 높습니다. 예약이 있거나 짐이 많지 않다면 처음부터 대중교통을 이용하는 편이 수월합니다.
 
 <small>
-최신 업데이트: 2026-05-08<br />
+최신 업데이트: 2026-12-28<br />
 작성자 전문성: Zento 편집실
 </small>
