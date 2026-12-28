@@ -122,7 +122,7 @@ const CALLOUT_CONFIGS: Readonly<
 };
 
 function renderCalloutIcon(icon: JangbolCalloutConfig['icon']) {
-  const iconClass = 'size-5 shrink-0 text-primary-deep dark:text-primary';
+  const iconClass = 'size-5 shrink-0 text-primary-text';
 
   switch (icon) {
     case 'calendar':
@@ -182,7 +182,7 @@ export function JangbolCallout({
           <div className="flex flex-wrap items-center gap-2">
             <Badge
               variant="outline"
-              className="border-primary/30 bg-card text-xs font-semibold text-primary-deep dark:text-primary"
+              className="border-primary/30 bg-card text-xs font-semibold text-primary-text"
             >
               {config.badge}
             </Badge>

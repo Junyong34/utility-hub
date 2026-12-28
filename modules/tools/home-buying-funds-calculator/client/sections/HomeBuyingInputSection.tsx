@@ -13,7 +13,11 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/shared/ui/collapsible';
-import type { HomeBuyingInput } from '../../public';
+import {
+  summarizeRequiredCash,
+  type HomeBuyingInput,
+  type HomeBuyingResult,
+} from '../../public';
 import { AdvancedOptionsCard } from '../components/AdvancedOptionsCard';
 import { BasicInfoCard } from '../components/BasicInfoCard';
 import { PracticalCostCard } from '../components/PracticalCostCard';
@@ -22,6 +26,7 @@ import type { FundsAutoFilledFields } from '../hooks/useHomeBuyingFundsCalculato
 
 interface HomeBuyingInputSectionProps {
   input: HomeBuyingInput;
+  result: HomeBuyingResult;
   onChange: (updates: Partial<HomeBuyingInput>) => void;
   onReset: () => void;
   onResetAll: () => void;
@@ -38,6 +43,7 @@ interface HomeBuyingInputSectionProps {
 
 export function HomeBuyingInputSection({
   input,
+  result,
   onChange,
   onReset,
   onResetAll,
@@ -53,6 +59,7 @@ export function HomeBuyingInputSection({
 }: HomeBuyingInputSectionProps) {
   const [isPracticalOpen, setIsPracticalOpen] = useState(false);
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
+  const { requiredCash, judgement } = summarizeRequiredCash(input, result);
 
   return (
     <div className="space-y-5">
@@ -70,6 +77,30 @@ export function HomeBuyingInputSection({
       ) : null}
 
       <SharedSuggestionBanner items={suggestionItems} />
+
+      {/* 모바일은 결과가 입력 아래에 있어 합계를 먼저 보여 준다. */}
+      {judgement.status !== 'awaiting-price' ? (
+        <a
+          href="#home-buying-result"
+          data-testid="home-buying-mobile-summary"
+          className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-hairline bg-card px-4 py-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:hidden"
+        >
+          <span className="min-w-0">
+            <span className="block text-caption text-muted-foreground">
+              필요한 현금
+              {judgement.status === 'loan-exceeds-price'
+                ? ' · 대출금 확인 필요'
+                : ''}
+            </span>
+            <span className="block text-lg font-bold wrap-anywhere text-foreground tabular-nums">
+              {requiredCash.toLocaleString('ko-KR')}원
+            </span>
+          </span>
+          <span className="shrink-0 text-sm font-semibold text-primary-text">
+            결과 보기
+          </span>
+        </a>
+      ) : null}
 
       {/* 기본 정보 - 항상 표시 */}
       <BasicInfoCard

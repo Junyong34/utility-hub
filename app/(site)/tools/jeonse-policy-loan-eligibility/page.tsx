@@ -69,7 +69,7 @@ export default function JeonsePolicyLoanEligibilityPage() {
                 지금은 현행 기준으로 판정해요.{' '}
                 <a
                   href={JEONSE_POLICY.notices.plannedRelief}
-                  className="text-primary-deep underline underline-offset-4 dark:text-primary"
+                  className="text-primary-text underline underline-offset-4"
                 >
                   2026년 12월 22일 발표
                 </a>

@@ -29,13 +29,13 @@ export function JeonsePolicyLoanGuide() {
       >
         <a
           href={JEONSE_POLICY.notices.assets}
-          className="text-primary-deep underline underline-offset-4 dark:text-primary"
+          className="text-primary-text underline underline-offset-4"
         >
           2027년 순자산 기준 공지
         </a>
         <a
           href={JEONSE_POLICY.notices.newlywedIncome}
-          className="text-primary-deep underline underline-offset-4 dark:text-primary"
+          className="text-primary-text underline underline-offset-4"
         >
           신혼 소득 특례 공지
         </a>

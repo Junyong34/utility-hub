@@ -28,7 +28,7 @@ export function StatTile({
       <span
         className={cn(
           'font-semibold tabular-nums leading-tight',
-          emphasis ? 'text-2xl text-primary' : 'text-xl'
+          emphasis ? 'text-2xl text-primary-text' : 'text-xl'
         )}
       >
         {value}

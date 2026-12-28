@@ -29,6 +29,7 @@ export const HOLDING_TAX_CALCULATOR_MANIFEST = {
     '6월 1일 과세기준일',
     '공정시장가액비율 재산세',
   ],
+  searchAliases: ['재산세', '종부세', '종합부동산세'],
   features: [
     '주택별 재산세와 합산 종부세',
     '고령자와 장기보유 공제',

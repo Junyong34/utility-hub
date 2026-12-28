@@ -401,7 +401,7 @@ export function NaverMap({
             label.className =
               'absolute bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border px-2 py-1 text-xs font-bold shadow-sm group-hover:visible group-focus-visible:visible ' +
               (active
-                ? 'border-primary-deep bg-primary-deep text-primary-foreground'
+                ? 'border-primary-action bg-primary-action text-on-primary-action'
                 : 'border-hairline-strong bg-surface text-foreground');
             button.append(dot, label);
             const marker = new sdk.Marker({
@@ -659,7 +659,7 @@ export function NaverMap({
             <LocateFixed
               aria-hidden="true"
               className={
-                isLocating ? 'size-4 animate-pulse text-primary' : 'size-4'
+                isLocating ? 'size-4 animate-pulse text-primary-text' : 'size-4'
               }
             />
           </button>

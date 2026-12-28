@@ -34,7 +34,7 @@ export function FinancialStepProgress({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="flex flex-wrap items-baseline gap-2">
-          <span className="text-xs font-bold tracking-wide text-primary">
+          <span className="text-xs font-bold tracking-wide text-primary-text">
             STEP {activeStep} / {steps.length}
           </span>
           {activeItem ? (
@@ -96,7 +96,7 @@ export function FinancialStepProgress({
                   className={cn(
                     'flex size-8 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold',
                     isActive
-                      ? 'border-transparent bg-primary text-primary-foreground shadow-xs ring-4 ring-primary/15'
+                      ? 'border-transparent bg-primary-action text-on-primary-action shadow-xs ring-4 ring-primary/15'
                       : showCheck
                         ? 'border-transparent bg-foreground text-canvas ring-4 ring-canvas'
                         : 'border-hairline-soft bg-canvas text-muted-foreground ring-4 ring-canvas group-hover:border-primary/50 group-hover:text-foreground'
@@ -126,7 +126,7 @@ export function FinancialStepProgress({
                     className={cn(
                       'mt-0.5 hidden text-[11px] sm:block',
                       isActive
-                        ? 'font-medium text-primary'
+                        ? 'font-medium text-primary-text'
                         : showCheck
                           ? 'text-muted-foreground'
                           : 'text-muted-foreground/80'

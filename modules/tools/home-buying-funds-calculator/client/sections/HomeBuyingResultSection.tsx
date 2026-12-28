@@ -17,6 +17,7 @@ import {
   resolvePurchasePrice,
   sumHomeAcquisitionCosts,
   summarizePaidAmounts,
+  summarizeRequiredCash,
   type AcquisitionTaxDeadline,
   type HomeBuyingInput,
   type HomeBuyingResult,
@@ -92,10 +93,7 @@ export function HomeBuyingResultSection({
   );
 
   // 이미 납부한 금액이 있으면 총 필요 현금에서 차감해 앞으로 필요한 현금과 현재 남은 현금을 바로 대조한다.
-  const requiredCash = Math.max(
-    0,
-    result.minRequiredCash - paidSummary.totalPaidAmount
-  );
+  const { requiredCash, judgement } = summarizeRequiredCash(input, result);
 
   const resolvedRegion = input.regionCode
     ? resolveHousingRegion(input.regionCode)
@@ -184,20 +182,36 @@ export function HomeBuyingResultSection({
     else setRentalHandoffFailed(true);
   };
 
+  const heroCard = (
+    <FinalCashHeroCard
+      judgement={judgement}
+      requiredCash={requiredCash}
+      currentCash={currentCash}
+      totalPaidAmount={paidSummary.totalPaidAmount}
+      priceLabel={priceSummary.isPresale ? '총 분양가' : '매매가'}
+    />
+  );
+
+  // 매매가가 없으면 이사비·예비비만 더한 금액이 결과처럼 보이므로 상세를 숨긴다.
+  if (judgement.status === 'awaiting-price') {
+    return (
+      <div className="space-y-5">
+        <p className="text-sm font-semibold text-muted-foreground">계산 결과</p>
+        {heroCard}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       {/* 결과 영역 상단 액션 */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="space-y-2">
         <p className="text-sm font-semibold text-muted-foreground">계산 결과</p>
         <ShareButton />
       </div>
 
-      {/* 핵심 결과 카드: 부족한 현금 / 남는 현금 */}
-      <FinalCashHeroCard
-        requiredCash={requiredCash}
-        currentCash={currentCash}
-        totalPaidAmount={paidSummary.totalPaidAmount}
-      />
+      {/* 핵심 결과 카드: 필요한 현금 → 부족·여유 */}
+      {heroCard}
 
       {/* 금액 그룹 3단 요약 (매매·분양 현금 / 세금·부대비용 / 총 필요 현금) */}
       <CostSummaryCards
@@ -215,7 +229,7 @@ export function HomeBuyingResultSection({
           <div className="space-y-1 text-xs">
             <div className="flex items-center gap-1.5 font-semibold text-foreground">
               <CalendarDays
-                className="h-4 w-4 text-primary-deep"
+                className="h-4 w-4 text-primary-text"
                 aria-hidden="true"
               />
               <span>
@@ -272,10 +286,12 @@ export function HomeBuyingResultSection({
         loanAmount={input.loanAmount}
         hasDefenseFund={input.hasDefenseFund}
         defenseFundAmount={defenseFundAmount}
+        loanExcessAmount={result.loanExcessAmount}
         housingCash={totalHousingCash}
         totalTaxes={totalTaxes}
         totalPracticalCosts={totalPracticalCosts}
         totalOtherCosts={totalOtherCosts}
+        requiredCash={requiredCash}
         paidSummary={paidSummary}
       />
 

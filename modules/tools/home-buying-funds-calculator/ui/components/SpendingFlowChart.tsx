@@ -130,7 +130,7 @@ export function SpendingFlowChart({
         <div className="mt-5 rounded-lg border border-beige-deep/80 bg-cream-soft/75 px-4 py-3.5 dark:border-hairline dark:bg-cream/25">
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-sm font-bold text-foreground">전체 합계</span>
-            <span className="text-2xl font-bold wrap-anywhere text-primary-deep tabular-nums dark:text-primary">
+            <span className="text-2xl font-bold wrap-anywhere text-primary-text tabular-nums">
               {displayTotalAmount.toLocaleString('ko-KR')}
               <span className="ml-0.5 text-base font-semibold">원</span>
             </span>

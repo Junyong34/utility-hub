@@ -42,7 +42,7 @@ export function RepaymentMethodTable({
               {REPAYMENT_METHODS.find(({ value }) => value === row.method)
                 ?.label ?? row.method}
               {row.method === selected ? (
-                <span className="block text-xs font-medium text-primary-deep dark:text-primary">
+                <span className="block text-xs font-medium text-primary-text">
                   지금 선택
                 </span>
               ) : null}

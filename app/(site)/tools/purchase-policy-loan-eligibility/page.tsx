@@ -66,7 +66,7 @@ export default function PurchasePolicyLoanEligibilityPage() {
                 이하예요.{' '}
                 <a
                   href={PURCHASE_POLICY.fundAssets.href}
-                  className="text-primary-deep underline underline-offset-4 dark:text-primary"
+                  className="text-primary-text underline underline-offset-4"
                 >
                   기금 공지
                 </a>

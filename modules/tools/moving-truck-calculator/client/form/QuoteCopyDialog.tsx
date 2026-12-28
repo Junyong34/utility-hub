@@ -79,10 +79,7 @@ export function QuoteCopyDialog({
         />
 
         {copyState === 'copied' ? (
-          <p
-            role="status"
-            className="text-sm font-medium text-primary-deep dark:text-primary"
-          >
+          <p role="status" className="text-sm font-medium text-primary-text">
             견적 문의용 목록을 복사했어요.
           </p>
         ) : copyState === 'failed' ? (

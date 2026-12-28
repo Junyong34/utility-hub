@@ -28,7 +28,7 @@ export function StepList({ steps, className }: StepListProps) {
           ) : null}
           <span
             aria-hidden="true"
-            className="relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
+            className="relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-action text-sm font-semibold text-on-primary-action"
           >
             {index + 1}
           </span>

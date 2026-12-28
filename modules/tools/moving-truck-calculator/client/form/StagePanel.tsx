@@ -348,7 +348,7 @@ export function StagePanel({
                             className={cn(
                               'min-h-11 cursor-pointer rounded-full border px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                               active
-                                ? 'border-primary bg-cream font-semibold text-primary-deep dark:bg-primary/15 dark:text-primary'
+                                ? 'border-primary bg-cream font-semibold text-primary-text dark:bg-primary/15'
                                 : 'border-hairline bg-canvas text-muted-foreground hover:text-foreground'
                             )}
                           >

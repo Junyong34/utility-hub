@@ -58,7 +58,7 @@ export function CapitalGainsTaxResultView({
                 href={CAPITAL_GAINS_TAX_POLICY.lowerSurcharge.source}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="self-start font-medium text-primary-deep underline underline-offset-4 dark:text-primary"
+                className="self-start font-medium text-primary-text underline underline-offset-4"
               >
                 개정 소득세법 부칙 제14조 보기
               </a>

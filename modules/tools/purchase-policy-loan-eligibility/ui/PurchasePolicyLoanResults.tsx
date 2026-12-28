@@ -86,7 +86,7 @@ export function PurchasePolicyLoanResults({
                   )}
                   <a
                     href={product.href}
-                    className="self-start text-sm font-medium text-primary-deep underline underline-offset-4 dark:text-primary"
+                    className="self-start text-sm font-medium text-primary-text underline underline-offset-4"
                   >
                     {product.name} 공식 신청 안내
                   </a>
@@ -103,7 +103,7 @@ export function PurchasePolicyLoanResults({
                 <Link
                   key={tool.href}
                   href={tool.href}
-                  className="text-sm font-medium text-primary-deep underline underline-offset-4 dark:text-primary"
+                  className="text-sm font-medium text-primary-text underline underline-offset-4"
                 >
                   {tool.label}
                 </Link>

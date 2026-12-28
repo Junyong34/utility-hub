@@ -56,7 +56,7 @@ export function CalculatorCategoryLinks({
         <h2 className={`${headingClass} text-foreground`}>{title}</h2>
         <Link
           href="/tools"
-          className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+          className="text-xs font-medium text-primary-text underline-offset-4 hover:underline"
         >
           전체 도구 보기 →
         </Link>

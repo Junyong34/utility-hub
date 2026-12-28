@@ -2,7 +2,7 @@ export function PriorityGuide() {
   return (
     <nav
       aria-label="공식 기준"
-      className="flex flex-wrap gap-4 text-sm text-primary-deep underline underline-offset-4 dark:text-primary"
+      className="flex flex-wrap gap-4 text-sm text-primary-text underline underline-offset-4"
     >
       <a href="https://www.law.go.kr/법령/주택공급에관한규칙/제27조">
         국민주택 제27조

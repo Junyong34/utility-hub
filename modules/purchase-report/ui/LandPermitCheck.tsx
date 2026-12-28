@@ -89,7 +89,7 @@ export function LandPermitCheck({
           href="https://www.eum.go.kr/"
           target="_blank"
           rel="noreferrer"
-          className="font-semibold text-primary-deep underline underline-offset-2"
+          className="font-semibold text-primary-text underline underline-offset-2"
         >
           토지이음
         </a>

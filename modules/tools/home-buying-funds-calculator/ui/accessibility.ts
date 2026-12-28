@@ -29,7 +29,6 @@ export const ARIA_LABELS = {
   // 버튼
   calculateButton: '필요자금 계산하기',
   resetButton: '초기화',
-  shareButton: 'URL 복사하여 공유',
 
   // 카드
   basicInfoCard: '기본 정보 입력',

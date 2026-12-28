@@ -97,6 +97,8 @@ export function useAcquisitionTax() {
   const [autoFilledFields, setAutoFilledFields] =
     useState<AcquisitionTaxAutoFilledFields>({});
   const [suggestions, setSuggestions] = useState<AcqSuggestionsMap>({});
+  // 소재지를 고르거나 불러오기 전에는 기본 지역이 예시라는 것을 화면에 알린다.
+  const [isRegionExample, setIsRegionExample] = useState(true);
   const [sessionGeneration, setSessionGeneration] = useState<number>(0);
 
   const didHydrateRef = useRef(false);
@@ -117,6 +119,7 @@ export function useAcquisitionTax() {
     const nextSuggestions: AcqSuggestionsMap = {};
     let nextSession: CalculatorSessionState = initialSession;
     let sessionChanged = false;
+    let hasRegion = false;
 
     if (
       typeof draftValues.housesAfter === 'string' &&
@@ -183,6 +186,7 @@ export function useAcquisitionTax() {
       resolveHousingRegion(regionRes.draftValue)
     ) {
       nextQuery.regionCode = regionRes.draftValue;
+      hasRegion = true;
       if (
         regionRes.draftProvenance === 'auto-filled' &&
         regionRes.draftSourceTool
@@ -198,6 +202,7 @@ export function useAcquisitionTax() {
       resolveHousingRegion(regionRes.sharedEntry.value)
     ) {
       nextQuery.regionCode = regionRes.sharedEntry.value;
+      hasRegion = true;
       nextAutoFilled.regionCode = regionRes.sharedEntry.sourceTool;
       nextSession = recordAutoFilledField(nextSession, {
         toolId: TOOL_ID,
@@ -296,6 +301,7 @@ export function useAcquisitionTax() {
     }
 
     setQuery(nextQuery);
+    setIsRegionExample(!hasRegion);
     setAutoFilledFields(nextAutoFilled);
     setSuggestions(nextSuggestions);
   }, []);
@@ -308,6 +314,7 @@ export function useAcquisitionTax() {
         setIsSharePreview(false);
         setPreviewQuery(null);
         setQuery(DEFAULT_ACQUISITION_TAX_QUERY);
+        setIsRegionExample(true);
         setAutoFilledFields({});
         setSuggestions({});
         stripAcquisitionTaxUrlParams();
@@ -520,6 +527,7 @@ export function useAcquisitionTax() {
       }
 
       setQuery(prev => ({ ...prev, ...nextPatch }));
+      if (nextPatch.regionCode !== undefined) setIsRegionExample(false);
       setAutoFilledFields(prev => {
         let changed = false;
         const next = { ...prev };
@@ -568,6 +576,7 @@ export function useAcquisitionTax() {
     setIsSharePreview(false);
     setPreviewQuery(null);
     setQuery(previewQuery);
+    setIsRegionExample(!explicitPreviewKeysRef.current.has('regionCode'));
     setAutoFilledFields({});
     setSuggestions({});
 
@@ -593,6 +602,7 @@ export function useAcquisitionTax() {
     setIsSharePreview(false);
     setPreviewQuery(null);
     setQuery(DEFAULT_ACQUISITION_TAX_QUERY);
+    setIsRegionExample(true);
     setAutoFilledFields({});
 
     const updated = updateCalculatorSession(
@@ -623,6 +633,7 @@ export function useAcquisitionTax() {
     setIsSharePreview(false);
     setPreviewQuery(null);
     setQuery(DEFAULT_ACQUISITION_TAX_QUERY);
+    setIsRegionExample(true);
     setAutoFilledFields({});
     setSuggestions({});
   }, []);
@@ -699,6 +710,7 @@ export function useAcquisitionTax() {
       }, sessionGeneration);
 
       setQuery(prev => ({ ...prev, ...queryUpdate }));
+      if (queryUpdate.regionCode !== undefined) setIsRegionExample(false);
       setAutoFilledFields(prev => {
         const next = { ...prev };
         for (const f of group.fields) delete next[f];
@@ -840,6 +852,8 @@ export function useAcquisitionTax() {
     resetAll,
     buildShareUrl,
     isSharePreview,
+    // 공유 링크의 지역은 보낸 사람의 조건이므로 예시로 부르지 않는다.
+    isRegionExample: isRegionExample && !isSharePreview,
     returnToMyConditions,
     applySharedConditions,
     autoFilledFields,

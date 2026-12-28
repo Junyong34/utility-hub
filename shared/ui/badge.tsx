@@ -9,7 +9,7 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground',
+        default: 'bg-primary-action text-on-primary-action',
         secondary: 'bg-cream-deeper text-foreground',
         cream: 'bg-cream-deeper text-foreground',
         dark: 'bg-ink text-on-dark dark:bg-foreground dark:text-background',
@@ -19,7 +19,7 @@ const badgeVariants = cva(
           'border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground',
         ghost:
           'hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50',
-        link: 'text-primary underline-offset-4 hover:underline',
+        link: 'text-primary-text underline-offset-4 hover:underline',
       },
     },
     defaultVariants: {

@@ -157,12 +157,12 @@ export function RateSummaryCard({
         <div className="border-t border-hairline-soft pt-3.5">
           <Link
             href={MORTGAGE_RATES_PATH}
-            className="group inline-flex w-full items-center justify-between gap-2 text-sm font-semibold text-foreground transition-colors hover:text-primary-deep focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none dark:hover:text-primary"
+            className="group inline-flex w-full items-center justify-between gap-2 text-sm font-semibold text-foreground transition-colors hover:text-primary-text focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             <span>은행별 공시 금리 보기</span>
             <ArrowRightIcon
               aria-hidden="true"
-              className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary-deep dark:group-hover:text-primary"
+              className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary-text"
             />
           </Link>
         </div>

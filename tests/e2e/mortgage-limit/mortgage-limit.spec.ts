@@ -1,6 +1,20 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('/tools/mortgage-limit-calculator', () => {
+  test('소재지를 정하지 않았을 때만 예시 지역이라고 알린다', async ({
+    page,
+  }) => {
+    const hint = page.getByTestId('example-region-hint');
+    await page.goto('/tools/mortgage-limit-calculator');
+    await expect(hint).toContainText('서울특별시 종로구');
+
+    await page.goto('/tools/mortgage-limit-calculator?regionCode=11680');
+    await expect(
+      page.getByRole('combobox', { name: '시·군·구' })
+    ).toContainText('강남구');
+    await expect(hint).toHaveCount(0);
+  });
+
   test('매매가와 연소득으로 한도와 방공제 실수령액을 계산하고 비용계산기로 안전하게 넘긴다', async ({
     page,
   }) => {

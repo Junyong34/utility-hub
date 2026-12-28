@@ -87,6 +87,7 @@ export function AcquisitionTaxForm({
     resetAll,
     buildShareUrl,
     isSharePreview,
+    isRegionExample,
     returnToMyConditions,
     applySharedConditions,
     autoFilledFields,
@@ -289,6 +290,15 @@ export function AcquisitionTaxForm({
               sourceTool={autoFilledFields.regionCode}
               fieldLabel="소재지"
             />
+            {isRegionExample ? (
+              <p
+                data-testid="example-region-hint"
+                className="text-caption text-muted-foreground"
+              >
+                예시 지역({selectedSido?.name} {selectedDistrict?.name})으로
+                계산하고 있어요. 실제 소재지를 선택해 주세요.
+              </p>
+            ) : null}
 
             {resolvedRegion ? (
               <div

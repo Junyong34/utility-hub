@@ -134,12 +134,12 @@ export function ApartmentTradeList({
                           {formatCompactKoreanWon(record.priceWon)}
                         </span>
                         {directDeal ? (
-                          <span className="rounded bg-cream px-1.5 py-0.5 text-xs font-semibold text-sunshine-900 dark:text-primary">
+                          <span className="rounded bg-cream px-1.5 py-0.5 text-xs font-semibold text-sunshine-900 dark:text-primary-text">
                             직거래
                           </span>
                         ) : null}
                         {isHighest ? (
-                          <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-sunshine-900 dark:text-primary">
+                          <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-sunshine-900 dark:text-primary-text">
                             최고
                           </span>
                         ) : null}

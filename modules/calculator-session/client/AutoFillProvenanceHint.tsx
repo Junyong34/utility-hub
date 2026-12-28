@@ -20,7 +20,7 @@ export function AutoFillProvenanceHint({
       className="text-xs leading-relaxed text-muted-foreground"
     >
       {fieldLabel
-        ? `${toolLabel}에서 ${fieldLabel}을(를) 자동으로 불러왔어요.`
+        ? `${toolLabel}에서 불러온 ${fieldLabel}`
         : `${toolLabel}에서 자동으로 불러왔어요.`}
     </p>
   );

@@ -172,6 +172,27 @@ test.describe('/tools/loan-calculator', () => {
     );
   });
 
+  test('기간 단위를 바꿔도 23개월이 그대로 남고, 입력마다 이름이 있다', async ({
+    page,
+  }) => {
+    await page.goto('/tools/loan-calculator');
+    await expect(
+      page.getByRole('textbox', { name: '대출 원금' })
+    ).toBeVisible();
+    await expect(
+      page.getByRole('spinbutton', { name: '연 이자율' })
+    ).toBeVisible();
+
+    const term = page.getByRole('spinbutton', { name: '상환 기간' });
+    await page.getByLabel('월', { exact: true }).click();
+    await term.fill('23');
+    await page.getByLabel('년', { exact: true }).click();
+    await expect(term).toHaveValue('1');
+    await expect(term).toHaveAccessibleDescription(/총 23개월로 계산해요/);
+    await page.getByLabel('월', { exact: true }).click();
+    await expect(term).toHaveValue('23');
+  });
+
   test('중도상환수수료 계산기는 기본 면제기간 3년으로 수수료를 계산한다', async ({
     page,
   }) => {

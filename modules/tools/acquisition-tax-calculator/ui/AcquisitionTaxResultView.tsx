@@ -195,7 +195,7 @@ export function AcquisitionTaxResultView({
               </span>
               <span
                 data-testid="acquisition-tax-due-date"
-                className="text-sm font-bold tabular-nums text-primary-deep dark:text-primary"
+                className="text-sm font-bold tabular-nums text-primary-text"
               >
                 {result.deadline.dueDate}
               </span>

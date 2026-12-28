@@ -84,9 +84,7 @@ export function CostSummaryCards({
             <p
               className={cn(
                 'text-lg font-bold wrap-anywhere tabular-nums',
-                stat.highlighted
-                  ? 'text-primary-deep dark:text-primary'
-                  : 'text-foreground'
+                stat.highlighted ? 'text-primary-text' : 'text-foreground'
               )}
             >
               {stat.value.toLocaleString('ko-KR')}
@@ -95,7 +93,7 @@ export function CostSummaryCards({
             {stat.percentLine ? (
               <p
                 data-testid="extra-costs-ratio"
-                className="text-xs font-semibold text-primary-deep tabular-nums dark:text-primary"
+                className="text-xs font-semibold text-primary-text tabular-nums"
               >
                 {stat.percentLine}
               </p>

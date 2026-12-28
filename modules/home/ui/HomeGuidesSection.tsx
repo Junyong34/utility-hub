@@ -26,7 +26,7 @@ export function HomeGuidesSection({ guides }: { guides: HomeGuideItem[] }) {
         </div>
         <Link
           href="/blog"
-          className="group inline-flex items-center gap-1 text-sm font-semibold text-primary-deep hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none dark:text-primary"
+          className="group inline-flex items-center gap-1 text-sm font-semibold text-primary-text hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           블로그 보기
           <ArrowRightIcon
@@ -50,7 +50,7 @@ export function HomeGuidesSection({ guides }: { guides: HomeGuideItem[] }) {
                 {String(index + 1).padStart(2, '0')}
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="text-sm leading-snug font-semibold text-foreground transition-colors group-hover:text-primary-deep dark:group-hover:text-primary">
+                <span className="text-sm leading-snug font-semibold text-foreground transition-colors group-hover:text-primary-text">
                   {guide.title}
                 </span>
                 {guide.description ? (
@@ -61,7 +61,7 @@ export function HomeGuidesSection({ guides }: { guides: HomeGuideItem[] }) {
               </span>
               <ChevronRightIcon
                 aria-hidden="true"
-                className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary-deep dark:group-hover:text-primary"
+                className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary-text"
               />
             </Link>
           </li>

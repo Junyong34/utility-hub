@@ -36,11 +36,7 @@ export function DeferredSectionCard({
           type="button"
           size="sm"
           variant={onManualInput ? 'default' : 'outline'}
-          className={
-            onManualInput
-              ? 'h-auto min-h-9 max-w-full whitespace-normal bg-primary-deep text-canvas dark:bg-primary dark:text-on-primary'
-              : 'h-auto min-h-9 max-w-full whitespace-normal'
-          }
+          className="h-auto min-h-9 max-w-full whitespace-normal"
           disabled={loading}
           onClick={onLoad}
         >

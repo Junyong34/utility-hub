@@ -16,7 +16,6 @@ import {
   ChevronDownIcon,
   RotateCcwIcon,
   SearchIcon,
-  WrenchIcon,
   XIcon,
 } from 'lucide-react';
 import { Breadcrumb } from '../../../../shared/ui/breadcrumb.tsx';
@@ -30,6 +29,7 @@ import type {
   ToolGroupWithTools,
   ToolSectionId,
 } from '../domain/catalog.ts';
+import { searchToolGroups } from '../domain/search.ts';
 import { getToolIcon } from '../ui.ts';
 import { cn } from '../../../../shared/ui/class-names.ts';
 import { JangbolCallout } from '../../../../shared/ui/jangbol-callout.tsx';
@@ -64,7 +64,7 @@ function getBadgeClassName(badge: string): string {
   const lowerBadge = badge.toLowerCase();
 
   if (lowerBadge === 'new' || lowerBadge === '신규') {
-    return 'border-primary/40 bg-primary/10 text-primary-deep dark:text-primary';
+    return 'border-primary/40 bg-primary/10 text-primary-text';
   }
   if (lowerBadge === 'popular' || lowerBadge === '인기') {
     return 'border-sunshine-700/50 bg-sunshine-700/12 text-sunshine-900 dark:text-sunshine-300';
@@ -126,18 +126,6 @@ function LegacyCategoryQueryEffect({
   return null;
 }
 
-function matchesSearchQuery(tool: ToolListItem, query: string): boolean {
-  if (!query) {
-    return true;
-  }
-
-  const lower = query.toLowerCase();
-  return (
-    tool.name.toLowerCase().includes(lower) ||
-    tool.description.toLowerCase().includes(lower)
-  );
-}
-
 function ToolCardLink({
   tool,
   headingLevel,
@@ -155,7 +143,7 @@ function ToolCardLink({
       <Card className="relative h-full cursor-pointer overflow-hidden border-hairline-soft bg-card py-0 shadow-subtle transition-[border-color,background-color,box-shadow,transform] duration-200 group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:bg-cream-soft/30 group-hover:shadow-card motion-reduce:transform-none motion-reduce:transition-none">
         <CardContent className="flex h-full flex-col p-5">
           <div className="mb-3 flex items-start justify-between gap-2">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-cream-soft text-primary-deep transition-colors group-hover:bg-cream dark:bg-cream/40 dark:text-primary">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-cream-soft text-primary-text transition-colors group-hover:bg-cream dark:bg-cream/40">
               {createElement(getToolIcon(tool.iconName), {
                 'aria-hidden': true,
                 className: 'h-5 w-5',
@@ -175,14 +163,14 @@ function ToolCardLink({
             ) : null}
           </div>
 
-          <Heading className="mb-1.5 text-base font-bold text-foreground transition-colors group-hover:text-primary-deep dark:group-hover:text-primary">
+          <Heading className="mb-1.5 text-base font-bold text-foreground transition-colors group-hover:text-primary-text">
             {tool.name}
           </Heading>
           <p className="mb-4 line-clamp-2 flex-1 text-xs leading-relaxed text-muted-foreground break-keep">
             {tool.description}
           </p>
 
-          <div className="mt-auto inline-flex items-center gap-1 text-xs font-medium text-primary-deep dark:text-primary">
+          <div className="mt-auto inline-flex items-center gap-1 text-xs font-medium text-primary-text">
             사용하기
             <ArrowRightIcon
               aria-hidden="true"
@@ -243,59 +231,28 @@ export function ToolsPageClient({
     [realEstateGroups]
   );
   const livingToolCount = livingTools.length;
-  const totalToolCount = realEstateToolCount + livingToolCount;
 
-  const showRentalBrokerageChip = useMemo(() => {
-    if (!hasBrokerageCalculator) {
-      return false;
-    }
+  const filteredRealEstateGroups = useMemo(
+    () =>
+      isSearching
+        ? searchToolGroups<ToolListItem, ToolGroupWithTools>(
+            realEstateGroups,
+            trimmedSearchQuery
+          )
+        : realEstateGroups,
+    [realEstateGroups, isSearching, trimmedSearchQuery]
+  );
 
-    if (!isSearching) {
-      return true;
-    }
-
-    const q = trimmedSearchQuery.toLowerCase();
-    return (
-      BROKERAGE_CHIP.label.toLowerCase().includes(q) ||
-      '중개보수'.includes(q) ||
-      '복비'.includes(q)
-    );
-  }, [hasBrokerageCalculator, isSearching, trimmedSearchQuery]);
-
-  const filteredRealEstateGroups = useMemo(() => {
-    return realEstateGroups
-      .map(group => {
-        const filteredTools = isSearching
-          ? group.tools.filter(tool =>
-              matchesSearchQuery(tool, trimmedSearchQuery)
-            )
-          : group.tools;
-
-        const includeChip = group.id === 'renting' && showRentalBrokerageChip;
-
-        return {
-          ...group,
-          tools: filteredTools,
-          includeChip,
-        };
-      })
-      .filter(group => group.tools.length > 0 || group.includeChip);
-  }, [
-    realEstateGroups,
-    isSearching,
-    trimmedSearchQuery,
-    showRentalBrokerageChip,
-  ]);
-
-  const filteredLivingTools = useMemo(() => {
-    if (!isSearching) {
-      return livingTools;
-    }
-
-    return livingTools.filter(tool =>
-      matchesSearchQuery(tool, trimmedSearchQuery)
-    );
-  }, [livingTools, isSearching, trimmedSearchQuery]);
+  const filteredLivingTools = useMemo(
+    () =>
+      isSearching
+        ? searchToolGroups<ToolListItem, ToolGroupWithTools>(
+            livingGroups,
+            trimmedSearchQuery
+          ).flatMap(group => group.tools)
+        : livingTools,
+    [livingGroups, livingTools, isSearching, trimmedSearchQuery]
+  );
 
   const hasLivingSearchMatch = isSearching && filteredLivingTools.length > 0;
   const isLivingExpanded = isLivingOpen || hasLivingSearchMatch;
@@ -352,17 +309,12 @@ export function ToolsPageClient({
       <section className="pb-6 pt-0">
         <Breadcrumb items={[{ name: '도구' }]} className="mb-4" />
 
-        <div className="rounded-lg border border-hairline-soft bg-card/90 px-6 py-8 text-left shadow-subtle backdrop-blur-sm sm:text-center">
-          <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-beige-deep bg-cream px-3 py-1 text-xs text-slate">
-            <WrenchIcon className="h-3 w-3 text-primary" />
-            Zento Tools · 부동산 계산기와 생활 도구
-          </span>
-
+        <div className="rounded-lg border border-hairline-soft bg-card/90 px-5 py-5 text-left shadow-subtle sm:px-6 sm:py-8 backdrop-blur-sm sm:text-center">
           <h1 className="mb-2 text-3xl font-bold tracking-tight sm:text-4xl">
             필요한 계산과 비교를{' '}
-            <span className="text-primary">찾아보세요</span>
+            <span className="text-primary-text">찾아보세요</span>
           </h1>
-          <p className="mx-auto mb-6 w-full max-w-[38rem] text-sm leading-relaxed text-muted-foreground break-keep">
+          <p className="mx-auto mb-4 w-full max-w-[38rem] text-sm leading-relaxed text-muted-foreground break-keep">
             집값과 대출 한도 계산부터 잔금·이사, 생활 계산기까지 필요한 도구를
             바로 찾아 씁니다.
           </p>
@@ -396,62 +348,40 @@ export function ToolsPageClient({
 
           <nav
             aria-label="도구 묶음 이동"
-            className="mb-4 flex flex-wrap items-center justify-start gap-2 sm:justify-center"
+            className="flex flex-wrap items-center justify-start gap-2 sm:justify-center"
           >
             <button
               type="button"
               onClick={() => scrollToSection('real-estate')}
-              className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-background px-4 py-1.5 text-sm font-medium text-foreground transition-colors hover:border-primary/45 hover:bg-cream hover:text-primary-deep focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 dark:hover:text-primary"
+              className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-background px-4 py-1.5 text-sm font-medium text-foreground transition-colors hover:border-primary/45 hover:bg-cream hover:text-primary-text focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
             >
               <span>부동산 계산기</span>
-              <span className="rounded-full bg-cream-soft px-2 py-0.5 text-xs font-semibold text-primary-deep dark:bg-cream/40 dark:text-primary">
+              <span className="rounded-full bg-cream-soft px-2 py-0.5 text-xs font-semibold text-primary-text dark:bg-cream/40">
                 {realEstateToolCount}
               </span>
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('living')}
-              className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-background px-4 py-1.5 text-sm font-medium text-foreground transition-colors hover:border-primary/45 hover:bg-cream hover:text-primary-deep focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 dark:hover:text-primary"
+              className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-background px-4 py-1.5 text-sm font-medium text-foreground transition-colors hover:border-primary/45 hover:bg-cream hover:text-primary-text focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
             >
               <span>생활 도구</span>
-              <span className="rounded-full bg-cream-soft px-2 py-0.5 text-xs font-semibold text-primary-deep dark:bg-cream/40 dark:text-primary">
+              <span className="rounded-full bg-cream-soft px-2 py-0.5 text-xs font-semibold text-primary-text dark:bg-cream/40">
                 {livingToolCount}
               </span>
             </button>
           </nav>
-
-          <div className="flex flex-wrap items-center justify-start gap-x-3 gap-y-1 text-xs text-muted-foreground sm:justify-center">
-            <span>
-              전체{' '}
-              <strong className="text-foreground">{totalToolCount}개</strong>{' '}
-              도구
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              부동산 계산기{' '}
-              <strong className="text-foreground">
-                {realEstateToolCount}개
-              </strong>
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              생활 도구{' '}
-              <strong className="text-foreground">{livingToolCount}개</strong>
-            </span>
-          </div>
         </div>
       </section>
 
       {isSearching && !hasNoSearchResults ? (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline-soft bg-surface px-4 py-3 text-sm">
-          <p className="text-muted-foreground">
+          <p role="status" className="text-muted-foreground">
             <strong className="text-foreground">
               &ldquo;{trimmedSearchQuery}&rdquo;
             </strong>{' '}
             검색 결과{' '}
-            <strong className="text-primary-deep dark:text-primary">
-              {visibleMatchCount}개
-            </strong>
+            <strong className="text-primary-text">{visibleMatchCount}개</strong>
           </p>
           <Button
             type="button"
@@ -526,6 +456,11 @@ export function ToolsPageClient({
               <div className="space-y-8">
                 {filteredRealEstateGroups.map(group => {
                   const hubLink = GROUP_HUB_LINKS[group.id];
+                  // 검색 중에는 중개보수 계산기가 카드로 나오므로 바로가기를 겹쳐 두지 않는다.
+                  const includeChip =
+                    group.id === 'renting' &&
+                    hasBrokerageCalculator &&
+                    !isSearching;
 
                   return (
                     <div
@@ -554,12 +489,12 @@ export function ToolsPageClient({
                         </div>
                       ) : null}
 
-                      {group.includeChip || hubLink ? (
+                      {includeChip || hubLink ? (
                         <div className="flex flex-wrap items-center gap-3 pt-1">
-                          {group.includeChip ? (
+                          {includeChip ? (
                             <Link
                               href={BROKERAGE_CHIP.href}
-                              className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-cream-soft px-3.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/45 hover:bg-cream hover:text-primary-deep focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 dark:hover:text-primary"
+                              className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-cream-soft px-3.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/45 hover:bg-cream hover:text-primary-text focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
                             >
                               <span>{BROKERAGE_CHIP.label}</span>
                               <ArrowRightIcon
@@ -572,7 +507,7 @@ export function ToolsPageClient({
                           {hubLink ? (
                             <Link
                               href={hubLink.href}
-                              className="inline-flex items-center gap-1 text-sm font-semibold text-primary-deep hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 dark:text-primary"
+                              className="inline-flex items-center gap-1 text-sm font-semibold text-primary-text hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
                             >
                               <span>{hubLink.label}</span>
                               <ArrowRightIcon

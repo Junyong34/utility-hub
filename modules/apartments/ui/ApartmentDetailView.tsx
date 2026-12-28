@@ -314,9 +314,7 @@ export function ApartmentDetailView({
                   aria-pressed={isSelected}
                   onClick={() => onSelectAreaGroup(group.groupKey)}
                   className={
-                    isSelected
-                      ? 'bg-primary-deep text-canvas dark:bg-primary dark:text-on-primary'
-                      : ''
+                    isSelected ? 'bg-primary-action text-on-primary-action' : ''
                   }
                 >
                   {group.label}
@@ -341,9 +339,7 @@ export function ApartmentDetailView({
                   aria-pressed={isSelected}
                   onClick={() => onSelectAreaRaw?.(area)}
                   className={
-                    isSelected
-                      ? 'bg-primary-deep text-canvas dark:bg-primary dark:text-on-primary'
-                      : ''
+                    isSelected ? 'bg-primary-action text-on-primary-action' : ''
                   }
                 >
                   {formatAreaWithPyeong(area)}

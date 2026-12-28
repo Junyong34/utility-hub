@@ -35,7 +35,7 @@ export function BlogHeroSection({
 
         {/* Title */}
         <h1 className="mb-2 text-3xl font-bold tracking-tight sm:text-4xl">
-          바로 써먹을 <span className="text-primary">실전 가이드</span>를
+          바로 써먹을 <span className="text-primary-text">실전 가이드</span>를
           찾아보세요
         </h1>
         <p className="mx-auto mb-6 w-full max-w-[32rem] text-sm leading-relaxed text-muted-foreground">

@@ -49,14 +49,14 @@ export function InstallmentResultCard({
             동안
             <br />
             <span className="font-medium">{rate}%</span>{' '}
-            <span className="font-medium text-primary">
+            <span className="font-medium text-primary-text">
               {INTEREST_TYPE_LABELS[interestType]}, {TAX_TYPE_LABELS[taxType]}
             </span>
             로 적립하면
           </p>
           <p className="text-base font-medium text-foreground">
             총{' '}
-            <span className="text-primary">
+            <span className="text-primary-text">
               {formatCurrencyToKoreanUnits(result.totalAmount)}
             </span>
             을 수령할 수 있습니다.
@@ -100,7 +100,7 @@ export function InstallmentResultCard({
           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
             총 수령액
           </p>
-          <p className="text-4xl font-bold text-primary">
+          <p className="text-4xl font-bold text-primary-text">
             {currencyFormatter.format(result.totalAmount)}
           </p>
           <p className="text-sm text-muted-foreground">

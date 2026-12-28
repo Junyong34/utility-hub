@@ -5,8 +5,7 @@ import {
 } from '../public.ts';
 import { formatWon } from './format.ts';
 
-const LINK =
-  'font-medium text-primary-deep underline underline-offset-4 dark:text-primary';
+const LINK = 'font-medium text-primary-text underline underline-offset-4';
 
 /** 한도까지 빌려도 현금이 모자라면 비교 대신 얼마가 부족한지 보여 준다. */
 export function CashShortageView({

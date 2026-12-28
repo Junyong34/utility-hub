@@ -80,6 +80,21 @@ test.describe('/tools/dsr-calculator', () => {
       .toBe(false);
   });
 
+  test('정책과 대출 조건 선택 상자에 화면에 보이는 이름이 연결된다', async ({
+    page,
+  }) => {
+    await page.goto('/tools/dsr-calculator');
+    for (const name of [
+      '정책 버전',
+      '대출 유형',
+      '상환 방식',
+      '금리 구조',
+      '담보 지역',
+    ]) {
+      await expect(page.getByRole('combobox', { name })).toBeVisible();
+    }
+  });
+
   test('신용대출 마이너스통장 안내를 표시하고 연소득·보유 대출을 주담대 한도 계산기로 안전하게 넘긴다', async ({
     page,
   }) => {

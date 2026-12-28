@@ -48,13 +48,13 @@ export function SectionJumpNav({
                 {item.icon ? (
                   <span
                     aria-hidden="true"
-                    className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-cream-soft text-primary-deep ring-1 ring-hairline ring-inset transition-[background-color,color,box-shadow] duration-150 ease-out group-hover:bg-primary group-hover:text-primary-foreground group-hover:ring-primary dark:bg-cream/25 dark:text-primary dark:group-hover:bg-primary dark:group-hover:text-primary-foreground [&>svg]:size-3.5"
+                    className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-cream-soft text-primary-text ring-1 ring-hairline ring-inset transition-[background-color,color,box-shadow] duration-150 ease-out group-hover:bg-primary-action group-hover:text-on-primary-action group-hover:ring-primary-action dark:bg-cream/25 dark:group-hover:bg-primary-action dark:group-hover:text-on-primary-action [&>svg]:size-3.5"
                   >
                     {item.icon}
                   </span>
                 ) : null}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm leading-snug font-semibold text-foreground transition-colors duration-150 group-hover:text-primary-deep dark:group-hover:text-primary">
+                  <span className="block truncate text-sm leading-snug font-semibold text-foreground transition-colors duration-150 group-hover:text-primary-text">
                     {item.label}
                   </span>
                   {item.hint ? (
@@ -66,7 +66,7 @@ export function SectionJumpNav({
               </span>
               <ArrowDown
                 aria-hidden="true"
-                className="size-3.5 shrink-0 text-muted-foreground/75 transition-[transform,color] duration-150 ease-out group-hover:text-primary motion-safe:group-hover:translate-y-0.5"
+                className="size-3.5 shrink-0 text-muted-foreground/75 transition-[transform,color] duration-150 ease-out group-hover:text-primary-text motion-safe:group-hover:translate-y-0.5"
               />
             </a>
           </li>

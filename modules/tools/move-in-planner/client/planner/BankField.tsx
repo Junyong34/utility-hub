@@ -34,7 +34,7 @@ function BankIcon({
     return (
       <span
         aria-hidden="true"
-        className="inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-cream-soft text-primary-deep ring-1 ring-primary/20"
+        className="inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-cream-soft text-primary-text ring-1 ring-primary/20"
       >
         <PencilLineIcon className="size-3" />
       </span>

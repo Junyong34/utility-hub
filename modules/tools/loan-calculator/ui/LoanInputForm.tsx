@@ -7,7 +7,8 @@ import {
 } from '@/shared/ui/card';
 import { EditableNumberInput } from '@/shared/ui/editable-number-input';
 import { AmountInputField } from '@/shared/ui/AmountInputField';
-import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group';
+import { MissingFieldsHint } from '@/shared/ui/MissingFieldsHint';
+import { TermInputField } from '@/shared/ui/TermInputField';
 import { Button } from '@/shared/ui/button';
 import { QuickActionButton } from '@/shared/ui/QuickActionButton';
 import { FormSectionGroup, FormFieldGroup } from '@/shared/ui/FormSectionGroup';
@@ -23,6 +24,8 @@ interface LoanInputFormProps {
   annualRate: string;
   termMode?: 'year' | 'month' | null;
   termValue: string;
+  /** 연 단위에서 1년이 안 되는 나머지 개월 */
+  termExtraMonths: number;
   method: RepaymentMethod;
   canCalculate: boolean;
   onPrincipalChange: (value: string) => void;
@@ -43,6 +46,7 @@ export function LoanInputForm({
   annualRate,
   termMode,
   termValue,
+  termExtraMonths,
   method,
   canCalculate,
   onPrincipalChange,
@@ -56,6 +60,12 @@ export function LoanInputForm({
   addToRate,
   addToTerm,
 }: LoanInputFormProps) {
+  const missingFields = [
+    getNumberInput(principal) > 0 ? null : '대출 원금',
+    termMode ? null : '상환 기간 단위(년·월)',
+    getNumberInput(termValue) > 0 || termExtraMonths > 0 ? null : '상환 기간',
+  ].filter(field => field !== null);
+
   return (
     <Card>
       <CardHeader>
@@ -69,6 +79,7 @@ export function LoanInputForm({
         <FormSectionGroup>
           <FormFieldGroup
             label="대출 원금"
+            htmlFor="loan-principal"
             icon={
               <span className="flex w-4 h-4 items-center justify-center text-sm font-bold">
                 ₩
@@ -78,7 +89,6 @@ export function LoanInputForm({
           >
             <AmountInputField
               id="loan-principal"
-              label=""
               value={principalDisplay}
               onChange={onPrincipalChange}
               placeholder="대출 원금을 입력하세요"
@@ -120,6 +130,7 @@ export function LoanInputForm({
           <FormSectionGroup>
             <FormFieldGroup
               label="연 이자율"
+              htmlFor="loan-rate"
               icon={<Percent className="w-4 h-4" />}
               description="0% ~ 100% 범위"
             >
@@ -158,100 +169,22 @@ export function LoanInputForm({
           <FormSectionGroup>
             <FormFieldGroup
               label="상환 기간"
+              htmlFor="loan-term"
               icon={<Calendar className="w-4 h-4" />}
               description="년 또는 월 단위로 선택"
             >
-              <div className="space-y-3">
-                <ToggleGroup
-                  type="single"
-                  value={termMode ?? ''}
-                  onValueChange={value => {
-                    if (value) onTermModeChange(value as 'year' | 'month');
-                  }}
-                  className="justify-start gap-2"
-                >
-                  <ToggleGroupItem
-                    value="year"
-                    variant="outline"
-                    aria-label="년"
-                  >
-                    년
-                  </ToggleGroupItem>
-                  <ToggleGroupItem
-                    value="month"
-                    variant="outline"
-                    aria-label="월"
-                  >
-                    월
-                  </ToggleGroupItem>
-                </ToggleGroup>
-                <div className="flex gap-2 items-center">
-                  <div className="flex-1">
-                    <EditableNumberInput
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      max={termMode === 'year' ? 50 : 600}
-                      value={termValue}
-                      onChange={event => onTermValueChange(event.target.value)}
-                      placeholder={
-                        termMode
-                          ? '상환 기간을 입력하세요'
-                          : '년/월 단위를 먼저 선택하세요'
-                      }
-                      disabled={!termMode}
-                      className="text-base h-10 disabled:cursor-not-allowed disabled:opacity-60"
-                    />
-                  </div>
-                  {termMode ? (
-                    <span className="text-base font-semibold text-foreground min-w-fit">
-                      {termMode === 'year' ? '년' : '월'}
-                    </span>
-                  ) : null}
-                </div>
-                {termMode ? (
-                  <>
-                    <div className="flex flex-wrap gap-2 pt-2">
-                      {termMode === 'year' ? (
-                        <>
-                          <QuickActionButton
-                            label="+1년"
-                            onClick={() => addToTerm(1)}
-                          />
-                          <QuickActionButton
-                            label="+5년"
-                            onClick={() => addToTerm(5)}
-                          />
-                          <QuickActionButton
-                            label="+10년"
-                            onClick={() => addToTerm(10)}
-                          />
-                        </>
-                      ) : (
-                        <>
-                          <QuickActionButton
-                            label="+1개월"
-                            onClick={() => addToTerm(1)}
-                          />
-                          <QuickActionButton
-                            label="+6개월"
-                            onClick={() => addToTerm(6)}
-                          />
-                          <QuickActionButton
-                            label="+12개월"
-                            onClick={() => addToTerm(12)}
-                          />
-                        </>
-                      )}
-                    </div>
-                    <div className="text-xs text-muted-foreground pt-1">
-                      {termMode === 'year'
-                        ? '⚠️ 월 단위에서 년 변환 시 11개월 이하는 버려집니다'
-                        : '💡 년 단위 입력 시 자동으로 월 단위로 변환됩니다'}
-                    </div>
-                  </>
-                ) : null}
-              </div>
+              <TermInputField
+                id="loan-term"
+                name="상환 기간"
+                unit={termMode}
+                value={termValue}
+                extraMonths={termExtraMonths}
+                yearSteps={[1, 5, 10]}
+                monthSteps={[1, 6, 12]}
+                onUnitChange={onTermModeChange}
+                onValueChange={onTermValueChange}
+                onAdd={addToTerm}
+              />
             </FormFieldGroup>
           </FormSectionGroup>
         </div>
@@ -266,8 +199,10 @@ export function LoanInputForm({
               {REPAYMENT_METHODS.map(m => (
                 <button
                   key={m.value}
+                  type="button"
+                  aria-pressed={method === m.value}
                   onClick={() => onMethodChange(m.value as RepaymentMethod)}
-                  className={`relative p-3 rounded-lg border-2 transition-all text-left ${
+                  className={`relative p-3 rounded-lg border-2 transition-all text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none ${
                     method === m.value
                       ? 'border-primary bg-primary/8 shadow-sm shadow-primary/20'
                       : 'border-input bg-background hover:border-primary/30 hover:bg-primary/2'
@@ -289,6 +224,7 @@ export function LoanInputForm({
         </FormSectionGroup>
 
         {/* 액션 버튼 */}
+        <MissingFieldsHint id="loan-missing" fields={missingFields} />
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-3 pt-2">
           <Button
             variant="outline"
@@ -300,6 +236,9 @@ export function LoanInputForm({
           <Button
             onClick={onCalculate}
             disabled={!canCalculate}
+            aria-describedby={
+              missingFields.length > 0 ? 'loan-missing' : undefined
+            }
             className="gap-2 h-auto min-h-11 py-2"
           >
             계산하기

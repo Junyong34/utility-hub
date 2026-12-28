@@ -280,7 +280,7 @@ export function LoanScenarioSection({
                   <dd className="text-xl font-bold wrap-anywhere tabular-nums">
                     {formatRoundedWon(Number(amount))}
                   </dd>
-                  <dd className="text-sm font-medium break-keep text-primary-deep dark:text-primary">
+                  <dd className="text-sm font-medium break-keep text-primary-text">
                     {difference}
                   </dd>
                 </div>
@@ -413,7 +413,7 @@ export function LoanScenarioSection({
             {unit === 'year' ? '연차별' : '달마다 내는'} 금액
           </h2>
           <details className="group">
-            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-primary-deep underline underline-offset-4 dark:text-primary">
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-primary-text underline underline-offset-4">
               표로 보기
             </summary>
             <RepaymentPeriodTable series={series} />

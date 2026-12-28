@@ -20,14 +20,14 @@ export function PyeongResultHero({ conversion }: PyeongResultHeroProps) {
         conversion.unit === 'sqm' ? (
           <p className="text-lg text-muted-foreground">
             전용 {formatAreaInputEcho(conversion.input)}㎡는
-            <span className="mt-1 block text-4xl font-bold tabular-nums text-primary">
+            <span className="mt-1 block text-4xl font-bold tabular-nums text-primary-text">
               약 {formatAreaResult(conversion.pyeong)}평
             </span>
           </p>
         ) : (
           <p className="text-lg text-muted-foreground">
             {formatAreaInputEcho(conversion.input)}평은
-            <span className="mt-1 block text-4xl font-bold tabular-nums text-primary">
+            <span className="mt-1 block text-4xl font-bold tabular-nums text-primary-text">
               약 {formatAreaResult(conversion.squareMeters)}㎡
             </span>
           </p>

@@ -286,7 +286,7 @@ export function ApartmentCalculationPanel({
               className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 text-start text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span>{conditionSummary}</span>
-              <span className="inline-flex shrink-0 items-center gap-1 text-sunshine-900 dark:text-primary">
+              <span className="inline-flex shrink-0 items-center gap-1 text-sunshine-900 dark:text-primary-text">
                 조건 바꾸기
                 {conditionsExpanded ? (
                   <ChevronUp aria-hidden="true" className="size-3.5" />

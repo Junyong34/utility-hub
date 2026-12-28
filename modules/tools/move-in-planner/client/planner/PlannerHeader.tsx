@@ -82,7 +82,7 @@ export function PlannerHeader({
             size="icon-lg"
             className={cn(
               'md:hidden',
-              isPrintActive && 'bg-cream-soft text-primary'
+              isPrintActive && 'bg-cream-soft text-primary-text'
             )}
           >
             <Link

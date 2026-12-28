@@ -74,6 +74,7 @@ export const ACQUISITION_TAX_CALCULATOR_MANIFEST = {
     '지방교육세 농어촌특별세',
     '취득세 신고 납부 기한',
   ],
+  searchAliases: ['취등록세'],
   category: 'calculator',
   badge: 'NEW',
   color: 'from-primary to-sunshine-700',

@@ -178,7 +178,7 @@ function MarketSection({
           href={BANK_BOND_RATES_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 shrink-0 items-center gap-1 self-start text-sm font-semibold text-primary hover:underline sm:self-auto"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 self-start text-sm font-semibold text-primary-text hover:underline sm:self-auto"
         >
           신한은행 시장금리에서 금융채 금리 보기
           <ExternalLinkIcon aria-hidden="true" className="size-4" />
@@ -214,7 +214,7 @@ function RepaymentCallToAction() {
       </div>
       <Link
         href={LOAN_CALCULATOR_PATH}
-        className="flex h-11 w-full items-center justify-center rounded-lg bg-primary px-5 text-[15px] font-bold text-ink transition-opacity hover:opacity-90 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:w-auto sm:shrink-0"
+        className="flex h-11 w-full items-center justify-center rounded-lg bg-primary-action px-5 text-[15px] font-bold text-on-primary-action transition-colors hover:bg-primary-action-active focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:w-auto sm:shrink-0"
       >
         월 상환액 계산하기
       </Link>

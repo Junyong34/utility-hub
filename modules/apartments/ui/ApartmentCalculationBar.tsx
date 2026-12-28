@@ -133,7 +133,7 @@ export function ApartmentCalculationBar({
               type="button"
               size="default"
               onClick={onGoToReport}
-              className="h-auto min-h-10 w-full max-w-full whitespace-normal @min-[20rem]/dock:w-auto bg-primary-deep px-3 font-semibold text-canvas hover:bg-sunshine-900 dark:bg-primary dark:text-on-primary"
+              className="h-auto min-h-10 w-full max-w-full whitespace-normal @min-[20rem]/dock:w-auto px-3 font-semibold hover:bg-primary-action-active"
             >
               내 자금으로 분석하기
               <ArrowRight aria-hidden="true" className="size-4" />

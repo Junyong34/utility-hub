@@ -49,7 +49,7 @@ export function RentTaxCreditGuide() {
           해요. 청년의 나이 기준은 시행령이 나온 뒤 반영할게요.{' '}
           <Link
             href="/blog/investment/housing-tax-deduction-changes-2027"
-            className="font-medium text-primary-deep underline underline-offset-4 dark:text-primary"
+            className="font-medium text-primary-text underline underline-offset-4"
           >
             2027년 달라지는 주택 공제 보기
           </Link>

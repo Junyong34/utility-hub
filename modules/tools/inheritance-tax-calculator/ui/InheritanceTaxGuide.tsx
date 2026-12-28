@@ -17,7 +17,7 @@ export function InheritanceTaxGuide() {
       </p>
       <nav
         aria-label="공식 기준"
-        className="flex flex-wrap gap-4 text-primary-deep underline underline-offset-4 dark:text-primary"
+        className="flex flex-wrap gap-4 text-primary-text underline underline-offset-4"
       >
         <a href="https://www.law.go.kr/법령/상속세및증여세법">
           상속세 및 증여세법

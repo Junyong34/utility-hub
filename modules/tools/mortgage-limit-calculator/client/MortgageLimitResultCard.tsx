@@ -65,7 +65,7 @@ export function MortgageLimitResultCard({
           <CardDescription>
             오늘 적용할 DSR 기준을 확인 중이라 한도를 표시할 수 없어요.{' '}
             <Link
-              className="underline text-primary-deep"
+              className="underline text-primary-text"
               href="/tools/loan-calculator"
             >
               대출액을 입력해 월 상환액 보기
@@ -202,7 +202,7 @@ export function MortgageLimitResultCard({
             </p>
             <p
               data-testid="net-disbursement-amount"
-              className="mt-2 text-2xl font-bold break-keep tabular-nums text-primary-deep dark:text-primary"
+              className="mt-2 text-2xl font-bold break-keep tabular-nums text-primary-text"
             >
               {formatCurrencyToKoreanUnits(result.netDisbursementAmount)}
             </p>
@@ -255,7 +255,7 @@ export function MortgageLimitResultCard({
         </section>
 
         <div className="flex items-start gap-3 rounded-xl border border-beige-deep/80 bg-cream-soft/80 px-4 py-3.5 text-sm text-foreground">
-          <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-primary-deep" />
+          <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-primary-text" />
           <div>
             <p className="font-semibold">한도를 늘리려면</p>
             <p

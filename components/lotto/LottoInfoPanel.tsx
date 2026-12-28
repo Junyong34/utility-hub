@@ -71,14 +71,14 @@ function LottoInfoCards({ latestRound }: { latestRound?: number }) {
         <div className="space-y-2 text-sm">
           <Link
             href="/tools/lotto/stats"
-            className="block text-primary hover:underline"
+            className="block text-primary-text hover:underline"
           >
             로또 번호 통계 보기
           </Link>
           {latestRound && (
             <Link
               href={`/tools/lotto/round/${latestRound}`}
-              className="block text-primary hover:underline"
+              className="block text-primary-text hover:underline"
             >
               로또 {latestRound}회 분석 보기
             </Link>
@@ -91,7 +91,7 @@ function LottoInfoCards({ latestRound }: { latestRound?: number }) {
             })}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 pt-1 text-primary hover:underline"
+            className="inline-flex items-center gap-1 pt-1 text-primary-text hover:underline"
           >
             <span>2027년 제철 달력 무료 PDF (장볼날)</span>
             <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />

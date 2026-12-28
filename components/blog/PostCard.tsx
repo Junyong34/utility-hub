@@ -248,7 +248,7 @@ export function PostCard({
           </div>
 
           {/* 제목 */}
-          <h2 className="text-2xl font-bold mb-2 text-foreground group-hover:text-primary transition-colors">
+          <h2 className="text-2xl font-bold mb-2 text-foreground group-hover:text-primary-text transition-colors">
             {title}
           </h2>
 

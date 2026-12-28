@@ -424,8 +424,12 @@ export function calculateHomeBuyingFunds(
       )
     : input.loanAmount;
 
+  // 매매가를 넘는 대출금은 세금·부대비용에 쓸 수 있는 돈으로 보지 않는다.
+  const loanExcessAmount = Math.max(0, actualLoanAmount - totalPrice);
+
   // 잔금 (총 취득가액 - 계약금 - 실제받는대출금)
-  const balance = totalPrice - downPayment - actualLoanAmount;
+  const balance =
+    totalPrice - downPayment - (actualLoanAmount - loanExcessAmount);
   const priceLabel = priceSummary.isPresale ? '총 분양가' : '매매가';
   breakdown.push({
     id: 'balance',
@@ -438,6 +442,9 @@ export function calculateHomeBuyingFunds(
     formula: input.hasDefenseFund
       ? `${priceLabel} - 계약금 - 실제받는대출금 (방공제 차감 후)`
       : `${priceLabel} - 계약금 - 대출금`,
+    ...(loanExcessAmount > 0
+      ? { note: `대출금은 ${priceLabel}만큼만 반영` }
+      : {}),
   });
 
   // 총 필요 자기자본 (이미 대출금이 제외된 금액)
@@ -453,7 +460,7 @@ export function calculateHomeBuyingFunds(
   const recommendedCash = totalRequiredEquity;
 
   // 대출 없을 경우 필요 현금 (잔금에 대출금을 더함)
-  const cashWithoutLoan = minRequiredCash + input.loanAmount;
+  const cashWithoutLoan = minRequiredCash + input.loanAmount - loanExcessAmount;
 
   // 이미 납부한 금액(계약금·옵션·중도금 1~n차, 레거시 hasDownPaymentPaid 포함)
   const { totalPaidAmount } = summarizePaidAmounts(effectiveInput);
@@ -467,6 +474,7 @@ export function calculateHomeBuyingFunds(
     recommendedCash,
     cashWithoutLoan,
     cashGap,
+    loanExcessAmount,
     breakdown,
   };
 }

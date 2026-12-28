@@ -51,7 +51,7 @@ export function ApartmentMapSchematicPreview({
         aria-label="마곡나루역 주변 아파트 단지 검색 미리보기 열기"
         className="group block overflow-hidden rounded-xl border border-beige-deep bg-cream-soft transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
-        <div className="relative aspect-[16/9] w-full overflow-hidden">
+        <div className="aspect-[8/5] w-full overflow-hidden">
           <svg
             viewBox="0 0 360 225"
             role="img"
@@ -162,22 +162,22 @@ export function ApartmentMapSchematicPreview({
               );
             })}
           </svg>
+        </div>
 
-          <div className="absolute right-3 bottom-3 left-3 flex items-center justify-between gap-2 rounded-lg border border-beige-deep bg-surface/95 px-3 py-1.5 text-xs shadow-xs">
-            <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
-              <MapPin
-                aria-hidden="true"
-                className="size-3.5 shrink-0 text-primary"
-              />
-              {mapReady
-                ? '지도에서 단지 위치와 자금 계산 화면 열기'
-                : '미리보기 · 눌러서 단지 검색·자금 계산 열기'}
-            </span>
-            <ArrowUpRight
+        <div className="flex items-center justify-between gap-2 border-t border-beige-deep bg-surface px-3 py-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+            <MapPin
               aria-hidden="true"
-              className="size-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              className="size-3.5 shrink-0 text-primary"
             />
-          </div>
+            {mapReady
+              ? '지도에서 단지 위치와 자금 계산 화면 열기'
+              : '미리보기 · 눌러서 단지 검색·자금 계산 열기'}
+          </span>
+          <ArrowUpRight
+            aria-hidden="true"
+            className="size-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+          />
         </div>
       </a>
     </div>
@@ -256,7 +256,7 @@ export function ApartmentMapPreviewCard({
                 지역을 고르고 예산을 넣어 보세요
               </span>
             </span>
-            <span className="inline-flex shrink-0 items-center justify-center gap-1 rounded-lg bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground transition-opacity group-hover:opacity-95 sm:px-3">
+            <span className="inline-flex shrink-0 items-center justify-center gap-1 rounded-lg bg-primary-action px-2.5 py-1.5 text-xs font-semibold text-on-primary-action transition-opacity group-hover:opacity-95 sm:px-3">
               {searchCtaLabel}
               <ArrowUpRight aria-hidden="true" className="size-3.5" />
             </span>

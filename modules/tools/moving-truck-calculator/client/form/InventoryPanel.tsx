@@ -149,7 +149,7 @@ export function InventoryPanel({
               담은 짐
             </h3>
             {itemCount + boxCount > 0 ? (
-              <span className="rounded-full bg-cream px-2 py-0.5 text-xs font-semibold text-primary-deep tabular-nums dark:bg-primary/20 dark:text-primary">
+              <span className="rounded-full bg-cream px-2 py-0.5 text-xs font-semibold text-primary-text tabular-nums dark:bg-primary/20">
                 {itemCount + boxCount}개
               </span>
             ) : null}
@@ -513,7 +513,7 @@ function RowList({
                       : formatRowSize(row)}
                   </span>
                   {row.disposalPlanned || row.separateTransport ? (
-                    <span className="text-caption font-medium text-primary-deep dark:text-primary">
+                    <span className="text-caption font-medium text-primary-text">
                       {row.disposalPlanned ? '폐기 예정' : '별도 운송'}
                     </span>
                   ) : null}
@@ -616,7 +616,7 @@ function ToggleChip({
       className={cn(
         'min-h-11 cursor-pointer rounded-full border px-3 text-caption font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
         pressed
-          ? 'border-primary bg-cream font-semibold text-primary-deep dark:bg-primary/15 dark:text-primary'
+          ? 'border-primary bg-cream font-semibold text-primary-text dark:bg-primary/15'
           : 'border-hairline bg-surface/60 text-muted-foreground hover:text-foreground'
       )}
     >

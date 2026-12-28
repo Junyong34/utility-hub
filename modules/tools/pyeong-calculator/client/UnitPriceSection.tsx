@@ -169,7 +169,7 @@ export function UnitPriceSection({
               {priceMode === 'total' ? (
                 <p className="text-sm text-muted-foreground">
                   {PRICE_BASIS_LABELS[basis]} 매매가
-                  <span className="mt-1 block text-2xl font-bold tabular-nums text-primary">
+                  <span className="mt-1 block text-2xl font-bold tabular-nums text-primary-text">
                     약 {formatCurrencyToKoreanUnits(totalPrice)}
                   </span>
                 </p>

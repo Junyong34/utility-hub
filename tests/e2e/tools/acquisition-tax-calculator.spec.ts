@@ -33,6 +33,18 @@ test.describe('/tools/acquisition-tax-calculator', () => {
     );
   });
 
+  test('소재지를 고르기 전에는 예시 지역이라고 알리고, 고르면 안내를 없앤다', async ({
+    page,
+  }) => {
+    await page.goto('/tools/acquisition-tax-calculator');
+    const hint = page.getByTestId('example-region-hint');
+    await expect(hint).toContainText('서울특별시 강남구');
+
+    await page.getByRole('combobox', { name: '시·도 선택' }).click();
+    await page.getByRole('option', { name: '부산광역시' }).click();
+    await expect(hint).toHaveCount(0);
+  });
+
   test('8억 원 85㎡ 초과 시 농어촌특별세 0.2%와 생애최초 추가 확인 안내를 표시한다', async ({
     page,
   }) => {

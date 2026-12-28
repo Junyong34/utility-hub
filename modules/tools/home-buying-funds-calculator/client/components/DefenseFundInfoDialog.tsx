@@ -17,7 +17,7 @@ export function DefenseFundInfoDialog() {
       <AlertDialogTrigger asChild>
         <button
           type="button"
-          aria-label="방위세공제 상세 설명 열기"
+          aria-label="방공제 상세 설명 열기"
           className="inline-flex items-center rounded border border-hairline-strong bg-surface px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors duration-150 hover:border-primary/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           안내
@@ -26,7 +26,7 @@ export function DefenseFundInfoDialog() {
       <AlertDialogContent className="flex max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] max-w-2xl flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
         <AlertDialogHeader className="shrink-0 justify-items-start border-b border-hairline-soft px-5 pt-5 pb-3 text-left">
           <AlertDialogTitle className="w-full text-left">
-            방공제(방위세공제)란?
+            방공제란?
           </AlertDialogTitle>
           <AlertDialogDescription className="w-full text-left text-xs leading-5">
             은행이 대출 한도에서 미리 차감하는 소액임차인 보호 기준 금액입니다.
@@ -83,7 +83,7 @@ export function DefenseFundInfoDialog() {
                 <strong className="text-foreground">LTV 70%</strong> → 이론상
                 3.5억 대출 가능
               </p>
-              <p className="mt-2 text-primary-deep dark:text-primary">
+              <p className="mt-2 text-primary-text">
                 <strong>서울 기준</strong>: 3.5억 − 5,500만원 ={' '}
                 <strong>실제 대출 2.95억</strong>
               </p>

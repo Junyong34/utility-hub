@@ -19,6 +19,11 @@ export interface HomeHeroRegionSummary extends HousingRegion {
   isMetro: boolean;
 }
 
+export interface HomeHeroCostItem {
+  label: string;
+  amount: number;
+}
+
 export interface HomeHeroEstimate {
   salePrice: number;
   standardPrice: number;
@@ -28,9 +33,13 @@ export interface HomeHeroEstimate {
   localEducationTax: number;
   contractStampTax: number;
   taxesTotal: number;
+  /** 합계에 들어간 0원이 아닌 세금 항목 */
+  taxItems: HomeHeroCostItem[];
   brokerageFee: number;
   nationalHousingBond: number;
   otherCostsTotal: number;
+  /** 합계에 들어간 0원이 아닌 기타 비용 항목 */
+  otherItems: HomeHeroCostItem[];
   totalExtraCosts: number;
 }
 
@@ -90,29 +99,27 @@ export function calculateHomeHeroExtraCosts(
   const amountOf = (id: string) =>
     result.breakdown.find(item => item.id === id)?.amount ?? 0;
 
-  const acquisitionTax = amountOf('acquisition-tax');
-  const localEducationTax = amountOf('local-education-tax');
-  const ruralSpecialTax = amountOf('rural-special-tax');
-  const contractStampTax = amountOf('contract-stamp-tax');
-  const registrationTax = amountOf('registration-tax');
-
-  const taxesTotal =
-    acquisitionTax +
-    localEducationTax +
-    ruralSpecialTax +
-    contractStampTax +
-    registrationTax;
+  const extraItems = result.breakdown.filter(
+    item =>
+      item.id !== 'down-payment' && item.id !== 'balance' && item.amount > 0
+  );
+  const toCostItem = ({ label, amount }: HomeHeroCostItem) => ({
+    label,
+    amount,
+  });
+  const sumAmounts = (items: readonly HomeHeroCostItem[]) =>
+    items.reduce((sum, item) => sum + item.amount, 0);
+  const taxItems = extraItems
+    .filter(item => item.category === 'public')
+    .map(toCostItem);
+  const otherItems = extraItems
+    .filter(item => item.category !== 'public')
+    .map(toCostItem);
+  const taxesTotal = sumAmounts(taxItems);
 
   const brokerageFee = amountOf('brokerage-fee');
   const nationalHousingBond = amountOf('national-housing-bond');
-  const otherCostsTotal = result.breakdown
-    .filter(
-      item =>
-        item.id !== 'down-payment' &&
-        item.id !== 'balance' &&
-        item.category !== 'public'
-    )
-    .reduce((sum, item) => sum + item.amount, 0);
+  const otherCostsTotal = sumAmounts(otherItems);
 
   return {
     salePrice: normalizedSalePrice,
@@ -126,13 +133,15 @@ export function calculateHomeHeroExtraCosts(
             isMetro,
           }
         : null,
-    acquisitionTax,
-    localEducationTax,
-    contractStampTax,
+    acquisitionTax: amountOf('acquisition-tax'),
+    localEducationTax: amountOf('local-education-tax'),
+    contractStampTax: amountOf('contract-stamp-tax'),
     taxesTotal,
+    taxItems,
     brokerageFee,
     nationalHousingBond,
     otherCostsTotal,
+    otherItems,
     totalExtraCosts: taxesTotal + otherCostsTotal,
   };
 }

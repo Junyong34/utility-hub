@@ -149,7 +149,7 @@ export function LoadList({
                     {group.label} {group.unitIds.length}개
                   </span>
                   {selected ? (
-                    <span className="text-xs font-semibold text-primary-deep dark:text-primary">
+                    <span className="text-xs font-semibold text-primary-text">
                       {group.unitIds.length > 1
                         ? `${index + 1}번째 짐 선택 중`
                         : '선택 중'}

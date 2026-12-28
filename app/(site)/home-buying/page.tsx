@@ -198,7 +198,7 @@ export default async function HomeBuyingPage({
                 className="flex h-full min-w-0 scroll-mt-24 flex-col justify-between"
               >
                 <CardHeader>
-                  <p className="text-xs font-semibold text-primary-deep dark:text-primary">
+                  <p className="text-xs font-semibold text-primary-text">
                     필요한 현금
                   </p>
                   <CardTitle className="flex items-center gap-2 text-xl">
@@ -239,14 +239,14 @@ export default async function HomeBuyingPage({
                     {/* 다중 루트 레이아웃 스크립트 격리를 위한 전체 문서 이동 */}
                     <a
                       href="/home-buying/apartments/report"
-                      className="inline-flex items-center gap-1 text-sm font-semibold text-primary-deep underline underline-offset-4 hover:text-primary dark:text-primary"
+                      className="inline-flex items-center gap-1 text-sm font-semibold text-primary-text underline underline-offset-4"
                     >
                       매수 자금 리포트 미리 보기
                       <ArrowRight aria-hidden="true" className="size-3.5" />
                     </a>
                     <Link
                       href="/tools/jeonse-vs-purchase-calculator"
-                      className="inline-flex items-center gap-1 text-sm font-semibold text-primary-deep underline underline-offset-4 hover:text-primary dark:text-primary"
+                      className="inline-flex items-center gap-1 text-sm font-semibold text-primary-text underline underline-offset-4"
                     >
                       전세와 매매 비용 비교하기
                       <ArrowRight aria-hidden="true" className="size-3.5" />
@@ -260,7 +260,7 @@ export default async function HomeBuyingPage({
                 className="flex h-full min-w-0 scroll-mt-24 flex-col justify-between"
               >
                 <CardHeader>
-                  <p className="text-xs font-semibold text-primary-deep dark:text-primary">
+                  <p className="text-xs font-semibold text-primary-text">
                     월 상환액
                   </p>
                   <CardTitle className="flex items-center gap-2 text-xl">
@@ -277,7 +277,7 @@ export default async function HomeBuyingPage({
                     <span>소득 기준 대출 한도가 먼저 궁금하다면</span>
                     <Link
                       href="/tools/dsr-calculator"
-                      className="inline-flex items-center gap-1 font-semibold text-primary-deep underline underline-offset-2 hover:text-primary dark:text-primary"
+                      className="inline-flex items-center gap-1 font-semibold text-primary-text underline underline-offset-2"
                     >
                       한도가 궁금하면 DSR 계산기
                       <ArrowRight aria-hidden="true" className="size-3.5" />
@@ -304,7 +304,7 @@ export default async function HomeBuyingPage({
             <Card id="area" className="min-w-0 scroll-mt-24">
               <CardContent className="grid gap-5 pt-6 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-center">
                 <div className="min-w-0 space-y-2.5">
-                  <p className="text-xs font-semibold text-primary-deep dark:text-primary">
+                  <p className="text-xs font-semibold text-primary-text">
                     평수 환산
                   </p>
                   <h3 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-foreground">

@@ -19,6 +19,7 @@ export function DepositCalculatorSection() {
     rate,
     periodMode,
     period,
+    periodExtraMonths,
     interestType,
     taxType,
     customTaxRate,
@@ -86,6 +87,7 @@ export function DepositCalculatorSection() {
           rate={rate}
           periodMode={periodMode}
           period={period}
+          periodExtraMonths={periodExtraMonths}
           interestType={interestType}
           taxType={taxType}
           customTaxRate={customTaxRate}

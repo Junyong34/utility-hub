@@ -20,7 +20,7 @@ export function QuickActionButton({
         variant="ghost"
         size="sm"
         onClick={onClick}
-        className="h-8 rounded-md border border-input bg-background px-2.5 text-xs font-medium transition-all hover:border-primary/30 hover:bg-primary/5 hover:text-primary"
+        className="h-8 rounded-md border border-input bg-background px-2.5 text-xs font-medium transition-all hover:border-primary/30 hover:bg-primary/5 hover:text-primary-text"
       >
         {label}
       </Button>

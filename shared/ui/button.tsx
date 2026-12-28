@@ -10,7 +10,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-primary text-primary-foreground active:bg-primary-deep [a]:active:bg-primary-deep',
+          'bg-primary-action text-on-primary-action active:bg-primary-action-active [a]:active:bg-primary-action-active',
         outline:
           'border-hairline-strong bg-transparent text-foreground active:bg-cream-soft dark:bg-transparent aria-expanded:bg-cream-soft aria-expanded:text-foreground',
         secondary:
@@ -24,7 +24,7 @@ const buttonVariants = cva(
           'text-foreground hover:bg-transparent active:bg-cream-soft dark:hover:bg-transparent aria-expanded:bg-cream-soft aria-expanded:text-foreground',
         destructive:
           'bg-destructive/10 hover:bg-destructive/20 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/20 text-destructive focus-visible:border-destructive/40 dark:hover:bg-destructive/30',
-        link: 'text-primary underline-offset-4 hover:underline',
+        link: 'text-primary-text underline-offset-4 hover:underline',
       },
       size: {
         default:

@@ -47,6 +47,7 @@ export function HomeBuyingFundsCalculatorForm({
           >
             <HomeBuyingInputSection
               input={input}
+              result={result}
               onChange={updateInput}
               onReset={reset}
               onResetAll={resetAll}

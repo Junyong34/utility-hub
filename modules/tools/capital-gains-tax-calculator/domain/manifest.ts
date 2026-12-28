@@ -29,6 +29,7 @@ export const CAPITAL_GAINS_TAX_CALCULATOR_MANIFEST = {
     '양도소득세 필요경비 공제',
     '지방소득세 양도세 계산',
   ],
+  searchAliases: ['양도세'],
   features: [
     '고가주택의 과세 대상 양도차익 계산',
     '단기 보유와 다주택 중과 세액 비교',

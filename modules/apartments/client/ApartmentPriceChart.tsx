@@ -128,7 +128,7 @@ export default function ApartmentPriceChart({
                       {record.exclusiveAreaM2}㎡
                     </p>
                     {extraParts.length > 0 ? (
-                      <p className="mt-0.5 text-[11px] font-medium text-primary-deep">
+                      <p className="mt-0.5 text-[11px] font-medium text-primary-text">
                         {extraParts.join(' · ')}
                       </p>
                     ) : null}

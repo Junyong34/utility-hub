@@ -55,7 +55,7 @@ export function PyeongQuickCalc() {
           htmlFor="quick-pyeong-area"
           aria-live="polite"
           data-testid="quick-pyeong-result"
-          className="text-2xl font-bold tabular-nums text-primary"
+          className="text-2xl font-bold tabular-nums text-primary-text"
         >
           {result}
         </output>
@@ -90,7 +90,7 @@ export function PyeongQuickCalc() {
 
       <Link
         href={buildPyeongCalculatorHref({ area, unit })}
-        className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+        className="inline-flex items-center gap-1 text-sm font-semibold text-primary-text hover:underline"
       >
         전용·공급면적까지 자세히 계산
         <ArrowRight aria-hidden="true" className="size-4" />

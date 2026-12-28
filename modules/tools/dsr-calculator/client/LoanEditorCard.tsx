@@ -167,13 +167,14 @@ export function LoanEditorCard({
       <div className="grid gap-4 md:grid-cols-2">
         <FormFieldGroup
           label="대출 유형"
+          htmlFor={`${loan.id}-loan-type`}
           icon={<Building2 className="h-4 w-4" />}
         >
           <Select
             value={loan.loanType}
             onValueChange={value => handleLoanTypeChange(value as DsrLoanType)}
           >
-            <SelectTrigger className="h-10 w-full">
+            <SelectTrigger id={`${loan.id}-loan-type`} className="h-10 w-full">
               <SelectValue placeholder="대출 유형 선택" />
             </SelectTrigger>
             <SelectContent>
@@ -188,6 +189,7 @@ export function LoanEditorCard({
 
         <FormFieldGroup
           label="상환 방식"
+          htmlFor={`${loan.id}-repayment-method`}
           icon={<CalendarRange className="h-4 w-4" />}
         >
           <Select
@@ -199,7 +201,10 @@ export function LoanEditorCard({
               })
             }
           >
-            <SelectTrigger className="h-10 w-full">
+            <SelectTrigger
+              id={`${loan.id}-repayment-method`}
+              className="h-10 w-full"
+            >
               <SelectValue placeholder="상환 방식 선택" />
             </SelectTrigger>
             <SelectContent>
@@ -216,6 +221,7 @@ export function LoanEditorCard({
       <div className="grid gap-4 md:grid-cols-2">
         <FormFieldGroup
           label="실제 금리"
+          htmlFor={`${loan.id}-annual-rate`}
           icon={<Percent className="h-4 w-4" />}
         >
           <div className="flex items-center gap-2">
@@ -225,7 +231,7 @@ export function LoanEditorCard({
               min={0}
               max={100}
               step="0.01"
-              aria-label="실제 금리"
+              id={`${loan.id}-annual-rate`}
               value={loan.annualRate}
               onChange={event =>
                 onChange({
@@ -241,6 +247,7 @@ export function LoanEditorCard({
 
         <FormFieldGroup
           label="남은 만기"
+          htmlFor={`${loan.id}-term-months`}
           icon={<CalendarRange className="h-4 w-4" />}
           description="개월 기준으로 입력합니다."
         >
@@ -250,7 +257,7 @@ export function LoanEditorCard({
               inputMode="numeric"
               min={1}
               max={600}
-              aria-label="남은 만기"
+              id={`${loan.id}-term-months`}
               value={loan.termMonths}
               onChange={event =>
                 onChange({
@@ -268,12 +275,12 @@ export function LoanEditorCard({
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <FormFieldGroup label="금리 구조">
+        <FormFieldGroup label="금리 구조" htmlFor={`${loan.id}-rate-type`}>
           <Select
             value={loan.rateType}
             onValueChange={value => handleRateTypeChange(value as DsrRateType)}
           >
-            <SelectTrigger className="h-10 w-full">
+            <SelectTrigger id={`${loan.id}-rate-type`} className="h-10 w-full">
               <SelectValue placeholder="금리 구조 선택" />
             </SelectTrigger>
             <SelectContent>
@@ -289,6 +296,7 @@ export function LoanEditorCard({
         {loan.loanType === 'mortgage' ? (
           <FormFieldGroup
             label="담보 지역"
+            htmlFor={`${loan.id}-region-type`}
             description="수도권·규제지역은 더 보수적인 스트레스 금리를, 지방은 일정 기간 2단계 기준을 적용할 수 있습니다."
           >
             <Select
@@ -300,7 +308,10 @@ export function LoanEditorCard({
                 })
               }
             >
-              <SelectTrigger className="h-10 w-full">
+              <SelectTrigger
+                id={`${loan.id}-region-type`}
+                className="h-10 w-full"
+              >
                 <SelectValue placeholder="담보 지역 선택" />
               </SelectTrigger>
               <SelectContent>

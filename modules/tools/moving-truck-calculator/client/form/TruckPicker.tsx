@@ -68,7 +68,7 @@ function TileText({
       <span
         className={cn(
           'line-clamp-2 text-[13px] font-semibold break-keep',
-          selected && 'text-primary-deep dark:text-primary'
+          selected && 'text-primary-text'
         )}
       >
         {name}{' '}
@@ -84,7 +84,7 @@ function SelectedMark() {
   return (
     <span
       aria-hidden="true"
-      className="absolute -top-1.5 -right-1 grid size-4 place-items-center rounded-full bg-primary-deep text-on-primary"
+      className="absolute -top-1.5 -right-1 grid size-4 place-items-center rounded-full bg-primary-action text-on-primary-action"
     >
       <Check className="size-3" strokeWidth={3} />
     </span>
@@ -93,7 +93,7 @@ function SelectedMark() {
 
 function RecommendedMark() {
   return (
-    <span className="absolute -top-2 left-1 rounded-full border border-beige-deep bg-cream px-1.5 text-[10px] leading-[14px] font-semibold text-primary-deep dark:text-primary">
+    <span className="absolute -top-2 left-1 rounded-full border border-beige-deep bg-cream px-1.5 text-[10px] leading-[14px] font-semibold text-primary-text">
       추천
     </span>
   );
@@ -132,7 +132,7 @@ export function TruckPicker({
           {auto.selected ? <SelectedMark /> : null}
           <WandSparkles
             aria-hidden="true"
-            className="size-[21px] shrink-0 text-primary-deep dark:text-primary"
+            className="size-[21px] shrink-0 text-primary-text"
           />
           <TileText
             name="자동 추천"
@@ -251,7 +251,7 @@ export function TruckPicker({
                     {option.selected ? (
                       <Check
                         aria-hidden="true"
-                        className="size-4 shrink-0 text-primary-deep dark:text-primary"
+                        className="size-4 shrink-0 text-primary-text"
                       />
                     ) : null}
                   </button>
