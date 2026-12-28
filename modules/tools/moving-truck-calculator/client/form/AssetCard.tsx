@@ -70,7 +70,7 @@ export function AssetCard({
           className={cn(
             'absolute end-2.5 top-2.5 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums',
             count.added > 0
-              ? 'bg-primary-deep text-on-primary'
+              ? 'bg-primary-action text-on-primary-action'
               : 'bg-ink text-canvas'
           )}
         >

@@ -255,7 +255,7 @@ function Calendar({
           range_end: cn(defaultClassNames.range_end, 'day-range-end'),
           selected: cn(
             defaultClassNames.selected,
-            'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground'
+            'bg-primary-action text-on-primary-action hover:bg-primary-action hover:text-on-primary-action focus:bg-primary-action focus:text-on-primary-action'
           ),
           today: cn(
             defaultClassNames.today,

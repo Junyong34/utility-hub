@@ -9,6 +9,9 @@ colors:
   primary: '#ff6a00'
   primary-deep: '#c94b00'
   on-primary: '#fffaf0'
+  primary-action: '#c94b00'
+  primary-action-active: '#a83a08'
+  on-primary-action: '#fffdf8'
   canvas: '#fffdf8'
   surface: '#faf7ef'
   cream: '#fff2cd'
@@ -132,15 +135,15 @@ spacing:
   hero: 7.5rem
 components:
   button-primary:
-    backgroundColor: '{colors.primary}'
-    textColor: '{colors.on-primary}'
+    backgroundColor: '{colors.primary-action}'
+    textColor: '{colors.on-primary-action}'
     typography: '{typography.button-md}'
     rounded: '{rounded.md}'
     height: 40px
     padding: 10px
   button-primary-active:
-    backgroundColor: '{colors.primary-deep}'
-    textColor: '{colors.on-primary}'
+    backgroundColor: '{colors.primary-action-active}'
+    textColor: '{colors.on-primary-action}'
   button-cream:
     backgroundColor: '{colors.cream}'
     textColor: '{colors.ink}'
@@ -205,8 +208,8 @@ components:
     rounded: '{rounded.lg}'
     padding: 32px
   badge-orange:
-    backgroundColor: '{colors.primary}'
-    textColor: '{colors.on-primary}'
+    backgroundColor: '{colors.primary-action}'
+    textColor: '{colors.on-primary-action}'
     typography: '{typography.caption}'
     rounded: '{rounded.full}'
     padding: 4px
@@ -298,9 +301,11 @@ components:
 
 ### Brand & Accent
 
-- **Primary (`#ff6a00`)**: 핵심 CTA, 활성 링크, 포커스 링, 차트 1번 시리즈에 사용합니다.
-- **Primary Deep (`#c94b00`)**: Primary 버튼의 `:active` 상태 및 높은 대비가 필요한 오렌지 배경에 사용합니다.
-- **On Primary (`#fffaf0`)**: Primary 배경 위의 텍스트와 아이콘 색상입니다.
+- **Primary (`#ff6a00`)**: 로고, 활성 표시선, 포커스 링, 진행 막대, 차트 1번 시리즈처럼 글자가 올라가지 않는 강조에 사용합니다.
+- **Primary Action (`#c94b00`)**: 핵심 CTA, 배지, 선택된 항목처럼 글자나 아이콘이 올라가는 오렌지 배경입니다. 누르거나 올렸을 때는 `primary-action-active (#a83a08)`를 씁니다.
+- **On Primary Action (`#fffdf8`)**: Primary Action 위의 텍스트와 아이콘 색상입니다. 라이트 4.60:1, 다크 6.91:1이며 `tests/contracts/color-contrast.test.mjs`가 4.5:1을 확인합니다.
+- **Primary Deep (`#c94b00`)**: 밝은 배경 위의 오렌지 글자와 테두리에 사용합니다.
+- **On Primary (`#fffaf0`)**: 로고 심볼처럼 Primary 위에 놓는 도형 색상입니다. 글자에는 쓰지 않습니다.
 - **Sunshine 보조 팔레트** (`app/globals.css`): `--sunshine-300 (#ffd58a)`, `--sunshine-500 (#ffb238)`, `--sunshine-700 (#f47b20)`, `--sunshine-800 (#dd5f0e)`, `--sunshine-900 (#a83a08)`, `--yellow-saturated (#ffd21f)`는 히어로 선셋 그라데이션(`--hero-sunset-gradient`), 스트라이프 밴드(`--sunset-stripe-gradient`), Recharts 차트 시리즈에 사용합니다.
 
 ### Surfaces & Neutrals
@@ -336,15 +341,17 @@ components:
 
 `.dark` 클래스 활성화 시(`app/globals.css`), 웜 다크 팔레트로 전환됩니다:
 
-| Token                      | Light                 | Dark                  |
-| :------------------------- | :-------------------- | :-------------------- |
-| `primary` / `primary-deep` | `#ff6a00` / `#c94b00` | `#ff7a18` / `#f05f00` |
-| `on-primary`               | `#fffaf0`             | `#1f140d`             |
-| `canvas` / `surface`       | `#fffdf8` / `#faf7ef` | `#14100d` / `#1f1914` |
-| `cream` / `cream-soft`     | `#fff2cd` / `#fff8e7` | `#332314` / `#271d16` |
-| `asset-tile`               | `#f4f1ea`             | `#d8d2c8`             |
-| `ink` / `slate`            | `#211712` / `#695c4c` | `#fff6e8` / `#c9b695` |
-| `destructive`              | `#c7351f`             | `#ff755f`             |
+| Token                                      | Light                 | Dark                  |
+| :----------------------------------------- | :-------------------- | :-------------------- |
+| `primary` / `primary-deep`                 | `#ff6a00` / `#c94b00` | `#ff7a18` / `#f05f00` |
+| `on-primary`                               | `#fffaf0`             | `#1f140d`             |
+| `primary-action` / `primary-action-active` | `#c94b00` / `#a83a08` | `#ff7a18` / `#f05f00` |
+| `on-primary-action`                        | `#fffdf8`             | `#1f140d`             |
+| `canvas` / `surface`                       | `#fffdf8` / `#faf7ef` | `#14100d` / `#1f1914` |
+| `cream` / `cream-soft`                     | `#fff2cd` / `#fff8e7` | `#332314` / `#271d16` |
+| `asset-tile`                               | `#f4f1ea`             | `#d8d2c8`             |
+| `ink` / `slate`                            | `#211712` / `#695c4c` | `#fff6e8` / `#c9b695` |
+| `destructive`                              | `#c7351f`             | `#ff755f`             |
 
 ## Typography
 
@@ -418,8 +425,8 @@ components:
 ## Do's and Don'ts
 
 - **Do** 새로운 UI를 만들 때 `app/globals.css`의 시맨틱 토큰(`bg-canvas`, `bg-cream`, `text-ink`, `text-muted-foreground`, `border-hairline-soft`)과 `shared/ui/*` 컴포넌트를 우선 사용하세요.
-- **Do** 화면당 가장 중요한 행동(CTA)에만 `primary (#ff6a00)`를 집중하고, 보조 액션은 `button-cream`, `button-secondary`, `button-dark`로 위계를 나누세요.
-- **Do** 작은 텍스트나 핵심 CTA에서 접근성 대비가 부족한 조합(`#ff6a00` 위 `#fffaf0`은 약 2.76:1)은 큰 텍스트·아이콘 동반·`primary-deep (#c94b00)` 활용 등으로 가독성을 보완하고 WCAG AA(4.5:1) 기준을 점검하세요.
+- **Do** 화면당 가장 중요한 행동(CTA)에만 `primary-action (#c94b00)`을 집중하고, 보조 액션은 `button-cream`, `button-secondary`, `button-dark`로 위계를 나누세요.
+- **Do** 글자나 아이콘이 올라가는 오렌지 배경에는 `bg-primary-action text-on-primary-action`을 쓰세요. `#ff6a00` 위 `#fffaf0`은 약 2.76:1로 WCAG AA(4.5:1)에 못 미칩니다.
 - **Do** 애니메이션에는 항상 `prefers-reduced-motion: reduce` 대응을 포함하세요.
 - **Don't** 순백(`#ffffff`)이나 차가운 블루-그레이(`slate-*` 기본 Tailwind 팔레트)를 임의로 하드코딩해 따뜻한 크림·잉크 지면 톤을 깨뜨리지 마세요.
 - **Don't** 기존 `shadcn/ui`, `lucide-react`, `recharts`, `framer-motion`으로 해결할 수 있는 UI에 새 디자인/아이콘/차트 라이브러리를 추가하지 마세요.

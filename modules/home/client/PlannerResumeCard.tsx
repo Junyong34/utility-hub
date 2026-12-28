@@ -74,7 +74,7 @@ export function PlannerResumeCard() {
 
       <Link
         href={PLANNER_PATH}
-        className="group inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-deep focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:h-9 sm:px-3.5 sm:text-sm"
+        className="group inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-md bg-primary-action px-3 text-xs font-semibold text-on-primary-action transition-colors hover:bg-primary-action-active focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:h-9 sm:px-3.5 sm:text-sm"
       >
         이어서 하기
         <ArrowRightIcon

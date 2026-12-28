@@ -304,7 +304,7 @@ export function ApartmentMap({
                   className={cn(
                     'absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded-full border px-2.5 py-1 text-xs font-semibold shadow-xs motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out motion-safe:enabled:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     isSelected
-                      ? 'z-20 motion-safe:scale-105 border-primary-deep bg-primary text-primary-foreground'
+                      ? 'z-20 motion-safe:scale-105 border-primary-action bg-primary-action text-on-primary-action'
                       : 'border-beige-deep bg-canvas text-foreground hover:border-primary hover:bg-cream-soft'
                   )}
                 >

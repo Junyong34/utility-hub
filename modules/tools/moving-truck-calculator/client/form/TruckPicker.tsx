@@ -84,7 +84,7 @@ function SelectedMark() {
   return (
     <span
       aria-hidden="true"
-      className="absolute -top-1.5 -right-1 grid size-4 place-items-center rounded-full bg-primary-deep text-on-primary"
+      className="absolute -top-1.5 -right-1 grid size-4 place-items-center rounded-full bg-primary-action text-on-primary-action"
     >
       <Check className="size-3" strokeWidth={3} />
     </span>

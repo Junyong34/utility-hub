@@ -204,7 +204,7 @@ function isEscapeTaken(event: KeyboardEvent) {
 }
 
 const LABEL_TONES: Record<OverlayLabel['tone'], string> = {
-  selected: 'bg-primary text-primary-foreground font-semibold',
+  selected: 'bg-primary-action text-on-primary-action font-semibold',
   unplaced: 'bg-ink text-canvas min-w-6 text-center font-semibold',
   name: 'bg-canvas/90 text-foreground border-hairline-strong border',
   guide: 'bg-canvas/80 text-muted-foreground',

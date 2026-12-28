@@ -59,7 +59,7 @@ export function HomeStageSelector({ stages }: HomeStageSelectorProps) {
               className={cn(
                 'rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
                 isActive
-                  ? 'bg-primary text-primary-foreground shadow-subtle'
+                  ? 'bg-primary-action text-on-primary-action shadow-subtle'
                   : 'text-foreground hover:bg-card'
               )}
             >

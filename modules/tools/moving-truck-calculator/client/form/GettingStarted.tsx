@@ -49,12 +49,7 @@ export function GettingStarted({
           ))}
         </ol>
         <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            size="lg"
-            className="bg-primary-deep text-on-primary"
-            onClick={onBrowseAssets}
-          >
+          <Button type="button" size="lg" onClick={onBrowseAssets}>
             <LayoutGrid aria-hidden="true" />
             그림 보고 고르기
           </Button>

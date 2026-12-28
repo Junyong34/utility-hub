@@ -256,7 +256,7 @@ export function ApartmentMapPreviewCard({
                 지역을 고르고 예산을 넣어 보세요
               </span>
             </span>
-            <span className="inline-flex shrink-0 items-center justify-center gap-1 rounded-lg bg-primary-deep px-2.5 py-1.5 text-xs font-semibold text-canvas transition-opacity group-hover:opacity-95 sm:px-3">
+            <span className="inline-flex shrink-0 items-center justify-center gap-1 rounded-lg bg-primary-action px-2.5 py-1.5 text-xs font-semibold text-on-primary-action transition-opacity group-hover:opacity-95 sm:px-3">
               {searchCtaLabel}
               <ArrowUpRight aria-hidden="true" className="size-3.5" />
             </span>

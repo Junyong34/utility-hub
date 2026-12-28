@@ -47,7 +47,7 @@ export function PlannerTabBar({ activeId, badges = {} }: PlannerTabBarProps) {
                     )}
                   />
                   {badge > 0 ? (
-                    <span className="absolute -top-1.5 -right-2.5 min-w-4 rounded-full bg-primary px-1 text-center text-[0.625rem] leading-4 font-semibold text-primary-foreground">
+                    <span className="absolute -top-1.5 -right-2.5 min-w-4 rounded-full bg-primary-action px-1 text-center text-[0.625rem] leading-4 font-semibold text-on-primary-action">
                       {badge}
                       <span className="sr-only">건</span>
                     </span>

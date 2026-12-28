@@ -300,7 +300,7 @@ function MonthView({
                       className={cn(
                         'flex size-6 items-center justify-center rounded-full text-xs tabular-nums transition-colors hover:bg-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60',
                         isToday &&
-                          'bg-primary font-semibold text-primary-foreground hover:bg-primary-deep'
+                          'bg-primary-action font-semibold text-on-primary-action hover:bg-primary-action-active'
                       )}
                     >
                       {day.dayOfMonth}

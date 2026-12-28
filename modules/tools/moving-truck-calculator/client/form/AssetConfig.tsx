@@ -502,11 +502,7 @@ export function AssetConfig({
               <Plus aria-hidden="true" />
             </Button>
           </div>
-          <Button
-            type="submit"
-            size="lg"
-            className="flex-1 bg-primary-deep px-3 text-on-primary"
-          >
+          <Button type="submit" size="lg" className="flex-1 px-3">
             {quantity.ok ? `${quantity.value}개 담기` : '담기'}
           </Button>
         </div>

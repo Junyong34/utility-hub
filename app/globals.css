@@ -30,6 +30,9 @@
   --color-hairline-soft: var(--hairline-soft);
   --color-hairline-strong: var(--hairline-strong);
   --color-primary-deep: var(--primary-deep);
+  --color-primary-action: var(--primary-action);
+  --color-primary-action-active: var(--primary-action-active);
+  --color-on-primary-action: var(--on-primary-action);
   --color-sunshine-300: var(--sunshine-300);
   --color-sunshine-500: var(--sunshine-500);
   --color-sunshine-700: var(--sunshine-700);
@@ -151,6 +154,9 @@
   --primary-deep: #c94b00;
   --primary-foreground: #fffaf0;
   --on-primary: #fffaf0;
+  --primary-action: #c94b00;
+  --primary-action-active: #a83a08;
+  --on-primary-action: #fffdf8;
   --sunshine-300: #ffd58a;
   --sunshine-500: #ffb238;
   --sunshine-700: #f47b20;
@@ -275,6 +281,9 @@
   --primary-deep: #f05f00;
   --primary-foreground: #1f140d;
   --on-primary: #1f140d;
+  --primary-action: #ff7a18;
+  --primary-action-active: #f05f00;
+  --on-primary-action: #1f140d;
   --cream: #332314;
   --cream-soft: #271d16;
   --cream-deeper: #4d3419;
@@ -509,12 +518,12 @@ main:has([data-calculator-header]) {
   }
 
   .button-primary {
-    background: var(--primary);
-    color: var(--primary-foreground);
+    background: var(--primary-action);
+    color: var(--on-primary-action);
   }
 
   .button-primary:active {
-    background: var(--primary-deep);
+    background: var(--primary-action-active);
   }
 
   .button-primary:disabled {
@@ -667,8 +676,8 @@ main:has([data-calculator-header]) {
   }
 
   .badge-orange {
-    background: var(--primary);
-    color: var(--primary-foreground);
+    background: var(--primary-action);
+    color: var(--on-primary-action);
   }
 
   .badge-cream {

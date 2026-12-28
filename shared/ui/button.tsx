@@ -10,7 +10,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-primary text-primary-foreground active:bg-primary-deep [a]:active:bg-primary-deep',
+          'bg-primary-action text-on-primary-action active:bg-primary-action-active [a]:active:bg-primary-action-active',
         outline:
           'border-hairline-strong bg-transparent text-foreground active:bg-cream-soft dark:bg-transparent aria-expanded:bg-cream-soft aria-expanded:text-foreground',
         secondary:

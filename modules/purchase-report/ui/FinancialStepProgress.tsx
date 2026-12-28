@@ -96,7 +96,7 @@ export function FinancialStepProgress({
                   className={cn(
                     'flex size-8 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold',
                     isActive
-                      ? 'border-transparent bg-primary text-primary-foreground shadow-xs ring-4 ring-primary/15'
+                      ? 'border-transparent bg-primary-action text-on-primary-action shadow-xs ring-4 ring-primary/15'
                       : showCheck
                         ? 'border-transparent bg-foreground text-canvas ring-4 ring-canvas'
                         : 'border-hairline-soft bg-canvas text-muted-foreground ring-4 ring-canvas group-hover:border-primary/50 group-hover:text-foreground'

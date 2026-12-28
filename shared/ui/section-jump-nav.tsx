@@ -48,7 +48,7 @@ export function SectionJumpNav({
                 {item.icon ? (
                   <span
                     aria-hidden="true"
-                    className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-cream-soft text-primary-deep ring-1 ring-hairline ring-inset transition-[background-color,color,box-shadow] duration-150 ease-out group-hover:bg-primary group-hover:text-primary-foreground group-hover:ring-primary dark:bg-cream/25 dark:text-primary dark:group-hover:bg-primary dark:group-hover:text-primary-foreground [&>svg]:size-3.5"
+                    className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-cream-soft text-primary-deep ring-1 ring-hairline ring-inset transition-[background-color,color,box-shadow] duration-150 ease-out group-hover:bg-primary-action group-hover:text-on-primary-action group-hover:ring-primary-action dark:bg-cream/25 dark:text-primary dark:group-hover:bg-primary-action dark:group-hover:text-on-primary-action [&>svg]:size-3.5"
                   >
                     {item.icon}
                   </span>

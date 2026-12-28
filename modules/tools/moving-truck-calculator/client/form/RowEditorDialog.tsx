@@ -512,11 +512,7 @@ export function RowEditorDialog({
                   나중에 측정
                 </Button>
               ) : null}
-              <Button
-                type="submit"
-                size="lg"
-                className="flex-1 bg-primary-deep"
-              >
+              <Button type="submit" size="lg" className="flex-1">
                 {target.mode === 'edit' ? '저장' : '목록에 담기'}
               </Button>
             </div>
