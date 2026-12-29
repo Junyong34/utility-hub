@@ -68,3 +68,65 @@ test('공유 메뉴는 계산기 입력 영역 위의 도구 선택 옆에 하�
     .scrollIntoViewIfNeeded();
   await expect(share).not.toBeInViewport();
 });
+
+for (const { tool, field, height } of [
+  { tool: 'mortgage-limit-calculator', field: /^연소득/, height: 844 },
+  { tool: 'home-buying-funds-calculator', field: '매매가', height: 664 },
+]) {
+  test(`390×${height}에서 ${tool}의 첫 입력칸을 누르면 하단 메뉴가 아니라 입력칸이 눌린다`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height });
+    await page.goto(`/tools/${tool}`);
+    const input = page.getByRole('textbox', { name: field }).first();
+    await expect(input).toBeEnabled();
+    const box = (await input.boundingBox())!;
+
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+
+    await expect(input).toBeFocused();
+    await expect(page).toHaveURL(new RegExp(`/tools/${tool}$`));
+  });
+}
+
+test('모바일 계산기에서는 주 메뉴가 화면을 덮지 않고 페이지 끝에 남는다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/tools/mortgage-limit-calculator');
+  const menu = page.getByRole('navigation', { name: '주 메뉴' });
+  await expect(menu).not.toBeInViewport();
+
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight)
+  );
+  await menu.getByRole('link', { name: '이사' }).click();
+  await expect(page).toHaveURL(/\/moving$/);
+});
+
+test('계산기가 아닌 모바일 화면에서는 주 메뉴가 화면 아래에 고정된다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/tools');
+  await expect(
+    page.getByRole('navigation', { name: '주 메뉴' })
+  ).toBeInViewport();
+});
+
+test('모바일에서 한글 금액이 길어져도 금액 버튼이 제자리에 있어 연달아 누를 수 있다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/tools/loan-calculator');
+  const principal = page.locator('#loan-principal');
+  await expect(principal).toBeEnabled();
+  const addButton = page.getByRole('button', { name: '+500만' }).first();
+  await addButton.scrollIntoViewIfNeeded();
+  const before = (await addButton.boundingBox())!;
+
+  await principal.fill('123450000');
+  await expect(page.getByText('1억 2,345만원').first()).toBeVisible();
+
+  expect((await addButton.boundingBox())!.y).toBeCloseTo(before.y, 0);
+});

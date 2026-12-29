@@ -61,6 +61,31 @@ export function HomeBuyingInputSection({
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
   const { requiredCash, judgement } = summarizeRequiredCash(input, result);
 
+  // 모바일은 결과가 입력 아래에 있어 합계를 먼저 보여 준다.
+  const mobileSummary =
+    judgement.status !== 'awaiting-price' ? (
+      <a
+        href="#home-buying-result"
+        data-testid="home-buying-mobile-summary"
+        className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-hairline bg-surface/65 px-4 py-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:hidden"
+      >
+        <span className="min-w-0">
+          <span className="block text-caption text-muted-foreground">
+            필요한 현금
+            {judgement.status === 'loan-exceeds-price'
+              ? ' · 대출금 확인 필요'
+              : ''}
+          </span>
+          <span className="block text-lg font-bold wrap-anywhere text-foreground tabular-nums">
+            {requiredCash.toLocaleString('ko-KR')}원
+          </span>
+        </span>
+        <span className="shrink-0 text-sm font-semibold text-primary-text">
+          결과 보기
+        </span>
+      </a>
+    ) : null;
+
   return (
     <div className="space-y-5">
       {/* 입력 영역 상단 액션 */}
@@ -78,30 +103,6 @@ export function HomeBuyingInputSection({
 
       <SharedSuggestionBanner items={suggestionItems} />
 
-      {/* 모바일은 결과가 입력 아래에 있어 합계를 먼저 보여 준다. */}
-      {judgement.status !== 'awaiting-price' ? (
-        <a
-          href="#home-buying-result"
-          data-testid="home-buying-mobile-summary"
-          className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-hairline bg-card px-4 py-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:hidden"
-        >
-          <span className="min-w-0">
-            <span className="block text-caption text-muted-foreground">
-              필요한 현금
-              {judgement.status === 'loan-exceeds-price'
-                ? ' · 대출금 확인 필요'
-                : ''}
-            </span>
-            <span className="block text-lg font-bold wrap-anywhere text-foreground tabular-nums">
-              {requiredCash.toLocaleString('ko-KR')}원
-            </span>
-          </span>
-          <span className="shrink-0 text-sm font-semibold text-primary-text">
-            결과 보기
-          </span>
-        </a>
-      ) : null}
-
       {/* 기본 정보 - 항상 표시 */}
       <BasicInfoCard
         input={input}
@@ -109,6 +110,8 @@ export function HomeBuyingInputSection({
         hasMortgageLimitCalculator={hasMortgageLimitCalculator}
         giftTaxHref={giftTaxHref}
         autoFilledFields={autoFilledFields}
+        balanceExcessAmount={result.balanceExcessAmount}
+        priceSummarySlot={mobileSummary}
       />
 
       {/* 모바일 빠른 결과 이동 */}

@@ -92,28 +92,17 @@ function AmountInputField({
             </span>
           ) : null}
         </div>
+        {/* 좁은 화면에서 줄이 바뀌어도 버튼이 밀리지 않게 버튼 아래에 둔다. */}
         {summaryText ? (
-          <div>
+          <div className="max-md:order-last max-md:basis-full">
             <span className="inline-flex min-h-8 items-center rounded-full border border-primary/15 bg-primary/8 px-3 py-1 text-sm font-medium text-primary-text wrap-anywhere">
               {summaryText}
             </span>
           </div>
         ) : null}
-      </div>
 
-      {errorText ? (
-        <p
-          id={`${id}-error`}
-          role="alert"
-          className="text-sm leading-relaxed text-destructive"
-        >
-          {errorText}
-        </p>
-      ) : null}
-
-      {quickActions.length > 0 ? (
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
+        {quickActions.length > 0 ? (
+          <div className="flex min-w-0 basis-full flex-wrap items-center gap-2">
             {quickActions.map(action => (
               <Button
                 key={`${action.label}-${action.amount}`}
@@ -127,7 +116,18 @@ function AmountInputField({
               </Button>
             ))}
           </div>
-        </div>
+        ) : null}
+      </div>
+
+      {/* 버튼을 누르는 중에 나타나도 버튼이 밀리지 않게 아래에 둔다. */}
+      {errorText ? (
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="text-sm leading-relaxed text-destructive"
+        >
+          {errorText}
+        </p>
       ) : null}
     </div>
   );

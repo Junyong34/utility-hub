@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { AutoFillProvenanceHint } from '@/modules/calculator-session/client';
 import {
@@ -58,6 +59,10 @@ interface BasicInfoCardProps {
   hasMortgageLimitCalculator?: boolean;
   giftTaxHref?: string;
   autoFilledFields?: FundsAutoFilledFields;
+  /** 계약금과 대출금의 합이 취득가액을 넘는 금액 */
+  balanceExcessAmount?: number;
+  /** 가격 입력 바로 아래에 둘 합계. 위에 두면 처음 나타날 때 금액 버튼이 밀린다. */
+  priceSummarySlot?: ReactNode;
 }
 
 export function BasicInfoCard({
@@ -66,6 +71,8 @@ export function BasicInfoCard({
   hasMortgageLimitCalculator = false,
   giftTaxHref,
   autoFilledFields,
+  balanceExcessAmount = 0,
+  priceSummarySlot,
 }: BasicInfoCardProps) {
   const handleAmountChange = (field: keyof HomeBuyingInput, value: string) => {
     const numericValue = value.replace(/[^\d]/g, '');
@@ -100,7 +107,9 @@ export function BasicInfoCard({
   const loanErrorText =
     priceSummary.totalPrice > 0 && actualLoanAmount > priceSummary.totalPrice
       ? `대출금이 ${priceLabel}보다 ${(actualLoanAmount - priceSummary.totalPrice).toLocaleString('ko-KR')}원 많아요. 대출금이나 ${priceLabel}를 확인해 주세요.`
-      : undefined;
+      : balanceExcessAmount > 0
+        ? `계약금과 대출금을 더하면 ${priceLabel}보다 ${balanceExcessAmount.toLocaleString('ko-KR')}원 많아요. 계약금 비율이나 대출금을 확인해 주세요.`
+        : undefined;
 
   const selectedSido = input.regionCode
     ? REGION_OPTIONS.find(sido =>
@@ -390,6 +399,8 @@ export function BasicInfoCard({
             />
           </div>
         )}
+
+        {priceSummarySlot}
 
         {/* 소재지 (시·도 → 시·군·구) */}
         <div className="space-y-2.5">

@@ -34,11 +34,14 @@ indoorOutdoor: 'both'
 
 ## 주차장 이용방법
 
-박물관 옥외주차장을 이용하세요. 내비게이션에는 **경기 동두천시 평화로2910번길 46**을 입력하면 됩니다. [공식 오시는 길](https://ngcm.ggcf.kr/pages/map)
+박물관 옥외주차장을 이용하세요. 내비게이션에는 **경기 동두천시 평화로2910번길 46**을 입력하면 됩니다. 소요산 사거리에서 소요산 방면으로 약 300m 들어가면 됩니다.
 
-<img src="/images/blog/gyeonggi-northern-childrens-museum-parking/03-representative-view.webp" alt="주차장에 차를 세우고 아이와 박물관으로 걸어가는 보호자를 그린 그림" width="720" height="405" loading="lazy" class="mx-auto" />
+![경기북부어린이박물관 주차장 약도. 소요산 사거리에서 평화로2910번길로 들어가면 오른쪽에 옥외주차장이 있고 박물관은 주차장 남동쪽에 있습니다](/images/blog/gyeonggi-northern-childrens-museum-parking/parking-map-v1.webp)
 
-_이해를 돕는 그림이며 실제 건물 모습과 다릅니다._
+지도에서 위쪽이 북쪽입니다.
+
+<street-view position="37.94585,127.06327" pan="90" place="경기북부어린이박물관 주차장" caption="박물관을 이용할 때 차를 세우는 옥외주차장입니다.">
+</street-view>
 
 ## 공식 주차 정보 표
 
@@ -105,12 +108,12 @@ _이해를 돕는 그림이며 실제 건물 모습과 다릅니다._
 
 <div class="break-keep">
 
-| 구분 | 안내                                                                                                                           | 날짜            |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------ | --------------- |
-| 공식 | [경기북부어린이박물관 관람시간·휴관일](https://ngcm.ggcf.kr/)                                                                  | 2026-12-29 확인 |
-| 공식 | [온라인 관람예매](https://ngcm.ggcf.kr/pages/ticketing) · [주차 요금 FAQ](https://ngcm.ggcf.kr/boards/informations/articles/6) | 2026-12-29 확인 |
-| 보도 | [재개관일과 공룡숲 개편](https://www.webeconomy.co.kr/news/articleView.html?idxno=2416245)                                     | 2026-12-15      |
-| 후기 | [휴관 전 가족 방문기](https://blog.naver.com/oenomel89/224263461651)                                                           | 2026-04-24      |
+| 구분 | 안내                                                                                                                                                                         | 날짜            |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| 공식 | [경기북부어린이박물관 관람시간·휴관일](https://ngcm.ggcf.kr/)                                                                                                                | 2026-12-29 확인 |
+| 공식 | [온라인 관람예매](https://ngcm.ggcf.kr/pages/ticketing) · [주차 요금 FAQ](https://ngcm.ggcf.kr/boards/informations/articles/6) · [오시는 길](https://ngcm.ggcf.kr/pages/map) | 2026-12-29 확인 |
+| 보도 | [재개관일과 공룡숲 개편](https://www.webeconomy.co.kr/news/articleView.html?idxno=2416245)                                                                                   | 2026-12-15      |
+| 후기 | [휴관 전 가족 방문기](https://blog.naver.com/oenomel89/224263461651)                                                                                                         | 2026-04-24      |
 
 </div>
 

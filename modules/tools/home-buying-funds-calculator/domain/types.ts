@@ -17,7 +17,8 @@ export type CostCategory =
 
 export type CalculationMode = 'auto' | 'auto-adjusted' | 'manual';
 
-export type Confidence = 'high' | 'medium' | 'low';
+/** `review`는 입력 조건이 서로 맞지 않아 금액을 그대로 쓰면 안 되는 상태다. */
+export type Confidence = 'high' | 'medium' | 'low' | 'review';
 
 export interface CostBreakdownItem {
   id: string;
@@ -109,6 +110,8 @@ export interface HomeBuyingResult {
   cashGap: number;
   /** 실제 받는 대출금이 취득가액을 넘는 금액 (정상 조건이면 0) */
   loanExcessAmount: number;
+  /** 계약금과 대출금의 합이 취득가액을 넘는 금액 (정상 조건이면 0) */
+  balanceExcessAmount: number;
   breakdown: CostBreakdownItem[];
 }
 

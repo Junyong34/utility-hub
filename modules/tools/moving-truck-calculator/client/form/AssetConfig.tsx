@@ -459,8 +459,8 @@ export function AssetConfig({
         </Button>
       </div>
 
-      {/* 휴대폰에서는 사이트 하단 메뉴 위에, PC에서는 패널 바닥에 붙는다. */}
-      <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 flex flex-col gap-2 rounded-xl border border-hairline bg-canvas p-2 shadow-lg in-data-truck-expanded:bottom-[calc(1rem+env(safe-area-inset-bottom))] md:bottom-4 lg:bottom-0 lg:-mx-4 xl:-bottom-4 lg:rounded-none lg:border-x-0 lg:bg-card lg:px-4 lg:py-3 lg:shadow-none">
+      {/* 휴대폰에서는 화면 아래에, PC에서는 패널 바닥에 붙는다. */}
+      <div className="sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 flex flex-col gap-2 rounded-xl border border-hairline bg-canvas p-2 shadow-lg md:bottom-4 lg:bottom-0 lg:-mx-4 xl:-bottom-4 lg:rounded-none lg:border-x-0 lg:bg-card lg:px-4 lg:py-3 lg:shadow-none">
         {addError ? (
           <p role="alert" className="text-sm text-destructive break-keep">
             {addError}

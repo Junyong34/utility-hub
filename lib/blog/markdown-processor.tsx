@@ -7,6 +7,7 @@ import rehypePrettyCode from 'rehype-pretty-code';
 import rehypeReact from 'rehype-react';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { CopyButton } from '@/components/blog/CopyButton';
+import { StreetView } from '@/modules/street-view/client';
 import type { BlogTocItem } from '@/lib/blog/types';
 import type { ReactNode } from 'react';
 
@@ -145,6 +146,7 @@ export async function processMarkdown(markdown: string) {
         h1: H1,
         h2: H2,
         h3: H3,
+        'street-view': StreetView,
       },
     })
     .process(markdown);

@@ -8,52 +8,15 @@ import {
   useState,
 } from 'react';
 import { LocateFixed, Minus, Plus } from 'lucide-react';
-import { readPublicEnv } from '@/config/env/public';
+import {
+  isNaverMapsUnauthorized,
+  loadNaverMaps,
+  subscribeNaverMapsFailure,
+} from '@/shared/client/naver-maps';
 import type {
   ApartmentMapViewState,
   ApartmentSummary,
 } from '../domain/contract.ts';
-
-let loading: Promise<void> | undefined;
-let unauthorized = false;
-const failures = new Set<() => void>();
-
-function loadMaps() {
-  const key = readPublicEnv().naverMapClientId;
-  if (!key || unauthorized) return Promise.reject();
-  if (!loading) {
-    loading = new Promise<void>((resolve, reject) => {
-      const script = document.createElement('script');
-      const fail = () => {
-        window.clearTimeout(timer);
-        script.remove();
-        reject();
-      };
-      const timer = window.setTimeout(fail, 10000);
-      Object.assign(window, {
-        navermap_authFailure: () => {
-          unauthorized = true;
-          fail();
-          failures.forEach(notify => notify());
-        },
-      });
-      script.onload = () => {
-        window.clearTimeout(timer);
-        if (typeof naver === 'undefined' || !naver.maps?.Map) fail();
-        else resolve();
-      };
-      script.onerror = fail;
-      script.src =
-        'https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=' +
-        encodeURIComponent(key);
-      document.head.append(script);
-    }).catch(() => {
-      loading = undefined;
-      throw new Error('Map unavailable');
-    });
-  }
-  return loading;
-}
 
 export type MapComplex = Pick<
   ApartmentSummary,
@@ -224,7 +187,7 @@ export function NaverMap({
 
   const regionKeyRef = useRef(regionKey);
   const moveToRegion = useEffectEvent((target: naver.maps.Map) => {
-    if (unauthorized || !naver.maps) return;
+    if (isNaverMapsUnauthorized() || !naver.maps) return;
     const view =
       initialView ??
       resolveInitialMapView({
@@ -278,20 +241,20 @@ export function NaverMap({
     const fail = () => {
       if (!disposed) reportFailure();
     };
-    failures.add(fail);
+    const unsubscribeFailure = subscribeNaverMapsFailure(fail);
     const observer = new ResizeObserver(() => {
       if (disposed || !el.clientWidth || !el.clientHeight) return;
       if (instance) {
-        if (unauthorized || !naver.maps) {
+        if (isNaverMapsUnauthorized() || !naver.maps) {
           fail();
           return;
         }
         instance.setSize(new naver.maps.Size(el.clientWidth, el.clientHeight));
         return;
       }
-      loadMaps()
+      loadNaverMaps()
         .then(() => {
-          if (disposed || instance || unauthorized) return;
+          if (disposed || instance || isNaverMapsUnauthorized()) return;
           const viewportWidth =
             typeof window !== 'undefined' ? window.innerWidth : el.clientWidth;
           const startView = resolveStartView(viewportWidth);
@@ -322,14 +285,19 @@ export function NaverMap({
     return () => {
       disposed = true;
       observer.disconnect();
-      failures.delete(fail);
+      unsubscribeFailure();
       activeMapRef.current = null;
-      if (locationMarkerRef.current && !unauthorized && naver.maps) {
+      if (
+        locationMarkerRef.current &&
+        !isNaverMapsUnauthorized() &&
+        naver.maps
+      ) {
         locationMarkerRef.current.setMap(null);
       }
       locationMarkerRef.current = null;
       // On authentication failure the SDK invalidates its own namespace.
-      if (instance && !unauthorized && naver.maps) instance.destroy();
+      if (instance && !isNaverMapsUnauthorized() && naver.maps)
+        instance.destroy();
       el.replaceChildren();
     };
   }, [hero]);
@@ -364,7 +332,7 @@ export function NaverMap({
     let restore = restoreId;
 
     function renderVisible() {
-      if (!map || unauthorized || !naver.maps) return;
+      if (!map || isNaverMapsUnauthorized() || !naver.maps) return;
       try {
         const bounds = map.getBounds();
         const visible = points.filter(p => bounds.hasPoint(p.position));
@@ -430,7 +398,7 @@ export function NaverMap({
               label,
               remove: () => {
                 button.onkeydown = null;
-                if (unauthorized || !naver.maps) return;
+                if (isNaverMapsUnauthorized() || !naver.maps) return;
                 sdk.Event.removeListener(listener);
                 marker.setMap(null);
               },
@@ -520,7 +488,7 @@ export function NaverMap({
       if (!hero) {
         subscriptions.push(
           sdk.Event.addListener(map, 'zoom_changed', () => {
-            if (!unauthorized && naver.maps) {
+            if (!isNaverMapsUnauthorized() && naver.maps) {
               setZoom(map.getZoom());
               schedule();
             }
@@ -533,14 +501,14 @@ export function NaverMap({
     }
     return () => {
       cancelAnimationFrame(frame);
-      if (!unauthorized && naver.maps)
+      if (!isNaverMapsUnauthorized() && naver.maps)
         subscriptions.forEach(listener => sdk.Event.removeListener(listener));
       pins.forEach(pin => pin.remove());
     };
   }, [map, complexes, selectedComplexId, restoreId, hero, viewRef]);
 
   const handleZoomIn = () => {
-    if (!map || unauthorized || !naver.maps) return;
+    if (!map || isNaverMapsUnauthorized() || !naver.maps) return;
     const current = map.getZoom();
     const limit = map.getMaxZoom?.() ?? maxZoom;
     const next = Math.min(limit, current + 1);
@@ -551,7 +519,7 @@ export function NaverMap({
   };
 
   const handleZoomOut = () => {
-    if (!map || unauthorized || !naver.maps) return;
+    if (!map || isNaverMapsUnauthorized() || !naver.maps) return;
     const current = map.getZoom();
     const limit = map.getMinZoom?.() ?? minZoom;
     const next = Math.max(limit, current - 1);
@@ -562,7 +530,7 @@ export function NaverMap({
   };
 
   const handleMoveToCurrentLocation = () => {
-    if (!map || unauthorized || !naver.maps) return;
+    if (!map || isNaverMapsUnauthorized() || !naver.maps) return;
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       setLocationNotice('이 브라우저에서는 현재 위치를 확인할 수 없어요.');
       return;
@@ -573,7 +541,11 @@ export function NaverMap({
     navigator.geolocation.getCurrentPosition(
       position => {
         setIsLocating(false);
-        if (activeMapRef.current !== map || unauthorized || !naver.maps) {
+        if (
+          activeMapRef.current !== map ||
+          isNaverMapsUnauthorized() ||
+          !naver.maps
+        ) {
           return;
         }
         const coords = new naver.maps.LatLng(
