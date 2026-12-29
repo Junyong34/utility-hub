@@ -109,7 +109,7 @@ export const MEDIUM_MACHINE: MachineSpec = {
 export const LARGE_MACHINE: MachineSpec = {
   id: 'large',
   name: '대왕뽑기',
-  summary: '큰 인형을 발 네 개로 들어요',
+  summary: '인형은 큰데 집게는 작아서 가운데를 잘 맞춰야 해요',
   dollIds: DOLL_IDS,
   dollScale: 1.4,
   dollCounts: [4, 6, 8],
@@ -119,9 +119,10 @@ export const LARGE_MACHINE: MachineSpec = {
   height: 9.8,
   chute: { x: 3.05, z: 1.55, size: 3.9, rimHeight: 0.95, depth: 3.4 },
   claw: {
-    fingerCount: 4,
-    scale: 1.4,
-    gripRatio: 0.2,
+    // 인형만큼 큰 집게는 대충 내려도 잡힌다. 중형과 같은 크기로 두어 중심을 맞춰야 들리게 한다.
+    fingerCount: 3,
+    scale: 1.1,
+    gripRatio: 0.1,
     travelHeight: 7,
     aimMargin: 1.1,
   },
@@ -151,7 +152,7 @@ export const MACHINES: Readonly<Record<MachineId, MachineSpec>> = {
     ...LARGE_MACHINE,
     id: 'large-dino',
     name: '공룡대왕',
-    summary: '커다란 공룡을 발 네 개로 들어요',
+    summary: '커다란 공룡의 가운데를 노려야 들려요',
     dollIds: DINOS,
     dollCounts: [4, 6],
   },

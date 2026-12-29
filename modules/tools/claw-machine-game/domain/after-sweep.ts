@@ -5,7 +5,7 @@ export const SWEEP_COINS = 3;
 /** 이만큼 이하로 남으면 싹쓸이가 가깝다고 알린다. */
 export const ALMOST_SWEPT = 3;
 
-/** 자동 시험에서 쉬웠던 순서. 마지막 다음은 처음으로 돌아간다. */
+/** 인형이 큰 기계부터. 마지막 다음은 처음으로 돌아간다. */
 const COURSE: readonly MachineId[] = [
   'large',
   'large-dino',
