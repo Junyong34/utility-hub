@@ -112,6 +112,8 @@ export function SpendingFlowChart({
                             {subItem.id === 'down-payment' &&
                               hasPaidDownPayment &&
                               ' (기납부 반영)'}
+                            {subItem.confidence === 'review' &&
+                              ' (조건 확인 필요)'}
                           </span>
                           <span className="min-w-0 text-end font-semibold wrap-anywhere text-foreground tabular-nums">
                             {subItem.amount.toLocaleString('ko-KR')}원

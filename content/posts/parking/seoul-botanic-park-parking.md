@@ -1,7 +1,7 @@
 ---
 title: '서울식물원 주차요금과 아이 동반 방문 팁'
 date: '2026-05-08'
-updatedAt: '2026-12-07'
+updatedAt: '2026-12-28'
 author: 'Zento 편집실'
 excerpt: '서울식물원 P1 지하는 08:00~21:00, 승용차는 5분당 150원입니다. P2·P3 공영주차장과 주말·공휴일 P4 보타닉게이트의 위치·요금을 비교하세요.'
 tags:
@@ -17,9 +17,13 @@ thumbnail: '/images/blog/seoul-botanic-park-parking/thumbnail-v1.webp'
 
 ## P1 서울식물원 주차장
 
-온실과 가까운 P1은 서울 강서구 마곡동로 161 식물문화센터 지하에 있습니다. **지하 08:00~21:00, 지상 24시간**으로 안내합니다. 지하주차장은 184면입니다. 21시 이후 건물 내부 통로가 닫히므로 현장 차량 출입 안내를 확인하세요. [P1 위치·운영시간](https://botanicpark.seoul.go.kr/front/introduce/location04.do)
+온실과 가까운 P1은 서울 강서구 마곡동로 161 식물문화센터 지하에 있습니다. **지하 08:00~21:00, 지상 24시간**으로 안내합니다. 지하주차장은 184면입니다. 21시 이후 건물 내부 통로가 닫히므로 현장 차량 출입 안내를 확인하세요.
 
-**2025년 11월 29일부터** 적용하는 P1 주차요금입니다. 승용차를 2시간 세우면 감면 전 3,600원입니다. [P1 요금 변경 공지](https://botanicpark.seoul.go.kr/front/board/newsView.do?pageIndex=1&searchCondition=&searchKeyword=&sn=17221)
+![서울식물원 주차장 약도. P1은 온실 옆, P4는 P1 길 건너편, P2는 양천로 북쪽, P3은 마곡나루역 옆 마곡광장에 있습니다](/images/blog/seoul-botanic-park-parking/parking-map-v1.webp)
+
+지도에서 위쪽이 북쪽입니다. P1과 P4는 마곡동로를 사이에 두고 마주 보고, P3은 마곡나루역과 가깝습니다.
+
+**2025년 11월 29일부터** 적용하는 P1 주차요금입니다. 승용차를 2시간 세우면 감면 전 3,600원입니다.
 
 | 차종                | 5분당 요금 |
 | ------------------- | ---------: |
@@ -35,14 +39,21 @@ thumbnail: '/images/blog/seoul-botanic-park-parking/thumbnail-v1.webp'
 | P3 마곡광장 주차장                  | 마곡중앙5로 지하 9 · 200면 | 24시간        |    10분당 340원 |
 | P4 보타닉게이트 지식산업센터 주차장 | 마곡동로 166 · 339면       | 주말·공휴일만 | 1시간당 1,800원 |
 
-P4는 1시간 단위로 계산해 1시간 1분을 세우면 3,600원입니다. 공영주차장 감면은 P4에서 적용되지 않습니다. [서울식물원 주변 주차장 안내](https://botanicpark.seoul.go.kr/front/introduce/location05.do) · [주차장 약도](https://botanicpark.seoul.go.kr/front/img/parking.pdf)
+P4는 1시간 단위로 계산해 1시간 1분을 세우면 3,600원입니다. 공영주차장 감면은 P4에서 적용되지 않습니다.
 
 ## P1 할인과 사전정산
 
 - **80% 감면**은 조건을 충족하는 장애인·국가유공자 차량에 적용합니다.
 - **50% 감면**은 서울시 다둥이 행복카드와 신분증을 제시한 2자녀 이상 가구, 경차·저공해차, 증빙을 제시한 임산부 탑승 차량 등에 적용합니다. 여러 조건을 충족하면 감면율이 가장 높은 하나를 적용합니다.
-- 사전정산기는 지하 1층과 지하 2층 입구 A에 한 대씩 있습니다. [P1 할인 조건과 사전정산 안내](https://botanicpark.seoul.go.kr/front/introduce/location04.do)
+- 사전정산기는 지하 1층과 지하 2층 입구 A에 한 대씩 있습니다.
 
 ## 온실 입장 마감과 대중교통
 
-온실·주제정원은 3월부터 10월까지 17:00에 입장을 마감하고, 11월부터 2월까지는 16:00에 마감합니다. 월요일은 휴관이며 월요일이 공휴일이면 다음 날 쉽니다. 주차 대기가 길면 마곡나루역 3·4번 출구 쪽에서 걸어올 수 있습니다. [주제원 관람 안내](https://botanicpark.seoul.go.kr/front/introduce/useInfo.do) · [서울식물원 오시는 길](https://botanicpark.seoul.go.kr/front/introduce/location.do)
+온실·주제정원은 3월부터 10월까지 17:00에 입장을 마감하고, 11월부터 2월까지는 16:00에 마감합니다. 월요일은 휴관이며 월요일이 공휴일이면 다음 날 쉽니다. 주차 대기가 길면 마곡나루역 3·4번 출구 쪽에서 걸어올 수 있습니다.
+
+## 출처
+
+- [P1 위치·운영시간·할인 안내](https://botanicpark.seoul.go.kr/front/introduce/location04.do)
+- [P1 요금 변경 공지](https://botanicpark.seoul.go.kr/front/board/newsView.do?pageIndex=1&searchCondition=&searchKeyword=&sn=17221)
+- [서울식물원 주변 주차장 안내](https://botanicpark.seoul.go.kr/front/introduce/location05.do)
+- [주제원 관람 안내](https://botanicpark.seoul.go.kr/front/introduce/useInfo.do)

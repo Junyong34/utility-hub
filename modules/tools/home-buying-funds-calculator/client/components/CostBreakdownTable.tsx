@@ -2,8 +2,9 @@
 
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { cn } from '@/shared/ui/class-names';
 import { Input } from '@/shared/ui/input';
-import type { CostBreakdownItem } from '../../public';
+import type { Confidence, CostBreakdownItem } from '../../public';
 import { CATEGORY_LABELS, STAGE_LABELS } from '../../ui';
 import { NationalHousingBondInfoDialog } from './NationalHousingBondInfoDialog';
 
@@ -25,18 +26,25 @@ const STAGE_ORDER = [
   'move',
 ] as const;
 
-function ConfidenceTag({
-  confidence,
-}: {
-  confidence: 'high' | 'medium' | 'low';
-}) {
-  const map = {
-    high: '정확',
-    medium: '추정',
-    low: '참고',
-  };
+const CONFIDENCE_LABELS: Record<Confidence, string> = {
+  high: '정확',
+  medium: '추정',
+  low: '참고',
+  review: '확인 필요',
+};
+
+function ConfidenceTag({ confidence }: { confidence: Confidence }) {
   return (
-    <span className="text-xs text-muted-foreground">{map[confidence]}</span>
+    <span
+      className={cn(
+        'text-xs',
+        confidence === 'review'
+          ? 'font-semibold text-destructive'
+          : 'text-muted-foreground'
+      )}
+    >
+      {CONFIDENCE_LABELS[confidence]}
+    </span>
   );
 }
 

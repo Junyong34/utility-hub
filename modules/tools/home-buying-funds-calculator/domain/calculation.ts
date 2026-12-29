@@ -430,7 +430,14 @@ export function calculateHomeBuyingFunds(
   // 잔금 (총 취득가액 - 계약금 - 실제받는대출금)
   const balance =
     totalPrice - downPayment - (actualLoanAmount - loanExcessAmount);
+  const balanceExcessAmount = Math.max(0, -balance);
   const priceLabel = priceSummary.isPresale ? '총 분양가' : '매매가';
+  const balanceNotes = [
+    loanExcessAmount > 0 ? `대출금은 ${priceLabel}만큼만 반영` : null,
+    balanceExcessAmount > 0
+      ? `계약금과 대출금을 더하면 ${priceLabel}보다 ${balanceExcessAmount.toLocaleString('ko-KR')}원 많아 합계에서 뺐어요.`
+      : null,
+  ].filter(note => note !== null);
   breakdown.push({
     id: 'balance',
     stage: 'balance',
@@ -438,13 +445,11 @@ export function calculateHomeBuyingFunds(
     label: '잔금',
     amount: balance,
     calculationMode: 'auto',
-    confidence: 'high',
+    confidence: balanceExcessAmount > 0 ? 'review' : 'high',
     formula: input.hasDefenseFund
       ? `${priceLabel} - 계약금 - 실제받는대출금 (방공제 차감 후)`
       : `${priceLabel} - 계약금 - 대출금`,
-    ...(loanExcessAmount > 0
-      ? { note: `대출금은 ${priceLabel}만큼만 반영` }
-      : {}),
+    ...(balanceNotes.length > 0 ? { note: balanceNotes.join(' · ') } : {}),
   });
 
   // 총 필요 자기자본 (이미 대출금이 제외된 금액)
@@ -475,6 +480,7 @@ export function calculateHomeBuyingFunds(
     cashWithoutLoan,
     cashGap,
     loanExcessAmount,
+    balanceExcessAmount,
     breakdown,
   };
 }

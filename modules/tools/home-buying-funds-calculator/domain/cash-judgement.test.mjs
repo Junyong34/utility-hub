@@ -61,6 +61,34 @@ test('대출금이 매매가와 같으면 세금·부대비용만 필요하고 �
   assert.equal(result.minRequiredCash, sumExtraCosts(result.breakdown));
 });
 
+const findBalance = result =>
+  result.breakdown.find(item => item.id === 'balance');
+
+test('계약금과 대출금의 합이 매매가를 넘으면 넘는 금액을 알리고 잔금을 확인 대상으로 표시한다', () => {
+  const result = calculateHomeBuyingFunds(
+    createInput({ loanAmount: 290_000_000 })
+  );
+  const balance = findBalance(result);
+
+  assert.equal(result.balanceExcessAmount, 20_000_000);
+  assert.equal(balance.confidence, 'review');
+  assert.match(balance.note, /계약금과 대출금.*20,000,000원/);
+  assert.equal(
+    result.minRequiredCash,
+    10_000_000 + sumExtraCosts(result.breakdown)
+  );
+});
+
+test('계약금과 대출금의 합이 매매가와 같으면 잔금 0원을 정상 조건으로 본다', () => {
+  const result = calculateHomeBuyingFunds(
+    createInput({ loanAmount: 270_000_000 })
+  );
+
+  assert.equal(result.balanceExcessAmount, 0);
+  assert.equal(findBalance(result).amount, 0);
+  assert.equal(findBalance(result).confidence, 'high');
+});
+
 const judgement = overrides =>
   resolveCashJudgement({
     totalPrice: 500_000_000,

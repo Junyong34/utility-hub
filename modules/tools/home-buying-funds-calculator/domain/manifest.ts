@@ -28,6 +28,7 @@ export const HOME_BUYING_FUNDS_CALCULATOR_MANIFEST = {
     '생애최초 주택 구입 취득세 감면',
     '주택 구매 현금 필요액 계산',
   ],
+  searchAliases: ['잔금'],
   category: 'calculator',
   badge: '인기',
   color: 'from-cream-deeper to-sunshine-700',

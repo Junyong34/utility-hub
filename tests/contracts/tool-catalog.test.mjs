@@ -55,7 +55,7 @@ const EXPECTED_TOOL_IDS = [
 
 const EXPECTED_MANIFEST_DIGESTS = {
   'loan-calculator':
-    '3d4686c92755e0068ee1354d0414d1520b5cfb55863aa77c6c6c8983043a0fba',
+    'ae04634ae89fed209273d24890afe3e79336228e1d75328c15094160253009b5',
   'dsr-calculator':
     '003900a6d66c12028bb787d3887f0eeece95530d1456c6648cee74994c8daf84',
   'savings-calculator':
@@ -64,7 +64,7 @@ const EXPECTED_MANIFEST_DIGESTS = {
   'last-digit-game':
     '5f1e1c61a9ed2579b4212c7decec99340bc227fca523296bc458e1fefddfa567',
   'home-buying-funds-calculator':
-    '5b772a13f70e6b7edac942c31a98674667ba12d8ae27705c4b286d21c448b240',
+    '7162d9ec370bc55053e8d9e34802ef5dcd0311ce2e9405f0e6bc9317172495a2',
   'pyeong-calculator':
     '6e82cea2e4917244b2ee4721683e513373be75de101a00f7dfec9bb0268d9abf',
   'rent-conversion-calculator':

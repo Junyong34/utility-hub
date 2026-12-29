@@ -28,7 +28,7 @@ export const LOAN_CALCULATOR_MANIFEST = {
     '대출비용 계산',
     '맞춤 상환 계산',
   ],
-  searchAliases: ['원리금', '이자 계산', '중도상환수수료'],
+  searchAliases: ['원리금', '이자 계산', '대출 이자', '중도상환수수료'],
   category: 'calculator',
   color: 'from-sunshine-700 to-primary',
   icon: 'Calculator',
