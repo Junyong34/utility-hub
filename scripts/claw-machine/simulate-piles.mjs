@@ -2,12 +2,13 @@
  * 쌓인 인형 자동 시험. 위치, 각도, 기다림을 맞춘 판과 대충 한 판을 견준다.
  * 잘 맞는 각도는 다른 판으로 먼저 고른 뒤, 고를 때 쓰지 않은 판으로 잰다.
  *
- *   pnpm simulate-claw-piles -- --power=80 --levels=normal,hard
+ *   pnpm simulate-claw-piles -- --power=80 --counts=7,12 --levels=normal,hard
  */
 import { loadRapier } from '../../modules/tools/claw-machine-game/client/simulation/load-rapier.ts';
 import {
   DEFAULT_GRIP_POWER,
   DIFFICULTY_IDS,
+  DOLL_COUNTS,
 } from '../../modules/tools/claw-machine-game/public.ts';
 import { playPile, reachableDolls } from './play-pile.mjs';
 
@@ -34,17 +35,23 @@ const rapier = await loadRapier();
 const percent = (part, whole) => `${Math.round((part / whole) * 100)}%`;
 const rows = [];
 
-for (const difficulty of options.levels?.split(',') ?? DIFFICULTY_IDS) {
+const counts = options.counts?.split(',').map(Number) ?? DOLL_COUNTS;
+const levels = options.levels?.split(',') ?? DIFFICULTY_IDS;
+const settings = counts.flatMap(dollCount =>
+  levels.map(difficulty => ({ dollCount, difficulty }))
+);
+
+for (const { dollCount, difficulty } of settings) {
   const targets = [0, 1, 2].flatMap(layout =>
-    reachableDolls(rapier, difficulty, layout).map(target => {
-      const base = { difficulty, layout, target, gripPower };
+    reachableDolls(rapier, dollCount, layout).map(target => {
+      const base = { dollCount, difficulty, layout, target, gripPower };
       const countCaught = turnSteps =>
         CHOOSING_SEEDS.filter(
           seed =>
             playPile(rapier, { ...base, ...CAREFUL, seed, turnSteps }).caught
         ).length;
-      const counts = TURNS.map(countCaught);
-      return { base, bestTurn: counts.indexOf(Math.max(...counts)) };
+      const wins = TURNS.map(countCaught);
+      return { base, bestTurn: wins.indexOf(Math.max(...wins)) };
     })
   );
   for (const [name, { usesBestTurn, ...style }] of Object.entries(STYLES)) {
@@ -62,6 +69,7 @@ for (const difficulty of options.levels?.split(',') ?? DIFFICULTY_IDS) {
     for (const { missReason } of results)
       if (missReason) reasons[missReason] = (reasons[missReason] ?? 0) + 1;
     rows.push({
+      인형: dollCount,
       난이도: difficulty,
       방법: name,
       판: results.length,

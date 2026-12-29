@@ -2,7 +2,7 @@ import {
   toMachineDirection,
   type StickDirection,
 } from '../../domain/aim-direction.ts';
-import { DIFFICULTIES, type DifficultyId } from '../../domain/difficulty.ts';
+import { DIFFICULTIES } from '../../domain/difficulty.ts';
 import type { DollId } from '../../domain/dolls.ts';
 import {
   AIM_SECONDS,
@@ -10,6 +10,10 @@ import {
   MEDIUM_MACHINE,
 } from '../../domain/machines.ts';
 import type { MissReason } from '../../domain/miss-reason.ts';
+import {
+  DEFAULT_SETTINGS,
+  type PlaySettings,
+} from '../../domain/play-settings.ts';
 import { canAim, type PlayPhase } from '../../domain/play-state.ts';
 import {
   ClawSimulation,
@@ -63,7 +67,7 @@ export class ClawSession {
   private readonly onUpdate: (update: PlayUpdate) => void;
   private readonly stepper = new FixedStepper(STEP_SECONDS);
   private simulation: ClawSimulation;
-  private difficulty: DifficultyId = 'easy';
+  private settings = DEFAULT_SETTINGS;
   private layout = 0;
   private stick = CENTERED;
   private turns = 0;
@@ -107,13 +111,13 @@ export class ClawSession {
     this.publish();
   }
 
-  /** 같은 난이도의 다른 배치로 인형을 다시 놓는다. */
-  restock(difficulty: DifficultyId = this.difficulty) {
+  /** 인형을 다시 놓는다. 인형 수가 그대로면 다른 배치를 쓴다. */
+  restock(settings: PlaySettings = this.settings) {
     this.layout =
-      difficulty === this.difficulty
-        ? (this.layout + 1) % PILES[difficulty].length
+      settings.dollCount === this.settings.dollCount
+        ? (this.layout + 1) % PILES[settings.dollCount].length
         : 0;
-    this.difficulty = difficulty;
+    this.settings = settings;
     this.simulation.dispose();
     this.simulation = this.createSimulation();
     this.current = this.simulation.snapshot();
@@ -199,8 +203,8 @@ export class ClawSession {
   private createSimulation() {
     return new ClawSimulation(this.rapier, {
       machine: this.machine,
-      dolls: PILES[this.difficulty][this.layout],
-      sway: DIFFICULTIES[this.difficulty].sway,
+      dolls: PILES[this.settings.dollCount][this.layout],
+      sway: DIFFICULTIES[this.settings.difficulty].sway,
       gripPower: this.gripPower,
       aimSeconds: AIM_SECONDS,
     });

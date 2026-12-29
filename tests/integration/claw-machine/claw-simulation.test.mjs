@@ -202,7 +202,7 @@ test('시간 제한이 없는 연습에서는 오래 조준해도 내려가지 �
 });
 
 test('저장해 둔 배치는 게임을 시작해도 무너지지 않는다', () => {
-  for (const [level, layouts] of Object.entries(PILES)) {
+  for (const [count, layouts] of Object.entries(PILES)) {
     layouts.forEach((dolls, layout) => {
       const simulation = new ClawSimulation(rapier, {
         machine: MEDIUM_MACHINE,
@@ -220,7 +220,7 @@ test('저장해 둔 배치는 게임을 시작해도 무너지지 않는다', ()
           )
         );
       simulation.dispose();
-      assert.ok(Math.max(...moved) < 0.15, `${level} ${layout}: ${moved}`);
+      assert.ok(Math.max(...moved) < 0.15, `${count}개 ${layout}: ${moved}`);
     });
   }
 });
@@ -232,6 +232,7 @@ test('흔들리는 집게는 멈추기를 기다렸다 내린 판이 더 자주 
       for (let seed = 1; seed <= 8; seed += 1) {
         caught +=
           playPile(rapier, {
+            dollCount: 12,
             difficulty: 'hard',
             layout: 0,
             target,

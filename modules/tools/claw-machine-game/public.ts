@@ -26,6 +26,8 @@ export { advancePhase, canAim, canPressDrop } from './domain/play-state.ts';
 export type { PlayEvent, PlayPhase } from './domain/play-state.ts';
 export { DIFFICULTIES, DIFFICULTY_IDS } from './domain/difficulty.ts';
 export type { DifficultyId, DifficultySpec } from './domain/difficulty.ts';
+export { DEFAULT_SETTINGS, DOLL_COUNTS } from './domain/play-settings.ts';
+export type { DollCount, PlaySettings } from './domain/play-settings.ts';
 export { countCaughtPlays, formatPlayLog } from './domain/play-log.ts';
 export type { PlayRecord } from './domain/play-log.ts';
 export { MISS_MESSAGES, explainMiss } from './domain/miss-reason.ts';

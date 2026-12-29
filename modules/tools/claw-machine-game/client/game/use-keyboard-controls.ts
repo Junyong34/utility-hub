@@ -28,6 +28,8 @@ export function useKeyboardControls(
     };
     const handleDown = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
+      // 설정이나 바구니를 연 동안에는 키를 그 창에 맡긴다.
+      if ((event.target as Element).closest('[role=dialog]')) return;
       if (event.code in ARROWS) {
         event.preventDefault();
         held.add(event.code);

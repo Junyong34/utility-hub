@@ -9,6 +9,7 @@ import { ClawSimulation } from '../../modules/tools/claw-machine-game/client/sim
 import { loadRapier } from '../../modules/tools/claw-machine-game/client/simulation/load-rapier.ts';
 import {
   DEFAULT_GRIP_POWER,
+  DOLL_COUNTS,
   DOLL_IDS,
   MEDIUM_MACHINE,
 } from '../../modules/tools/claw-machine-game/public.ts';
@@ -19,7 +20,7 @@ const OUTPUT = new URL(
   import.meta.url
 );
 const SETTLE_STEPS = 900;
-const LAYOUTS_PER_LEVEL = 3;
+const LAYOUTS_PER_COUNT = 3;
 /** 떨어뜨릴 자리 [x, y, z]. 오른쪽 앞의 출구와 가운데 매달린 집게를 피한다. */
 const FLOOR = [
   [-2.5, 0.1, -1.6],
@@ -37,10 +38,22 @@ const SECOND = [
   [-1.5, 5, 1.5],
   [-0.6, 5, -1.7],
 ];
-const LEVELS = {
-  easy: [0, 3, 4, 1].map(index => FLOOR[index]),
-  normal: FLOOR,
-  hard: [...FLOOR, ...SECOND],
+const THIRD = [
+  [2.5, 5, -1.6],
+  [-2.6, 5, -0.6],
+  [-2.6, 7.2, 1.2],
+  [-1.4, 7.2, -1.6],
+  [1.4, 7.2, -1.7],
+  [-0.9, 7.2, 1.7],
+  [-2.6, 9.4, -1.5],
+  [-2.4, 9.4, 0.4],
+];
+/** 18개는 넘치게 쏟고, 출구로 굴러떨어진 인형을 뺀다. */
+const SPOTS = {
+  4: [0, 3, 4, 1].map(index => FLOOR[index]),
+  7: FLOOR,
+  12: [...FLOOR, ...SECOND],
+  18: [...FLOOR, ...SECOND, ...THIRD],
 };
 
 const rapier = await loadRapier();
@@ -53,12 +66,12 @@ function shuffle(items, random) {
     .map(([, item]) => item);
 }
 
-function settle(spots, seed) {
+function settle(spots, count, seed) {
   const random = createRandom(seed);
-  const ids = [
-    ...shuffle(DOLL_IDS, random),
-    ...shuffle(DOLL_IDS, random),
-  ].slice(0, spots.length);
+  const rounds = Math.max(2, Math.ceil(spots.length / DOLL_IDS.length));
+  const ids = Array.from({ length: rounds }, () =>
+    shuffle(DOLL_IDS, random)
+  ).flat();
   const dolls = spots.map(([x, y, z], index) => {
     const angle = random() * Math.PI * 2;
     return {
@@ -90,13 +103,13 @@ function settle(spots, seed) {
       ) < 0.02
   );
   const { chute } = MEDIUM_MACHINE;
-  const isClear = after.every(
-    ({ caught, position: { x, y, z } }) =>
-      !caught &&
+  const inside = after.filter(({ caught }) => !caught);
+  const isClear = inside.every(
+    ({ position: { x, y, z } }) =>
       y > -0.5 &&
       !(x > chute.x - chute.size / 2 && z > chute.z - chute.size / 2)
   );
-  return isStill && isClear ? after : null;
+  return isStill && isClear && inside.length === count ? inside : null;
 }
 
 /** 저장한 숫자 그대로 다시 놓아도 무너지지 않는지 본다. */
@@ -119,18 +132,18 @@ function staysStill(layout) {
   );
 }
 
-const levels = Object.entries(LEVELS).map(([level, spots]) => {
+const piles = DOLL_COUNTS.map(count => {
   const layouts = [];
-  for (let seed = 1; layouts.length < LAYOUTS_PER_LEVEL; seed += 1) {
-    if (seed > 200) throw new Error(`${level}: 가만히 있는 배치를 못 찾음`);
-    const layout = settle(spots, seed);
+  for (let seed = 1; layouts.length < LAYOUTS_PER_COUNT; seed += 1) {
+    if (seed > 200) throw new Error(`${count}개: 가만히 있는 배치를 못 찾음`);
+    const layout = settle(SPOTS[count], count, seed);
     if (layout && staysStill(layout)) layouts.push(layout);
   }
-  return [level, layouts];
+  return [count, layouts];
 });
 
-const body = levels
-  .map(([level, layouts]) => {
+const body = piles
+  .map(([count, layouts]) => {
     const rows = layouts.map(
       dolls =>
         `[${dolls
@@ -148,22 +161,22 @@ const body = levels
           )
           .join(',')}]`
     );
-    return `${level}: [${rows.join(',')}]`;
+    return `${count}: [${rows.join(',')}]`;
   })
   .join(',');
 
 writeFileSync(
   OUTPUT,
   `// pnpm settle-claw-piles로 만든 파일. 직접 고치지 않는다.
-import type { DifficultyId } from '../../domain/difficulty.ts';
+import type { DollCount } from '../../domain/play-settings.ts';
 import type { DollPlacement } from './claw-simulation.ts';
 
-/** 난이도마다 물리로 가라앉혀 둔 인형 배치 */
+/** 인형 수마다 물리로 가라앉혀 둔 인형 배치 */
 export const PILES: Readonly<
-  Record<DifficultyId, readonly (readonly DollPlacement[])[]>
+  Record<DollCount, readonly (readonly DollPlacement[])[]>
 > = {${body}};
 `
 );
-for (const [level, layouts] of levels) {
-  console.log(level, layouts.map(dolls => dolls.length).join(', '));
+for (const [count, layouts] of piles) {
+  console.log(`인형 ${count}개: 배치 ${layouts.length}개`);
 }

@@ -11,24 +11,24 @@ export interface DifficultySpec {
   sway: number;
 }
 
-/** 성공 확률은 건드리지 않는다. 인형이 놓인 모양과 케이블 흔들림만 다르다. */
+/** 성공 확률은 건드리지 않는다. 집게를 옮길 때 케이블이 흔들리는 정도만 다르다. */
 export const DIFFICULTIES: Readonly<Record<DifficultyId, DifficultySpec>> = {
   easy: {
     id: 'easy',
     name: '쉬움',
-    summary: '인형 4개가 떨어져 있어요',
+    summary: '집게가 흔들리지 않아요',
     sway: 0,
   },
   normal: {
     id: 'normal',
     name: '보통',
-    summary: '인형 7개가 붙어 있어요',
+    summary: '집게가 조금 흔들려요',
     sway: 0.4,
   },
   hard: {
     id: 'hard',
     name: '어려움',
-    summary: '인형 12개가 쌓였고 집게가 흔들려요',
-    sway: 0.5,
+    summary: '집게가 크게 흔들려서 멈출 때까지 기다려야 해요',
+    sway: 0.7,
   },
 };

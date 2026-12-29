@@ -1,12 +1,12 @@
 // pnpm settle-claw-piles로 만든 파일. 직접 고치지 않는다.
-import type { DifficultyId } from '../../domain/difficulty.ts';
+import type { DollCount } from '../../domain/play-settings.ts';
 import type { DollPlacement } from './claw-simulation.ts';
 
-/** 난이도마다 물리로 가라앉혀 둔 인형 배치 */
+/** 인형 수마다 물리로 가라앉혀 둔 인형 배치 */
 export const PILES: Readonly<
-  Record<DifficultyId, readonly (readonly DollPlacement[])[]>
+  Record<DollCount, readonly (readonly DollPlacement[])[]>
 > = {
-  easy: [
+  4: [
     [
       {
         id: 'trex',
@@ -74,7 +74,7 @@ export const PILES: Readonly<
       },
     ],
   ],
-  normal: [
+  7: [
     [
       {
         id: 'trex',
@@ -187,7 +187,7 @@ export const PILES: Readonly<
       },
     ],
   ],
-  hard: [
+  12: [
     [
       {
         id: 'otter',
@@ -372,6 +372,284 @@ export const PILES: Readonly<
         id: 'fox',
         position: { x: -0.101, y: 1.834, z: -2.235 },
         rotation: { x: -0.614, y: 0.513, z: -0.349, w: -0.487 },
+      },
+    ],
+  ],
+  18: [
+    [
+      {
+        id: 'hedgehog',
+        position: { x: -2.225, y: 0.036, z: -1.232 },
+        rotation: { x: 0.122, y: -0.258, z: 0.124, w: -0.95 },
+      },
+      {
+        id: 'trex',
+        position: { x: -2.474, y: 0.068, z: 1.497 },
+        rotation: { x: -0.046, y: 0.935, z: 0.159, w: -0.313 },
+      },
+      {
+        id: 'sheep',
+        position: { x: -0.541, y: 0.125, z: -1.627 },
+        rotation: { x: 0.068, y: 0.779, z: -0.16, w: 0.603 },
+      },
+      {
+        id: 'brachio',
+        position: { x: -0.559, y: 0, z: 1.1 },
+        rotation: { x: 0, y: 0.711, z: 0, w: -0.704 },
+      },
+      {
+        id: 'raccoon',
+        position: { x: 1.55, y: 0.228, z: -0.952 },
+        rotation: { x: -0.154, y: 0.446, z: 0.459, w: 0.753 },
+      },
+      {
+        id: 'otter',
+        position: { x: -2.356, y: 0.152, z: -0.061 },
+        rotation: { x: 0.319, y: 0.896, z: 0.279, w: -0.132 },
+      },
+      {
+        id: 'fox',
+        position: { x: 2.406, y: -0.031, z: -1.831 },
+        rotation: { x: 0.111, y: 0.527, z: 0.118, w: -0.834 },
+      },
+      {
+        id: 'tri',
+        position: { x: -0.835, y: 1.075, z: -1.058 },
+        rotation: { x: -0.364, y: 0.486, z: -0.08, w: -0.791 },
+      },
+      {
+        id: 'brachio',
+        position: { x: -2.114, y: 2.302, z: 2.049 },
+        rotation: { x: 0.018, y: 0.12, z: -0.513, w: 0.85 },
+      },
+      {
+        id: 'fox',
+        position: { x: 1.958, y: 1.536, z: -0.468 },
+        rotation: { x: 0.791, y: -0.209, z: 0.12, w: -0.562 },
+      },
+      {
+        id: 'raccoon',
+        position: { x: -0.351, y: 1.882, z: -1.401 },
+        rotation: { x: 0.348, y: 0.898, z: -0.119, w: -0.243 },
+      },
+      {
+        id: 'sheep',
+        position: { x: 3.015, y: 2.575, z: -2.48 },
+        rotation: { x: 0.385, y: 0.445, z: 0.607, w: 0.534 },
+      },
+      {
+        id: 'tri',
+        position: { x: -2.364, y: 2.147, z: 0.665 },
+        rotation: { x: -0.172, y: 0.551, z: -0.268, w: 0.771 },
+      },
+      {
+        id: 'otter',
+        position: { x: -2.148, y: 2.888, z: 1.684 },
+        rotation: { x: -0.215, y: 0.857, z: -0.433, w: -0.18 },
+      },
+      {
+        id: 'trex',
+        position: { x: -1.081, y: 3.653, z: -1.95 },
+        rotation: { x: -0.597, y: 0.104, z: -0.792, w: -0.074 },
+      },
+      {
+        id: 'fox',
+        position: { x: 1.127, y: 1.596, z: -1.411 },
+        rotation: { x: 0.082, y: 0.838, z: -0.127, w: 0.524 },
+      },
+      {
+        id: 'hedgehog',
+        position: { x: -1.905, y: 2.204, z: -1.488 },
+        rotation: { x: -0.274, y: 0.428, z: -0.691, w: -0.514 },
+      },
+      {
+        id: 'otter',
+        position: { x: -1.886, y: 3.301, z: -0.856 },
+        rotation: { x: -0.615, y: 0.629, z: -0.183, w: 0.439 },
+      },
+    ],
+    [
+      {
+        id: 'tri',
+        position: { x: -2.478, y: 0, z: -1.612 },
+        rotation: { x: 0, y: 0.944, z: 0, w: 0.33 },
+      },
+      {
+        id: 'fox',
+        position: { x: -2.243, y: 0.065, z: 1.656 },
+        rotation: { x: 0.026, y: 0.844, z: -0.334, w: -0.42 },
+      },
+      {
+        id: 'brachio',
+        position: { x: -0.668, y: 0.132, z: -1.452 },
+        rotation: { x: 0.119, y: 0.991, z: -0.007, w: -0.058 },
+      },
+      {
+        id: 'hedgehog',
+        position: { x: -0.428, y: 0.247, z: 1.177 },
+        rotation: { x: -0.033, y: 0.936, z: 0.337, w: -0.095 },
+      },
+      {
+        id: 'otter',
+        position: { x: 1.532, y: 0.033, z: -1.56 },
+        rotation: { x: -0.194, y: 0.038, z: 0.195, w: 0.961 },
+      },
+      {
+        id: 'trex',
+        position: { x: -2.228, y: 0.003, z: -0.263 },
+        rotation: { x: 0.004, y: 0.985, z: 0.026, w: -0.169 },
+      },
+      {
+        id: 'raccoon',
+        position: { x: 2.808, y: 0.201, z: -1.068 },
+        rotation: { x: -0.184, y: 0.565, z: 0.422, w: 0.685 },
+      },
+      {
+        id: 'sheep',
+        position: { x: -2.04, y: 2.091, z: -1.003 },
+        rotation: { x: 0.067, y: 0.351, z: -0.633, w: 0.686 },
+      },
+      {
+        id: 'sheep',
+        position: { x: -1.78, y: 1.614, z: 0.148 },
+        rotation: { x: -0.078, y: 0.411, z: 0.794, w: -0.441 },
+      },
+      {
+        id: 'otter',
+        position: { x: 0.182, y: 0.977, z: -1.186 },
+        rotation: { x: -0.635, y: -0.224, z: 0.146, w: -0.724 },
+      },
+      {
+        id: 'raccoon',
+        position: { x: 0.547, y: 2.77, z: -1.721 },
+        rotation: { x: -0.455, y: 0.816, z: -0.261, w: -0.241 },
+      },
+      {
+        id: 'fox',
+        position: { x: -2.173, y: 3.328, z: -0.795 },
+        rotation: { x: -0.655, y: 0.521, z: 0.523, w: -0.164 },
+      },
+      {
+        id: 'tri',
+        position: { x: -1.96, y: 1.753, z: 1.818 },
+        rotation: { x: -0.432, y: 0.686, z: 0.175, w: 0.558 },
+      },
+      {
+        id: 'brachio',
+        position: { x: -1.194, y: 2.97, z: -1.13 },
+        rotation: { x: 0.011, y: 0.899, z: 0.089, w: 0.429 },
+      },
+      {
+        id: 'sheep',
+        position: { x: 2.556, y: 2.028, z: -2.249 },
+        rotation: { x: 0.954, y: 0.162, z: 0.163, w: 0.191 },
+      },
+      {
+        id: 'brachio',
+        position: { x: -0.591, y: 2.212, z: 2.051 },
+        rotation: { x: -0.474, y: 0.524, z: 0.341, w: 0.62 },
+      },
+      {
+        id: 'fox',
+        position: { x: -2.353, y: 3.276, z: -0.815 },
+        rotation: { x: -0.369, y: 0.8, z: -0.33, w: 0.34 },
+      },
+      {
+        id: 'raccoon',
+        position: { x: -1.886, y: 2.671, z: 0.112 },
+        rotation: { x: 0.702, y: 0.704, z: 0.063, w: -0.082 },
+      },
+    ],
+    [
+      {
+        id: 'tri',
+        position: { x: -2.426, y: 0, z: -1.724 },
+        rotation: { x: 0.001, y: 0.878, z: 0, w: -0.478 },
+      },
+      {
+        id: 'hedgehog',
+        position: { x: -2.605, y: 0.01, z: 1.493 },
+        rotation: { x: 0.036, y: 0.377, z: 0.119, w: -0.918 },
+      },
+      {
+        id: 'otter',
+        position: { x: -0.384, y: 0.146, z: -1.577 },
+        rotation: { x: 0.377, y: 0.783, z: 0.179, w: -0.461 },
+      },
+      {
+        id: 'brachio',
+        position: { x: -0.371, y: 0.007, z: 1.592 },
+        rotation: { x: 0.009, y: 0.209, z: -0.002, w: 0.978 },
+      },
+      {
+        id: 'trex',
+        position: { x: 1.446, y: 0.241, z: -1.206 },
+        rotation: { x: 0.163, y: 0.784, z: 0.209, w: 0.562 },
+      },
+      {
+        id: 'sheep',
+        position: { x: -2.634, y: 0.076, z: -0.163 },
+        rotation: { x: -0.117, y: 0.268, z: -0.033, w: -0.956 },
+      },
+      {
+        id: 'raccoon',
+        position: { x: 2.481, y: 0.099, z: -1.495 },
+        rotation: { x: -0.204, y: -0.013, z: 0.276, w: 0.939 },
+      },
+      {
+        id: 'fox',
+        position: { x: -1.717, y: 1.316, z: -1.171 },
+        rotation: { x: 0.786, y: 0.378, z: -0.315, w: 0.374 },
+      },
+      {
+        id: 'tri',
+        position: { x: -1.795, y: 1.607, z: 1.177 },
+        rotation: { x: 0.302, y: 0.811, z: -0.501, w: 0.014 },
+      },
+      {
+        id: 'hedgehog',
+        position: { x: 2.46, y: 1.196, z: -1.326 },
+        rotation: { x: 0.13, y: 0.94, z: -0.19, w: 0.254 },
+      },
+      {
+        id: 'sheep',
+        position: { x: 0.012, y: 1.716, z: 0.266 },
+        rotation: { x: -0.145, y: 0.139, z: 0.816, w: -0.542 },
+      },
+      {
+        id: 'fox',
+        position: { x: 0.723, y: 1.189, z: -0.261 },
+        rotation: { x: -0.502, y: 0.153, z: 0.311, w: 0.792 },
+      },
+      {
+        id: 'raccoon',
+        position: { x: -1.531, y: 2.009, z: -0.569 },
+        rotation: { x: -0.611, y: 0.081, z: 0.13, w: 0.777 },
+      },
+      {
+        id: 'otter',
+        position: { x: -2.943, y: 1.534, z: 0.065 },
+        rotation: { x: -0.1, y: 0.146, z: -0.058, w: 0.982 },
+      },
+      {
+        id: 'brachio',
+        position: { x: -0.568, y: 2.582, z: -2.004 },
+        rotation: { x: 0.51, y: 0.546, z: 0.543, w: -0.384 },
+      },
+      {
+        id: 'sheep',
+        position: { x: 1.755, y: 3.256, z: -0.908 },
+        rotation: { x: -0.361, y: -0.02, z: -0.742, w: -0.565 },
+      },
+      {
+        id: 'otter',
+        position: { x: -2.181, y: 3.664, z: -1.25 },
+        rotation: { x: -0.939, y: 0.215, z: -0.252, w: -0.087 },
+      },
+      {
+        id: 'raccoon',
+        position: { x: -1.256, y: 3.006, z: -0.188 },
+        rotation: { x: 0.661, y: 0.576, z: 0.458, w: -0.147 },
       },
     ],
   ],

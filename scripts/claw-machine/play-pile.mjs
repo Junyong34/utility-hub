@@ -11,23 +11,24 @@ const MAX_STEPS = 2400;
 /** 다른 인형이 이 거리 안에서 더 높이 있으면 집게가 바로 내려갈 수 없다고 본다. */
 const COVER_RADIUS = 0.9;
 
-function createPile(rapier, { difficulty, layout, gripPower }) {
+function createPile(rapier, { dollCount, difficulty, layout, gripPower }) {
   return new ClawSimulation(rapier, {
     machine: MEDIUM_MACHINE,
-    dolls: PILES[difficulty][layout],
+    dolls: PILES[dollCount][layout],
     gripPower,
     sway: DIFFICULTIES[difficulty].sway,
   });
 }
 
 /** 위가 막히지 않아 사람이 노릴 만한 인형의 번호 */
-export function reachableDolls(rapier, difficulty, layout) {
+export function reachableDolls(rapier, dollCount, layout) {
   const simulation = createPile(rapier, {
-    difficulty,
+    dollCount,
+    difficulty: 'easy',
     layout,
     gripPower: DEFAULT_GRIP_POWER,
   });
-  const centers = PILES[difficulty][layout].map((_, index) =>
+  const centers = PILES[dollCount][layout].map((_, index) =>
     simulation.dollCenter(index)
   );
   simulation.dispose();
@@ -44,10 +45,25 @@ export function reachableDolls(rapier, difficulty, layout) {
 /** 쌓인 배치에서 인형 하나를 골라 중심에서 offset만큼 벗어나 한 판 한다. */
 export function playPile(
   rapier,
-  { difficulty, layout, target, offset, gripPower, waitSteps, seed, turnSteps }
+  {
+    dollCount,
+    difficulty,
+    layout,
+    target,
+    offset,
+    gripPower,
+    waitSteps,
+    seed,
+    turnSteps,
+  }
 ) {
   const random = createRandom(seed * 101 + target * 13 + layout);
-  const simulation = createPile(rapier, { difficulty, layout, gripPower });
+  const simulation = createPile(rapier, {
+    dollCount,
+    difficulty,
+    layout,
+    gripPower,
+  });
   try {
     simulation.insertCoin();
     while (simulation.step() === 'STARTING');

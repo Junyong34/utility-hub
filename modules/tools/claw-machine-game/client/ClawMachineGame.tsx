@@ -19,22 +19,35 @@ import {
   spendCoin,
 } from '../domain/coins.ts';
 import { copyTextToClipboard } from '@/shared/client/clipboard';
+import {
+  listenForPopupBack,
+  registerPopup,
+} from '@/shared/client/popup-history';
+import {
+  DismissOnBackContext,
+  useDismissOnBack,
+} from '@/shared/ui/use-dismiss-on-back';
 
-import { DIFFICULTIES, type DifficultyId } from '../domain/difficulty.ts';
-import { DOLLS } from '../domain/dolls.ts';
+import { DIFFICULTIES } from '../domain/difficulty.ts';
+import { DOLLS, type DollId } from '../domain/dolls.ts';
 import { AIM_SECONDS } from '../domain/machines.ts';
 import {
   countCaughtPlays,
   formatPlayLog,
   type PlayRecord,
 } from '../domain/play-log.ts';
+import {
+  DEFAULT_SETTINGS,
+  type PlaySettings,
+} from '../domain/play-settings.ts';
 import { canAim, type PlayPhase } from '../domain/play-state.ts';
 import {
   AimCountdown,
   CoinDeck,
   ControlDeck,
-  DifficultyPicker,
+  DollBasket,
   ResultNotice,
+  SettingsDialog,
   StartBanner,
   type PlayResult,
 } from '../ui.ts';
@@ -47,8 +60,8 @@ import type { ClawSceneProps } from './scene/ClawScene.tsx';
 import type { DollModels } from './scene/doll-models.ts';
 import { loadRapier } from './simulation/load-rapier.ts';
 
-const NEXT_PLAY_DELAY_MS = 700;
-const NOTICE_MS = 3000;
+const NEXT_PLAY_DELAY_MS = 1200;
+const NOTICE_MS = 4500;
 const VIEW_BUTTONS: readonly { name: ViewName; label: string }[] = [
   { name: 'front', label: '앞' },
   { name: 'left', label: '왼쪽' },
@@ -138,7 +151,7 @@ function CopyLogButton({ records }: { records: readonly PlayRecord[] }) {
     <button
       type="button"
       onClick={copy}
-      className="h-11 font-bold underline underline-offset-4"
+      className="h-11 text-sm font-bold underline underline-offset-4"
     >
       {copiedCount === records.length
         ? '기록을 복사했어요'
@@ -154,10 +167,11 @@ function GameScreen({
   coins,
   isInserting,
   result,
-  difficulty,
+  settings,
+  basket,
   records,
   layoutVersion,
-  onDifficulty,
+  onSettings,
   onInsert,
   onUnavailable,
   onExit,
@@ -168,15 +182,18 @@ function GameScreen({
   coins: number;
   isInserting: boolean;
   result: PlayResult | null;
-  difficulty: DifficultyId;
+  settings: PlaySettings;
+  basket: readonly DollId[];
   records: readonly PlayRecord[];
   layoutVersion: number;
-  onDifficulty: (difficulty: DifficultyId) => void;
+  onSettings: (settings: PlaySettings) => void;
   onInsert: () => void;
   onUnavailable: () => void;
   onExit: () => void;
 }) {
   useKeyboardControls(session, onInsert);
+  // 휴대폰의 뒤로 가기를 눌러도 페이지를 떠나지 않아 바구니가 남는다.
+  useDismissOnBack(true, onExit);
   const showView = (name: ViewName) =>
     session.showView(name, prefersReducedMotion());
 
@@ -206,12 +223,12 @@ function GameScreen({
           />
           동전 {coins}개
         </p>
-        <div className="ml-auto text-sm font-bold">
-          {phase === 'READY' && records.length > 0 ? (
-            <CopyLogButton records={records} />
-          ) : (
-            `집게 힘 ${session.gripPower}`
-          )}
+        <div className="ml-auto">
+          <SettingsDialog
+            settings={settings}
+            disabled={phase !== 'READY' || isInserting}
+            onChange={onSettings}
+          />
         </div>
       </header>
 
@@ -268,16 +285,18 @@ function GameScreen({
             />
           )}
           {phase === 'READY' ? (
-            <DifficultyPicker
-              value={difficulty}
+            <DollBasket
+              dollIds={basket}
               disabled={isInserting}
-              onChange={onDifficulty}
+              footer={
+                records.length > 0 ? <CopyLogButton records={records} /> : null
+              }
             />
           ) : null}
           <div className="flex h-11 items-center justify-between text-sm">
             <span>
               {phase === 'READY'
-                ? DIFFICULTIES[difficulty].summary
+                ? `${DIFFICULTIES[settings.difficulty].name}, 인형 ${settings.dollCount}개`
                 : phase === 'STARTING'
                   ? '기계가 켜지고 있어요'
                   : phase === 'DESCENDING'
@@ -288,7 +307,7 @@ function GameScreen({
               <button
                 type="button"
                 disabled={isInserting}
-                onClick={() => onDifficulty(difficulty)}
+                onClick={() => onSettings(settings)}
                 className="h-11 px-2 font-bold underline underline-offset-4"
               >
                 인형 다시 놓기
@@ -309,9 +328,10 @@ export function ClawMachineGame() {
   const [coins, setCoins] = useState(STARTING_COINS);
   const [isInserting, setIsInserting] = useState(false);
   const [result, setResult] = useState<PlayResult | null>(null);
-  const [difficulty, setDifficulty] = useState<DifficultyId>('easy');
+  const [settings, setSettings] = useState<PlaySettings>(DEFAULT_SETTINGS);
+  const [basket, setBasket] = useState<DollId[]>([]);
   const [records, setRecords] = useState<PlayRecord[]>([]);
-  const latest = useRef({ difficulty, secondsLeft: AIM_SECONDS });
+  const latest = useRef({ settings, secondsLeft: AIM_SECONDS });
   // 인형을 다시 놓을 때마다 3D 인형을 새로 만든다.
   const [layoutVersion, setLayoutVersion] = useState(0);
   const isMounted = useRef(false);
@@ -321,6 +341,21 @@ export function ClawMachineGame() {
     isMounted.current = true;
     return () => {
       isMounted.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const stopListening = listenForPopupBack();
+    // 다른 페이지에 갔다가 돌아오면 브라우저가 옛 화면을 되살리기도 한다.
+    const handleShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      setBasket([]);
+      setRecords([]);
+    };
+    window.addEventListener('pageshow', handleShow);
+    return () => {
+      stopListening();
+      window.removeEventListener('pageshow', handleShow);
     };
   }, []);
 
@@ -366,10 +401,13 @@ export function ClawMachineGame() {
           }
           if (nextPhase !== 'RESULT') return;
           const names = caught.map(id => DOLLS[id].name);
-          setResult({ names, missReason });
+          setResult({ dollIds: caught, missReason });
+          setBasket(previous => [...previous, ...caught]);
+          if (caught.length > 0 && !prefersReducedMotion())
+            navigator.vibrate?.([60, 50, 60, 50, 160]);
           const play = latest.current;
           const record: PlayRecord = {
-            difficulty: play.difficulty,
+            ...play.settings,
             names,
             missReason,
             aimedSeconds: AIM_SECONDS - play.secondsLeft,
@@ -388,7 +426,7 @@ export function ClawMachineGame() {
           );
         }
       );
-      session.restock(latest.current.difficulty);
+      session.restock(latest.current.settings);
       setPhase('READY');
       setSecondsLeft(null);
       setIsInserting(false);
@@ -416,9 +454,10 @@ export function ClawMachineGame() {
     game.session.insertCoin(prefersReducedMotion());
   }, [coins, game, isInserting, phase]);
 
-  const changeDifficulty = (next: DifficultyId) => {
-    latest.current.difficulty = next;
-    setDifficulty(next);
+  const changeSettings = (next: PlaySettings) => {
+    latest.current.settings = next;
+    setSettings(next);
+    setResult(null);
     // 인형 수가 달라지므로 물리를 먼저 바꾸고 화면을 다시 그린다.
     game?.session.restock(next);
     setLayoutVersion(version => version + 1);
@@ -436,7 +475,7 @@ export function ClawMachineGame() {
   );
   const handleUnavailable = useCallback(() => leave('failure'), [leave]);
 
-  return game ? (
+  const screen = game ? (
     <GameScreen
       game={game}
       phase={phase}
@@ -444,15 +483,27 @@ export function ClawMachineGame() {
       coins={coins}
       isInserting={isInserting}
       result={result}
-      difficulty={difficulty}
+      settings={settings}
+      basket={basket}
       records={records}
       layoutVersion={layoutVersion}
-      onDifficulty={changeDifficulty}
+      onSettings={changeSettings}
       onInsert={insertCoin}
       onUnavailable={handleUnavailable}
       onExit={() => leave('exit')}
     />
   ) : (
-    <StartScreen status={status} onStart={start} />
+    <>
+      <StartScreen status={status} onStart={start} />
+      {basket.length > 0 ? (
+        <div className="mt-4">
+          <DollBasket dollIds={basket} />
+        </div>
+      ) : null}
+    </>
+  );
+
+  return (
+    <DismissOnBackContext value={registerPopup}>{screen}</DismissOnBackContext>
   );
 }

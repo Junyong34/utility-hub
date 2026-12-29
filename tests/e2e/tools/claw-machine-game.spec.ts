@@ -11,8 +11,12 @@ test('동전을 넣고 키보드로 집게를 내리면 결과를 알리고 다�
   const game = page.getByTestId('claw-game');
   await expect(game.locator('canvas')).toBeVisible();
 
+  await page.getByRole('button', { name: '설정' }).click();
+  await page.getByText('4개', { exact: true }).click();
   await page.getByText('어려움', { exact: true }).click();
-  await expect(page.getByRole('radio', { name: '어려움' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: '4개' })).toBeChecked();
+  await page.getByRole('button', { name: '확인' }).click();
+  await expect(game.getByText('어려움, 인형 4개')).toBeVisible();
   await page.getByRole('button', { name: '동전 넣기' }).click();
   await expect(game.getByText('동전 9개')).toBeVisible();
   await expect(page.getByRole('button', { name: '내리기' })).toBeEnabled();
@@ -20,13 +24,27 @@ test('동전을 넣고 키보드로 집게를 내리면 결과를 알리고 다�
 
   await page.keyboard.press('Space');
   await expect(page.getByRole('button', { name: '내리기' })).toBeDisabled();
-  await expect(game.getByRole('status')).toContainText(/성공|요/, {
+  await expect(game.getByRole('status')).toContainText(/성공!|실패!/, {
     timeout: 40_000,
   });
   await expect(page.getByRole('button', { name: '동전 넣기' })).toBeEnabled();
-  await expect(
-    page.getByRole('button', { name: /1판 중 \d판 성공/ })
-  ).toBeVisible();
+});
+
+test('뒤로 가기로 창과 게임을 닫아도 페이지를 떠나지 않는다', async ({
+  page,
+}) => {
+  await page.goto(PATH);
+  await page.getByRole('button', { name: '시작' }).click();
+  await page.getByRole('button', { name: /바구니 0개/ }).click();
+  await expect(page.getByRole('dialog')).toContainText('아직 비어 있어요');
+
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByTestId('claw-game')).toBeVisible();
+
+  await page.goBack();
+  await expect(page.getByRole('button', { name: '시작' })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`${PATH}$`));
 });
 
 test('3D를 쓸 수 없으면 이유를 알리고 다시 시도할 수 있다', async ({
