@@ -1,6 +1,8 @@
 export { AimCountdown } from './ui/AimCountdown.tsx';
 export { CoinDeck } from './ui/CoinDeck.tsx';
 export { ControlDeck } from './ui/ControlDeck.tsx';
+export { MachinePicker } from './ui/MachinePicker.tsx';
+export { NextPlayDeck } from './ui/NextPlayDeck.tsx';
 export { PrizeDeck } from './ui/PrizeDeck.tsx';
 export { ResultNotice, type PlayResult } from './ui/ResultNotice.tsx';
 export { StartBanner } from './ui/StartBanner.tsx';

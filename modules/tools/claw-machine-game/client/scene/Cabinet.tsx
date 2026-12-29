@@ -18,6 +18,7 @@ import {
 import { canPressDrop } from '../../domain/play-state.ts';
 import type { ClawSession } from '../game/claw-session.ts';
 import {
+  PAINTS,
   bulbPositions,
   cabinetFrame,
   createBodyGeometry,
@@ -156,7 +157,10 @@ function Controls({ session }: { session: ClawSession }) {
         </mesh>
         <mesh position={[0, 0.98, 0]} castShadow>
           <sphereGeometry args={[0.32, 24, 16]} />
-          <meshStandardMaterial color="#f4661a" roughness={0.3} />
+          <meshStandardMaterial
+            color={PAINTS[session.machine.id].body}
+            roughness={0.3}
+          />
         </mesh>
       </group>
       <mesh
@@ -165,7 +169,10 @@ function Controls({ session }: { session: ClawSession }) {
         rotation={[consoleTilt, 0, 0]}
       >
         <cylinderGeometry args={[0.52, 0.52, 0.24, 32]} />
-        <meshStandardMaterial color="#e2540f" roughness={0.3} />
+        <meshStandardMaterial
+          color={PAINTS[session.machine.id].deep}
+          roughness={0.3}
+        />
       </mesh>
     </>
   );

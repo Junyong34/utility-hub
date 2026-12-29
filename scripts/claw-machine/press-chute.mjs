@@ -57,7 +57,7 @@ let hung = 0;
 let pressed = 0;
 for (let game = 0; game < GAMES; game += 1) {
   const random = createRandom(game + 1);
-  const layouts = PILES[DOLL_COUNT];
+  const layouts = PILES.medium[DOLL_COUNT];
   const simulation = open(layouts[game % layouts.length]);
   const counted = new Set();
   for (let turn = 0; turn < PLAYS_PER_GAME; turn += 1) {

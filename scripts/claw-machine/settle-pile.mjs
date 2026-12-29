@@ -1,43 +1,56 @@
 /**
  * 인형을 떨어뜨려 가라앉힌 배치를 만들어 파일로 저장한다.
  *
- *   pnpm settle-claw-piles
+ *   pnpm settle-claw-piles -- --machine=small
  */
 import { writeFileSync } from 'node:fs';
+
+import { format, resolveConfig } from 'prettier';
 
 import { ClawSimulation } from '../../modules/tools/claw-machine-game/client/simulation/claw-simulation.ts';
 import { loadRapier } from '../../modules/tools/claw-machine-game/client/simulation/load-rapier.ts';
 import {
   DEFAULT_GRIP_POWER,
-  DOLL_COUNTS,
   DOLL_IDS,
-  MEDIUM_MACHINE,
+  MACHINES,
 } from '../../modules/tools/claw-machine-game/public.ts';
 import { createRandom } from './play.mjs';
 
+const id = process.argv.at(-1).split('--machine=')[1] ?? 'medium';
+const MACHINE = MACHINES[id];
 const OUTPUT = new URL(
-  '../../modules/tools/claw-machine-game/client/simulation/piles.ts',
+  `../../modules/tools/claw-machine-game/client/simulation/piles/${id}.ts`,
   import.meta.url
 );
 const SETTLE_STEPS = 900;
 const LAYOUTS_PER_COUNT = 3;
 /** 쏟다가 출구로 굴러떨어지는 몫만큼 더 넣는다. */
-const SPARE_FROM = 18;
+const SPARE_FROM = { small: 18, medium: 18, large: 6 }[id];
 const SPARE = 3;
-const { chute } = MEDIUM_MACHINE;
-const COLUMNS = [-3.4, -1.75, 0, 1.6, 3.3];
-const ROWS = [-1.9, 0, 1.8];
-const LAYER_HEIGHTS = [0.1, 2.7, 5, 7.2];
+const { chute, dollScale } = MACHINE;
+/** 인형을 떨어뜨릴 칸 */
+const { columns: COLUMNS, rows: ROWS } = {
+  small: {
+    columns: [-3, -1.8, -0.6, 0.6, 1.8, 3],
+    rows: [-1.95, -0.65, 0.65, 1.95],
+  },
+  medium: { columns: [-3.4, -1.75, 0, 1.6, 3.3], rows: [-1.9, 0, 1.8] },
+  large: { columns: [-3.6, -1.1, 1.4, 3.6], rows: [-2.1, 0.1, 2.1] },
+}[id];
+const LAYER_HEIGHTS = [0.1, 2.7, 5, 7.2].map(y => y * dollScale);
 const CELLS = COLUMNS.flatMap(x => ROWS.map(z => [x, z])).filter(
   ([x, z]) =>
-    !(x > chute.x - chute.size / 2 - 0.7 && z > chute.z - chute.size / 2 - 0.7)
+    !(
+      x > chute.x - chute.size / 2 - 0.7 * dollScale &&
+      z > chute.z - chute.size / 2 - 0.7 * dollScale
+    )
 );
 
 /** 아래층부터 채운다. 위층은 가운데 매달린 집게를 피한다. */
 function pickSpots(count, random) {
   return LAYER_HEIGHTS.flatMap((y, layer) =>
     shuffle(CELLS, random)
-      .filter(([x, z]) => layer === 0 || x !== 0 || z !== 0)
+      .filter(([x, z]) => layer === 0 || Math.hypot(x, z) > 1.5 * dollScale)
       .map(([x, z]) => [x, y, z])
   ).slice(0, count >= SPARE_FROM ? count + SPARE : count);
 }
@@ -72,7 +85,7 @@ function settle(count, seed) {
     };
   });
   const simulation = new ClawSimulation(rapier, {
-    machine: MEDIUM_MACHINE,
+    machine: MACHINE,
     gripPower: DEFAULT_GRIP_POWER,
     dolls,
   });
@@ -103,7 +116,7 @@ function settle(count, seed) {
 /** 저장한 숫자 그대로 다시 놓아도 무너지지 않는지 본다. */
 function staysStill(layout) {
   const simulation = new ClawSimulation(rapier, {
-    machine: MEDIUM_MACHINE,
+    machine: MACHINE,
     gripPower: DEFAULT_GRIP_POWER,
     dolls: layout,
   });
@@ -120,7 +133,7 @@ function staysStill(layout) {
   );
 }
 
-const piles = DOLL_COUNTS.map(count => {
+const piles = MACHINE.dollCounts.map(count => {
   const layouts = [];
   for (let seed = 1; layouts.length < LAYOUTS_PER_COUNT; seed += 1) {
     if (seed > 200) throw new Error(`${count}개: 가만히 있는 배치를 못 찾음`);
@@ -153,17 +166,20 @@ const body = piles
   })
   .join(',');
 
-writeFileSync(
-  OUTPUT,
-  `// pnpm settle-claw-piles로 만든 파일. 직접 고치지 않는다.
-import type { DollCount } from '../../domain/play-settings.ts';
-import type { DollPlacement } from './claw-simulation.ts';
+const source = `// pnpm settle-claw-piles로 만든 파일. 직접 고치지 않는다.
+import type { DollPlacement } from '../claw-simulation.ts';
 
 /** 인형 수마다 물리로 가라앉혀 둔 인형 배치 */
-export const PILES: Readonly<
-  Record<DollCount, readonly (readonly DollPlacement[])[]>
+export const ${id.toUpperCase()}_PILES: Readonly<
+  Record<number, readonly (readonly DollPlacement[])[]>
 > = {${body}};
-`
+`;
+writeFileSync(
+  OUTPUT,
+  await format(source, {
+    ...(await resolveConfig(OUTPUT)),
+    filepath: OUTPUT.pathname,
+  })
 );
 for (const [count, layouts] of piles) {
   console.log(`인형 ${count}개: 배치 ${layouts.length}개`);

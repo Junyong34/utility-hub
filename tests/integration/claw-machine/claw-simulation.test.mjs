@@ -7,6 +7,7 @@ import {
   AIM_SECONDS,
   DEFAULT_GRIP_POWER,
   DOLL_IDS,
+  MACHINES,
   MEDIUM_MACHINE,
 } from '../../../modules/tools/claw-machine-game/public.ts';
 import { PILES } from '../../../modules/tools/claw-machine-game/client/simulation/piles.ts';
@@ -107,6 +108,37 @@ test('내려가는 중에 다시 누르면 더 높은 곳에서 오므린다', t
   assert.ok(stopped > full + 1, `멈춤 ${stopped}, 끝까지 ${full}`);
 });
 
+test('내리기를 빠르게 두 번 눌러도 집게는 끝까지 내려간다', t => {
+  const heightWhenClosing = secondPressAfter => {
+    const simulation = createSimulation(t, []);
+    let phase = simulation.step({ drop: true });
+    for (let step = 0; phase === 'DESCENDING'; step += 1)
+      phase = simulation.step({ drop: step === secondPressAfter });
+    return simulation.snapshot().hub.position.y;
+  };
+
+  assert.equal(heightWhenClosing(10), heightWhenClosing(Infinity));
+});
+
+test('발이 인형 어깨에 얹히면 옆으로 비켜 더 내려가서 오므린다', t => {
+  const simulation = createSimulation(t, [
+    { id: 'fox', position: { x: 0.9, y: 0, z: 0 }, rotation: UPRIGHT },
+  ]);
+  run(simulation, 60);
+  const isResting = () => simulation.fingerDepth() > 0.04;
+
+  let heightWhenResting = null;
+  let phase = simulation.step({ drop: true });
+  while (phase === 'DESCENDING') {
+    phase = simulation.step();
+    if (isResting()) heightWhenResting ??= simulation.snapshot().hub.position.y;
+  }
+
+  assert.notEqual(heightWhenResting, null);
+  const { y } = simulation.snapshot().hub.position;
+  assert.ok(y < heightWhenResting - 0.3, `얹힘 ${heightWhenResting}, 끝 ${y}`);
+});
+
 test('인형 위로 내려가면 발이 파고들기 전에 멈춘다', t => {
   for (const id of ['trex', 'brachio', 'tri', 'sheep']) {
     const simulation = createSimulation(t, [
@@ -202,10 +234,13 @@ test('시간 제한이 없는 연습에서는 오래 조준해도 내려가지 �
 });
 
 test('저장해 둔 배치는 게임을 시작해도 무너지지 않는다', () => {
-  for (const [count, layouts] of Object.entries(PILES)) {
+  const piles = Object.entries(PILES).flatMap(([id, counts]) =>
+    Object.entries(counts).map(([count, layouts]) => ({ id, count, layouts }))
+  );
+  for (const { id, count, layouts } of piles) {
     layouts.forEach((dolls, layout) => {
       const simulation = new ClawSimulation(rapier, {
-        machine: MEDIUM_MACHINE,
+        machine: MACHINES[id],
         gripPower: DEFAULT_GRIP_POWER,
         dolls,
       });
@@ -220,7 +255,10 @@ test('저장해 둔 배치는 게임을 시작해도 무너지지 않는다', ()
           )
         );
       simulation.dispose();
-      assert.ok(Math.max(...moved) < 0.15, `${count}개 ${layout}: ${moved}`);
+      assert.ok(
+        Math.max(...moved) < 0.15,
+        `${id} ${count}개 ${layout}: ${moved}`
+      );
     });
   }
 });

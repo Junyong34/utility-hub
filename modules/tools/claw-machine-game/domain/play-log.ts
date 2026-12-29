@@ -1,11 +1,12 @@
 import { DIFFICULTIES } from './difficulty.ts';
+import { MACHINES } from './machines.ts';
 import { MISS_MESSAGES, type MissReason } from './miss-reason.ts';
 import type { PlaySettings } from './play-settings.ts';
 
 /** 한 판의 기록. 사람 시험에서 어디서 막히는지 보는 데만 쓴다. */
 export interface PlayRecord extends Pick<
   PlaySettings,
-  'dollCount' | 'difficulty'
+  'machine' | 'dollCount' | 'difficulty'
 > {
   /** 뽑은 인형 이름. 놓쳤으면 빈 배열 */
   names: string[];
@@ -21,14 +22,17 @@ export function countCaughtPlays(records: readonly PlayRecord[]): number {
 /** 메신저에 붙여 넣기 좋은 줄글. 이름이나 기기 정보는 넣지 않는다. */
 export function formatPlayLog(records: readonly PlayRecord[]): string {
   const rows = records.map(
-    ({ dollCount, difficulty, names, missReason, aimedSeconds }, index) => {
+    (
+      { machine, dollCount, difficulty, names, missReason, aimedSeconds },
+      index
+    ) => {
       const result =
         names.length > 0
           ? `성공(${names.join(', ')})`
           : missReason
             ? MISS_MESSAGES[missReason].title
             : '놓침';
-      return `${index + 1}판 ${DIFFICULTIES[difficulty].name} 인형 ${dollCount}개 ${aimedSeconds}초 ${result}`;
+      return `${index + 1}판 ${MACHINES[machine].name} ${DIFFICULTIES[difficulty].name} 인형 ${dollCount}개 ${aimedSeconds}초 ${result}`;
     }
   );
   return [

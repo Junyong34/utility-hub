@@ -104,8 +104,13 @@ const OPEN_STIFFNESS = 300;
 const MOTOR_DAMPING = 0.12;
 const CLOSE_STEPS = 50;
 const MIN_HUB_HEIGHT = 1.72;
-/** 발이 이보다 깊게 눌리면 하강을 멈춘다. */
+/** 발이 이보다 깊게 눌리면 하강을 멈추고 인형이나 발이 비켜나기를 기다린다. */
 const PRESS_DEPTH = 0.04;
+/** 발이 인형에 얹힌 채 비켜나기를 기다리는 시간 */
+const MAX_SLIDE_WAIT_STEPS = 100;
+/** 한 단계에 옆으로 밀려나는 거리와 내리기 시작한 자리에서 가장 멀리 밀려나는 거리 */
+const SLIDE_ASIDE_SPEED = 0.01;
+const MAX_SLIDE = 0.8;
 /** 출구 위에서는 인형에 닿아도 멈추지 않고 이 높이까지 누르며 내려간다. */
 const MIN_PRESS_HEIGHT = 0.9;
 const PRESS_SPEED = 0.02;
@@ -118,6 +123,8 @@ const FIST_LENGTH = 1.6;
 const FIST_DEPTH = 0.1;
 /** 발이 다 벌어진 뒤에는 인형을 막지 않는다. 걸린 인형도 한 번에 떨어진다. */
 const RELEASE_AFTER_STEPS = 15;
+/** 내리기를 누른 뒤 이 시간 안에 또 누른 것은 두 번 눌린 것으로 본다. */
+const DOUBLE_PRESS_STEPS = 24;
 /** 벌린 뒤 이만큼 지나 움직이는 인형이 없으면 판을 끝낸다. */
 const MIN_DROP_STEPS = 45;
 const STILL_SPEED = 0.3;
@@ -216,6 +223,8 @@ export class ClawSimulation {
   private readonly rims: RAPIER.Collider[] = [];
   private isRimDown = false;
   private pressWaitSteps = 0;
+  /** 내리기 시작한 자리. 여기서 멀리 밀려나지 않게 한다. */
+  private dropPoint = { x: 0, z: 0 };
   private readonly fingerHandles = new Set<number>();
   private phase: PlayPhase = 'READY';
   private phaseSteps = 0;
@@ -244,10 +253,13 @@ export class ClawSimulation {
     // 발이 인형 속으로 파고드는 판을 줄인다.
     this.world.integrationParameters.numInternalPgsIterations = 4;
     this.position = { x: 0, y: options.machine.claw.travelHeight, z: 0 };
-    const { halfWidth, halfDepth } = options.machine;
+    const { halfWidth, halfDepth, dollScale } = options.machine;
     this.swing = new Swing(
       options.sway ?? 0,
-      { x: halfWidth - SWING_MARGIN, z: halfDepth - SWING_MARGIN },
+      {
+        x: halfWidth - SWING_MARGIN * dollScale,
+        z: halfDepth - SWING_MARGIN * dollScale,
+      },
       this.position
     );
     this.chuteSensor = this.addCabinet();
@@ -278,9 +290,7 @@ export class ClawSimulation {
         this.enter(advancePhase(this.phase, 'STARTED'));
     } else if (this.phase === 'DESCENDING') {
       if (this.isOverChute()) this.pressDown();
-      else if (this.hasTouched())
-        this.enter(advancePhase(this.phase, 'TOUCHED'));
-      else this.position.y -= LIFT_SPEED;
+      else this.moveDown();
     } else if (this.phase === 'GRABBING') {
       if (this.phaseSteps > CLOSE_STEPS)
         this.enter(advancePhase(this.phase, 'CLOSED'));
@@ -398,6 +408,8 @@ export class ClawSimulation {
     this.phase = phase;
     this.phaseSteps = 0;
     this.pressWaitSteps = 0;
+    if (phase === 'DESCENDING')
+      this.dropPoint = { x: this.position.x, z: this.position.z };
     if (phase === 'STARTING') {
       this.setFingers(START_ANGLE, OPEN_STIFFNESS);
     } else if (phase === 'DESCENDING' && this.isOverChute()) {
@@ -408,7 +420,10 @@ export class ClawSimulation {
     } else if (phase === 'GRABBING') {
       this.fist.setCollisionGroups(RELEASED_GROUPS);
       this.setFingerGroups(FINGER_GROUPS);
-      this.setFingers(CLOSED_ANGLE, toMotorStiffness(this.gripPower));
+      this.setFingers(
+        CLOSED_ANGLE,
+        toMotorStiffness(this.gripPower, this.machine)
+      );
     } else if (phase === 'DROPPING') {
       this.setFingers(RELEASE_ANGLE, OPEN_STIFFNESS);
     } else if (phase === 'READY') {
@@ -418,6 +433,9 @@ export class ClawSimulation {
   }
 
   private press() {
+    // 버튼을 빠르게 두 번 눌러 집게가 내려가자마자 닫히는 일을 막는다.
+    if (this.phase === 'DESCENDING' && this.phaseSteps < DOUBLE_PRESS_STEPS)
+      return;
     this.enter(advancePhase(this.phase, 'DROP_PRESSED'));
   }
 
@@ -505,7 +523,8 @@ export class ClawSimulation {
       this.grab.lifted ||= this.dolls.some(
         ({ body, caught }, index) =>
           !caught &&
-          body.worldCom().y - this.heightsAtGrab[index] > LIFTED_HEIGHT
+          body.worldCom().y - this.heightsAtGrab[index] >
+            LIFTED_HEIGHT * this.machine.dollScale
       );
     }
   }
@@ -549,7 +568,57 @@ export class ClawSimulation {
     });
   }
 
-  /** 몸통 바로 아래에 인형이 닿거나, 발이 눌리거나, 바닥 높이면 멈춘다. */
+  /**
+   * 발이 인형에 얹히면 바로 멈추지 않는다. 줄에 매달린 집게처럼 옆으로 밀려나며
+   * 틈으로 미끄러져 내려간다. 비켜날 곳이 없으면 그 높이에서 오므린다.
+   */
+  private moveDown() {
+    const { dollScale } = this.machine;
+    if (this.fingerDepth() > PRESS_DEPTH * dollScale) {
+      this.pressWaitSteps += 1;
+      this.slideAside();
+    } else this.position.y -= LIFT_SPEED;
+    if (this.hasTouched() || this.pressWaitSteps > MAX_SLIDE_WAIT_STEPS)
+      this.enter(advancePhase(this.phase, 'TOUCHED'));
+  }
+
+  /** 발을 떠받치는 인형의 비탈을 따라 집게 전체를 옆으로 조금 옮긴다. */
+  private slideAside() {
+    let x = 0;
+    let z = 0;
+    for (const finger of this.fingers)
+      for (let i = 0; i < finger.numColliders(); i += 1) {
+        const collider = finger.collider(i);
+        this.world.contactPairsWith(collider, other => {
+          this.world.contactPair(collider, other, (manifold, flipped) => {
+            if (manifold.numContacts() === 0) return;
+            const side = flipped ? 1 : -1;
+            const normal = manifold.normal();
+            x += side * normal.x;
+            z += side * normal.z;
+          });
+        });
+      }
+    const length = Math.hypot(x, z);
+    if (length < 0.05) return;
+    const { halfWidth, halfDepth, claw, dollScale } = this.machine;
+    const step = SLIDE_ASIDE_SPEED * dollScale;
+    const limitX = halfWidth - claw.aimMargin;
+    const limitZ = halfDepth - claw.aimMargin;
+    const reach = MAX_SLIDE * dollScale;
+    const next = {
+      x: clamp(this.position.x + (x / length) * step, -limitX, limitX),
+      z: clamp(this.position.z + (z / length) * step, -limitZ, limitZ),
+    };
+    if (
+      Math.hypot(next.x - this.dropPoint.x, next.z - this.dropPoint.z) > reach
+    )
+      return;
+    this.position.x = next.x;
+    this.position.z = next.z;
+  }
+
+  /** 몸통 바로 아래에 인형이 닿거나 바닥 높이면 멈춘다. */
   private hasTouched(): boolean {
     const { scale } = this.machine.claw;
     if (this.position.y <= MIN_HUB_HEIGHT * scale) return true;
@@ -568,7 +637,7 @@ export class ClawSimulation {
       this.hub,
       collider => !this.fingerHandles.has(collider.handle)
     );
-    return hit !== null || this.fingerDepth() > PRESS_DEPTH;
+    return hit !== null;
   }
 
   private isOverChute(at: { x: number; z: number } = this.position): boolean {
@@ -653,7 +722,7 @@ export class ClawSimulation {
   private isInChute(doll: Doll, chute: ChuteSpec): boolean {
     const center = doll.body.worldCom();
     if (
-      center.y > chute.rimHeight + RIM_TOLERANCE ||
+      center.y > chute.rimHeight + RIM_TOLERANCE * this.machine.dollScale ||
       Math.abs(center.x - chute.x) > chute.size / 2 ||
       Math.abs(center.z - chute.z) > chute.size / 2
     ) {
@@ -757,7 +826,8 @@ export class ClawSimulation {
     );
   }
 
-  private addDoll({ id, position, rotation, scale = 1 }: DollPlacement): Doll {
+  private addDoll({ id, position, rotation }: DollPlacement): Doll {
+    const scale = this.machine.dollScale;
     const body = this.world.createRigidBody(
       this.R.RigidBodyDesc.dynamic()
         .setTranslation(position.x, position.y, position.z)

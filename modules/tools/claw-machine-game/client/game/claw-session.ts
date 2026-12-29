@@ -7,7 +7,8 @@ import type { DollId } from '../../domain/dolls.ts';
 import {
   AIM_SECONDS,
   DEFAULT_GRIP_POWER,
-  MEDIUM_MACHINE,
+  MACHINES,
+  type MachineSpec,
 } from '../../domain/machines.ts';
 import type { MissReason } from '../../domain/miss-reason.ts';
 import {
@@ -40,6 +41,8 @@ const CENTERED: StickDirection = { x: 0, y: 0 };
 const VIEW_RESPONSE = 9;
 /** 동전이 접시에서 투입구로 들어가는 시간(초) */
 const COIN_SECONDS = 0.9;
+/** 여러 개를 넣을 때 둘째 동전부터는 빠르게 들어간다. */
+const NEXT_COIN_SECONDS = 0.35;
 /** 문이 열리고 인형이 바구니 쪽으로 나오는 시간(초) */
 const TAKE_SECONDS = 1.5;
 /** 동전이 들어간 뒤 기계 불이 다 켜지는 시간(초) */
@@ -52,7 +55,6 @@ const DRAG_ANGLE = 0.008;
  * 매 화면마다 바뀌는 값이라 React state로 두지 않는다.
  */
 export class ClawSession {
-  readonly machine = MEDIUM_MACHINE;
   readonly gripPower = DEFAULT_GRIP_POWER;
   previous: ClawSnapshot;
   current: ClawSnapshot;
@@ -77,6 +79,7 @@ export class ClawSession {
   private readonly stepper = new FixedStepper(STEP_SECONDS);
   private simulation: ClawSimulation;
   settings = DEFAULT_SETTINGS;
+  private coinsToInsert = 0;
   private layout = 0;
   private stick = CENTERED;
   private turns = 0;
@@ -93,6 +96,15 @@ export class ClawSession {
     this.previous = this.current;
   }
 
+  get machine(): MachineSpec {
+    return MACHINES[this.settings.machine];
+  }
+
+  /** 꺼낼 인형이 있는 문을 가까이서 보고 있는지 */
+  get isNearDoor(): boolean {
+    return this.doorFocus > 0.5;
+  }
+
   setStick(direction: StickDirection) {
     this.stick = direction;
   }
@@ -107,11 +119,12 @@ export class ClawSession {
   }
 
   /** 동전이 투입구에 다 들어가야 기계가 켜진다. */
-  insertCoin(immediate: boolean) {
+  insertCoins(amount: number, immediate: boolean) {
     if (this.current.phase !== 'READY' || this.coinProgress !== null) return;
     this.showView('front', immediate);
     this.hasCalmLights = immediate;
     this.coinSeconds = immediate ? 0.01 : COIN_SECONDS;
+    this.coinsToInsert = amount;
     this.coinProgress = 0;
   }
 
@@ -126,6 +139,14 @@ export class ClawSession {
     };
   }
 
+  /** 미리 넣어 둔 동전으로 다음 판을 바로 시작한다. */
+  startLoadedPlay(immediate: boolean) {
+    if (this.current.phase !== 'READY' || this.coinProgress !== null) return;
+    this.showView('front', immediate);
+    this.simulation.insertCoin();
+    this.publish();
+  }
+
   nextPlay() {
     this.simulation.nextPlay();
     this.publish();
@@ -134,8 +155,9 @@ export class ClawSession {
   /** 인형을 다시 놓는다. 인형 수가 그대로면 다른 배치를 쓴다. */
   restock(settings: PlaySettings = this.settings) {
     this.layout =
+      settings.machine === this.settings.machine &&
       settings.dollCount === this.settings.dollCount
-        ? (this.layout + 1) % PILES[settings.dollCount].length
+        ? (this.layout + 1) % PILES[settings.machine][settings.dollCount].length
         : 0;
     this.settings = settings;
     this.simulation.dispose();
@@ -221,6 +243,13 @@ export class ClawSession {
     // 느린 화면에서도 동전이 갑자기 사라지지 않게 한 번에 조금씩만 옮긴다.
     this.coinProgress += Math.min(0.1, elapsedSeconds) / this.coinSeconds;
     if (this.coinProgress < 1) return;
+    this.coinsToInsert -= 1;
+    if (this.coinsToInsert > 0) {
+      this.coinProgress = 0;
+      if (this.coinSeconds === COIN_SECONDS)
+        this.coinSeconds = NEXT_COIN_SECONDS;
+      return;
+    }
     this.coinProgress = null;
     this.simulation.insertCoin();
     this.publish();
@@ -237,7 +266,7 @@ export class ClawSession {
   private createSimulation() {
     return new ClawSimulation(this.rapier, {
       machine: this.machine,
-      dolls: PILES[this.settings.dollCount][this.layout],
+      dolls: PILES[this.settings.machine][this.settings.dollCount][this.layout],
       sway: DIFFICULTIES[this.settings.difficulty].sway,
       gripPower: this.gripPower,
       aimSeconds: AIM_SECONDS,

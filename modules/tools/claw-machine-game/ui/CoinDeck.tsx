@@ -1,27 +1,31 @@
 import Image from 'next/image';
 
+import { COIN_AMOUNTS, affordableAmount } from '../domain/coins.ts';
+import { Choices } from './Choices.tsx';
+
 const ASSETS = '/images/claw-machine-game';
 /** 접시 그림은 열 개까지 있다. 더 많으면 숫자로 알 수 있다. */
 const MAX_DRAWN = 10;
 
-/** 쌓인 동전을 누르면 하나가 기계의 투입구로 들어간다. */
+/** 넣을 개수를 고르고 누르면 동전이 기계의 투입구로 들어간다. */
 export function CoinDeck({
   coins,
+  amount,
   isInserting,
+  onAmount,
   onInsert,
 }: {
   /** 접시에 남은 동전. 넣는 중인 동전은 빼고 센다. */
   coins: number;
+  /** 고른 개수. 동전이 모자라면 넣을 수 있는 만큼만 보여 준다. */
+  amount: number;
   isInserting: boolean;
+  onAmount: (amount: number) => void;
   onInsert: () => void;
 }) {
+  const shown = affordableAmount(coins, amount);
   return (
-    <button
-      type="button"
-      disabled={isInserting || coins < 1}
-      onClick={onInsert}
-      className="flex h-24 w-full items-center justify-between gap-2 rounded-2xl pr-2 text-left active:translate-y-0.5"
-    >
+    <div className="flex h-26 items-center justify-between gap-3">
       <Image
         src={`${ASSETS}/coin-tray-${Math.min(MAX_DRAWN, coins)}.webp`}
         alt=""
@@ -29,11 +33,30 @@ export function CoinDeck({
         height={300}
         unoptimized
         loading="eager"
-        className="h-auto w-36"
+        className="h-auto w-32 min-w-0"
       />
-      <span className="grid h-14 min-w-32 place-items-center rounded-2xl bg-[#fff8e7] px-4 text-lg font-bold shadow-[0_6px_0_#c94b00]">
-        {isInserting ? '넣는 중' : '동전 넣기'}
-      </span>
-    </button>
+      <div className="w-44 shrink-0">
+        <Choices
+          label="넣을 동전 수"
+          hidesLabel
+          disabled={isInserting}
+          value={shown}
+          options={COIN_AMOUNTS.map(option => ({
+            value: option,
+            name: `${option}개`,
+            disabled: option > Math.max(1, coins),
+          }))}
+          onChange={onAmount}
+        />
+        <button
+          type="button"
+          disabled={isInserting || coins < 1}
+          onClick={onInsert}
+          className="mt-1 h-11 w-full rounded-2xl bg-[#ffe14d] text-lg font-bold shadow-[0_5px_0_#c94b00] active:translate-y-0.5"
+        >
+          {isInserting ? '넣는 중' : `동전 ${shown}개 넣기`}
+        </button>
+      </div>
+    </div>
   );
 }

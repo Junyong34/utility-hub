@@ -3,7 +3,7 @@ import { PILES } from '../../modules/tools/claw-machine-game/client/simulation/p
 import {
   DEFAULT_GRIP_POWER,
   DIFFICULTIES,
-  MEDIUM_MACHINE,
+  MACHINES,
 } from '../../modules/tools/claw-machine-game/public.ts';
 import { aimAt, createRandom } from './play.mjs';
 
@@ -11,32 +11,38 @@ const MAX_STEPS = 2400;
 /** 다른 인형이 이 거리 안에서 더 높이 있으면 집게가 바로 내려갈 수 없다고 본다. */
 const COVER_RADIUS = 0.9;
 
-function createPile(rapier, { dollCount, difficulty, layout, gripPower }) {
+function createPile(
+  rapier,
+  { machine = 'medium', dollCount, difficulty, layout, gripPower }
+) {
   return new ClawSimulation(rapier, {
-    machine: MEDIUM_MACHINE,
-    dolls: PILES[dollCount][layout],
+    machine: MACHINES[machine],
+    dolls: PILES[machine][dollCount][layout],
     gripPower,
     sway: DIFFICULTIES[difficulty].sway,
   });
 }
 
 /** 위가 막히지 않아 사람이 노릴 만한 인형의 번호 */
-export function reachableDolls(rapier, dollCount, layout) {
+export function reachableDolls(rapier, dollCount, layout, machine = 'medium') {
+  const { dollScale } = MACHINES[machine];
   const simulation = createPile(rapier, {
+    machine,
     dollCount,
     difficulty: 'easy',
     layout,
     gripPower: DEFAULT_GRIP_POWER,
   });
-  const centers = PILES[dollCount][layout].map((_, index) =>
+  const centers = PILES[machine][dollCount][layout].map((_, index) =>
     simulation.dollCenter(index)
   );
   simulation.dispose();
   return centers.flatMap((center, index) => {
     const isCovered = centers.some(
       other =>
-        other.y > center.y + 0.5 &&
-        Math.hypot(other.x - center.x, other.z - center.z) < COVER_RADIUS
+        other.y > center.y + 0.5 * dollScale &&
+        Math.hypot(other.x - center.x, other.z - center.z) <
+          COVER_RADIUS * dollScale
     );
     return isCovered ? [] : [index];
   });
@@ -46,6 +52,7 @@ export function reachableDolls(rapier, dollCount, layout) {
 export function playPile(
   rapier,
   {
+    machine = 'medium',
     dollCount,
     difficulty,
     layout,
@@ -59,6 +66,7 @@ export function playPile(
 ) {
   const random = createRandom(seed * 101 + target * 13 + layout);
   const simulation = createPile(rapier, {
+    machine,
     dollCount,
     difficulty,
     layout,
@@ -72,8 +80,8 @@ export function playPile(
     const randomTurn = Math.floor(random() * 8);
     simulation.step({ turnSteps: turnSteps ?? randomTurn });
     aimAt(simulation, {
-      x: center.x + Math.cos(direction) * offset,
-      z: center.z + Math.sin(direction) * offset,
+      x: center.x + Math.cos(direction) * offset * MACHINES[machine].dollScale,
+      z: center.z + Math.sin(direction) * offset * MACHINES[machine].dollScale,
     });
     for (let step = 0; step < waitSteps; step += 1) simulation.step();
 
@@ -84,7 +92,7 @@ export function playPile(
       deepest = Math.max(deepest, simulation.fingerDepth());
     }
     const { dolls, caughtThisPlay, missReason } = simulation.snapshot();
-    const { halfWidth, halfDepth, chute } = MEDIUM_MACHINE;
+    const { halfWidth, halfDepth, chute } = MACHINES[machine];
     return {
       phase,
       caught: caughtThisPlay.length,

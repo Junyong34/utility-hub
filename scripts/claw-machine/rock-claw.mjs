@@ -69,7 +69,7 @@ function trace(axis, steps) {
 
 /** 똑바로 내렸을 때 집게가 멈추는 높이 */
 function touchHeight(target) {
-  const simulation = open(PILES[count][layout]);
+  const simulation = open(PILES.medium[count][layout]);
   aimAt(simulation, simulation.dollCenter(target));
   let phase = simulation.step({ drop: true });
   while (phase === 'DESCENDING') phase = simulation.step();
@@ -96,7 +96,7 @@ function swingsFor(target) {
 
 function play(target, { turn, swing }, seed) {
   const random = createRandom(seed * 101 + target * 13 + layout);
-  const simulation = open(PILES[count][layout]);
+  const simulation = open(PILES.medium[count][layout]);
   const { x, z } = simulation.dollCenter(target);
   const angle = random() * Math.PI * 2;
   const error = seed ? AIM_ERROR : 0;
@@ -136,7 +136,7 @@ const rows = reachableDolls(rapier, count, layout).map(target => {
     TURNS.map(turn => ({ turn, swing }))
   );
   return [
-    PILES[count][layout][target].id,
+    PILES.medium[count][layout][target].id,
     best(target, straight),
     best(target, rocked),
   ].join(' ');

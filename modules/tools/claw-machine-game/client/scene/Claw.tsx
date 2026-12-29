@@ -23,6 +23,7 @@ import {
   FINGER_PROFILE,
   ROPE_TOP_GAP,
 } from '../simulation/claw-simulation.ts';
+import { PAINTS } from './cabinet-geometry.ts';
 import { applyPose } from './pose.ts';
 
 const UP = new Vector3(0, 1, 0);
@@ -122,7 +123,10 @@ export function Claw({ session }: { session: ClawSession }) {
         <group scale={scale}>
           <mesh position={[0, 0.18, 0]} castShadow>
             <cylinderGeometry args={[0.32, 0.4, 0.5, 28]} />
-            <meshStandardMaterial color="#ff6a00" roughness={0.3} />
+            <meshStandardMaterial
+              color={PAINTS[session.machine.id].body}
+              roughness={0.3}
+            />
           </mesh>
           <mesh position={[0, -0.1, 0]} castShadow>
             <cylinderGeometry args={[0.43, 0.43, 0.12, 28]} />

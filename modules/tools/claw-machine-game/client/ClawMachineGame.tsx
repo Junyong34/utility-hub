@@ -16,7 +16,8 @@ import {
   STARTING_COINS,
   refillForTrial,
   refundOnLeave,
-  spendCoin,
+  affordableAmount,
+  spendCoins,
 } from '../domain/coins.ts';
 import { copyTextToClipboard } from '@/shared/client/clipboard';
 import {
@@ -30,7 +31,7 @@ import {
 
 import { DIFFICULTIES } from '../domain/difficulty.ts';
 import { DOLLS, type DollId } from '../domain/dolls.ts';
-import { AIM_SECONDS } from '../domain/machines.ts';
+import { AIM_SECONDS, MACHINES, type MachineId } from '../domain/machines.ts';
 import {
   countCaughtPlays,
   formatPlayLog,
@@ -39,6 +40,7 @@ import {
 import {
   DEFAULT_SETTINGS,
   needsNewLayout,
+  withMachine,
   type PlaySettings,
 } from '../domain/play-settings.ts';
 import { canAim, type PlayPhase } from '../domain/play-state.ts';
@@ -47,6 +49,8 @@ import {
   CoinDeck,
   ControlDeck,
   DollBasket,
+  MachinePicker,
+  NextPlayDeck,
   PrizeDeck,
   ResultNotice,
   SettingsDialog,
@@ -105,9 +109,13 @@ function prefersReducedMotion() {
 
 function StartScreen({
   status,
+  machine,
+  onMachine,
   onStart,
 }: {
   status: 'idle' | 'loading' | 'failed';
+  machine: MachineId;
+  onMachine: (machine: MachineId) => void;
   onStart: () => void;
 }) {
   return (
@@ -119,8 +127,11 @@ function StartScreen({
         height={300}
         unoptimized
         priority
-        className="mx-auto h-auto w-64"
+        className="mx-auto h-auto w-40"
       />
+      <div className="mt-4">
+        <MachinePicker value={machine} onChange={onMachine} />
+      </div>
       {status === 'failed' ? (
         <p role="alert" className="mt-4 font-bold">
           3D 화면을 열지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. 계속
@@ -169,6 +180,8 @@ function GameScreen({
   phase,
   secondsLeft,
   coins,
+  coinAmount,
+  playsLeft,
   isInserting,
   result,
   settings,
@@ -179,7 +192,9 @@ function GameScreen({
   layoutVersion,
   onSettings,
   onRestock,
+  onCoinAmount,
   onInsert,
+  onNextPlay,
   onTake,
   onUnavailable,
   onExit,
@@ -188,6 +203,10 @@ function GameScreen({
   phase: PlayPhase;
   secondsLeft: number | null;
   coins: number;
+  /** 한 번에 넣을 동전 수 */
+  coinAmount: number;
+  /** 이미 넣어 두어 동전 없이 이어서 할 수 있는 판 수 */
+  playsLeft: number;
   isInserting: boolean;
   result: PlayResult | null;
   settings: PlaySettings;
@@ -199,14 +218,19 @@ function GameScreen({
   layoutVersion: number;
   onSettings: (settings: PlaySettings) => void;
   onRestock: () => void;
+  onCoinAmount: (amount: number) => void;
   onInsert: () => void;
+  onNextPlay: () => void;
   onTake: () => void;
   onUnavailable: () => void;
   onExit: () => void;
 }) {
   const hasPrize = prizes.length > 0;
   const isBusy = isInserting || isTaking;
-  useKeyboardControls(session, hasPrize ? onTake : onInsert);
+  useKeyboardControls(
+    session,
+    hasPrize ? onTake : playsLeft > 0 ? onNextPlay : onInsert
+  );
   // 휴대폰의 뒤로 가기를 눌러도 페이지를 떠나지 않아 바구니가 남는다.
   useDismissOnBack(true, onExit);
   const showView = (name: ViewName) =>
@@ -253,6 +277,7 @@ function GameScreen({
             session={session}
             models={models}
             prizes={prizes}
+            onTakePrize={onTake}
             layoutVersion={layoutVersion}
             onUnavailable={onUnavailable}
           />
@@ -264,12 +289,16 @@ function GameScreen({
       </div>
 
       <div className="shrink-0 bg-[#f97449] text-[#211712] px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
-        <div className="mx-auto flex h-50 max-w-md flex-col justify-between">
+        <div className="mx-auto flex h-53 max-w-md flex-col justify-between">
           {phase === 'READY' && hasPrize ? (
             <PrizeDeck dollIds={prizes} isTaking={isTaking} onTake={onTake} />
+          ) : phase === 'READY' && playsLeft > 0 && !isInserting ? (
+            <NextPlayDeck playsLeft={playsLeft} onStart={onNextPlay} />
           ) : phase === 'READY' ? (
             <CoinDeck
               coins={coins}
+              amount={coinAmount}
+              onAmount={onCoinAmount}
               isInserting={isInserting}
               onInsert={onInsert}
             />
@@ -297,6 +326,7 @@ function GameScreen({
           ) : null}
           {phase === 'READY' ? (
             <div className="flex h-11 items-center justify-between text-sm">
+              {MACHINES[settings.machine].name},{' '}
               {DIFFICULTIES[settings.difficulty].name}, 인형{' '}
               {settings.dollCount}개
               <button
@@ -338,6 +368,8 @@ export function ClawMachineGame() {
   const [phase, setPhase] = useState<PlayPhase>('READY');
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const [coins, setCoins] = useState(STARTING_COINS);
+  const [coinAmount, setCoinAmount] = useState<number>(1);
+  const [playsLeft, setPlaysLeft] = useState(0);
   const [isInserting, setIsInserting] = useState(false);
   const [result, setResult] = useState<PlayResult | null>(null);
   const [settings, setSettings] = useState<PlaySettings>(DEFAULT_SETTINGS);
@@ -345,7 +377,11 @@ export function ClawMachineGame() {
   const [isTaking, setIsTaking] = useState(false);
   const [basket, setBasket] = useState<DollId[]>([]);
   const [records, setRecords] = useState<PlayRecord[]>([]);
-  const latest = useRef({ settings, secondsLeft: AIM_SECONDS });
+  const latest = useRef({
+    settings,
+    secondsLeft: AIM_SECONDS,
+    playsLeft: 0,
+  });
   // 인형을 다시 놓을 때마다 3D 인형을 새로 만든다.
   const [layoutVersion, setLayoutVersion] = useState(0);
   const isMounted = useRef(false);
@@ -437,7 +473,7 @@ export function ClawMachineGame() {
               session.nextPlay();
               if (caught.length > 0)
                 session.showView('door', prefersReducedMotion());
-              setCoins(refillForTrial);
+              if (latest.current.playsLeft === 0) setCoins(refillForTrial);
             }, NEXT_PLAY_DELAY_MS),
             window.setTimeout(
               () => setResult(null),
@@ -465,14 +501,29 @@ export function ClawMachineGame() {
     }
   };
 
+  /** 결과가 나온 뒤의 타이머도 남은 판 수를 읽어야 해서 ref에도 적는다. */
+  const changePlaysLeft = useCallback((next: number) => {
+    latest.current.playsLeft = next;
+    setPlaysLeft(next);
+  }, []);
+
   const insertCoin = useCallback(() => {
-    const left = spendCoin(coins);
+    const amount = affordableAmount(coins, coinAmount);
+    const left = spendCoins(coins, amount);
     if (left === null || !game || isInserting || phase !== 'READY') return;
     setCoins(left);
+    changePlaysLeft(amount - 1);
     setResult(null);
     setIsInserting(true);
-    game.session.insertCoin(prefersReducedMotion());
-  }, [coins, game, isInserting, phase]);
+    game.session.insertCoins(amount, prefersReducedMotion());
+  }, [changePlaysLeft, coinAmount, coins, game, isInserting, phase]);
+
+  const startNextPlay = useCallback(() => {
+    if (!game || isInserting || phase !== 'READY' || playsLeft < 1) return;
+    changePlaysLeft(playsLeft - 1);
+    setResult(null);
+    game.session.startLoadedPlay(prefersReducedMotion());
+  }, [changePlaysLeft, game, isInserting, phase, playsLeft]);
 
   const takePrizes = useCallback(() => {
     if (!game || isTaking || phase !== 'READY' || prizes.length === 0) return;
@@ -503,7 +554,8 @@ export function ClawMachineGame() {
     (reason: 'exit' | 'failure') => {
       // 투입구로 날아가던 동전은 이미 넣은 것으로 보고 돌려준다.
       const leftPhase = isInserting ? 'AIMING' : phase;
-      setCoins(left => refundOnLeave(left, leftPhase, reason));
+      setCoins(left => refundOnLeave(left, leftPhase, reason, playsLeft));
+      changePlaysLeft(0);
       // 꺼내지 않고 나가도 뽑은 인형은 잃지 않는다.
       setBasket(previous => [...previous, ...prizes]);
       setPrizes([]);
@@ -511,7 +563,7 @@ export function ClawMachineGame() {
       setGame(null);
       setStatus(reason === 'failure' ? 'failed' : 'idle');
     },
-    [isInserting, phase, prizes]
+    [changePlaysLeft, isInserting, phase, playsLeft, prizes]
   );
   const handleUnavailable = useCallback(() => leave('failure'), [leave]);
 
@@ -521,6 +573,8 @@ export function ClawMachineGame() {
       phase={phase}
       secondsLeft={secondsLeft}
       coins={coins}
+      coinAmount={coinAmount}
+      playsLeft={playsLeft}
       isInserting={isInserting}
       result={result}
       settings={settings}
@@ -531,14 +585,21 @@ export function ClawMachineGame() {
       layoutVersion={layoutVersion}
       onSettings={changeSettings}
       onRestock={() => layDolls(settings)}
+      onCoinAmount={setCoinAmount}
       onInsert={insertCoin}
+      onNextPlay={startNextPlay}
       onTake={takePrizes}
       onUnavailable={handleUnavailable}
       onExit={() => leave('exit')}
     />
   ) : (
     <>
-      <StartScreen status={status} onStart={start} />
+      <StartScreen
+        status={status}
+        machine={settings.machine}
+        onMachine={machine => changeSettings(withMachine(settings, machine))}
+        onStart={start}
+      />
       {basket.length > 0 ? (
         <div className="mt-4">
           <DollBasket dollIds={basket} />

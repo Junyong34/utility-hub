@@ -14,13 +14,19 @@ import {
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-import type { MachineSpec } from '../../domain/machines.ts';
+import type { MachineId, MachineSpec } from '../../domain/machines.ts';
 import { floorSlabs } from '../simulation/claw-simulation.ts';
 
 type Triple = readonly [number, number, number];
 
-const ORANGE = '#f4661a';
-const DEEP_ORANGE = '#e2540f';
+/** 기계마다 다른 몸통 색과 조금 진한 차양 색 */
+export const PAINTS: Readonly<
+  Record<MachineId, { body: string; deep: string }>
+> = {
+  small: { body: '#2f86d1', deep: '#1f6db3' },
+  medium: { body: '#f4661a', deep: '#e2540f' },
+  large: { body: '#e0548a', deep: '#c43d72' },
+};
 const CREAM = '#fff2cd';
 const WALL = '#ffe3a8';
 const WALL_STRIPE = '#ffd48a';
@@ -120,16 +126,17 @@ export function createBodyGeometry(machine: MachineSpec): BufferGeometry {
   const { halfWidth, halfDepth, height, chute } = machine;
   const { width, depth, front, stick, door, consoleTilt } =
     cabinetFrame(machine);
+  const paint = PAINTS[machine.id];
   const parts = new Parts();
   const bodyY = -BODY_HEIGHT / 2 - 0.15;
 
   for (const side of SIDES) {
-    parts.rounded([SKIRT, BODY_HEIGHT, depth], 0.15, ORANGE, [
+    parts.rounded([SKIRT, BODY_HEIGHT, depth], 0.15, paint.body, [
       side * (width / 2 - SKIRT / 2),
       bodyY,
       0,
     ]);
-    parts.rounded([width, BODY_HEIGHT, FRONT_SKIRT], 0.2, ORANGE, [
+    parts.rounded([width, BODY_HEIGHT, FRONT_SKIRT], 0.2, paint.body, [
       0,
       bodyY,
       side * (front - FRONT_SKIRT / 2),
@@ -186,7 +193,7 @@ export function createBodyGeometry(machine: MachineSpec): BufferGeometry {
       height / 2,
       -halfDepth + 0.01,
     ]);
-  parts.box([width - 0.3, height, 0.12], ORANGE, [
+  parts.box([width - 0.3, height, 0.12], paint.body, [
     0,
     height / 2,
     -halfDepth - 0.18,
@@ -260,8 +267,9 @@ function createAwningFlap(): ExtrudeGeometry {
 export function createRoofGeometry(machine: MachineSpec): BufferGeometry {
   const { halfWidth, halfDepth, height } = machine;
   const { width, depth, front, sign } = cabinetFrame(machine);
+  const paint = PAINTS[machine.id];
   const parts = new Parts();
-  parts.rounded([width, ROOF_HEIGHT, depth], 0.25, ORANGE, [
+  parts.rounded([width, ROOF_HEIGHT, depth], 0.25, paint.body, [
     0,
     height + ROOF_HEIGHT / 2,
     0,
@@ -285,7 +293,7 @@ export function createRoofGeometry(machine: MachineSpec): BufferGeometry {
   for (let index = 0; index < frontCount; index += 1)
     parts.add(
       flap,
-      index % 2 ? CREAM : DEEP_ORANGE,
+      index % 2 ? CREAM : paint.deep,
       [-width / 2 + frontWidth * (index + 0.5), height - 0.08, front + 0.02],
       { turn: [-0.16, 0, 0], scale: [frontWidth / 0.605, 0.85, 1] }
     );
@@ -295,7 +303,7 @@ export function createRoofGeometry(machine: MachineSpec): BufferGeometry {
     for (let index = 0; index < sideCount; index += 1)
       parts.add(
         flap,
-        index % 2 ? CREAM : DEEP_ORANGE,
+        index % 2 ? CREAM : paint.deep,
         [
           side * (width / 2 + 0.04),
           height - 0.08,

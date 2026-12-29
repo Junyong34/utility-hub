@@ -4,7 +4,7 @@ export {
   STARTING_COINS,
   refillForTrial,
   refundOnLeave,
-  spendCoin,
+  spendCoins,
 } from './domain/coins.ts';
 export { DOLLS, DOLL_IDS } from './domain/dolls.ts';
 export type {
@@ -17,17 +17,24 @@ export {
   AIM_SECONDS,
   DEFAULT_GRIP_POWER,
   GRIP_POWER_BONUS,
+  MACHINES,
+  MACHINE_IDS,
   MEDIUM_MACHINE,
   MISSES_BEFORE_BONUS,
   toMotorStiffness,
 } from './domain/machines.ts';
-export type { ChuteSpec, ClawSpec, MachineSpec } from './domain/machines.ts';
+export type {
+  ChuteSpec,
+  ClawSpec,
+  MachineId,
+  MachineSpec,
+} from './domain/machines.ts';
 export { advancePhase, canAim, canPressDrop } from './domain/play-state.ts';
 export type { PlayEvent, PlayPhase } from './domain/play-state.ts';
 export { DIFFICULTIES, DIFFICULTY_IDS } from './domain/difficulty.ts';
 export type { DifficultyId, DifficultySpec } from './domain/difficulty.ts';
-export { DEFAULT_SETTINGS, DOLL_COUNTS } from './domain/play-settings.ts';
-export type { DollCount, PlaySettings } from './domain/play-settings.ts';
+export { DEFAULT_SETTINGS, withMachine } from './domain/play-settings.ts';
+export type { PlaySettings } from './domain/play-settings.ts';
 export { countCaughtPlays, formatPlayLog } from './domain/play-log.ts';
 export type { PlayRecord } from './domain/play-log.ts';
 export { MISS_MESSAGES, explainMiss } from './domain/miss-reason.ts';
