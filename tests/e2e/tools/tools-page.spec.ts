@@ -114,6 +114,19 @@ test.describe('/tools 허브', () => {
     }
   });
 
+  test('생활 도구에서 인형뽑기를 검색해 게임을 열 수 있다', async ({
+    page,
+  }) => {
+    await page.goto('/tools');
+    await page.getByPlaceholder(/도구 검색/).fill('인형 뽑기');
+    const living = page.getByRole('region', { name: '생활 도구' });
+    await living.getByRole('link', { name: /인형뽑기 게임/ }).click();
+    await expect(page).toHaveURL(/\/tools\/claw-machine-game$/);
+    await expect(
+      page.getByRole('heading', { level: 1, name: '인형뽑기 게임' })
+    ).toBeVisible();
+  });
+
   test('검색은 결과를 좁히고 생활 도구가 매칭되면 자동으로 펼친다', async ({
     page,
   }) => {

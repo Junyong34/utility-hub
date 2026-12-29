@@ -70,6 +70,8 @@ URL이 없는 변경은 다음 순서를 사용한다.
 
 `/tools/home-check`는 공개 URL의 기존 이름을 유지하지만 코드 소유자는 `move-in-planner`다(기존 `moving-budget-checklist` 모듈을 이전). 정식 공개 시 `/tools/move-in-planner`로 영구 리디렉션하고, 플래너는 기존 URL 상태(`mba`·`mbt`·`mbc`·`mbx`)를 한 번 불러온 뒤 주소에서 지운다. 공개 기준은 **방안 (b)** 를 채택해 정식 공개 전까지 `TOOL_MANIFESTS`·`TOOL_GROUPS`·`sitemap.xml`·`/tools` 허브 등록은 보류하고 `noindex, nofollow`를 유지하며, `/`, `/home-buying`, `/moving` 및 비용계산기 `zento:planner-handoff:v1` 연계 내부 링크는 유지한다. URL에서 구현을 찾을 때는 `app/tools/home-check/page.tsx` → `modules/tools/move-in-planner/client.ts` 순서로 이동한다.
 
+`/tools`의 생활 도구 목록과 검색은 `modules/tools/catalog/public.ts`의 `listToolsPageGroups()`를 쓴다. 인형뽑기 베타는 이 목록에서만 로또 다음에 표시한다. 홈과 구조화 데이터는 기존 `listToolsByGroup()`을 쓴다.
+
 ## Source of truth와 I/O 지도
 
 | 변경 대상              | 현재 source of truth                                                                                                                   | 보존할 계약                                                                                                                                | 목표 loader/adapter                                         |

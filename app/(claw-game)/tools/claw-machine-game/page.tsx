@@ -8,7 +8,7 @@ import {
 import { ClawMachineGame } from '@/modules/tools/claw-machine-game/client';
 import { CLAW_MACHINE_GAME_MANIFEST } from '@/modules/tools/claw-machine-game/public';
 
-// 공개 단계 전까지 검색과 도구 목록에 노출하지 않는다. 공개할 때 robots를 지운다.
+// /tools에서 게임을 열 수 있지만 정식 공개 전까지 검색 색인은 막는다.
 export const metadata: Metadata = {
   ...createManifestMetadata(CLAW_MACHINE_GAME_MANIFEST),
   robots: {

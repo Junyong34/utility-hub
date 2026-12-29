@@ -9,6 +9,7 @@ const REGISTERED_TOOL_ICONS = [
   'Box',
   'Calculator',
   'DicesIcon',
+  'Gamepad2',
   'Home',
   'PiggyBank',
   'Ruler',

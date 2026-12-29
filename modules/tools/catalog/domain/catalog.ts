@@ -2,6 +2,7 @@ import { ACQUISITION_TAX_CALCULATOR_MANIFEST } from '../../acquisition-tax-calcu
 import { AFFORDABLE_HOME_PRICE_CALCULATOR_MANIFEST } from '../../affordable-home-price-calculator/public.ts';
 import { BROKERAGE_FEE_CALCULATOR_MANIFEST } from '../../brokerage-fee-calculator/public.ts';
 import { CAPITAL_GAINS_TAX_CALCULATOR_MANIFEST } from '../../capital-gains-tax-calculator/public.ts';
+import { CLAW_MACHINE_GAME_MANIFEST } from '../../claw-machine-game/public.ts';
 import { DSR_CALCULATOR_MANIFEST } from '../../dsr-calculator/public.ts';
 import { GIFT_TAX_CALCULATOR_MANIFEST } from '../../gift-tax-calculator/public.ts';
 import { HOLDING_TAX_CALCULATOR_MANIFEST } from '../../holding-tax-calculator/public.ts';
@@ -25,7 +26,6 @@ import { SAVINGS_CALCULATOR_MANIFEST } from '../../savings-calculator/public.ts'
 import { SUBSCRIPTION_SCORE_CALCULATOR_MANIFEST } from '../../subscription-score-calculator/public.ts';
 import { SUBSCRIPTION_PRIORITY_CHECKER_MANIFEST } from '../../subscription-priority-checker/public.ts';
 import type {
-  ToolCategory,
   ToolListItem,
   ToolManifest,
   ToolNavigationItem,
@@ -215,7 +215,7 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
     id: 'living',
     section: 'living',
     name: '생활 도구',
-    description: '저축 계산부터 로또 번호까지 일상에서 가볍게 써요.',
+    description: '저축 계산기와 로또 번호 추천, 가볍게 즐기는 게임을 모았어요.',
     toolIds: [
       'savings-calculator',
       'lotto',
@@ -264,8 +264,8 @@ export function listToolNavigationItems(): ToolNavigationItem[] {
   }));
 }
 
-export function listToolItems(): ToolListItem[] {
-  return TOOL_MANIFESTS.map((manifest: ToolManifest) => ({
+function toToolListItem(manifest: ToolManifest): ToolListItem {
+  return {
     id: manifest.id,
     name: manifest.name,
     description: manifest.description,
@@ -273,11 +273,15 @@ export function listToolItems(): ToolListItem[] {
     href: `/tools/${manifest.id}`,
     badge: manifest.badge,
     color: manifest.color ?? 'from-primary to-sunshine-900',
-    category: manifest.category as ToolCategory,
+    category: manifest.category,
     ...(manifest.searchAliases
       ? { searchAliases: manifest.searchAliases }
       : {}),
-  }));
+  };
+}
+
+export function listToolItems(): ToolListItem[] {
+  return TOOL_MANIFESTS.map(toToolListItem);
 }
 
 /** 그룹 순서대로 도구 목록을 돌려준다. 등록된 도구가 없는 그룹은 뺀다. */
@@ -288,4 +292,21 @@ export function listToolsByGroup(): ToolGroupWithTools[] {
     ...group,
     tools: toolIds.flatMap(toolId => items.filter(item => item.id === toolId)),
   })).filter(group => group.tools.length > 0);
+}
+
+/** 정식 등록 전에는 /tools 목록과 목록 내 검색에서만 인형뽑기를 보여 준다. */
+export function listToolsPageGroups(): ToolGroupWithTools[] {
+  const groups = listToolsByGroup();
+  const living = groups.find(group => group.id === 'living');
+  if (living) {
+    const lottoIndex = living.tools.findIndex(
+      tool => tool.id === LOTTO_MANIFEST.id
+    );
+    living.tools.splice(lottoIndex + 1, 0, {
+      ...toToolListItem(CLAW_MACHINE_GAME_MANIFEST),
+      description: '집게를 옮기고 돌려서 원하는 인형을 뽑아 보세요.',
+      badge: '베타',
+    });
+  }
+  return groups;
 }
