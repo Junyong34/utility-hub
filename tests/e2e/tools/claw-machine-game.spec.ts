@@ -1,6 +1,45 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const PATH = '/tools/claw-machine-game';
+
+function parseRgb(value: string): [number, number, number] {
+  const match = value.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  if (!match) throw new Error(`Unsupported color format: ${value}`);
+  return [Number(match[1]), Number(match[2]), Number(match[3])];
+}
+
+function contrastRatio(first: string, second: string): number {
+  const lum = (color: string) => {
+    const [r, g, b] = parseRgb(color).map(channel => {
+      const s = channel / 255;
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [l1, l2] = [lum(first), lum(second)].sort((a, b) => b - a);
+  return (l1 + 0.05) / (l2 + 0.05);
+}
+
+async function expectInsideViewport(
+  locator: Locator,
+  viewport: { width: number; height: number }
+) {
+  const box = await locator.boundingBox();
+  expect(box).not.toBeNull();
+  if (!box) return;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 0.5);
+  expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 0.5);
+}
+
+async function openGame(page: Page) {
+  await page.goto(PATH);
+  await page.getByRole('button', { name: '시작' }).click();
+  const game = page.getByTestId('claw-game');
+  await expect(game.locator('canvas')).toBeVisible();
+  return game;
+}
 
 test('동전을 넣고 키보드로 집게를 내리면 결과를 알리고 다음 동전을 기다린다', async ({
   page,
@@ -11,6 +50,7 @@ test('동전을 넣고 키보드로 집게를 내리면 결과를 알리고 다�
   await page.getByRole('button', { name: '시작' }).click();
   const game = page.getByTestId('claw-game');
   await expect(game.locator('canvas')).toBeVisible();
+  await expect(game.getByText('집게 힘 80/100')).toBeVisible();
 
   await page.getByRole('button', { name: '설정' }).click();
   await expect(page.getByRole('radio', { name: '대왕뽑기' })).toBeChecked();
@@ -45,6 +85,182 @@ test('동전을 넣고 키보드로 집게를 내리면 결과를 알리고 다�
   await nextButton.click();
   await expect(page.getByRole('button', { name: '내리기' })).toBeEnabled();
   await expect(game.getByText('동전 7개')).toBeVisible();
+  await expect(game.getByText('집게 힘 80/100')).toBeVisible();
+});
+
+test('세로·가로 화면에서 조작 버튼이 잘리지 않고 회전해도 조준 상태가 유지된다', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const portraits = [
+    { width: 320, height: 568 },
+    { width: 375, height: 667 },
+    { width: 390, height: 844 },
+  ];
+
+  await page.setViewportSize(portraits[0]);
+  const game = await openGame(page);
+  await expectInsideViewport(
+    game.getByRole('button', { name: '동전 1개 넣기' }),
+    portraits[0]
+  );
+  await expectInsideViewport(
+    game.getByRole('button', { name: /바구니/ }),
+    portraits[0]
+  );
+  await expectInsideViewport(
+    game.getByRole('button', { name: '설정' }),
+    portraits[0]
+  );
+
+  await page.getByRole('button', { name: '동전 1개 넣기' }).click();
+  await expect(game).toHaveAttribute('data-phase', 'AIMING');
+
+  for (const viewport of portraits) {
+    await page.setViewportSize(viewport);
+    const canvas = game.locator('canvas');
+    const viewGroup = game.getByRole('group', { name: '보는 방향' });
+    const joystick = game.getByTestId('joystick');
+    const turnLeft = game.getByRole('button', {
+      name: '집게를 왼쪽으로 돌리기',
+    });
+    const turnRight = game.getByRole('button', {
+      name: '집게를 오른쪽으로 돌리기',
+    });
+    const dropButton = game.getByRole('button', { name: '내리기' });
+
+    await expectInsideViewport(joystick, viewport);
+    await expectInsideViewport(turnLeft, viewport);
+    await expectInsideViewport(turnRight, viewport);
+    await expectInsideViewport(dropButton, viewport);
+
+    const canvasBox = await canvas.boundingBox();
+    const viewBox = await viewGroup.boundingBox();
+    expect(canvasBox).not.toBeNull();
+    expect(viewBox).not.toBeNull();
+    if (canvasBox && viewBox) {
+      expect(canvasBox.height).toBeGreaterThanOrEqual(200);
+      expect(viewBox.y).toBeGreaterThanOrEqual(
+        canvasBox.y + canvasBox.height - 1
+      );
+    }
+  }
+
+  // 조준 중 가로 화면으로 돌려도 남은 시간과 상태가 유지되고 조작판이 옆으로 이동한다.
+  const landscape = { width: 844, height: 390 };
+  await page.setViewportSize(landscape);
+  await expect(game).toHaveAttribute('data-phase', 'AIMING');
+  const timer = game.getByRole('timer');
+  await expect(timer).toBeVisible();
+
+  const canvasBox = await game.locator('canvas').boundingBox();
+  const dropBox = await game
+    .getByRole('button', { name: '내리기' })
+    .boundingBox();
+  const timerBox = await timer.boundingBox();
+  expect(canvasBox).not.toBeNull();
+  expect(dropBox).not.toBeNull();
+  expect(timerBox).not.toBeNull();
+  if (canvasBox && dropBox && timerBox) {
+    expect(canvasBox.height).toBeGreaterThanOrEqual(200);
+    expect(dropBox.x).toBeGreaterThanOrEqual(canvasBox.x + canvasBox.width - 1);
+    expect(timerBox.y + timerBox.height).toBeLessThanOrEqual(canvasBox.y + 1);
+  }
+
+  await game.getByRole('button', { name: '오른쪽', exact: true }).click();
+  await expect(
+    game.getByRole('button', { name: '오른쪽', exact: true })
+  ).toHaveAttribute('aria-pressed', 'true');
+
+  await game.getByRole('button', { name: '내리기' }).click();
+  await expect(game).toHaveAttribute('data-phase', 'DESCENDING');
+  await game.getByRole('button', { name: '멈추기' }).click();
+  await expect(game.getByRole('status')).toContainText(/성공!|실패!/, {
+    timeout: 40_000,
+  });
+  await expect(game).toHaveAttribute('data-phase', 'READY');
+});
+
+test('키보드 초점, 시점 선택, 집게 힘, 대비가 올바르게 동작한다', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const game = await openGame(page);
+
+  // 게임 중 Tab을 반복해도 배경의 도구 목록 등으로 초점이 빠져나가지 않는다.
+  for (let i = 0; i < 12; i += 1) {
+    await page.keyboard.press('Tab');
+    const insideGame = await page.evaluate(() => {
+      const root = document.querySelector('[data-testid="claw-game"]');
+      return root ? root.contains(document.activeElement) : false;
+    });
+    expect(insideGame).toBe(true);
+  }
+
+  // 바구니 버튼의 글자와 배경 대비가 4.5:1 이상인지 확인한다.
+  const basketColors = await game
+    .getByRole('button', { name: /바구니/ })
+    .evaluate(button => ({
+      color: getComputedStyle(button).color,
+      backgroundColor: getComputedStyle(button).backgroundColor,
+    }));
+  expect(
+    contrastRatio(basketColors.color, basketColors.backgroundColor)
+  ).toBeGreaterThanOrEqual(4.5);
+
+  // 대기 중 동전 개수 라디오에 초점을 두고 방향키로 바꾼다.
+  await page.getByRole('radio', { name: '1개' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: '3개' })).toBeChecked();
+  await expect(
+    game.getByRole('button', { name: '동전 3개 넣기' })
+  ).toBeVisible();
+
+  // Enter로 동전을 넣고 시점 버튼 상태와 드래그 해제를 확인한다.
+  await page.keyboard.press('Enter');
+  await expect(game).toHaveAttribute('data-phase', 'AIMING');
+  const frontBtn = game.getByRole('button', { name: '앞', exact: true });
+  const rightBtn = game.getByRole('button', { name: '오른쪽', exact: true });
+  const topBtn = game.getByRole('button', { name: '위', exact: true });
+  await expect(frontBtn).toHaveAttribute('aria-pressed', 'true');
+
+  await rightBtn.click();
+  await expect(rightBtn).toHaveAttribute('aria-pressed', 'true');
+  await expect(frontBtn).toHaveAttribute('aria-pressed', 'false');
+
+  // 직접 끌어 각도를 바꾸면 선택된 시점 버튼이 해제된다.
+  const sceneBox = await game.getByTestId('claw-scene').boundingBox();
+  expect(sceneBox).not.toBeNull();
+  if (sceneBox) {
+    const startX = sceneBox.x + sceneBox.width / 2;
+    const startY = sceneBox.y + sceneBox.height / 2;
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX + 60, startY, { steps: 5 });
+    await page.mouse.up();
+  }
+  await expect(rightBtn).toHaveAttribute('aria-pressed', 'false');
+  await expect(frontBtn).toHaveAttribute('aria-pressed', 'false');
+
+  // Tab으로 찾아간 시점 버튼에서 Space를 누르면 시점만 바뀌고 집게는 내려가지 않는다.
+  for (let i = 0; i < 12; i += 1) {
+    await page.keyboard.press('Tab');
+    if (await topBtn.evaluate(el => el === document.activeElement)) break;
+  }
+  await expect(topBtn).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(topBtn).toHaveAttribute('aria-pressed', 'true');
+  await expect(game).toHaveAttribute('data-phase', 'AIMING');
+
+  // 마우스로 시점 버튼을 고른 뒤 Space를 누르면 집게가 내려간다.
+  await frontBtn.click();
+  await expect(frontBtn).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Space');
+  await expect(game).toHaveAttribute('data-phase', 'DESCENDING');
+
+  // 나가면 시작 버튼으로 초점이 돌아온다.
+  await game.getByRole('button', { name: '게임 나가기' }).click();
+  await expect(page.getByRole('button', { name: '시작' })).toBeFocused();
 });
 
 test('뒤로 가기로 창과 게임을 닫아도 페이지를 떠나지 않는다', async ({

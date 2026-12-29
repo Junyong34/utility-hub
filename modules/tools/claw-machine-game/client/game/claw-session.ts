@@ -76,6 +76,8 @@ export class ClawSession {
   private coinSeconds = COIN_SECONDS;
   private readonly rapier: RapierModule;
   private readonly onUpdate: (update: PlayUpdate) => void;
+  private readonly onViewChange?: (view: ViewName | null) => void;
+  private activeView: ViewName | null = 'front';
   private readonly stepper = new FixedStepper(STEP_SECONDS);
   private simulation: ClawSimulation;
   settings = DEFAULT_SETTINGS;
@@ -88,12 +90,25 @@ export class ClawSession {
   private steps = 0;
   private stepMs = 0;
 
-  constructor(rapier: RapierModule, onUpdate: (update: PlayUpdate) => void) {
+  constructor(
+    rapier: RapierModule,
+    onUpdate: (update: PlayUpdate) => void,
+    onViewChange?: (view: ViewName | null) => void
+  ) {
     this.rapier = rapier;
     this.onUpdate = onUpdate;
+    this.onViewChange = onViewChange;
     this.simulation = this.createSimulation();
     this.current = this.simulation.snapshot();
     this.previous = this.current;
+  }
+
+  get remainingDolls(): number {
+    return this.current.dolls.filter(doll => !doll.caught).length;
+  }
+
+  get selectedView(): ViewName | null {
+    return this.activeView;
   }
 
   get machine(): MachineSpec {
@@ -170,6 +185,7 @@ export class ClawSession {
   showView(name: ViewName, immediate: boolean) {
     this.viewTarget = VIEWS[name];
     this.isAtDoor = name === 'door';
+    this.setActiveView(name);
     if (!immediate) return;
     this.view = this.viewTarget;
     this.doorFocus = this.isAtDoor ? 1 : 0;
@@ -177,11 +193,20 @@ export class ClawSession {
 
   /** 끈 방향으로 기계가 따라 돈다. */
   dragView(deltaX: number, deltaY: number) {
-    this.view = clampView({
+    const next = clampView({
       angle: this.view.angle - deltaX * DRAG_ANGLE,
       tilt: this.view.tilt + deltaY * DRAG_ANGLE,
     });
-    this.viewTarget = this.view;
+    if (next.angle === this.view.angle && next.tilt === this.view.tilt) return;
+    this.view = next;
+    this.viewTarget = next;
+    this.setActiveView(null);
+  }
+
+  private setActiveView(next: ViewName | null) {
+    if (this.activeView === next) return;
+    this.activeView = next;
+    this.onViewChange?.(next);
   }
 
   /** 화면을 한 번 그리기 전에 부른다. */

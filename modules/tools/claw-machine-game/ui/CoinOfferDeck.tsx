@@ -11,8 +11,8 @@ export function CoinOfferDeck({
   onAccept: () => void;
 }) {
   return (
-    <div className="flex h-26 items-center justify-between gap-3">
-      <span className="w-28 text-center text-sm font-bold">
+    <div className="flex min-h-20 items-center justify-between gap-2 sm:min-h-24 sm:gap-3">
+      <span className="w-24 text-center text-xs font-bold sm:w-28 sm:text-sm">
         <Image
           src="/images/claw-machine-game/coin-tray-0.webp"
           alt=""
@@ -26,7 +26,7 @@ export function CoinOfferDeck({
       <button
         type="button"
         onClick={onAccept}
-        className="h-14 min-w-0 flex-1 rounded-2xl bg-[#ffe14d] px-3 text-lg font-bold shadow-[0_6px_0_#c94b00] active:translate-y-0.5"
+        className="h-12 min-w-0 flex-1 touch-manipulation rounded-2xl bg-[#ffe14d] px-3 text-base font-bold shadow-[0_6px_0_#c94b00] active:translate-y-0.5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#211712] sm:h-14 sm:text-lg"
       >
         {action}
       </button>

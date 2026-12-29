@@ -35,16 +35,16 @@ export function DollBasket({
     <Dialog>
       <DialogTrigger
         disabled={disabled}
-        className="flex h-13 w-full items-center gap-2 rounded-2xl bg-[#c94b00] px-4 font-bold text-[#fffaf0]"
+        className="flex h-11 w-full touch-manipulation items-center gap-2 rounded-2xl bg-primary-action px-4 font-bold text-on-primary-action focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#211712] sm:h-13 [@media(orientation:landscape)_and_(max-height:520px)]:h-10"
       >
-        <ShoppingBasket aria-hidden className="size-6 shrink-0" />
+        <ShoppingBasket aria-hidden className="size-5 shrink-0 sm:size-6" />
         바구니 {dollIds.length}개
         <span className="ml-auto flex">
           {dollIds.slice(-SHOWN_IN_BAR).map((id, index) => (
             <DollPicture
               key={`${id}-${index}`}
               id={id}
-              className="-ml-2 size-11 shrink-0 rounded-full bg-[#fff8e7]"
+              className="-ml-2 size-9 shrink-0 rounded-full bg-[#fff8e7] sm:size-11 [@media(orientation:landscape)_and_(max-height:520px)]:size-8"
             />
           ))}
         </span>

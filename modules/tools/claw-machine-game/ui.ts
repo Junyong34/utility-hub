@@ -3,6 +3,7 @@ export { CoinDeck } from './ui/CoinDeck.tsx';
 export { CoinOfferDeck } from './ui/CoinOfferDeck.tsx';
 export { SweepDeck } from './ui/Sweep.tsx';
 export { ControlDeck } from './ui/ControlDeck.tsx';
+export { GripPowerMeter } from './ui/GripPowerMeter.tsx';
 export { MachinePicker } from './ui/MachinePicker.tsx';
 export { NextPlayDeck } from './ui/NextPlayDeck.tsx';
 export { PrizeDeck } from './ui/PrizeDeck.tsx';

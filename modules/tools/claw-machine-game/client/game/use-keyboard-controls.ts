@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 
+import { canAim } from '../../domain/play-state.ts';
 import type { ClawSession } from './claw-session.ts';
 
 const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
@@ -9,6 +10,15 @@ const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
   ArrowRight: [1, 0],
 };
 const TURN_KEYS: Readonly<Record<string, number>> = { KeyQ: -1, KeyE: 1 };
+
+function isKeyboardFocusedControl(
+  target: EventTarget | null,
+  selector: string
+): boolean {
+  if (!(target instanceof Element)) return false;
+  const control = target.closest(selector);
+  return control !== null && control.matches(':focus-visible');
+}
 
 /** 방향키로 옮기고 Q·E로 돌리고 스페이스로 내린다. 동전 넣기와 인형 꺼내기는 Enter다. 한글 입력 상태에서도 된다. */
 export function useKeyboardControls(session: ClawSession, onEnter: () => void) {
@@ -26,20 +36,31 @@ export function useKeyboardControls(session: ClawSession, onEnter: () => void) {
     const handleDown = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       // 설정이나 바구니를 연 동안에는 키를 그 창에 맡긴다.
-      if ((event.target as Element).closest('[role=dialog]')) return;
+      if (
+        event.target instanceof Element &&
+        event.target.closest('[role=dialog]')
+      )
+        return;
       if (event.code in ARROWS) {
+        if (!canAim(session.current.phase)) return;
         event.preventDefault();
         held.add(event.code);
         applyStick();
       } else if (event.code in TURN_KEYS) {
+        if (!canAim(session.current.phase)) return;
         session.turn(TURN_KEYS[event.code]);
-      } else if (event.code === 'Space' || event.code === 'Enter') {
-        // 버튼에 초점이 있으면 그 버튼을 누른다.
-        if ((event.target as Element).closest('button, a')) return;
+      } else if (event.code === 'Space') {
+        if (event.target instanceof Element && event.target.closest('input'))
+          return;
+        if (isKeyboardFocusedControl(event.target, 'button, a')) return;
         event.preventDefault();
         if (event.repeat) return;
-        if (event.code === 'Enter') onEnter();
-        else session.drop();
+        session.drop();
+      } else if (event.code === 'Enter') {
+        if (isKeyboardFocusedControl(event.target, 'button, a')) return;
+        event.preventDefault();
+        if (event.repeat) return;
+        onEnter();
       }
     };
     const handleUp = (event: KeyboardEvent) => {

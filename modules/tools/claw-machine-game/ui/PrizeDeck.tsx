@@ -16,17 +16,20 @@ export function PrizeDeck({
       type="button"
       disabled={isTaking}
       onClick={onTake}
-      className="flex h-24 w-full items-center justify-between gap-2 rounded-2xl pr-2 text-left active:translate-y-0.5"
+      className="flex min-h-20 w-full touch-manipulation items-center justify-between gap-2 rounded-2xl pr-1 text-left active:translate-y-0.5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#211712] sm:min-h-24 sm:pr-2"
     >
-      <span className="flex min-w-0 items-center gap-1 font-bold">
+      <span className="flex min-w-0 items-center gap-1 text-sm font-bold sm:text-base">
         {dollIds.length === 1 ? (
-          <DollPicture id={dollIds[0]} className="size-20 shrink-0" />
+          <DollPicture
+            id={dollIds[0]}
+            className="size-16 shrink-0 sm:size-20"
+          />
         ) : null}
         <span className="min-w-0">
           {dollIds.map(id => DOLLS[id].name).join(', ')}
         </span>
       </span>
-      <span className="grid h-14 min-w-36 shrink-0 place-items-center rounded-2xl bg-[#ffe14d] px-4 text-lg font-bold shadow-[0_6px_0_#c94b00]">
+      <span className="grid h-12 min-w-28 shrink-0 place-items-center rounded-2xl bg-[#ffe14d] px-3 text-base font-bold shadow-[0_6px_0_#c94b00] sm:h-14 sm:min-w-36 sm:px-4 sm:text-lg">
         {isTaking ? '꺼내는 중' : '인형 꺼내기'}
       </span>
     </button>

@@ -35,7 +35,7 @@ export function SweepDeck({
 }) {
   const { id, name } = MACHINES[sweep.nextMachine];
   return (
-    <div className="flex h-26 items-center justify-between gap-3">
+    <div className="flex min-h-20 items-center justify-between gap-2 sm:min-h-24 sm:gap-3">
       <span className="flex min-w-0 items-center gap-2 text-sm font-bold">
         <Image
           src={`/images/claw-machine-game/machines/${id}.webp`}
@@ -43,14 +43,14 @@ export function SweepDeck({
           width={300}
           height={400}
           unoptimized
-          className="h-24 w-auto"
+          className="h-20 w-auto sm:h-24"
         />
         {name}
       </span>
       <button
         type="button"
         onClick={onNext}
-        className="h-14 shrink-0 rounded-2xl bg-[#ffe14d] px-4 text-lg font-bold shadow-[0_6px_0_#c94b00] active:translate-y-0.5"
+        className="h-12 shrink-0 touch-manipulation rounded-2xl bg-[#ffe14d] px-3 text-base font-bold shadow-[0_6px_0_#c94b00] active:translate-y-0.5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#211712] sm:h-14 sm:px-4 sm:text-lg"
       >
         다음 기계로 가기
       </button>

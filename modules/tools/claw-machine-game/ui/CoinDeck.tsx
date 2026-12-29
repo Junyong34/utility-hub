@@ -25,7 +25,7 @@ export function CoinDeck({
 }) {
   const shown = affordableAmount(coins, amount);
   return (
-    <div className="flex h-26 items-center justify-between gap-3">
+    <div className="flex min-h-20 items-center justify-between gap-2 sm:min-h-24 sm:gap-3">
       <Image
         src={`${ASSETS}/coin-tray-${Math.min(MAX_DRAWN, coins)}.webp`}
         alt=""
@@ -33,9 +33,9 @@ export function CoinDeck({
         height={300}
         unoptimized
         loading="eager"
-        className="h-auto w-32 min-w-0"
+        className="h-auto w-24 min-w-0 min-[360px]:w-28 sm:w-32 [@media(orientation:landscape)_and_(max-height:520px)]:w-24"
       />
-      <div className="w-44 shrink-0">
+      <div className="w-40 shrink-0 min-[360px]:w-44">
         <Choices
           label="넣을 동전 수"
           hidesLabel
@@ -52,7 +52,7 @@ export function CoinDeck({
           type="button"
           disabled={isInserting || coins < 1}
           onClick={onInsert}
-          className="mt-1 h-11 w-full rounded-2xl bg-[#ffe14d] text-lg font-bold shadow-[0_5px_0_#c94b00] active:translate-y-0.5"
+          className="mt-1 h-10 w-full touch-manipulation rounded-2xl bg-[#ffe14d] text-base font-bold shadow-[0_5px_0_#c94b00] active:translate-y-0.5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#211712] min-[360px]:h-11 min-[360px]:text-lg"
         >
           {isInserting ? '넣는 중' : `동전 ${shown}개 넣기`}
         </button>

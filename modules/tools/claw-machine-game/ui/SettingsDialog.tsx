@@ -29,9 +29,9 @@ export function SettingsDialog({
     <Dialog>
       <DialogTrigger
         disabled={disabled}
-        className="flex h-11 items-center gap-1.5 rounded-full bg-[#fff8e7] px-4 font-bold text-[#211712] disabled:opacity-50"
+        className="flex h-9 shrink-0 touch-manipulation items-center gap-1 whitespace-nowrap rounded-full bg-[#fff8e7] px-2.5 text-xs font-bold text-[#211712] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-current disabled:opacity-50 sm:h-11 sm:gap-1.5 sm:px-4 sm:text-base"
       >
-        <Settings aria-hidden className="size-5" />
+        <Settings aria-hidden className="size-4 sm:size-5" />
         설정
       </DialogTrigger>
       <DialogContent className="max-h-[92dvh] max-w-md gap-5 overflow-y-auto break-keep border-0 bg-[#fff8e7] text-[#211712]">

@@ -24,7 +24,7 @@ export function Choices<T extends string | number>({
         {options.map(option => (
           <label
             key={option.value}
-            className="grid h-11 flex-1 cursor-pointer place-items-center rounded-xl font-bold has-checked:bg-[#211712] has-checked:text-[#fffaf0] has-focus-visible:outline-3 has-focus-visible:outline-[#c94b00] has-disabled:cursor-default has-disabled:opacity-40"
+            className="grid h-9 flex-1 cursor-pointer touch-manipulation place-items-center rounded-xl text-sm font-bold has-checked:bg-[#211712] has-checked:text-[#fffaf0] has-focus-visible:outline-3 has-focus-visible:outline-[#c94b00] has-disabled:cursor-default has-disabled:opacity-40 sm:h-11 sm:text-base [@media(orientation:landscape)_and_(max-height:520px)]:h-9"
           >
             <input
               type="radio"

@@ -6,11 +6,14 @@ import {
   Component,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentType,
   type ReactNode,
+  type RefObject,
 } from 'react';
+import { createPortal } from 'react-dom';
 
 import {
   ALMOST_SWEPT,
@@ -59,6 +62,7 @@ import {
   CoinOfferDeck,
   ControlDeck,
   DollBasket,
+  GripPowerMeter,
   MachinePicker,
   NextPlayDeck,
   PrizeDeck,
@@ -121,11 +125,13 @@ function prefersReducedMotion() {
 function StartScreen({
   status,
   machine,
+  buttonRef,
   onMachine,
   onStart,
 }: {
   status: 'idle' | 'loading' | 'failed';
   machine: MachineId;
+  buttonRef: RefObject<HTMLButtonElement | null>;
   onMachine: (machine: MachineId) => void;
   onStart: () => void;
 }) {
@@ -150,10 +156,11 @@ function StartScreen({
         </p>
       ) : null}
       <button
+        ref={buttonRef}
         type="button"
         disabled={status === 'loading'}
         onClick={onStart}
-        className="mt-6 h-14 w-full rounded-2xl bg-[#211712] text-lg font-bold text-[#fffaf0] disabled:opacity-70"
+        className="mt-6 h-14 w-full touch-manipulation rounded-2xl bg-[#211712] text-lg font-bold text-[#fffaf0] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#211712] disabled:opacity-70"
       >
         {status === 'loading'
           ? '기계를 준비하고 있어요'
@@ -196,6 +203,7 @@ function GameScreen({
   result,
   settings,
   remaining,
+  activeView,
   sweep,
   prizes,
   isTaking,
@@ -224,6 +232,7 @@ function GameScreen({
   settings: PlaySettings;
   /** 기계 안에 남은 인형 수 */
   remaining: number;
+  activeView: ViewName | null;
   /** 인형을 다 뽑았으면 다음에 할 일 */
   sweep: AfterSweep | null;
   /** 문 안에서 꺼내 주기를 기다리는 인형 */
@@ -243,6 +252,7 @@ function GameScreen({
   onUnavailable: () => void;
   onExit: () => void;
 }) {
+  const screenRef = useRef<HTMLDivElement>(null);
   const isBusy = isInserting || isTaking;
   const offer = findCoinOffer(wallet);
   // 판 사이에 할 일은 한 번에 하나만 보여 준다. 꺼내기가 가장 먼저다.
@@ -273,33 +283,62 @@ function GameScreen({
   const showView = (name: ViewName) =>
     session.showView(name, prefersReducedMotion());
 
-  return (
+  // Radix 설정·바구니 창은 body에 포털로 열리므로 게임 화면만 body에 띄우고 배경 main을 inert로 막는다.
+  useLayoutEffect(() => {
+    const main = document.querySelector('main');
+    if (main) main.inert = true;
+    screenRef.current?.focus({ preventScroll: true });
+    return () => {
+      if (main) main.inert = false;
+    };
+  }, []);
+
+  // 단계 전환으로 초점이 사라지면 게임 화면으로 되돌린다.
+  useEffect(() => {
+    const screen = screenRef.current;
+    if (!screen) return;
+    const active = document.activeElement;
+    if (!screen.contains(active) && !active?.closest('[role="dialog"]')) {
+      screen.focus({ preventScroll: true });
+    }
+  }, [phase]);
+
+  return createPortal(
     <div
+      ref={screenRef}
+      tabIndex={-1}
       data-phase={phase}
       data-testid="claw-game"
-      className={`fixed inset-0 flex h-dvh select-none flex-col overscroll-none motion-safe:transition-colors motion-safe:duration-500 ${phase === 'READY' ? 'bg-[#3a2820] text-[#fffaf0]' : 'bg-[#ffc95f] text-[#211712]'}`}
+      className={`fixed inset-0 z-40 flex h-dvh select-none flex-col overscroll-none outline-none motion-safe:transition-colors motion-safe:duration-500 ${phase === 'READY' ? 'bg-[#3a2820] text-[#fffaf0]' : 'bg-[#ffc95f] text-[#211712]'}`}
     >
-      <header className="flex h-16 shrink-0 items-center gap-3 px-4">
-        <button
-          type="button"
-          aria-label="게임 나가기"
-          onClick={onExit}
-          className="grid size-11 place-items-center rounded-full bg-[#fff8e7] text-[#211712]"
-        >
-          <ChevronLeft aria-hidden className="size-5" />
-        </button>
-        <p className="flex items-center gap-1.5 font-bold">
-          <Image
-            src="/images/claw-machine-game/coin.webp"
-            alt=""
-            width={320}
-            height={320}
-            unoptimized
-            className="size-6"
+      <header className="relative flex h-14 shrink-0 items-center gap-1.5 px-3 sm:h-16 sm:gap-3 sm:px-4 [@media(orientation:landscape)_and_(max-height:520px)]:h-12">
+        <div className="flex items-center gap-1.5 sm:gap-3 [@media(orientation:landscape)_and_(max-height:520px)]:flex-1">
+          <button
+            type="button"
+            aria-label="게임 나가기"
+            onClick={onExit}
+            className="grid size-9 shrink-0 touch-manipulation place-items-center rounded-full bg-[#fff8e7] text-[#211712] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-current sm:size-11"
+          >
+            <ChevronLeft aria-hidden className="size-5" />
+          </button>
+          <p className="flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-bold sm:gap-1.5 sm:text-base">
+            <Image
+              src="/images/claw-machine-game/coin.webp"
+              alt=""
+              width={320}
+              height={320}
+              unoptimized
+              className="size-5 sm:size-6"
+            />
+            <span className="tabular-nums">동전 {wallet.coins}개</span>
+          </p>
+        </div>
+        <AimCountdown secondsLeft={secondsLeft} />
+        <div className="ml-auto flex items-center justify-end gap-2 sm:gap-3 [@media(orientation:landscape)_and_(max-height:520px)]:ml-0 [@media(orientation:landscape)_and_(max-height:520px)]:flex-1">
+          <GripPowerMeter
+            power={session.gripPower}
+            isDark={phase === 'READY'}
           />
-          동전 {wallet.coins}개
-        </p>
-        <div className="ml-auto">
           <SettingsDialog
             settings={settings}
             disabled={phase !== 'READY' || isBusy}
@@ -308,105 +347,125 @@ function GameScreen({
         </div>
       </header>
 
-      <div className="relative min-h-0 flex-1">
-        <SceneErrorBoundary onError={onUnavailable}>
-          <Scene
-            session={session}
-            models={models}
-            prizes={prizes}
-            onTakePrize={onTake}
-            layoutVersion={layoutVersion}
-            onUnavailable={onUnavailable}
+      <div className="flex min-h-0 flex-1 flex-col [@media(orientation:landscape)_and_(max-height:520px)]:flex-row">
+        <div className="relative min-h-0 min-w-0 flex-1 [@media(orientation:landscape)_and_(max-height:520px)]:pl-[env(safe-area-inset-left)]">
+          <SceneErrorBoundary onError={onUnavailable}>
+            <Scene
+              session={session}
+              models={models}
+              prizes={prizes}
+              onTakePrize={onTake}
+              layoutVersion={layoutVersion}
+              onUnavailable={onUnavailable}
+            />
+          </SceneErrorBoundary>
+          {showsPerformance ? <PerformanceReadout session={session} /> : null}
+          <StartBanner isShown={phase === 'STARTING'} />
+          <ResultNotice
+            result={result}
+            sweep={phase === 'READY' && readyStep === 'sweep' ? sweep : null}
           />
-        </SceneErrorBoundary>
-        {showsPerformance ? <PerformanceReadout session={session} /> : null}
-        <AimCountdown secondsLeft={secondsLeft} />
-        <StartBanner isShown={phase === 'STARTING'} />
-        <ResultNotice
-          result={result}
-          sweep={phase === 'READY' && readyStep === 'sweep' ? sweep : null}
-        />
-      </div>
+        </div>
 
-      <div className="shrink-0 bg-[#f97449] text-[#211712] px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
-        <div className="mx-auto flex h-53 max-w-md flex-col justify-between">
-          {phase !== 'READY' ? (
-            <ControlDeck
-              phase={phase}
-              joystick={
-                <Joystick
-                  disabled={!canAim(phase)}
-                  onChange={direction => session.setStick(direction)}
-                />
-              }
-              onTurn={steps => session.turn(steps)}
-              onDrop={() => session.drop()}
-            />
-          ) : readyStep === 'take' ? (
-            <PrizeDeck dollIds={prizes} isTaking={isTaking} onTake={onTake} />
-          ) : readyStep === 'sweep' && sweep ? (
-            <SweepDeck sweep={sweep} onNext={onNextMachine} />
-          ) : readyStep === 'next-play' ? (
-            <NextPlayDeck playsLeft={wallet.playsLeft} onStart={onNextPlay} />
-          ) : readyStep === 'top-up' && offer ? (
-            <CoinOfferDeck offer={offer} onAccept={onTopUp} />
-          ) : (
-            <CoinDeck
-              coins={wallet.coins}
-              amount={coinAmount}
-              onAmount={onCoinAmount}
-              isInserting={isInserting}
-              onInsert={onInsert}
-            />
-          )}
-          {phase === 'READY' ? (
-            <DollBasket
-              dollIds={basket}
-              disabled={isBusy}
-              footer={
-                records.length > 0 ? <CopyLogButton records={records} /> : null
-              }
-            />
-          ) : null}
-          {phase === 'READY' ? (
-            <div className="flex h-11 items-center justify-between text-sm">
-              {remaining > 0 && remaining <= ALMOST_SWEPT ? (
-                <strong className="text-base">
-                  {remaining}개만 더 뽑으면 싹쓸이!
-                </strong>
-              ) : (
-                `${MACHINES[settings.machine].name}, ${DIFFICULTIES[settings.difficulty].name}, 남은 인형 ${remaining}개`
-              )}
-              <button
-                type="button"
+        <div className="shrink-0 bg-[#f97449] px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-[#211712] sm:px-5 sm:pt-4 sm:pb-[max(1rem,env(safe-area-inset-bottom))] [@media(orientation:landscape)_and_(max-height:520px)]:flex [@media(orientation:landscape)_and_(max-height:520px)]:w-[324px] [@media(orientation:landscape)_and_(max-height:520px)]:flex-col [@media(orientation:landscape)_and_(max-height:520px)]:justify-center [@media(orientation:landscape)_and_(max-height:520px)]:overflow-y-auto [@media(orientation:landscape)_and_(max-height:520px)]:py-2 [@media(orientation:landscape)_and_(max-height:520px)]:pl-3 [@media(orientation:landscape)_and_(max-height:520px)]:pr-[max(0.75rem,env(safe-area-inset-right))]">
+          <div className="mx-auto flex w-full max-w-md flex-col gap-2 sm:gap-2.5">
+            {phase !== 'READY' ? (
+              <ControlDeck
+                phase={phase}
+                joystick={
+                  <Joystick
+                    disabled={!canAim(phase)}
+                    onChange={direction => session.setStick(direction)}
+                  />
+                }
+                onTurn={steps => session.turn(steps)}
+                onDrop={() => session.drop()}
+              />
+            ) : readyStep === 'take' ? (
+              <PrizeDeck dollIds={prizes} isTaking={isTaking} onTake={onTake} />
+            ) : readyStep === 'sweep' && sweep ? (
+              <SweepDeck sweep={sweep} onNext={onNextMachine} />
+            ) : readyStep === 'next-play' ? (
+              <NextPlayDeck playsLeft={wallet.playsLeft} onStart={onNextPlay} />
+            ) : readyStep === 'top-up' && offer ? (
+              <CoinOfferDeck offer={offer} onAccept={onTopUp} />
+            ) : (
+              <CoinDeck
+                coins={wallet.coins}
+                amount={coinAmount}
+                onAmount={onCoinAmount}
+                isInserting={isInserting}
+                onInsert={onInsert}
+              />
+            )}
+            {phase === 'READY' ? (
+              <DollBasket
+                dollIds={basket}
                 disabled={isBusy}
-                onClick={onRestock}
-                className="h-11 px-2 font-bold underline underline-offset-4"
-              >
-                인형 다시 놓기
-              </button>
-            </div>
-          ) : (
-            <div
-              role="group"
-              aria-label="보는 방향"
-              className="flex rounded-full bg-[#fff8e7] p-0.5"
-            >
-              {VIEW_BUTTONS.map(({ name, label }) => (
+                footer={
+                  records.length > 0 ? (
+                    <CopyLogButton records={records} />
+                  ) : null
+                }
+              />
+            ) : null}
+            {phase === 'READY' ? (
+              <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs sm:min-h-11 sm:text-sm">
+                <span>
+                  {remaining > 0 && remaining <= ALMOST_SWEPT ? (
+                    <strong className="text-sm sm:text-base">
+                      {remaining}개만 더 뽑으면 싹쓸이!
+                    </strong>
+                  ) : (
+                    `${MACHINES[settings.machine].name}, ${DIFFICULTIES[settings.difficulty].name}, 남은 인형 ${remaining}개`
+                  )}
+                </span>
                 <button
-                  key={name}
                   type="button"
-                  onClick={() => showView(name)}
-                  className="h-11 flex-1 rounded-full font-bold active:bg-[#ffe3ad]"
+                  disabled={isBusy}
+                  onClick={onRestock}
+                  className="h-9 touch-manipulation whitespace-nowrap px-2 font-bold underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#211712] sm:h-11"
                 >
-                  {label}
+                  인형 다시 놓기
                 </button>
-              ))}
-            </div>
-          )}
+              </div>
+            ) : (
+              <div
+                role="group"
+                aria-label="보는 방향"
+                className="flex rounded-full bg-[#fff8e7] p-0.5"
+              >
+                {VIEW_BUTTONS.map(({ name, label }) => {
+                  const isSelected = activeView === name;
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={event => {
+                        showView(name);
+                        // 마우스로 시점을 고른 뒤 스페이스로 바로 내릴 수 있게 게임 화면으로 초점을 돌린다.
+                        if (event.detail > 0) {
+                          screenRef.current?.focus({ preventScroll: true });
+                        }
+                      }}
+                      className={`h-9 flex-1 touch-manipulation rounded-full text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#211712] sm:h-11 sm:text-base ${
+                        isSelected
+                          ? 'bg-[#211712] text-[#fffdf8]'
+                          : 'text-[#211712] hover:bg-[#ffe3ad]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -421,6 +480,7 @@ export function ClawMachineGame() {
   const [result, setResult] = useState<PlayResult | null>(null);
   const [settings, setSettings] = useState<PlaySettings>(DEFAULT_SETTINGS);
   const [remaining, setRemaining] = useState(DEFAULT_SETTINGS.dollCount);
+  const [activeView, setActiveView] = useState<ViewName | null>('front');
   const [sweep, setSweep] = useState<AfterSweep | null>(null);
   const [prizes, setPrizes] = useState<readonly DollId[]>([]);
   const [isTaking, setIsTaking] = useState(false);
@@ -437,6 +497,8 @@ export function ClawMachineGame() {
   const [layoutVersion, setLayoutVersion] = useState(0);
   const isMounted = useRef(false);
   const timers = useRef<number[]>([]);
+  const startButtonRef = useRef<HTMLButtonElement>(null);
+  const shouldRestoreFocus = useRef(false);
 
   useEffect(() => {
     isMounted.current = true;
@@ -444,6 +506,13 @@ export function ClawMachineGame() {
       isMounted.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!game && shouldRestoreFocus.current) {
+      shouldRestoreFocus.current = false;
+      startButtonRef.current?.focus();
+    }
+  }, [game]);
 
   useEffect(() => {
     const stopListening = listenForPopupBack();
@@ -535,10 +604,12 @@ export function ClawMachineGame() {
               caught.length > 0 ? SUCCESS_NOTICE_MS : NOTICE_MS
             )
           );
-        }
+        },
+        setActiveView
       );
       session.restock(latest.current.settings);
-      beginPile(latest.current.settings);
+      beginPile(latest.current.settings, session.remainingDolls);
+      setActiveView('front');
       setPhase('READY');
       setSecondsLeft(null);
       setIsInserting(false);
@@ -594,17 +665,17 @@ export function ClawMachineGame() {
   }, [game, isTaking, phase, prizes]);
 
   /** 새로 놓은 인형부터 남은 수와 판 수를 다시 센다. */
-  function beginPile({ dollCount }: PlaySettings) {
+  function beginPile({ dollCount }: PlaySettings, actualRemaining?: number) {
     latest.current.pile += 1;
     latest.current.playsOnPile = 0;
-    setRemaining(dollCount);
+    setRemaining(actualRemaining ?? dollCount);
     setSweep(null);
   }
 
   /** 인형 수가 달라질 수 있어 물리를 먼저 바꾸고 화면을 다시 그린다. */
   const layDolls = (next: PlaySettings) => {
     game?.session.restock(next);
-    beginPile(next);
+    beginPile(next, game?.session.remainingDolls);
     setLayoutVersion(version => version + 1);
     setResult(null);
   };
@@ -620,6 +691,7 @@ export function ClawMachineGame() {
     (reason: 'exit' | 'failure') => {
       // 투입구로 날아가던 동전은 이미 넣은 것으로 보고 돌려준다.
       const leftPhase = isInserting ? 'AIMING' : phase;
+      shouldRestoreFocus.current = true;
       setWallet(left => refundOnLeave(left, leftPhase, reason));
       // 꺼내지 않고 나가도 뽑은 인형은 잃지 않는다.
       setBasket(previous => [...previous, ...prizes]);
@@ -643,6 +715,7 @@ export function ClawMachineGame() {
       result={result}
       settings={settings}
       remaining={remaining}
+      activeView={activeView}
       sweep={sweep}
       prizes={prizes}
       isTaking={isTaking}
@@ -667,6 +740,7 @@ export function ClawMachineGame() {
       <StartScreen
         status={status}
         machine={settings.machine}
+        buttonRef={startButtonRef}
         onMachine={machine => changeSettings(withMachine(settings, machine))}
         onStart={start}
       />
