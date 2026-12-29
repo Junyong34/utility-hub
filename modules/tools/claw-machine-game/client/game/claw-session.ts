@@ -1,0 +1,218 @@
+import {
+  toMachineDirection,
+  type StickDirection,
+} from '../../domain/aim-direction.ts';
+import type { DollId } from '../../domain/dolls.ts';
+import {
+  AIM_SECONDS,
+  DEFAULT_GRIP_POWER,
+  MEDIUM_MACHINE,
+} from '../../domain/machines.ts';
+import { canAim, type PlayPhase } from '../../domain/play-state.ts';
+import {
+  ClawSimulation,
+  STEP_SECONDS,
+  type ClawSnapshot,
+  type RapierModule,
+} from '../simulation/claw-simulation.ts';
+import { FixedStepper } from '../simulation/fixed-step.ts';
+import { PROTOTYPE_DOLLS } from './prototype-dolls.ts';
+import { VIEWS, clampView, type ViewAngles, type ViewName } from './view.ts';
+
+/** 화면에 다시 그려야 하는 변화. 상태나 남은 초가 바뀔 때 알린다. */
+export interface PlayUpdate {
+  phase: PlayPhase;
+  secondsLeft: number | null;
+  caught: DollId[];
+  /** 기계 안에 남은 인형 수 */
+  remaining: number;
+}
+
+const CENTERED: StickDirection = { x: 0, y: 0 };
+/** 1초에 목표 시점과의 차이를 이만큼 줄인다. */
+const VIEW_RESPONSE = 9;
+/** 동전이 접시에서 투입구로 들어가는 시간(초) */
+const COIN_SECONDS = 0.9;
+/** 동전이 들어간 뒤 기계 불이 다 켜지는 시간(초) */
+const POWER_SECONDS = 0.5;
+/** 손가락을 1px 끌 때 돌아가는 각도(라디안) */
+const DRAG_ANGLE = 0.008;
+
+/**
+ * 버튼 입력을 모아 물리에 넘기고, 화면이 읽을 자세와 시점을 갖고 있다.
+ * 매 화면마다 바뀌는 값이라 React state로 두지 않는다.
+ */
+export class ClawSession {
+  readonly machine = MEDIUM_MACHINE;
+  readonly gripPower = DEFAULT_GRIP_POWER;
+  previous: ClawSnapshot;
+  current: ClawSnapshot;
+  view: ViewAngles = VIEWS.front;
+  private viewTarget: ViewAngles = VIEWS.front;
+  /** 투입구로 가는 동전의 진행(0~1). 넣는 중이 아니면 null */
+  coinProgress: number | null = null;
+  /** 기계 불의 밝기(0~1). 동전을 넣으면 켜지고 판이 끝나면 꺼진다. */
+  power = 0;
+  private coinSeconds = COIN_SECONDS;
+  private readonly rapier: RapierModule;
+  private readonly onUpdate: (update: PlayUpdate) => void;
+  private readonly stepper = new FixedStepper(STEP_SECONDS);
+  private simulation: ClawSimulation;
+  private stick = CENTERED;
+  private turns = 0;
+  private dropPressed = false;
+  private frames = 0;
+  private steps = 0;
+  private stepMs = 0;
+
+  constructor(rapier: RapierModule, onUpdate: (update: PlayUpdate) => void) {
+    this.rapier = rapier;
+    this.onUpdate = onUpdate;
+    this.simulation = this.createSimulation();
+    this.current = this.simulation.snapshot();
+    this.previous = this.current;
+  }
+
+  setStick(direction: StickDirection) {
+    this.stick = direction;
+  }
+
+  /** 시계 방향이 양수. 한 번에 15도 돌린다. */
+  turn(steps: number) {
+    if (canAim(this.current.phase)) this.turns -= steps;
+  }
+
+  drop() {
+    this.dropPressed = true;
+  }
+
+  /** 동전이 투입구에 다 들어가야 기계가 켜진다. */
+  insertCoin(immediate: boolean) {
+    if (this.current.phase !== 'READY' || this.coinProgress !== null) return;
+    this.showView('front', immediate);
+    this.coinSeconds = immediate ? 0.01 : COIN_SECONDS;
+    this.coinProgress = 0;
+  }
+
+  nextPlay() {
+    this.simulation.nextPlay();
+    this.publish();
+  }
+
+  /** 인형을 처음 자리에 다시 놓는다. */
+  restock() {
+    this.simulation.dispose();
+    this.simulation = this.createSimulation();
+    this.current = this.simulation.snapshot();
+    this.previous = this.current;
+  }
+
+  showView(name: ViewName, immediate: boolean) {
+    this.viewTarget = VIEWS[name];
+    if (immediate) this.view = this.viewTarget;
+  }
+
+  /** 끈 방향으로 기계가 따라 돈다. */
+  dragView(deltaX: number, deltaY: number) {
+    this.view = clampView({
+      angle: this.view.angle - deltaX * DRAG_ANGLE,
+      tilt: this.view.tilt + deltaY * DRAG_ANGLE,
+    });
+    this.viewTarget = this.view;
+  }
+
+  /** 화면을 한 번 그리기 전에 부른다. */
+  frame(elapsedSeconds: number) {
+    this.frames += 1;
+    const ratio = 1 - Math.exp(-VIEW_RESPONSE * Math.min(0.1, elapsedSeconds));
+    const { angle, tilt } = this.view;
+    this.view = {
+      angle: angle + (this.viewTarget.angle - angle) * ratio,
+      tilt: tilt + (this.viewTarget.tilt - tilt) * ratio,
+    };
+
+    this.moveCoin(elapsedSeconds);
+    const isOn = this.current.phase !== 'READY';
+    const powerStep = elapsedSeconds / POWER_SECONDS;
+    this.power = Math.min(
+      1,
+      Math.max(0, this.power + (isOn ? powerStep : -powerStep))
+    );
+
+    const count = this.stepper.advance(elapsedSeconds);
+    for (let step = 0; step < count; step += 1) this.step();
+  }
+
+  /** 지난 물리 자세와 이번 자세 사이에서 그릴 위치(0~1) */
+  get progress(): number {
+    return this.stepper.progress;
+  }
+
+  landingHeight(): number {
+    return this.simulation.landingHeight();
+  }
+
+  /** 지난번 읽은 뒤의 화면 수와 물리 한 번의 평균 시간. 휴대폰 시험에 쓴다. */
+  takeStats() {
+    const stats = {
+      frames: this.frames,
+      stepMs: this.steps > 0 ? this.stepMs / this.steps : 0,
+    };
+    this.frames = 0;
+    this.steps = 0;
+    this.stepMs = 0;
+    return stats;
+  }
+
+  dispose() {
+    this.simulation.dispose();
+  }
+
+  private moveCoin(elapsedSeconds: number) {
+    if (this.coinProgress === null) return;
+    // 느린 화면에서도 동전이 갑자기 사라지지 않게 한 번에 조금씩만 옮긴다.
+    this.coinProgress += Math.min(0.1, elapsedSeconds) / this.coinSeconds;
+    if (this.coinProgress < 1) return;
+    this.coinProgress = null;
+    this.simulation.insertCoin();
+    this.publish();
+  }
+
+  private createSimulation() {
+    return new ClawSimulation(this.rapier, {
+      machine: this.machine,
+      dolls: PROTOTYPE_DOLLS,
+      gripPower: this.gripPower,
+      aimSeconds: AIM_SECONDS,
+    });
+  }
+
+  private step() {
+    const startedAt = performance.now();
+    this.simulation.step({
+      ...toMachineDirection(this.stick, this.view.angle),
+      turnSteps: this.turns,
+      drop: this.dropPressed,
+    });
+    this.stepMs += performance.now() - startedAt;
+    this.steps += 1;
+    this.turns = 0;
+    this.dropPressed = false;
+    this.publish();
+  }
+
+  private publish() {
+    const next = this.simulation.snapshot();
+    const { phase, secondsLeft } = this.current;
+    this.previous = this.current;
+    this.current = next;
+    if (next.phase === phase && next.secondsLeft === secondsLeft) return;
+    if (!canAim(next.phase)) this.stick = CENTERED;
+    this.onUpdate({
+      phase: next.phase,
+      secondsLeft: next.secondsLeft,
+      caught: next.caughtThisPlay.map(index => next.dolls[index].id),
+      remaining: next.dolls.filter(doll => !doll.caught).length,
+    });
+  }
+}

@@ -49,12 +49,16 @@ export interface ClawSnapshot {
   dolls: (Pose & { id: DollId; scale: number; caught: boolean })[];
   /** 이번 판에 출구로 들어온 인형의 번호. 없으면 빈 배열 */
   caughtThisPlay: number[];
+  /** 조준할 수 있는 남은 시간(초, 올림). 조준 중이 아니거나 제한이 없으면 null */
+  secondsLeft: number | null;
 }
 
 export interface ClawSimulationOptions {
   machine: MachineSpec;
   dolls: readonly DollPlacement[];
   gripPower: number;
+  /** 조준할 수 있는 시간. 없으면 연습처럼 끝없이 조준한다. */
+  aimSeconds?: number;
 }
 
 export const STEP_SECONDS = 1 / 60;
@@ -173,19 +177,24 @@ export class ClawSimulation {
   private readonly dolls: Doll[];
   private readonly chuteSensor: RAPIER.Collider;
   private readonly fingerHandles = new Set<number>();
-  private phase: PlayPhase = 'AIMING';
+  private phase: PlayPhase = 'READY';
   private phaseSteps = 0;
   private position: Vector;
   private velocity = { x: 0, z: 0 };
   private yaw = 0;
   private targetYaw = 0;
   private gripPower: number;
+  private readonly aimSteps: number | null;
   private caughtThisPlay: number[] = [];
 
   constructor(R: RapierModule, options: ClawSimulationOptions) {
     this.R = R;
     this.machine = options.machine;
     this.gripPower = options.gripPower;
+    this.aimSteps =
+      options.aimSeconds === undefined
+        ? null
+        : Math.round(options.aimSeconds / STEP_SECONDS);
     this.world = new R.World({ x: 0, y: GRAVITY, z: 0 });
     this.world.timestep = STEP_SECONDS;
     this.world.integrationParameters.numSolverIterations = 8;
@@ -205,6 +214,8 @@ export class ClawSimulation {
   step(input: ClawInput = {}): PlayPhase {
     if (this.phase === 'AIMING') this.aim(input);
     if (input.drop) this.press();
+    if (this.aimSteps !== null && this.phaseSteps >= this.aimSteps)
+      this.enter(advancePhase(this.phase, 'TIME_OVER'));
     this.phaseSteps += 1;
 
     if (this.phase === 'DESCENDING') {
@@ -241,7 +252,11 @@ export class ClawSimulation {
     return this.phase;
   }
 
-  /** 결과를 본 뒤 다음 판을 시작한다. 인형은 그 자리에 남는다. */
+  insertCoin() {
+    this.enter(advancePhase(this.phase, 'COIN_INSERTED'));
+  }
+
+  /** 결과를 본 뒤 다시 동전을 기다린다. 인형은 그 자리에 남는다. */
   nextPlay() {
     if (this.phase !== 'RESULT') return;
     this.enter(advancePhase(this.phase, 'NEXT_PLAY'));
@@ -261,6 +276,10 @@ export class ClawSimulation {
         ...readPose(body),
       })),
       caughtThisPlay: [...this.caughtThisPlay],
+      secondsLeft:
+        this.phase === 'AIMING' && this.aimSteps !== null
+          ? Math.ceil((this.aimSteps - this.phaseSteps) * STEP_SECONDS)
+          : null,
     };
   }
 
@@ -268,6 +287,24 @@ export class ClawSimulation {
   dollCenter(index: number): Vector {
     const { x, y, z } = this.dolls[index].body.worldCom();
     return { x, y, z };
+  }
+
+  /** 집게 바로 아래에서 처음 닿는 곳의 높이. 내려갈 자리를 표시할 때 쓴다. */
+  landingHeight(): number {
+    const { x, y, z } = this.position;
+    const ray = new this.R.Ray({ x, y, z }, { x: 0, y: -1, z: 0 });
+    const { depth } = this.machine.chute;
+    const hit = this.world.castRay(
+      ray,
+      y + depth,
+      true,
+      this.R.QueryFilterFlags.EXCLUDE_SENSORS,
+      undefined,
+      undefined,
+      this.hub,
+      collider => !this.fingerHandles.has(collider.handle)
+    );
+    return y - (hit?.timeOfImpact ?? y + depth);
   }
 
   /** 지금 발이 인형 속으로 가장 깊게 들어간 거리 */
@@ -300,7 +337,7 @@ export class ClawSimulation {
       this.setFingers(CLOSED_ANGLE, toMotorStiffness(this.gripPower));
     } else if (phase === 'DROPPING') {
       this.setFingers(RELEASE_ANGLE, OPEN_STIFFNESS);
-    } else if (phase === 'AIMING') {
+    } else if (phase === 'READY') {
       this.position.y = this.machine.claw.travelHeight;
       this.setFingers(OPEN_ANGLE, OPEN_STIFFNESS);
     }
@@ -437,22 +474,10 @@ export class ClawSimulation {
     const { halfWidth, halfDepth, height, chute } = this.machine;
     const half = chute.size / 2;
     const left = chute.x - half;
-    const right = chute.x + half;
     const back = chute.z - half;
-    const front = chute.z + half;
-    const floorBetween = (x0: number, x1: number, z0: number, z1: number) => {
-      if (x1 - x0 < 0.01 || z1 - z0 < 0.01) return;
-      this.addFixedBox(
-        [(x1 - x0) / 2, chute.depth / 2, (z1 - z0) / 2],
-        [(x0 + x1) / 2, -chute.depth / 2, (z0 + z1) / 2],
-        FLOOR_GROUPS
-      );
-    };
-    // 출구를 뺀 나머지 바닥. 출구 깊이만큼 두꺼워서 출구의 옆면이 된다.
-    floorBetween(-halfWidth, left, -halfDepth, halfDepth);
-    floorBetween(right, halfWidth, -halfDepth, halfDepth);
-    floorBetween(left, right, -halfDepth, back);
-    floorBetween(left, right, front, halfDepth);
+    for (const slab of floorSlabs(this.machine)) {
+      this.addFixedBox(slab.half, slab.at, FLOOR_GROUPS);
+    }
 
     const wall = 0.5;
     const wallHeight = height / 2 + chute.depth;
@@ -586,6 +611,39 @@ export class ClawSimulation {
       this.fingerHandles.add(collider.handle);
     }
   }
+}
+
+export interface BoxSpec {
+  half: [number, number, number];
+  at: [number, number, number];
+}
+
+/**
+ * 출구를 뺀 나머지 바닥. 출구 깊이만큼 두꺼워서 출구의 옆면이 된다.
+ * 화면과 물리가 같은 모양을 쓴다.
+ */
+export function floorSlabs({
+  halfWidth,
+  halfDepth,
+  chute,
+}: MachineSpec): BoxSpec[] {
+  const half = chute.size / 2;
+  const left = chute.x - half;
+  const right = chute.x + half;
+  const back = chute.z - half;
+  const front = chute.z + half;
+  const areas = [
+    [-halfWidth, left, -halfDepth, halfDepth],
+    [right, halfWidth, -halfDepth, halfDepth],
+    [left, right, -halfDepth, back],
+    [left, right, front, halfDepth],
+  ];
+  return areas
+    .filter(([x0, x1, z0, z1]) => x1 - x0 >= 0.01 && z1 - z0 >= 0.01)
+    .map(([x0, x1, z0, z1]) => ({
+      half: [(x1 - x0) / 2, chute.depth / 2, (z1 - z0) / 2],
+      at: [(x0 + x1) / 2, -chute.depth / 2, (z0 + z1) / 2],
+    }));
 }
 
 /** 발 하나를 이루는 상자들. 화면과 물리가 같은 모양을 쓴다. */

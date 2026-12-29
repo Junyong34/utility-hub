@@ -1,4 +1,5 @@
 export type PlayPhase =
+  | 'READY'
   | 'AIMING'
   | 'DESCENDING'
   | 'GRABBING'
@@ -8,7 +9,9 @@ export type PlayPhase =
   | 'RESULT';
 
 export type PlayEvent =
+  | 'COIN_INSERTED'
   | 'DROP_PRESSED'
+  | 'TIME_OVER'
   | 'TOUCHED'
   | 'CLOSED'
   | 'REACHED_TOP'
@@ -19,14 +22,16 @@ export type PlayEvent =
 const TRANSITIONS: Readonly<
   Record<PlayPhase, Partial<Record<PlayEvent, PlayPhase>>>
 > = {
-  AIMING: { DROP_PRESSED: 'DESCENDING' },
+  // 동전을 넣기 전에는 막대도 버튼도 움직이지 않는다.
+  READY: { COIN_INSERTED: 'AIMING' },
+  AIMING: { DROP_PRESSED: 'DESCENDING', TIME_OVER: 'DESCENDING' },
   // 내려가는 중에 한 번 더 누르면 그 높이에서 멈추고 오므린다.
   DESCENDING: { DROP_PRESSED: 'GRABBING', TOUCHED: 'GRABBING' },
   GRABBING: { CLOSED: 'ASCENDING' },
   ASCENDING: { REACHED_TOP: 'RETURNING' },
   RETURNING: { REACHED_CHUTE: 'DROPPING' },
   DROPPING: { SETTLED: 'RESULT' },
-  RESULT: { NEXT_PLAY: 'AIMING' },
+  RESULT: { NEXT_PLAY: 'READY' },
 };
 
 /** 지금 상태에서 받을 수 없는 일은 무시하고 상태를 그대로 둔다. */

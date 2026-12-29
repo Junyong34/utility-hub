@@ -4,6 +4,7 @@ import test from 'node:test';
 import { ClawSimulation } from '../../../modules/tools/claw-machine-game/client/simulation/claw-simulation.ts';
 import { loadRapier } from '../../../modules/tools/claw-machine-game/client/simulation/load-rapier.ts';
 import {
+  AIM_SECONDS,
   DEFAULT_GRIP_POWER,
   MEDIUM_MACHINE,
 } from '../../../modules/tools/claw-machine-game/public.ts';
@@ -13,13 +14,15 @@ const rapier = await loadRapier();
 const UPRIGHT = { x: 0, y: 0, z: 0, w: 1 };
 const { chute, claw } = MEDIUM_MACHINE;
 
-function createSimulation(t, dolls) {
+function createSimulation(t, dolls, aimSeconds) {
   const simulation = new ClawSimulation(rapier, {
     machine: MEDIUM_MACHINE,
     gripPower: DEFAULT_GRIP_POWER,
     dolls,
+    aimSeconds,
   });
   t.after(() => simulation.dispose());
+  simulation.insertCoin();
   return simulation;
 }
 
@@ -126,9 +129,32 @@ test('한 판이 끝나면 결과에서 멈추고 다음 판을 시작할 수 �
   assert.deepEqual(
     { phase, caughtThisPlay },
     {
-      phase: 'AIMING',
+      phase: 'READY',
       caughtThisPlay: [],
     }
   );
   assert.ok(Math.abs(hub.position.y - claw.travelHeight) < 0.1);
+});
+
+test('20초 안에 내리지 않으면 집게가 그 자리에서 저절로 내려간다', t => {
+  const simulation = createSimulation(t, [], AIM_SECONDS);
+  assert.equal(simulation.snapshot().secondsLeft, 20);
+
+  run(simulation, 60 * 19 + 1);
+  const { phase, secondsLeft } = simulation.snapshot();
+  assert.deepEqual({ phase, secondsLeft }, { phase: 'AIMING', secondsLeft: 1 });
+
+  run(simulation, 60);
+  assert.equal(simulation.snapshot().phase, 'DESCENDING');
+});
+
+test('시간 제한이 없는 연습에서는 오래 조준해도 내려가지 않는다', t => {
+  const simulation = createSimulation(t, []);
+  run(simulation, 60 * 60);
+
+  const { phase, secondsLeft } = simulation.snapshot();
+  assert.deepEqual(
+    { phase, secondsLeft },
+    { phase: 'AIMING', secondsLeft: null }
+  );
 });

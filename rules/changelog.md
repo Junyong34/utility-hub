@@ -6,6 +6,7 @@
 
 ### 3D 인형뽑기 1단계: 집게 물리
 
+- 회색 모형으로 한 판을 해 볼 수 있는 인형뽑기 시제품 `/tools/claw-machine-game`을 추가했다(noindex, 광고 없음). 동전이 기계 투입구로 들어가면 불이 켜지고 20초 안에 조준한다. 시간이 지나면 집게가 저절로 내려간다.
 - 인형뽑기에 동전 규칙(처음 10개, 한 판 1개, 미션 보상, 구매·환전 없음)과 [검색 유입 계획](../docs/plans/2026-12-29-claw-machine-game-seo-plan.md)을 추가했다.
 - 화면 없이 도는 집게 물리(`modules/tools/claw-machine-game`)와 자동 시험 `pnpm simulate-claw`를 추가했다. 확률이나 부착 없이 마찰과 발의 힘만으로 인형을 든다. 아직 페이지는 없다.
 - 물리 엔진 `@dimforge/rapier3d-compat` 0.19.2를 추가했다.

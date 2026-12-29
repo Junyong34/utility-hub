@@ -39,6 +39,9 @@ export const MEDIUM_MACHINE: MachineSpec = {
   claw: { fingerCount: 3, scale: 1.1, travelHeight: 5.6, aimMargin: 0.8 },
 };
 
+/** 동전을 넣은 뒤 조준할 수 있는 시간. 지나면 그 자리에서 집게가 내려간다. */
+export const AIM_SECONDS = 20;
+
 export const DEFAULT_GRIP_POWER = 80;
 export const GRIP_POWER_BONUS = 10;
 /** 연속으로 이만큼 놓치면 힘을 더할지 묻는다. */

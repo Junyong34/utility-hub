@@ -68,6 +68,7 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/tools',
   '/tools/acquisition-tax-calculator',
   '/tools/brokerage-fee-calculator',
+  '/tools/claw-machine-game',
   '/tools/dsr-calculator',
   '/tools/home-buying-funds-calculator',
   '/tools/home-check',

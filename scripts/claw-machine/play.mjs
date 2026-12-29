@@ -47,6 +47,7 @@ export function playOnce(rapier, { machine, dollId, offset, gripPower, seed }) {
       },
     ],
   });
+  simulation.insertCoin();
   try {
     for (let step = 0; step < SETTLE_STEPS; step += 1) simulation.step();
     const center = simulation.dollCenter(0);

@@ -1,3 +1,10 @@
+export { toMachineDirection } from './domain/aim-direction.ts';
+export {
+  STARTING_COINS,
+  refillForTrial,
+  refundOnLeave,
+  spendCoin,
+} from './domain/coins.ts';
 export { DOLLS, DOLL_IDS } from './domain/dolls.ts';
 export type {
   ColliderShape,
@@ -6,6 +13,7 @@ export type {
   Vector3Tuple,
 } from './domain/dolls.ts';
 export {
+  AIM_SECONDS,
   DEFAULT_GRIP_POWER,
   GRIP_POWER_BONUS,
   MEDIUM_MACHINE,
