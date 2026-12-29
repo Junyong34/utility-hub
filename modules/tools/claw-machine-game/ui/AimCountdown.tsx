@@ -5,7 +5,7 @@ export function AimCountdown({ secondsLeft }: { secondsLeft: number | null }) {
   const isHurrying = secondsLeft !== null && secondsLeft <= HURRY_SECONDS;
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-1 flex justify-center">
+    <div className="pointer-events-none absolute inset-x-0 top-6 flex justify-center">
       {secondsLeft === null ? null : (
         <p
           role="timer"

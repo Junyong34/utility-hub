@@ -24,7 +24,7 @@ export function refundOnLeave(
 ): number {
   const isRefunded =
     reason === 'exit'
-      ? phase === 'AIMING'
+      ? phase === 'STARTING' || phase === 'AIMING'
       : phase !== 'READY' && phase !== 'RESULT';
   return isRefunded ? coins + 1 : coins;
 }

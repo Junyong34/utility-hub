@@ -46,7 +46,7 @@ export function ControlDeck({
         type="button"
         disabled={!canPressDrop(phase)}
         onClick={onDrop}
-        className="size-28 shrink-0 rounded-full bg-[#fff8e7] text-lg font-bold shadow-[0_6px_0_#c94b00] active:translate-y-1 active:shadow-[0_2px_0_#c94b00] disabled:opacity-50"
+        className="size-28 shrink-0 rounded-full bg-[#ffe14d] text-lg font-bold shadow-[0_6px_0_#c94b00,0_0_0_6px_#ffe14d66] active:translate-y-1 active:shadow-[0_2px_0_#c94b00] disabled:bg-[#fff8e7] disabled:opacity-50 disabled:shadow-[0_6px_0_#c94b00] motion-safe:transition motion-safe:duration-300"
       >
         {phase === 'DESCENDING' ? '멈추기' : '내리기'}
       </button>

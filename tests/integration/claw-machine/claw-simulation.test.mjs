@@ -6,11 +6,13 @@ import { loadRapier } from '../../../modules/tools/claw-machine-game/client/simu
 import {
   AIM_SECONDS,
   DEFAULT_GRIP_POWER,
+  DOLL_IDS,
   MEDIUM_MACHINE,
 } from '../../../modules/tools/claw-machine-game/public.ts';
 import { playOnce } from '../../../scripts/claw-machine/play.mjs';
 
 const rapier = await loadRapier();
+const PLAYS_PER_DOLL = 12;
 const UPRIGHT = { x: 0, y: 0, z: 0, w: 1 };
 const { chute, claw } = MEDIUM_MACHINE;
 
@@ -23,6 +25,7 @@ function createSimulation(t, dolls, aimSeconds) {
   });
   t.after(() => simulation.dispose());
   simulation.insertCoin();
+  while (simulation.step() === 'STARTING');
   return simulation;
 }
 
@@ -32,8 +35,8 @@ function run(simulation, steps) {
 
 function countCaught(offset) {
   let caught = 0;
-  for (const dollId of ['fox', 'otter', 'raccoon']) {
-    for (let seed = 1; seed <= 10; seed += 1) {
+  for (const dollId of DOLL_IDS) {
+    for (let seed = 1; seed <= PLAYS_PER_DOLL; seed += 1) {
       caught += playOnce(rapier, {
         machine: MEDIUM_MACHINE,
         gripPower: DEFAULT_GRIP_POWER,
@@ -51,7 +54,7 @@ test('중심을 잡은 판이 크게 빗나간 판보다 훨씬 자주 성공한
   const missed = countCaught(0.7);
 
   assert.ok(
-    centered - missed >= 30 * 0.4,
+    centered - missed >= DOLL_IDS.length * PLAYS_PER_DOLL * 0.4,
     `중심 ${centered}판, 빗나감 ${missed}판`
   );
 });
@@ -116,6 +119,43 @@ test('인형 위로 내려가면 발이 파고들기 전에 멈춘다', t => {
     }
     assert.ok(deepest < 0.15, `${id}: ${deepest}`);
   }
+});
+
+test('집게에 걸린 인형도 놓을 때 한 번에 떨어지고 집게는 제자리에 있다', () => {
+  for (let seed = 1; seed <= 12; seed += 1) {
+    const { hubDropRange, restingHeight } = playOnce(rapier, {
+      machine: MEDIUM_MACHINE,
+      gripPower: DEFAULT_GRIP_POWER,
+      dollId: 'trex',
+      offset: 0.2,
+      seed,
+    });
+    assert.ok(hubDropRange < 0.01, `${seed}번 판 집게 흔들림 ${hubDropRange}`);
+    assert.ok(restingHeight < 1.8, `${seed}번 판 인형 높이 ${restingHeight}`);
+  }
+});
+
+test('동전을 넣으면 기계가 켜진 뒤부터 20초를 센다', t => {
+  const simulation = new ClawSimulation(rapier, {
+    machine: MEDIUM_MACHINE,
+    gripPower: DEFAULT_GRIP_POWER,
+    dolls: [],
+    aimSeconds: AIM_SECONDS,
+  });
+  t.after(() => simulation.dispose());
+  simulation.insertCoin();
+  simulation.step({ drop: true });
+  const starting = simulation.snapshot();
+  run(simulation, 61);
+  const aiming = simulation.snapshot();
+
+  assert.deepEqual(
+    [starting, aiming].map(({ phase, secondsLeft }) => [phase, secondsLeft]),
+    [
+      ['STARTING', null],
+      ['AIMING', 20],
+    ]
+  );
 });
 
 test('한 판이 끝나면 결과에서 멈추고 다음 판을 시작할 수 있다', t => {

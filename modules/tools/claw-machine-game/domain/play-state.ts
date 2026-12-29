@@ -1,5 +1,6 @@
 export type PlayPhase =
   | 'READY'
+  | 'STARTING'
   | 'AIMING'
   | 'DESCENDING'
   | 'GRABBING'
@@ -10,6 +11,7 @@ export type PlayPhase =
 
 export type PlayEvent =
   | 'COIN_INSERTED'
+  | 'STARTED'
   | 'DROP_PRESSED'
   | 'TIME_OVER'
   | 'TOUCHED'
@@ -23,7 +25,9 @@ const TRANSITIONS: Readonly<
   Record<PlayPhase, Partial<Record<PlayEvent, PlayPhase>>>
 > = {
   // 동전을 넣기 전에는 막대도 버튼도 움직이지 않는다.
-  READY: { COIN_INSERTED: 'AIMING' },
+  READY: { COIN_INSERTED: 'STARTING' },
+  // 불이 켜지고 집게가 한 번 움직이는 동안은 남은 시간을 세지 않는다.
+  STARTING: { STARTED: 'AIMING' },
   AIMING: { DROP_PRESSED: 'DESCENDING', TIME_OVER: 'DESCENDING' },
   // 내려가는 중에 한 번 더 누르면 그 높이에서 멈추고 오므린다.
   DESCENDING: { DROP_PRESSED: 'GRABBING', TOUCHED: 'GRABBING' },

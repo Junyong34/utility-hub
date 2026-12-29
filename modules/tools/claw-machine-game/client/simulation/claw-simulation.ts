@@ -92,10 +92,14 @@ const CLOSE_STEPS = 50;
 const MIN_HUB_HEIGHT = 1.72;
 /** 발이 이보다 깊게 눌리면 하강을 멈춘다. */
 const PRESS_DEPTH = 0.04;
-/** 벌린 뒤에도 인형이 걸려 있으면 이때부터 집게를 위아래로 턴다. */
-const SHAKE_AFTER_STEPS = 45;
-const SHAKE_HEIGHT = 0.4;
-const SHAKE_PERIOD = 8;
+/** 발이 다 벌어진 뒤에는 인형을 막지 않는다. 걸린 인형도 한 번에 떨어진다. */
+const RELEASE_AFTER_STEPS = 15;
+/** 벌린 뒤 이만큼 지나 움직이는 인형이 없으면 판을 끝낸다. */
+const MIN_DROP_STEPS = 45;
+const STILL_SPEED = 0.3;
+/** 동전을 넣은 뒤 집게가 한 번 오므렸다 펴며 켜지는 시간 */
+const START_STEPS = 60;
+const START_ANGLE = -0.1;
 const CAUGHT_STEPS = 30;
 /** 긴 인형이 출구 위에 가로로 놓여도 무게중심이 안쪽이면 뽑은 것으로 본다. */
 const RIM_TOLERANCE = 0.2;
@@ -108,6 +112,7 @@ const DOLL_GROUPS = groups(GROUP.solid, 0xffff);
 const FLOOR_GROUPS = groups(GROUP.solid, 0xffff);
 const GLASS_GROUPS = groups(GROUP.glass, GROUP.solid);
 const FINGER_GROUPS = groups(GROUP.finger, GROUP.solid);
+const RELEASED_GROUPS = groups(GROUP.finger, 0);
 
 interface Doll {
   id: DollId;
@@ -214,11 +219,20 @@ export class ClawSimulation {
   step(input: ClawInput = {}): PlayPhase {
     if (this.phase === 'AIMING') this.aim(input);
     if (input.drop) this.press();
-    if (this.aimSteps !== null && this.phaseSteps >= this.aimSteps)
+    if (
+      this.phase === 'AIMING' &&
+      this.aimSteps !== null &&
+      this.phaseSteps >= this.aimSteps
+    )
       this.enter(advancePhase(this.phase, 'TIME_OVER'));
     this.phaseSteps += 1;
 
-    if (this.phase === 'DESCENDING') {
+    if (this.phase === 'STARTING') {
+      if (this.phaseSteps === START_STEPS / 2)
+        this.setFingers(OPEN_ANGLE, OPEN_STIFFNESS);
+      if (this.phaseSteps > START_STEPS)
+        this.enter(advancePhase(this.phase, 'STARTED'));
+    } else if (this.phase === 'DESCENDING') {
       if (this.hasTouched()) this.enter(advancePhase(this.phase, 'TOUCHED'));
       else this.position.y -= LIFT_SPEED;
     } else if (this.phase === 'GRABBING') {
@@ -235,7 +249,8 @@ export class ClawSimulation {
       if (this.moveToChute())
         this.enter(advancePhase(this.phase, 'REACHED_CHUTE'));
     } else if (this.phase === 'DROPPING') {
-      this.shakeOffHangingDoll();
+      if (this.phaseSteps === RELEASE_AFTER_STEPS)
+        this.setFingerGroups(RELEASED_GROUPS);
     }
 
     this.hub.setNextKinematicTranslation(this.position);
@@ -243,10 +258,7 @@ export class ClawSimulation {
     this.world.step();
     this.checkChute();
 
-    if (
-      this.phase === 'DROPPING' &&
-      (this.phaseSteps > MAX_DROP_STEPS || this.caughtThisPlay.length > 0)
-    ) {
+    if (this.phase === 'DROPPING' && this.hasSettled()) {
       this.enter(advancePhase(this.phase, 'SETTLED'));
     }
     return this.phase;
@@ -333,12 +345,14 @@ export class ClawSimulation {
     if (phase === this.phase) return;
     this.phase = phase;
     this.phaseSteps = 0;
-    if (phase === 'GRABBING') {
+    if (phase === 'STARTING') {
+      this.setFingers(START_ANGLE, OPEN_STIFFNESS);
+    } else if (phase === 'GRABBING') {
       this.setFingers(CLOSED_ANGLE, toMotorStiffness(this.gripPower));
     } else if (phase === 'DROPPING') {
       this.setFingers(RELEASE_ANGLE, OPEN_STIFFNESS);
     } else if (phase === 'READY') {
-      this.position.y = this.machine.claw.travelHeight;
+      this.setFingerGroups(FINGER_GROUPS);
       this.setFingers(OPEN_ANGLE, OPEN_STIFFNESS);
     }
   }
@@ -377,18 +391,14 @@ export class ClawSimulation {
     return false;
   }
 
-  private shakeOffHangingDoll() {
-    const { travelHeight } = this.machine.claw;
-    const shakeSteps = this.phaseSteps - SHAKE_AFTER_STEPS;
-    const hanging = this.dolls.some(
-      doll => !doll.caught && doll.body.translation().y > travelHeight / 2
-    );
-    this.position.y =
-      shakeSteps > 0 && hanging
-        ? travelHeight -
-          Math.abs(Math.sin((shakeSteps * Math.PI) / SHAKE_PERIOD)) *
-            SHAKE_HEIGHT
-        : travelHeight;
+  private hasSettled(): boolean {
+    if (this.caughtThisPlay.length > 0) return true;
+    if (this.phaseSteps <= MIN_DROP_STEPS) return false;
+    if (this.phaseSteps > MAX_DROP_STEPS) return true;
+    return this.dolls.every(({ body, caught, insideSteps }) => {
+      const { x, y, z } = body.linvel();
+      return caught || (insideSteps === 0 && Math.hypot(x, y, z) < STILL_SPEED);
+    });
   }
 
   /** 몸통 바로 아래에 인형이 닿거나, 발이 눌리거나, 바닥 높이면 멈춘다. */
@@ -449,6 +459,13 @@ export class ClawSimulation {
     return false;
   }
 
+  private setFingerGroups(collisionGroups: number) {
+    for (const finger of this.fingers) {
+      for (let i = 0; i < finger.numColliders(); i += 1)
+        finger.collider(i).setCollisionGroups(collisionGroups);
+    }
+  }
+
   private setFingers(angle: number, stiffness: number) {
     for (const joint of this.joints) {
       joint.configureMotorPosition(angle, stiffness, stiffness * MOTOR_DAMPING);
@@ -463,7 +480,13 @@ export class ClawSimulation {
     return this.world.createCollider(
       this.R.ColliderDesc.cuboid(...half)
         .setTranslation(...at)
-        .setFriction(0.8)
+        // 유리는 미끄러워서 기댄 인형이 벽에 붙어 있지 않다.
+        .setFriction(collisionGroups === GLASS_GROUPS ? 0 : 0.8)
+        .setFrictionCombineRule(
+          collisionGroups === GLASS_GROUPS
+            ? this.R.CoefficientCombineRule.Min
+            : this.R.CoefficientCombineRule.Average
+        )
         .setRestitution(0)
         .setCollisionGroups(collisionGroups)
     );

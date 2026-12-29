@@ -24,11 +24,11 @@ test('시험 중에는 동전을 다 썼을 때만 다시 채운다', () => {
 });
 
 test('내리기 전에 나가면 동전을 돌려주고 내린 뒤에는 돌려주지 않는다', () => {
-  const phases = ['READY', 'AIMING', 'DESCENDING', 'RESULT'];
+  const phases = ['READY', 'STARTING', 'AIMING', 'DESCENDING', 'RESULT'];
 
   assert.deepEqual(
     phases.map(phase => refundOnLeave(5, phase, 'exit')),
-    [5, 6, 5, 5]
+    [5, 6, 6, 5, 5]
   );
 });
 

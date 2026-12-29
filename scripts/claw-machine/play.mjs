@@ -61,12 +61,15 @@ export function playOnce(rapier, { machine, dollId, offset, gripPower, seed }) {
     let deepest = 0;
     let lifted = false;
     const deepestByPhase = {};
+    const dropHeights = [];
     let phase = simulation.step({ drop: true });
     for (let step = 0; step < MAX_STEPS && phase !== 'RESULT'; step += 1) {
       phase = simulation.step();
       const depth = simulation.fingerDepth();
       deepest = Math.max(deepest, depth);
       deepestByPhase[phase] = Math.max(deepestByPhase[phase] ?? 0, depth);
+      if (phase === 'DROPPING')
+        dropHeights.push(simulation.snapshot().hub.position.y);
       if (phase === 'RETURNING') {
         lifted ||= simulation.dollCenter(0).y > 1.8;
       }
@@ -79,7 +82,22 @@ export function playOnce(rapier, { machine, dollId, offset, gripPower, seed }) {
       Math.abs(x) > machine.halfWidth + 0.5 ||
       Math.abs(z) > machine.halfDepth + 0.5 ||
       y < -machine.chute.depth - 1;
-    return { caught, lifted, deepest, deepestByPhase, escaped, phase };
+    const hubDropRange =
+      dropHeights.length > 1
+        ? Math.max(...dropHeights.slice(1)) - Math.min(...dropHeights.slice(1))
+        : 0;
+    for (let step = 0; step < 120; step += 1) simulation.step();
+    const restingHeight = simulation.dollCenter(0).y;
+    return {
+      hubDropRange,
+      restingHeight,
+      caught,
+      lifted,
+      deepest,
+      deepestByPhase,
+      escaped,
+      phase,
+    };
   } finally {
     simulation.dispose();
   }

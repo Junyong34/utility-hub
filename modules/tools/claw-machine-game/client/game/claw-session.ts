@@ -34,7 +34,7 @@ const VIEW_RESPONSE = 9;
 /** 동전이 접시에서 투입구로 들어가는 시간(초) */
 const COIN_SECONDS = 0.9;
 /** 동전이 들어간 뒤 기계 불이 다 켜지는 시간(초) */
-const POWER_SECONDS = 0.5;
+const POWER_SECONDS = 0.8;
 /** 손가락을 1px 끌 때 돌아가는 각도(라디안) */
 const DRAG_ANGLE = 0.008;
 
@@ -53,6 +53,8 @@ export class ClawSession {
   coinProgress: number | null = null;
   /** 기계 불의 밝기(0~1). 동전을 넣으면 켜지고 판이 끝나면 꺼진다. */
   power = 0;
+  /** 움직임 줄이기를 켠 사람에게는 전구가 흐르지 않게 한다. */
+  hasCalmLights = false;
   private coinSeconds = COIN_SECONDS;
   private readonly rapier: RapierModule;
   private readonly onUpdate: (update: PlayUpdate) => void;
@@ -90,6 +92,7 @@ export class ClawSession {
   insertCoin(immediate: boolean) {
     if (this.current.phase !== 'READY' || this.coinProgress !== null) return;
     this.showView('front', immediate);
+    this.hasCalmLights = immediate;
     this.coinSeconds = immediate ? 0.01 : COIN_SECONDS;
     this.coinProgress = 0;
   }

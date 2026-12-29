@@ -5,6 +5,8 @@ import { useFrame } from '@react-three/fiber';
 import {
   Matrix4,
   Shape,
+  Color,
+  type DirectionalLight,
   type Group,
   type HemisphereLight,
   type InstancedMesh,
@@ -148,27 +150,40 @@ export function FlyingCoin({ session }: { session: ClawSession }) {
   );
 }
 
+const SIGN_HEIGHT = 0.95;
+/** 전구가 켜지고 꺼진 색. 1보다 밝은 색은 화면에서 하얗게 뭉개져 쓰지 않는다. */
+const BULB_ON = new Color('#fff2a8');
+const BULB_WARM = new Color('#ff9d2e');
+const BULB_OFF = new Color('#5b4a3f');
+
+/** 간판 위아래와 앞판 윗변의 전구. 왼쪽부터 차례로 켠다. */
 function bulbPositions({ halfWidth, halfDepth, height }: MachineSpec) {
   const front = halfDepth + PANEL_SKIN + 0.12;
   const count = Math.round((halfWidth * 2) / BULB_GAP);
   return Array.from({ length: count + 1 }, (_, index) => {
     const x = -halfWidth + (index * halfWidth * 2) / count;
     return [
-      [x, height, front],
+      [x, height + 0.08, front + 0.1],
+      [x, height - SIGN_HEIGHT, front + 0.1],
       [x, -0.05, front],
     ] as const;
   }).flat();
 }
 
-/** 동전을 넣기 전에는 어둡고, 들어가면 전구와 조명이 함께 켜진다. */
+/** 동전을 넣기 전에는 꺼져 있고, 들어가면 전구가 차례로 켜지며 간판과 조명이 밝아진다. */
 export function MachineLights({ session }: { session: ClawSession }) {
+  const { halfWidth, halfDepth, height } = session.machine;
   const ambient = useRef<HemisphereLight>(null);
+  const sun = useRef<DirectionalLight>(null);
   const bulbs = useRef<InstancedMesh>(null);
+  const sign = useRef<MeshStandardMaterial>(null);
+  const signLogos = useRef<(MeshStandardMaterial | null)[]>([]);
+  const logo = useMemo(() => createLogoShape(0.8), []);
+  const color = useMemo(() => new Color(), []);
   const positions = useMemo(
     () => bulbPositions(session.machine),
     [session.machine]
   );
-  const bulb = useRef<MeshStandardMaterial>(null);
 
   useLayoutEffect(() => {
     const matrix = new Matrix4();
@@ -178,26 +193,81 @@ export function MachineLights({ session }: { session: ClawSession }) {
     if (bulbs.current) bulbs.current.instanceMatrix.needsUpdate = true;
   }, [positions]);
 
-  useFrame(() => {
-    if (ambient.current) ambient.current.intensity = 0.7 + session.power * 1.3;
-    if (bulb.current) bulb.current.emissiveIntensity = session.power * 1.4;
+  useFrame(({ clock }) => {
+    const { power } = session;
+    if (ambient.current) ambient.current.intensity = 0.35 + power * 1.65;
+    if (sun.current) sun.current.intensity = 0.3 + power * 1.4;
+    if (sign.current) sign.current.emissiveIntensity = power * 0.75;
+    for (const material of signLogos.current)
+      if (material) material.emissiveIntensity = power * 0.9;
+    if (!bulbs.current) return;
+    // 조준하는 동안 전구 불빛이 옆으로 흐른다.
+    const shift = session.hasCalmLights
+      ? 0
+      : Math.floor(clock.elapsedTime * 4) % 2;
+    for (let index = 0; index < positions.length; index += 1) {
+      const isLit =
+        power * (halfWidth * 2 + 0.1) > positions[index][0] + halfWidth;
+      const isWarm = (Math.floor(index / 3) + shift) % 2 === 1;
+      bulbs.current.setColorAt(
+        index,
+        color.copy(isLit ? (isWarm ? BULB_WARM : BULB_ON) : BULB_OFF)
+      );
+    }
+    if (bulbs.current.instanceColor)
+      bulbs.current.instanceColor.needsUpdate = true;
   });
 
   return (
     <>
-      <hemisphereLight ref={ambient} args={['#ffffff', '#c9a27a', 0.7]} />
+      <hemisphereLight ref={ambient} args={['#ffffff', '#c9a27a', 0.35]} />
+      <directionalLight
+        ref={sun}
+        position={[-4, 13, 7]}
+        intensity={0.3}
+        castShadow
+        shadow-mapSize={[1024, 1024]}
+        shadow-camera-left={-6}
+        shadow-camera-right={6}
+        shadow-camera-top={7}
+        shadow-camera-bottom={-6}
+        shadow-normalBias={0.03}
+      />
+      <group
+        position={[0, height - SIGN_HEIGHT / 2 + 0.05, halfDepth + PANEL_SKIN]}
+      >
+        <mesh>
+          <boxGeometry args={[halfWidth * 2 + 0.3, SIGN_HEIGHT, 0.2]} />
+          <meshStandardMaterial
+            ref={sign}
+            color="#d95a12"
+            emissive="#ff6a00"
+            emissiveIntensity={0}
+            roughness={0.6}
+          />
+        </mesh>
+        {/* 가운데는 남은 시간 숫자가 덮는 자리라 로고를 양옆에 둔다. */}
+        {[-0.55, 0.55].map(side => (
+          <mesh key={side} position={[side * halfWidth, 0, 0.11]}>
+            <shapeGeometry args={[logo]} />
+            <meshStandardMaterial
+              color="#fff2c9"
+              emissive="#fff2c9"
+              emissiveIntensity={0}
+              ref={material => {
+                signLogos.current[side < 0 ? 0 : 1] = material;
+              }}
+            />
+          </mesh>
+        ))}
+      </group>
       <instancedMesh
         ref={bulbs}
         args={[undefined, undefined, positions.length]}
         frustumCulled={false}
       >
-        <sphereGeometry args={[0.1, 12, 8]} />
-        <meshStandardMaterial
-          ref={bulb}
-          color="#fff3c4"
-          emissive="#ffb52e"
-          emissiveIntensity={0}
-        />
+        <sphereGeometry args={[0.13, 12, 8]} />
+        <meshBasicMaterial />
       </instancedMesh>
     </>
   );

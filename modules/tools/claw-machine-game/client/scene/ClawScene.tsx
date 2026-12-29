@@ -443,17 +443,6 @@ export function ClawScene({ session, onUnavailable }: ClawSceneProps) {
         camera={{ fov: FIELD_OF_VIEW, near: 1, far: 80 }}
       >
         <MachineLights session={session} />
-        <directionalLight
-          position={[-4, 13, 7]}
-          intensity={1.7}
-          castShadow
-          shadow-mapSize={[1024, 1024]}
-          shadow-camera-left={-6}
-          shadow-camera-right={6}
-          shadow-camera-top={7}
-          shadow-camera-bottom={-6}
-          shadow-normalBias={0.03}
-        />
         <GameLoop session={session} onUnavailable={onUnavailable} />
         <Cabinet machine={session.machine} />
         <CoinSlot session={session} />

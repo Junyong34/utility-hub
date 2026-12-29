@@ -25,6 +25,7 @@ import {
   CoinDeck,
   ControlDeck,
   ResultNotice,
+  StartBanner,
   type PlayResult,
 } from '../ui.ts';
 import { ClawSession, type PlayUpdate } from './game/claw-session.ts';
@@ -142,14 +143,14 @@ function GameScreen({
     <div
       data-phase={phase}
       data-testid="claw-game"
-      className="fixed inset-0 flex h-dvh select-none flex-col overscroll-none bg-[#ffc95f] text-[#211712]"
+      className={`fixed inset-0 flex h-dvh select-none flex-col overscroll-none motion-safe:transition-colors motion-safe:duration-500 ${phase === 'READY' ? 'bg-[#3a2820] text-[#fffaf0]' : 'bg-[#ffc95f] text-[#211712]'}`}
     >
       <header className="flex h-16 shrink-0 items-center gap-3 px-4">
         <button
           type="button"
           aria-label="게임 나가기"
           onClick={onExit}
-          className="grid size-11 place-items-center rounded-full bg-[#fff8e7]"
+          className="grid size-11 place-items-center rounded-full bg-[#fff8e7] text-[#211712]"
         >
           <ChevronLeft aria-hidden className="size-5" />
         </button>
@@ -173,11 +174,12 @@ function GameScreen({
         </SceneErrorBoundary>
         {showsPerformance ? <PerformanceReadout session={session} /> : null}
         <AimCountdown secondsLeft={secondsLeft} />
+        <StartBanner isShown={phase === 'STARTING'} />
         <ResultNotice result={result} />
         <div
           role="group"
           aria-label="보는 방향"
-          className={`absolute inset-x-0 bottom-3 mx-auto flex w-fit rounded-full bg-[#fff8e7] p-1 ${isInserting ? 'invisible' : ''}`}
+          className={`absolute inset-x-0 bottom-3 mx-auto flex w-fit rounded-full bg-[#fff8e7] p-1 text-[#211712] ${isInserting ? 'invisible' : ''}`}
         >
           {VIEW_BUTTONS.map(({ name, label }) => (
             <button
@@ -192,7 +194,7 @@ function GameScreen({
         </div>
       </div>
 
-      <div className="shrink-0 bg-[#f97449] px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
+      <div className="shrink-0 bg-[#f97449] text-[#211712] px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
         <div className="mx-auto max-w-md">
           {phase === 'READY' ? (
             <CoinDeck
@@ -217,9 +219,11 @@ function GameScreen({
             <span>
               {phase === 'READY'
                 ? '동전을 누르면 기계에 들어가요'
-                : phase === 'DESCENDING'
-                  ? '한 번 더 누르면 그 높이에서 잡아요'
-                  : '기계를 끌면 돌아가요'}
+                : phase === 'STARTING'
+                  ? '기계가 켜지고 있어요'
+                  : phase === 'DESCENDING'
+                    ? '한 번 더 누르면 그 높이에서 잡아요'
+                    : '기계를 끌면 돌아가요'}
             </span>
             {phase === 'READY' ? (
               <button
@@ -284,7 +288,11 @@ export function ClawMachineGame() {
         }: PlayUpdate) => {
           setPhase(nextPhase);
           setSecondsLeft(nextSeconds);
-          if (nextPhase === 'AIMING') setIsInserting(false);
+          if (nextPhase === 'STARTING') {
+            setIsInserting(false);
+            // 지원하는 휴대폰에서는 동전이 걸리는 느낌을 진동으로도 준다.
+            if (!prefersReducedMotion()) navigator.vibrate?.([40, 60, 90]);
+          }
           if (nextPhase !== 'RESULT') return;
           setResult({ names: caught.map(id => DOLLS[id].name) });
           timers.current.push(
