@@ -438,7 +438,6 @@ export function ClawMachineGame() {
           secondsLeft: nextSeconds,
           caught,
           missReason,
-          remaining,
         }: PlayUpdate) => {
           setPhase(nextPhase);
           setSecondsLeft(nextSeconds);
@@ -466,11 +465,8 @@ export function ClawMachineGame() {
           setRecords(previous => [...previous, record]);
           timers.current.push(
             window.setTimeout(() => {
-              if (remaining === 0) {
-                session.restock();
-                setLayoutVersion(version => version + 1);
-              }
-              session.nextPlay();
+              const isRestocked = session.nextPlay();
+              if (isRestocked) setLayoutVersion(version => version + 1);
               if (caught.length > 0)
                 session.showView('door', prefersReducedMotion());
               if (latest.current.playsLeft === 0) setCoins(refillForTrial);

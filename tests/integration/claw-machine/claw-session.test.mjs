@@ -42,6 +42,42 @@ test('기계를 바꾸면 그 기계의 인형 크기와 수로 다시 놓인다
   );
 });
 
+/** 화면만 보는 사람처럼 막대로 첫 인형 위에 집게를 옮기고 내린다. */
+function playOnFirstDoll(session) {
+  session.insertCoins(1, true);
+  while (session.current.phase !== 'RESULT') {
+    const { phase, hub, dolls } = session.current;
+    if (phase === 'AIMING') {
+      const { x, z } = dolls.find(({ caught }) => !caught).position;
+      const push = { x: x - hub.position.x, y: hub.position.z - z };
+      session.setStick(push);
+      if (Math.hypot(push.x, push.y) < 0.15) session.drop();
+    }
+    session.frame(FRAME_SECONDS);
+  }
+}
+
+test('마지막 인형까지 뽑으면 새 인형이 놓이고 다시 동전을 기다린다고 알린다', t => {
+  const phases = [];
+  const session = new ClawSession(rapier, ({ phase }) => phases.push(phase));
+  t.after(() => session.dispose());
+  session.restock({ ...withMachine(session.settings, 'large'), dollCount: 4 });
+
+  let isRestocked = false;
+  for (let play = 0; play < 40 && !isRestocked; play += 1) {
+    playOnFirstDoll(session);
+    isRestocked = session.nextPlay();
+  }
+
+  assert.ok(isRestocked);
+  assert.equal(phases.at(-1), 'READY');
+  assert.equal(session.current.dolls.filter(doll => !doll.caught).length, 4);
+
+  session.insertCoins(1, true);
+  watch(session, 0.2);
+  assert.equal(phases.at(-1), 'STARTING');
+});
+
 test('문에서 인형을 다 꺼낸 뒤에 한 번만 알리고 앞모습으로 돌아간다', t => {
   const session = createSession(t);
   let takenCount = 0;
