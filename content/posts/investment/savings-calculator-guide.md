@@ -1,6 +1,7 @@
 ---
 title: '예금·적금 계산기는 어떻게 써야 할까? 처음 써도 바로 따라하는 사용법'
 date: '2026-03-12'
+updatedAt: '2026-12-29'
 author: '관리자'
 excerpt: '예금과 적금 계산기에서 금액, 기간, 단리·복리, 과세 방식을 입력하고 세후 수령액을 확인하는 방법을 실제 화면 예시로 정리합니다.'
 tags:
@@ -16,16 +17,10 @@ categorySlug: 'investment'
 thumbnail: '/images/blog/savings-calculator-guide/thumbnail-v1.webp'
 ---
 
-## TL;DR
-
 예금은 목돈을 한 번에 넣을 때, 적금은 매달 나눠 넣을 때 보면 됩니다.  
 금액, 기간, 단리·복리, 과세 방식만 넣으면 세후 이자와 총 수령액을 바로 확인할 수 있습니다.  
 결과 카드 오른쪽 위 공유 버튼으로 지금 넣은 조건이 담긴 링크도 복사할 수 있습니다.  
 이 글에서는 예금 1,000만원, 적금 월 50만원 예시로 화면 흐름을 차근차근 따라가 봅니다.
-
----
-
-## 본문
 
 처음 쓸 때는 "한 번에 넣는 돈인지, 매달 넣는 돈인지"만 먼저 나누면 됩니다. 그다음부터는 생각보다 단순합니다.  
 예금은 목돈 기준으로, 적금은 월 납입금 기준으로 계산하고 세전 이자, 세후 이자, 총 수령액까지 한 화면에서 바로 보여줍니다.  
@@ -35,8 +30,6 @@ thumbnail: '/images/blog/savings-calculator-guide/thumbnail-v1.webp'
 
 - [예금·적금 계산기 바로가기](/tools/savings-calculator)
 - [도구 전체 보기](/tools)
-
-![예금·적금 계산기 첫 화면](/images/blog/savings-calculator-guide/01-savings-calculator-overview.webp)
 
 ### 먼저 어떤 탭을 써야 하는지 구분하세요
 
@@ -53,7 +46,7 @@ thumbnail: '/images/blog/savings-calculator-guide/thumbnail-v1.webp'
 
 #### 1. 예치금액, 금리, 기간을 입력합니다
 
-![예금 입력 화면](/images/blog/savings-calculator-guide/02-deposit-input.webp)
+<img src="/images/blog/savings-calculator-guide/11-deposit-input.webp" alt="예치금액 1,000만원, 연 이자율 3.5%, 기간 1년을 입력한 화면" width="320" height="630" loading="lazy" class="mx-auto" />
 
 예금 탭은 아래 순서대로 넣으면 어렵지 않습니다.
 
@@ -67,7 +60,7 @@ thumbnail: '/images/blog/savings-calculator-guide/thumbnail-v1.webp'
 
 #### 2. 계산 결과에서 세후 수령액을 확인합니다
 
-![예금 계산 결과](/images/blog/savings-calculator-guide/03-deposit-result.webp)
+<img src="/images/blog/savings-calculator-guide/12-deposit-result.webp" alt="예금 계산 결과. 세후 이자 296,100원, 총 수령액 10,296,100원" width="320" height="442" loading="lazy" class="mx-auto" />
 
 예시 값으로 계산하면 결과는 이렇게 나옵니다.
 
@@ -81,8 +74,6 @@ thumbnail: '/images/blog/savings-calculator-guide/thumbnail-v1.webp'
 
 #### 3. 월별 상세 화면에서 흐름을 더 자세히 봅니다
 
-![예금 월별 상세 화면](/images/blog/savings-calculator-guide/04-deposit-monthly-detail.webp)
-
 계산 뒤에 열리는 `월별 이자 상세` 화면에서는 이런 내용을 더 자세히 볼 수 있습니다.
 
 - 상단 요약 카드: 현재 입력한 조건과 총 수령액
@@ -95,7 +86,7 @@ thumbnail: '/images/blog/savings-calculator-guide/thumbnail-v1.webp'
 
 #### 1. 월 납입금액 기준으로 입력합니다
 
-![적금 입력 화면](/images/blog/savings-calculator-guide/05-installment-input.webp)
+<img src="/images/blog/savings-calculator-guide/13-installment-input.webp" alt="월 납입금액 50만원, 연 이자율 4%, 기간 1년을 입력한 화면" width="320" height="648" loading="lazy" class="mx-auto" />
 
 적금 탭도 구조는 비슷하지만, `예치금액` 대신 `월 납입금액`을 넣는다는 점이 핵심입니다.
 
@@ -111,7 +102,7 @@ thumbnail: '/images/blog/savings-calculator-guide/thumbnail-v1.webp'
 
 #### 2. 총 납입액과 만기 수령액을 함께 봅니다
 
-![적금 계산 결과](/images/blog/savings-calculator-guide/06-installment-result.webp)
+<img src="/images/blog/savings-calculator-guide/14-installment-result.webp" alt="적금 계산 결과. 세후 이자 109,980원, 총 수령액 6,109,980원" width="320" height="442" loading="lazy" class="mx-auto" />
 
 예시 값으로 계산하면 결과는 이렇게 읽으면 됩니다.
 
@@ -134,7 +125,7 @@ thumbnail: '/images/blog/savings-calculator-guide/thumbnail-v1.webp'
 
 ### 링크 공유는 이렇게 쓰면 됩니다
 
-계산 결과 카드 오른쪽 위의 `공유` 아이콘을 누르면 현재 입력한 조건이 포함된 URL이 복사됩니다.
+계산 결과 카드 오른쪽 위의 `공유` 아이콘을 누르면 현재 입력한 조건이 포함된 URL이 복사됩니다. **금액과 금리도 링크에 담기므로** 보여 주고 싶지 않다면 공유하지 마세요.
 
 - 내가 넣은 금액과 기간 조건을 다른 사람에게 그대로 보내고 싶을 때
 - 예금 조건과 적금 조건을 저장해두고 비교하고 싶을 때
@@ -147,10 +138,16 @@ thumbnail: '/images/blog/savings-calculator-guide/thumbnail-v1.webp'
 
 ### 예시 입력값 요약
 
-| 계산 유형 | 금액 조건      | 금리    | 기간 | 이자 방식 | 과세 방식 | 결과                   |
-| --------- | -------------- | ------- | ---- | --------- | --------- | ---------------------- |
-| 예금      | 1,000만원 예치 | 연 3.5% | 1년  | 단리      | 일반과세  | 총 수령액 10,296,100원 |
-| 적금      | 월 50만원 납입 | 연 4.0% | 1년  | 단리      | 일반과세  | 총 수령액 6,109,980원  |
+<div class="break-keep">
+
+| 예시 조건                    |        총 수령액 |
+| ---------------------------- | ---------------: |
+| 예금 1,000만원, 연 3.5%, 1년 | **10,296,100원** |
+| 적금 월 50만원, 연 4.0%, 1년 |  **6,109,980원** |
+
+</div>
+
+두 예시 모두 단리와 일반과세로 계산했습니다.
 
 한 번 흐름을 익혀두면 다음부터는 금액, 금리, 기간만 바꿔 보면서 원하는 조건을 금방 비교할 수 있습니다.
 
