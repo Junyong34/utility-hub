@@ -39,6 +39,29 @@ export function generateToolMetadata(toolId: string): Metadata {
   return buildToolMetadata(CATALOG_SITE_CONTEXT, requireToolConfig(toolId));
 }
 
+/** 카탈로그에 등록하기 전인 도구도 같은 형식의 메타데이터를 쓰게 한다. */
+export function createManifestMetadata(tool: ToolConfig): Metadata {
+  return buildToolMetadata(CATALOG_SITE_CONTEXT, tool);
+}
+
+export function createManifestStructuredDataArray(
+  tool: ToolConfig
+): ToolStructuredDataItem[] {
+  return toStructuredDataArray(buildToolStructuredData(SITE_CONFIG, tool));
+}
+
+function toStructuredDataArray({
+  webPage,
+  breadcrumb,
+  application,
+  faq,
+  howTo,
+}: ToolStructuredData): ToolStructuredDataItem[] {
+  return [webPage, breadcrumb, application, faq, howTo].filter(
+    (item): item is Exclude<typeof item, null> => item !== null
+  );
+}
+
 export function generateToolsMainMetadata(): Metadata {
   return buildToolsMainMetadata(CATALOG_SITE_CONTEXT);
 }
@@ -81,12 +104,7 @@ export function createToolsMainStructuredData(): ReturnType<
 export function getToolStructuredDataArray(
   toolId: string
 ): ToolStructuredDataItem[] {
-  const { webPage, breadcrumb, application, faq, howTo } =
-    createToolStructuredData(toolId);
-
-  return [webPage, breadcrumb, application, faq, howTo].filter(
-    (item): item is Exclude<typeof item, null> => item !== null
-  );
+  return toStructuredDataArray(createToolStructuredData(toolId));
 }
 
 export function getToolSubPageStructuredDataArray(options: {
@@ -96,12 +114,7 @@ export function getToolSubPageStructuredDataArray(options: {
   description: string;
   breadcrumbs: BreadcrumbLink[];
 }): ToolStructuredDataItem[] {
-  const { webPage, breadcrumb, application, faq, howTo } =
-    createToolSubPageStructuredData(options);
-
-  return [webPage, breadcrumb, application, faq, howTo].filter(
-    (item): item is Exclude<typeof item, null> => item !== null
-  );
+  return toStructuredDataArray(createToolSubPageStructuredData(options));
 }
 
 export function getToolsMainStructuredDataArray(): ToolStructuredDataItem[] {

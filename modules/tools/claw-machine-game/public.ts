@@ -1,3 +1,4 @@
+export { CLAW_MACHINE_GAME_MANIFEST } from './domain/manifest.ts';
 export { toMachineDirection } from './domain/aim-direction.ts';
 export {
   STARTING_COINS,
