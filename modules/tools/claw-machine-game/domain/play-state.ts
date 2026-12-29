@@ -1,0 +1,43 @@
+export type PlayPhase =
+  | 'AIMING'
+  | 'DESCENDING'
+  | 'GRABBING'
+  | 'ASCENDING'
+  | 'RETURNING'
+  | 'DROPPING'
+  | 'RESULT';
+
+export type PlayEvent =
+  | 'DROP_PRESSED'
+  | 'TOUCHED'
+  | 'CLOSED'
+  | 'REACHED_TOP'
+  | 'REACHED_CHUTE'
+  | 'SETTLED'
+  | 'NEXT_PLAY';
+
+const TRANSITIONS: Readonly<
+  Record<PlayPhase, Partial<Record<PlayEvent, PlayPhase>>>
+> = {
+  AIMING: { DROP_PRESSED: 'DESCENDING' },
+  // 내려가는 중에 한 번 더 누르면 그 높이에서 멈추고 오므린다.
+  DESCENDING: { DROP_PRESSED: 'GRABBING', TOUCHED: 'GRABBING' },
+  GRABBING: { CLOSED: 'ASCENDING' },
+  ASCENDING: { REACHED_TOP: 'RETURNING' },
+  RETURNING: { REACHED_CHUTE: 'DROPPING' },
+  DROPPING: { SETTLED: 'RESULT' },
+  RESULT: { NEXT_PLAY: 'AIMING' },
+};
+
+/** 지금 상태에서 받을 수 없는 일은 무시하고 상태를 그대로 둔다. */
+export function advancePhase(phase: PlayPhase, event: PlayEvent): PlayPhase {
+  return TRANSITIONS[phase][event] ?? phase;
+}
+
+export function canAim(phase: PlayPhase): boolean {
+  return phase === 'AIMING';
+}
+
+export function canPressDrop(phase: PlayPhase): boolean {
+  return phase === 'AIMING' || phase === 'DESCENDING';
+}

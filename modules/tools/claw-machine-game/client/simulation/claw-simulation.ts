@@ -1,0 +1,620 @@
+import type RAPIER from '@dimforge/rapier3d-compat';
+
+import { DOLLS, type ColliderShape, type DollId } from '../../domain/dolls.ts';
+import {
+  toMotorStiffness,
+  type ChuteSpec,
+  type MachineSpec,
+} from '../../domain/machines.ts';
+import { advancePhase, type PlayPhase } from '../../domain/play-state.ts';
+
+export type RapierModule = typeof RAPIER;
+
+export interface Vector {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface Rotation extends Vector {
+  w: number;
+}
+
+export interface Pose {
+  position: Vector;
+  rotation: Rotation;
+}
+
+export interface DollPlacement extends Pose {
+  id: DollId;
+  scale?: number;
+}
+
+export interface ClawInput {
+  /** 화면이 아니라 기계 기준 방향. -1~1 */
+  moveX?: number;
+  moveZ?: number;
+  /** 이번 단계에 집게를 돌릴 칸 수. 한 칸은 15도다. */
+  turnSteps?: number;
+  /** 내리기 버튼을 이번 단계에 눌렀는지 */
+  drop?: boolean;
+}
+
+export interface ClawSnapshot {
+  phase: PlayPhase;
+  hub: Pose;
+  /** 집게가 열릴 때 쓰는 목표 방향(라디안) */
+  yaw: number;
+  fingers: Pose[];
+  dolls: (Pose & { id: DollId; scale: number; caught: boolean })[];
+  /** 이번 판에 출구로 들어온 인형의 번호. 없으면 빈 배열 */
+  caughtThisPlay: number[];
+}
+
+export interface ClawSimulationOptions {
+  machine: MachineSpec;
+  dolls: readonly DollPlacement[];
+  gripPower: number;
+}
+
+export const STEP_SECONDS = 1 / 60;
+export const FINGER_HALF_THICKNESS = 0.075;
+export const FINGER_HALF_WIDTH = 0.13;
+/** 발의 옆모습. 관절에서 끝까지 [바깥쪽, 위쪽] 좌표이며 이 점들을 상자로 잇는다. */
+export const FINGER_PROFILE: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [0.42, -0.22],
+  [0.68, -0.75],
+  [0.56, -1.25],
+  [0.2, -1.55],
+];
+
+const GRAVITY = -30;
+const DOLL_FRICTION = 0.9;
+const TURN_STEP = Math.PI / 12;
+const TURN_SPEED = Math.PI / 60;
+const AIM_SPEED = 0.05;
+/** 손을 떼면 0.15초 안에 멈추도록 하는 속도 변화 비율 */
+const AIM_RESPONSE = 0.25;
+const LIFT_SPEED = 0.03;
+const CARRY_SPEED = 0.03;
+const OPEN_ANGLE = 0.42;
+/** 놓을 때는 더 크게 벌려 목이나 뿔이 발에 걸려 남지 않게 한다. */
+const RELEASE_ANGLE = 0.9;
+const CLOSED_ANGLE = -0.6;
+const OPEN_STIFFNESS = 300;
+const MOTOR_DAMPING = 0.12;
+const CLOSE_STEPS = 50;
+const MIN_HUB_HEIGHT = 1.72;
+/** 발이 이보다 깊게 눌리면 하강을 멈춘다. */
+const PRESS_DEPTH = 0.04;
+/** 벌린 뒤에도 인형이 걸려 있으면 이때부터 집게를 위아래로 턴다. */
+const SHAKE_AFTER_STEPS = 45;
+const SHAKE_HEIGHT = 0.4;
+const SHAKE_PERIOD = 8;
+const CAUGHT_STEPS = 30;
+/** 긴 인형이 출구 위에 가로로 놓여도 무게중심이 안쪽이면 뽑은 것으로 본다. */
+const RIM_TOLERANCE = 0.2;
+const MAX_DROP_STEPS = 240;
+
+// 유리는 인형만 막는다. 발이 벽에 걸려 관절이 벌어지는 일을 없앤다.
+const GROUP = { solid: 1, finger: 2, glass: 4 } as const;
+const groups = (member: number, filter: number) => (member << 16) | filter;
+const DOLL_GROUPS = groups(GROUP.solid, 0xffff);
+const FLOOR_GROUPS = groups(GROUP.solid, 0xffff);
+const GLASS_GROUPS = groups(GROUP.glass, GROUP.solid);
+const FINGER_GROUPS = groups(GROUP.finger, GROUP.solid);
+
+interface Doll {
+  id: DollId;
+  scale: number;
+  body: RAPIER.RigidBody;
+  insideSteps: number;
+  caught: boolean;
+}
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function yawRotation(yaw: number): Rotation {
+  return { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) };
+}
+
+function tiltRotation(tilt: number): Rotation {
+  return { x: 0, y: 0, z: Math.sin(tilt / 2), w: Math.cos(tilt / 2) };
+}
+
+function readPose(body: RAPIER.RigidBody): Pose {
+  const { x, y, z } = body.translation();
+  const rotation = body.rotation();
+  return {
+    position: { x, y, z },
+    rotation: { x: rotation.x, y: rotation.y, z: rotation.z, w: rotation.w },
+  };
+}
+
+function createDollCollider(
+  R: RapierModule,
+  shape: ColliderShape,
+  scale: number
+) {
+  const [x, y, z] = shape.at;
+  let desc: RAPIER.ColliderDesc;
+  if (shape.kind === 'ball') {
+    desc = R.ColliderDesc.ball(shape.radius * scale);
+  } else if (shape.kind === 'capsule') {
+    desc = R.ColliderDesc.capsule(
+      (shape.length / 2) * scale,
+      shape.radius * scale
+    ).setRotation(tiltRotation(shape.tilt));
+  } else {
+    const [halfX, halfY, halfZ] = shape.half;
+    desc = R.ColliderDesc.cuboid(halfX * scale, halfY * scale, halfZ * scale);
+  }
+  return desc
+    .setTranslation(x * scale, y * scale, z * scale)
+    .setFriction(DOLL_FRICTION)
+    .setRestitution(0)
+    .setCollisionGroups(DOLL_GROUPS);
+}
+
+/**
+ * 뽑기 기계 한 대의 물리. 한 번의 step이 1/60초다.
+ * 확률을 쓰지 않으며 인형을 집게에 붙이지도 않는다. 발의 모터 힘과 마찰로만 든다.
+ */
+export class ClawSimulation {
+  private readonly world: RAPIER.World;
+  private readonly machine: MachineSpec;
+  private readonly R: RapierModule;
+  private readonly hub: RAPIER.RigidBody;
+  private readonly fingers: RAPIER.RigidBody[] = [];
+  private readonly joints: RAPIER.RevoluteImpulseJoint[] = [];
+  private readonly dolls: Doll[];
+  private readonly chuteSensor: RAPIER.Collider;
+  private readonly fingerHandles = new Set<number>();
+  private phase: PlayPhase = 'AIMING';
+  private phaseSteps = 0;
+  private position: Vector;
+  private velocity = { x: 0, z: 0 };
+  private yaw = 0;
+  private targetYaw = 0;
+  private gripPower: number;
+  private caughtThisPlay: number[] = [];
+
+  constructor(R: RapierModule, options: ClawSimulationOptions) {
+    this.R = R;
+    this.machine = options.machine;
+    this.gripPower = options.gripPower;
+    this.world = new R.World({ x: 0, y: GRAVITY, z: 0 });
+    this.world.timestep = STEP_SECONDS;
+    this.world.integrationParameters.numSolverIterations = 8;
+    // 발이 인형 속으로 파고드는 판을 줄인다.
+    this.world.integrationParameters.numInternalPgsIterations = 4;
+    this.position = { x: 0, y: options.machine.claw.travelHeight, z: 0 };
+    this.chuteSensor = this.addCabinet();
+    this.dolls = options.dolls.map(placement => this.addDoll(placement));
+    this.hub = this.addClaw();
+    this.setFingers(OPEN_ANGLE, OPEN_STIFFNESS);
+  }
+
+  setGripPower(gripPower: number) {
+    this.gripPower = gripPower;
+  }
+
+  step(input: ClawInput = {}): PlayPhase {
+    if (this.phase === 'AIMING') this.aim(input);
+    if (input.drop) this.press();
+    this.phaseSteps += 1;
+
+    if (this.phase === 'DESCENDING') {
+      if (this.hasTouched()) this.enter(advancePhase(this.phase, 'TOUCHED'));
+      else this.position.y -= LIFT_SPEED;
+    } else if (this.phase === 'GRABBING') {
+      if (this.phaseSteps > CLOSE_STEPS)
+        this.enter(advancePhase(this.phase, 'CLOSED'));
+    } else if (this.phase === 'ASCENDING') {
+      this.position.y = Math.min(
+        this.machine.claw.travelHeight,
+        this.position.y + LIFT_SPEED
+      );
+      if (this.position.y >= this.machine.claw.travelHeight)
+        this.enter(advancePhase(this.phase, 'REACHED_TOP'));
+    } else if (this.phase === 'RETURNING') {
+      if (this.moveToChute())
+        this.enter(advancePhase(this.phase, 'REACHED_CHUTE'));
+    } else if (this.phase === 'DROPPING') {
+      this.shakeOffHangingDoll();
+    }
+
+    this.hub.setNextKinematicTranslation(this.position);
+    this.hub.setNextKinematicRotation(yawRotation(this.yaw));
+    this.world.step();
+    this.checkChute();
+
+    if (
+      this.phase === 'DROPPING' &&
+      (this.phaseSteps > MAX_DROP_STEPS || this.caughtThisPlay.length > 0)
+    ) {
+      this.enter(advancePhase(this.phase, 'SETTLED'));
+    }
+    return this.phase;
+  }
+
+  /** 결과를 본 뒤 다음 판을 시작한다. 인형은 그 자리에 남는다. */
+  nextPlay() {
+    if (this.phase !== 'RESULT') return;
+    this.enter(advancePhase(this.phase, 'NEXT_PLAY'));
+    this.caughtThisPlay = [];
+  }
+
+  snapshot(): ClawSnapshot {
+    return {
+      phase: this.phase,
+      hub: readPose(this.hub),
+      yaw: this.targetYaw,
+      fingers: this.fingers.map(readPose),
+      dolls: this.dolls.map(({ id, scale, caught, body }) => ({
+        id,
+        scale,
+        caught,
+        ...readPose(body),
+      })),
+      caughtThisPlay: [...this.caughtThisPlay],
+    };
+  }
+
+  /** 인형의 무게중심. 자동 시험에서 조준점을 정할 때 쓴다. */
+  dollCenter(index: number): Vector {
+    const { x, y, z } = this.dolls[index].body.worldCom();
+    return { x, y, z };
+  }
+
+  /** 지금 발이 인형 속으로 가장 깊게 들어간 거리 */
+  fingerDepth(): number {
+    let deepest = 0;
+    for (const finger of this.fingers) {
+      for (let i = 0; i < finger.numColliders(); i += 1) {
+        const collider = finger.collider(i);
+        this.world.contactPairsWith(collider, other => {
+          this.world.contactPair(collider, other, manifold => {
+            for (let k = 0; k < manifold.numContacts(); k += 1) {
+              deepest = Math.max(deepest, -manifold.contactDist(k));
+            }
+          });
+        });
+      }
+    }
+    return deepest;
+  }
+
+  dispose() {
+    this.world.free();
+  }
+
+  private enter(phase: PlayPhase) {
+    if (phase === this.phase) return;
+    this.phase = phase;
+    this.phaseSteps = 0;
+    if (phase === 'GRABBING') {
+      this.setFingers(CLOSED_ANGLE, toMotorStiffness(this.gripPower));
+    } else if (phase === 'DROPPING') {
+      this.setFingers(RELEASE_ANGLE, OPEN_STIFFNESS);
+    } else if (phase === 'AIMING') {
+      this.position.y = this.machine.claw.travelHeight;
+      this.setFingers(OPEN_ANGLE, OPEN_STIFFNESS);
+    }
+  }
+
+  private press() {
+    this.enter(advancePhase(this.phase, 'DROP_PRESSED'));
+  }
+
+  private aim({ moveX = 0, moveZ = 0, turnSteps = 0 }: ClawInput) {
+    const { halfWidth, halfDepth, claw } = this.machine;
+    const length = Math.max(1, Math.hypot(moveX, moveZ));
+    const targetX = (moveX / length) * AIM_SPEED;
+    const targetZ = (moveZ / length) * AIM_SPEED;
+    this.velocity.x += (targetX - this.velocity.x) * AIM_RESPONSE;
+    this.velocity.z += (targetZ - this.velocity.z) * AIM_RESPONSE;
+    const limitX = halfWidth - claw.aimMargin;
+    const limitZ = halfDepth - claw.aimMargin;
+    this.position.x = clamp(this.position.x + this.velocity.x, -limitX, limitX);
+    this.position.z = clamp(this.position.z + this.velocity.z, -limitZ, limitZ);
+    this.targetYaw += turnSteps * TURN_STEP;
+    this.yaw += clamp(this.targetYaw - this.yaw, -TURN_SPEED, TURN_SPEED);
+  }
+
+  private moveToChute(): boolean {
+    const { x, z } = this.machine.chute;
+    const deltaX = x - this.position.x;
+    const deltaZ = z - this.position.z;
+    const distance = Math.hypot(deltaX, deltaZ);
+    if (distance <= CARRY_SPEED) {
+      this.position.x = x;
+      this.position.z = z;
+      return true;
+    }
+    this.position.x += (deltaX / distance) * CARRY_SPEED;
+    this.position.z += (deltaZ / distance) * CARRY_SPEED;
+    return false;
+  }
+
+  private shakeOffHangingDoll() {
+    const { travelHeight } = this.machine.claw;
+    const shakeSteps = this.phaseSteps - SHAKE_AFTER_STEPS;
+    const hanging = this.dolls.some(
+      doll => !doll.caught && doll.body.translation().y > travelHeight / 2
+    );
+    this.position.y =
+      shakeSteps > 0 && hanging
+        ? travelHeight -
+          Math.abs(Math.sin((shakeSteps * Math.PI) / SHAKE_PERIOD)) *
+            SHAKE_HEIGHT
+        : travelHeight;
+  }
+
+  /** 몸통 바로 아래에 인형이 닿거나, 발이 눌리거나, 바닥 높이면 멈춘다. */
+  private hasTouched(): boolean {
+    const { scale } = this.machine.claw;
+    if (this.position.y <= MIN_HUB_HEIGHT * scale) return true;
+    const ray = new this.R.Ray(
+      {
+        x: this.position.x,
+        y: this.position.y - 0.3 * scale,
+        z: this.position.z,
+      },
+      { x: 0, y: -1, z: 0 }
+    );
+    const hit = this.world.castRay(
+      ray,
+      0.12 * scale,
+      true,
+      undefined,
+      undefined,
+      undefined,
+      this.hub,
+      collider => !this.fingerHandles.has(collider.handle)
+    );
+    return hit !== null || this.fingerDepth() > PRESS_DEPTH;
+  }
+
+  private checkChute() {
+    const { chute } = this.machine;
+    this.dolls.forEach((doll, index) => {
+      if (doll.caught) return;
+      doll.insideSteps = this.isInChute(doll, chute) ? doll.insideSteps + 1 : 0;
+      if (doll.insideSteps < CAUGHT_STEPS) return;
+      doll.caught = true;
+      this.caughtThisPlay.push(index);
+      // 뽑은 인형이 출구에 쌓여 다음 인형을 막지 않게 치운다.
+      doll.body.setEnabled(false);
+    });
+  }
+
+  /** 센서는 살짝 닿아도 반응하므로 무게중심이 출구 안에 있는지도 본다. */
+  private isInChute(doll: Doll, chute: ChuteSpec): boolean {
+    const center = doll.body.worldCom();
+    if (
+      center.y > chute.rimHeight + RIM_TOLERANCE ||
+      Math.abs(center.x - chute.x) > chute.size / 2 ||
+      Math.abs(center.z - chute.z) > chute.size / 2
+    ) {
+      return false;
+    }
+    for (let i = 0; i < doll.body.numColliders(); i += 1) {
+      if (
+        this.world.intersectionPair(this.chuteSensor, doll.body.collider(i))
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private setFingers(angle: number, stiffness: number) {
+    for (const joint of this.joints) {
+      joint.configureMotorPosition(angle, stiffness, stiffness * MOTOR_DAMPING);
+    }
+  }
+
+  private addFixedBox(
+    half: [number, number, number],
+    at: [number, number, number],
+    collisionGroups: number
+  ) {
+    return this.world.createCollider(
+      this.R.ColliderDesc.cuboid(...half)
+        .setTranslation(...at)
+        .setFriction(0.8)
+        .setRestitution(0)
+        .setCollisionGroups(collisionGroups)
+    );
+  }
+
+  /** 바닥, 유리, 출구를 만들고 출구 센서를 돌려준다. */
+  private addCabinet(): RAPIER.Collider {
+    const { halfWidth, halfDepth, height, chute } = this.machine;
+    const half = chute.size / 2;
+    const left = chute.x - half;
+    const right = chute.x + half;
+    const back = chute.z - half;
+    const front = chute.z + half;
+    const floorBetween = (x0: number, x1: number, z0: number, z1: number) => {
+      if (x1 - x0 < 0.01 || z1 - z0 < 0.01) return;
+      this.addFixedBox(
+        [(x1 - x0) / 2, chute.depth / 2, (z1 - z0) / 2],
+        [(x0 + x1) / 2, -chute.depth / 2, (z0 + z1) / 2],
+        FLOOR_GROUPS
+      );
+    };
+    // 출구를 뺀 나머지 바닥. 출구 깊이만큼 두꺼워서 출구의 옆면이 된다.
+    floorBetween(-halfWidth, left, -halfDepth, halfDepth);
+    floorBetween(right, halfWidth, -halfDepth, halfDepth);
+    floorBetween(left, right, -halfDepth, back);
+    floorBetween(left, right, front, halfDepth);
+
+    const wall = 0.5;
+    const wallHeight = height / 2 + chute.depth;
+    const wallY = height / 2 - chute.depth;
+    for (const side of [-1, 1]) {
+      this.addFixedBox(
+        [wall, wallHeight, halfDepth + wall],
+        [side * (halfWidth + wall), wallY, 0],
+        GLASS_GROUPS
+      );
+      this.addFixedBox(
+        [halfWidth + wall, wallHeight, wall],
+        [0, wallY, side * (halfDepth + wall)],
+        GLASS_GROUPS
+      );
+    }
+
+    const rim = 0.04;
+    const rimHalf = chute.rimHeight / 2;
+    this.addFixedBox(
+      [rim, rimHalf, half],
+      [left - rim, rimHalf, chute.z],
+      GLASS_GROUPS
+    );
+    this.addFixedBox(
+      [half, rimHalf, rim],
+      [chute.x, rimHalf, back - rim],
+      GLASS_GROUPS
+    );
+    this.addFixedBox(
+      [half + wall, 0.5, half + wall],
+      [chute.x, -chute.depth - 0.5, chute.z],
+      FLOOR_GROUPS
+    );
+
+    const sensorHalf = (chute.depth + chute.rimHeight) / 2;
+    return this.world.createCollider(
+      this.R.ColliderDesc.cuboid(half, sensorHalf, half)
+        .setTranslation(chute.x, sensorHalf - chute.depth, chute.z)
+        .setSensor(true)
+        .setCollisionGroups(GLASS_GROUPS)
+    );
+  }
+
+  private addDoll({ id, position, rotation, scale = 1 }: DollPlacement): Doll {
+    const body = this.world.createRigidBody(
+      this.R.RigidBodyDesc.dynamic()
+        .setTranslation(position.x, position.y, position.z)
+        .setRotation(rotation)
+        .setAngularDamping(1.5)
+        .setLinearDamping(0.2)
+    );
+    const colliders = DOLLS[id].colliders.map(shape =>
+      this.world.createCollider(
+        createDollCollider(this.R, shape, scale).setDensity(1),
+        body
+      )
+    );
+    body.recomputeMassPropertiesFromColliders();
+    const density = (DOLLS[id].mass * scale ** 3) / body.mass();
+    for (const collider of colliders) collider.setDensity(density);
+    body.recomputeMassPropertiesFromColliders();
+    return { id, scale, body, insideSteps: 0, caught: false };
+  }
+
+  private addClaw(): RAPIER.RigidBody {
+    const { fingerCount, scale } = this.machine.claw;
+    const hub = this.world.createRigidBody(
+      this.R.RigidBodyDesc.kinematicPositionBased().setTranslation(
+        this.position.x,
+        this.position.y,
+        this.position.z
+      )
+    );
+    for (let index = 0; index < fingerCount; index += 1) {
+      const angle = (index * 2 * Math.PI) / fingerCount;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const anchor = {
+        x: cos * 0.3 * scale,
+        y: -0.05 * scale,
+        z: sin * 0.3 * scale,
+      };
+      const finger = this.world.createRigidBody(
+        this.R.RigidBodyDesc.dynamic()
+          .setTranslation(
+            this.position.x + anchor.x,
+            this.position.y + anchor.y,
+            this.position.z + anchor.z
+          )
+          // 몸통과 같은 방향에서 시작하고, 발마다의 방향은 충돌 모양에 넣는다.
+          .setCanSleep(false)
+      );
+      this.addFingerColliders(finger, angle, scale);
+      const joint = this.world.createImpulseJoint(
+        this.R.JointData.revolute(
+          anchor,
+          { x: 0, y: 0, z: 0 },
+          { x: -sin, y: 0, z: cos }
+        ),
+        hub,
+        finger,
+        true
+      );
+      this.fingers.push(finger);
+      this.joints.push(joint as RAPIER.RevoluteImpulseJoint);
+    }
+    return hub;
+  }
+
+  private addFingerColliders(
+    finger: RAPIER.RigidBody,
+    angle: number,
+    scale: number
+  ) {
+    for (const segment of fingerSegments(angle, scale)) {
+      const collider = this.world.createCollider(
+        this.R.ColliderDesc.cuboid(...segment.half)
+          .setTranslation(
+            segment.position.x,
+            segment.position.y,
+            segment.position.z
+          )
+          .setRotation(segment.rotation)
+          .setMass(0.08 * scale ** 2)
+          .setFriction(DOLL_FRICTION)
+          .setRestitution(0)
+          .setCollisionGroups(FINGER_GROUPS),
+        finger
+      );
+      this.fingerHandles.add(collider.handle);
+    }
+  }
+}
+
+/** 발 하나를 이루는 상자들. 화면과 물리가 같은 모양을 쓴다. */
+export function fingerSegments(angle: number, scale: number) {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const yaw = yawRotation(-angle);
+  return FINGER_PROFILE.slice(1).map(([endOut, endUp], index) => {
+    const [startOut, startUp] = FINGER_PROFILE[index];
+    const length = Math.hypot(endOut - startOut, endUp - startUp);
+    const lean = Math.atan2(endOut - startOut, startUp - endUp) / 2;
+    const out = ((startOut + endOut) / 2) * scale;
+    return {
+      half: [
+        FINGER_HALF_THICKNESS * scale,
+        (length / 2 + 0.03) * scale,
+        FINGER_HALF_WIDTH * scale,
+      ] as [number, number, number],
+      position: {
+        x: out * cos,
+        y: ((startUp + endUp) / 2) * scale,
+        z: out * sin,
+      },
+      rotation: {
+        x: yaw.y * Math.sin(lean),
+        y: yaw.y * Math.cos(lean),
+        z: yaw.w * Math.sin(lean),
+        w: yaw.w * Math.cos(lean),
+      },
+    };
+  });
+}

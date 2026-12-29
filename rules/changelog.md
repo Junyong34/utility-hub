@@ -4,6 +4,11 @@
 
 ## 2026-12-29
 
+### 3D 인형뽑기 1단계: 집게 물리
+
+- 화면 없이 도는 집게 물리(`modules/tools/claw-machine-game`)와 자동 시험 `pnpm simulate-claw`를 추가했다. 확률이나 부착 없이 마찰과 발의 힘만으로 인형을 든다. 아직 페이지는 없다.
+- 물리 엔진 `@dimforge/rapier3d-compat` 0.19.2를 추가했다.
+
 ### 3D 인형뽑기 게임 구현 계획
 
 - 손맛 시제품부터 공개까지 9단계로 나눈 [구현 계획](../docs/plans/2026-12-29-claw-machine-game-plan.md)을 추가했다. 3단계를 통과하지 못하면 중단한다.

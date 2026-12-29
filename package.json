@@ -34,9 +34,11 @@
     "update-lotto": "node --experimental-strip-types scripts/lotto/collect.mjs",
     "collect-rates": "node --env-file-if-exists=.env --experimental-strip-types scripts/rates/collect.mjs",
     "collect-apartments": "node --env-file-if-exists=.env --experimental-strip-types scripts/apartments/collect.mjs",
+    "simulate-claw": "node --experimental-strip-types scripts/claw-machine/simulate.mjs",
     "report-apartment-sales": "node --env-file-if-exists=.env --experimental-strip-types scripts/apartments/sales-match-report.mjs"
   },
   "dependencies": {
+    "@dimforge/rapier3d-compat": "0.19.2",
     "@radix-ui/react-checkbox": "^1.3.3",
     "@radix-ui/react-collapsible": "^1.1.12",
     "@radix-ui/react-popover": "^1.1.15",
