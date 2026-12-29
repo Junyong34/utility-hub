@@ -62,6 +62,7 @@
 - [Zento Google 파비콘과 아파트 매매 계산기 검색 개선 계획](./plans/2026-12-23-zento-google-favicon-and-purchase-calculator-plan.md)
 - [첫 아파트 매매를 위한 대출 한도 안내와 정책 관리 계획](./plans/2026-12-25-home-buying-loan-guidance-plan.md)
 - [주담대 갈아타기 계산기 계획](./plans/2026-12-27-mortgage-refinance-calculator-plan.md)
+- [3D 인형뽑기 게임 구현 계획](./plans/2026-12-29-claw-machine-game-plan.md)
 - [블로그 목록 썸네일 제작 기준과 클릭률 검증 계획](./plans/2026-12-27-blog-list-thumbnails-plan.md)
 - [로또 번호 추천 재미·재방문 개선 계획](./plans/2026-12-27-lotto-recommend-engagement-plan.md)
 - [2027년 기준 갱신 계획](./plans/2026-12-27-policy-2027-update-plan.md)
