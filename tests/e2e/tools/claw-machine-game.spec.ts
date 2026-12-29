@@ -22,7 +22,7 @@ test('동전을 넣고 키보드로 집게를 내리면 결과를 알리고 다�
     page.getByRole('switch', { name: /집게 위치 가이드/ })
   ).not.toBeChecked();
   await page.getByRole('button', { name: '확인' }).click();
-  await expect(game.getByText('대왕뽑기, 어려움, 인형 8개')).toBeVisible();
+  await expect(game.getByText('대왕뽑기, 어려움, 남은 인형 8개')).toBeVisible();
   await page.getByText('3개', { exact: true }).click();
   await page.getByRole('button', { name: '동전 3개 넣기' }).click();
   await expect(game.getByText('동전 7개')).toBeVisible();

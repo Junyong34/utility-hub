@@ -57,25 +57,27 @@ function playOnFirstDoll(session) {
   }
 }
 
-test('마지막 인형까지 뽑으면 새 인형이 놓이고 다시 동전을 기다린다고 알린다', t => {
-  const phases = [];
-  const session = new ClawSession(rapier, ({ phase }) => phases.push(phase));
+test('마지막 인형까지 뽑으면 빈 기계로 기다리고, 다른 기계를 놓으면 바로 이어진다', t => {
+  const updates = [];
+  const session = new ClawSession(rapier, update => updates.push(update));
   t.after(() => session.dispose());
   session.restock({ ...withMachine(session.settings, 'large'), dollCount: 4 });
 
-  let isRestocked = false;
-  for (let play = 0; play < 40 && !isRestocked; play += 1) {
+  for (let play = 0; play < 40; play += 1) {
     playOnFirstDoll(session);
-    isRestocked = session.nextPlay();
+    session.nextPlay();
+    if (updates.at(-1).remaining === 0) break;
   }
+  const { phase, remaining } = updates.at(-1);
+  assert.deepEqual({ phase, remaining }, { phase: 'READY', remaining: 0 });
 
-  assert.ok(isRestocked);
-  assert.equal(phases.at(-1), 'READY');
-  assert.equal(session.current.dolls.filter(doll => !doll.caught).length, 4);
-
+  session.restock(withMachine(session.settings, 'medium'));
   session.insertCoins(1, true);
   watch(session, 0.2);
-  assert.equal(phases.at(-1), 'STARTING');
+  assert.deepEqual(
+    { phase: updates.at(-1).phase, remaining: updates.at(-1).remaining },
+    { phase: 'STARTING', remaining: 18 }
+  );
 });
 
 test('문에서 인형을 다 꺼낸 뒤에 한 번만 알리고 앞모습으로 돌아간다', t => {

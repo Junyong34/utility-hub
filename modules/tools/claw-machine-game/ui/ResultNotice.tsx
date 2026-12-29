@@ -2,7 +2,9 @@ import type { CSSProperties } from 'react';
 
 import { DOLLS, type DollId } from '../domain/dolls.ts';
 import { MISS_MESSAGES, type MissReason } from '../domain/miss-reason.ts';
+import type { AfterSweep } from '../domain/after-sweep.ts';
 import { DollPicture } from './DollPicture.tsx';
+import { SweepCard } from './Sweep.tsx';
 
 export interface PlayResult {
   /** 뽑은 인형. 놓쳤으면 빈 배열 */
@@ -67,13 +69,22 @@ function MissCard({ reason }: { reason: MissReason }) {
 }
 
 /** 기계 위에 크게 떴다가 저절로 사라진다. 화면 낭독기에도 읽힌다. */
-export function ResultNotice({ result }: { result: PlayResult | null }) {
+export function ResultNotice({
+  result,
+  sweep,
+}: {
+  result: PlayResult | null;
+  /** 인형을 다 꺼낸 뒤에 넘긴다. 판 결과 대신 보여 준다. */
+  sweep: AfterSweep | null;
+}) {
   return (
     <div
       role="status"
       className="pointer-events-none absolute inset-0 z-20 grid place-items-center overflow-hidden break-keep px-6"
     >
-      {result && result.dollIds.length > 0 ? (
+      {sweep ? (
+        <SweepCard sweep={sweep} />
+      ) : result && result.dollIds.length > 0 ? (
         <>
           <Confetti />
           <SuccessCard dollIds={result.dollIds} />

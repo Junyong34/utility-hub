@@ -1,11 +1,6 @@
 export { CLAW_MACHINE_GAME_MANIFEST } from './domain/manifest.ts';
 export { toMachineDirection } from './domain/aim-direction.ts';
-export {
-  STARTING_COINS,
-  refillForTrial,
-  refundOnLeave,
-  spendCoins,
-} from './domain/coins.ts';
+export { STARTING_COINS } from './domain/coin-wallet.ts';
 export { DOLLS, DOLL_IDS } from './domain/dolls.ts';
 export type {
   ColliderShape,

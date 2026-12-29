@@ -1,6 +1,6 @@
 import Image from 'next/image';
 
-import { COIN_AMOUNTS, affordableAmount } from '../domain/coins.ts';
+import { COIN_AMOUNTS, affordableAmount } from '../domain/coin-wallet.ts';
 import { Choices } from './Choices.tsx';
 
 const ASSETS = '/images/claw-machine-game';

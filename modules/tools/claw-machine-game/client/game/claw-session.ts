@@ -32,6 +32,8 @@ export interface PlayUpdate {
   secondsLeft: number | null;
   caught: DollId[];
   missReason: MissReason | null;
+  /** 기계 안에 남은 인형 수 */
+  remaining: number;
 }
 
 const CENTERED: StickDirection = { x: 0, y: 0 };
@@ -145,16 +147,10 @@ export class ClawSession {
     this.publish();
   }
 
-  /**
-   * 다음 동전을 기다린다. 기계가 비었으면 새 인형을 놓고 true를 돌려준다.
-   * 새 물리는 처음부터 READY라서, 상태가 바뀐 것을 먼저 알려야 화면이 멈추지 않는다.
-   */
-  nextPlay(): boolean {
+  /** 다음 동전을 기다린다. 기계가 비어 있어도 인형은 그대로 두니 restock을 부른다. */
+  nextPlay() {
     this.simulation.nextPlay();
     this.publish();
-    const isEmpty = this.current.dolls.every(({ caught }) => caught);
-    if (isEmpty) this.restock();
-    return isEmpty;
   }
 
   /** 인형을 다시 놓는다. 인형 수가 그대로면 다른 배치를 쓴다. */
@@ -303,6 +299,7 @@ export class ClawSession {
       phase: next.phase,
       secondsLeft: next.secondsLeft,
       missReason: next.missReason,
+      remaining: next.dolls.filter(doll => !doll.caught).length,
       caught: next.caughtThisPlay.map(index => next.dolls[index].id),
     });
   }
