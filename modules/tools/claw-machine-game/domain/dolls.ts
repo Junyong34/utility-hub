@@ -1,0 +1,157 @@
+export type Vector3Tuple = readonly [x: number, y: number, z: number];
+
+/** 인형 밑면 가운데가 원점이다. tilt는 z축 회전(라디안)이다. */
+export type ColliderShape =
+  | { kind: 'ball'; radius: number; at: Vector3Tuple }
+  | {
+      kind: 'capsule';
+      radius: number;
+      /** 양 끝 반구를 뺀 가운데 길이 */
+      length: number;
+      at: Vector3Tuple;
+      tilt: number;
+    }
+  | { kind: 'box'; half: Vector3Tuple; at: Vector3Tuple };
+
+export const DOLL_IDS = [
+  'trex',
+  'brachio',
+  'tri',
+  'fox',
+  'otter',
+  'hedgehog',
+  'raccoon',
+  'sheep',
+] as const;
+
+export type DollId = (typeof DOLL_IDS)[number];
+
+export interface DollSpec {
+  id: DollId;
+  name: string;
+  mass: number;
+  colliders: readonly ColliderShape[];
+}
+
+function ball(radius: number, ...at: [number, number, number]): ColliderShape {
+  return { kind: 'ball', radius, at };
+}
+
+function capsule(
+  radius: number,
+  length: number,
+  at: Vector3Tuple,
+  tilt = 0
+): ColliderShape {
+  return { kind: 'capsule', radius, length, at, tilt };
+}
+
+function box(half: Vector3Tuple, at: Vector3Tuple): ColliderShape {
+  return { kind: 'box', half, at };
+}
+
+/**
+ * 집게가 걸릴 부위만 단순 도형으로 만든다. 볼과 눈 같은 장식은 뺀다.
+ * 발이 닿는 곳에는 얇은 상자를 쓰지 않는다. 발이 뚫고 들어가 끼기 쉽다.
+ */
+export const DOLLS: Readonly<Record<DollId, DollSpec>> = {
+  trex: {
+    id: 'trex',
+    name: '티라노',
+    mass: 1.4,
+    colliders: [
+      ball(0.56, 0, 0.76, -0.04),
+      ball(0.52, 0, 1.92, 0.06),
+      ball(0.38, 0, 1.78, 0.6),
+      ball(0.23, 0.45, 0.22, 0.14),
+      ball(0.23, -0.45, 0.22, 0.14),
+      ball(0.28, 0, 0.5, -0.85),
+    ],
+  },
+  brachio: {
+    id: 'brachio',
+    name: '브라키오',
+    mass: 1.3,
+    colliders: [
+      capsule(0.48, 0.5, [0.2, 0.96, 0], Math.PI / 2),
+      capsule(0.21, 0.95, [-0.72, 1.85, 0.05], 0.12),
+      ball(0.3, -0.82, 2.64, 0.25),
+      ball(0.2, 1.3, 0.66, 0.08),
+      box([0.68, 0.3, 0.44], [0.12, 0.3, 0]),
+    ],
+  },
+  tri: {
+    id: 'tri',
+    name: '트리케라',
+    mass: 1.4,
+    colliders: [
+      ball(0.58, 0, 0.8, -0.35),
+      capsule(0.34, 0.86, [0, 1.52, 0.08], Math.PI / 2),
+      ball(0.48, 0, 1.03, 0.65),
+      capsule(0.08, 0.4, [0.33, 1.76, 0.88]),
+      capsule(0.08, 0.4, [-0.33, 1.76, 0.88]),
+      box([0.56, 0.28, 0.6], [0, 0.28, -0.25]),
+    ],
+  },
+  fox: {
+    id: 'fox',
+    name: '꼬리 안은 여우',
+    mass: 1,
+    colliders: [
+      ball(0.5, 0, 0.56, 0),
+      ball(0.56, 0, 1.34, 0.02),
+      ball(0.33, 0.85, 0.42, 0.1),
+      ball(0.32, 0.4, 0.58, 0.6),
+      capsule(0.16, 0.14, [0.47, 1.83, 0], -0.32),
+      capsule(0.16, 0.14, [-0.47, 1.83, 0], 0.32),
+    ],
+  },
+  otter: {
+    id: 'otter',
+    name: '조개 수달',
+    mass: 0.9,
+    colliders: [
+      ball(0.55, 0, 0.6, 0.02),
+      ball(0.54, 0, 1.45, 0.02),
+      ball(0.2, 0.3, 0.16, 0.36),
+      ball(0.2, -0.3, 0.16, 0.36),
+      ball(0.2, 0.55, 0.2, -0.5),
+    ],
+  },
+  hedgehog: {
+    id: 'hedgehog',
+    name: '밤송이 고슴도치',
+    mass: 0.8,
+    colliders: [
+      ball(0.78, 0, 0.82, -0.16),
+      ball(0.24, 0, 0.74, 0.52),
+      ball(0.16, 0.27, 0.14, 0.42),
+      ball(0.16, -0.27, 0.14, 0.42),
+    ],
+  },
+  raccoon: {
+    id: 'raccoon',
+    name: '줄꼬리 너구리',
+    mass: 1.1,
+    colliders: [
+      ball(0.55, 0, 0.58, 0.02),
+      ball(0.57, 0, 1.42, 0.02),
+      ball(0.2, 0.3, 0.16, 0.36),
+      ball(0.2, -0.3, 0.16, 0.36),
+      capsule(0.2, 0.5, [0.8, 0.65, -0.28], -0.7),
+    ],
+  },
+  sheep: {
+    id: 'sheep',
+    name: '구름 양',
+    mass: 0.7,
+    colliders: [
+      ball(0.72, 0, 0.78, -0.05),
+      ball(0.42, 0, 1.25, 0.42),
+      capsule(0.13, 0.12, [0.3, 0.17, 0.22]),
+      capsule(0.13, 0.12, [-0.3, 0.17, 0.22]),
+      capsule(0.13, 0.12, [0.3, 0.17, -0.3]),
+      capsule(0.13, 0.12, [-0.3, 0.17, -0.3]),
+    ],
+  },
+};

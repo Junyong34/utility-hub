@@ -20,9 +20,10 @@ Zento는 집을 사고 옮기는 사람이 필요한 현금·대출·이사 비�
 - **아파트 탐색·리포트(1차 구현 중)**: `/home-buying/apartments`, `/home-buying/apartments/report`, API `/api/apartments/{search,detail,section,district-sales}`
 - **도구**: `/tools`와 `/tools/<tool-id>`. 부동산·세금·대출·청약 계산기와 이삿짐 톤수 계산기, 생활 도구(로또, 끝자리 게임)
 - **블로그**: `/blog`, `/blog/[category]`, `/blog/[category]/[slug]`, `/api/posts`, `/rss.xml`
+- **인형뽑기 시제품**: `/tools/claw-machine-game`(noindex, 도구 카탈로그 미등록). 단계와 공개 조건은 `docs/plans/2026-12-29-claw-machine-game-plan.md`
 - **보조 페이지**: `/benefits`(푸터에서만 연결), `/about`, `/faq`
 - **내부용 OG 제작**: `/tools/og-image-studio`, `/api/og/custom`
-- **Route group**: `app/(site)`(일반 화면, 루트 layout), `app/(apartments-explore)`, `app/(purchase-report)`(각자 전용 layout), `app/(meta)`(sitemap)
+- **Route group**: `app/(site)`(일반 화면, 루트 layout), `app/(apartments-explore)`, `app/(purchase-report)`, `app/(claw-game)`(각자 전용 layout), `app/(meta)`(sitemap)
 
 ### 종료·보존 영역
 
