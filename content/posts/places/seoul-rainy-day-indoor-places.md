@@ -1,6 +1,7 @@
 ---
 title: '서울 비 오는 날 아이랑 갈 만한 실내 장소'
 date: '2026-06-12'
+updatedAt: '2026-12-29'
 author: 'Zento 편집실'
 excerpt: '서울에서 비 오는 날 아이와 갈 실내 장소를 강서·송파·광진·도봉·용산·종로 생활권으로 나눠 아이 연령과 비용, 예약·주차 조건을 비교했습니다.'
 tags:
@@ -38,15 +39,19 @@ indoorOutdoor: 'indoor'
 
 ## 지역·연령·비용별 장소 비교
 
+<div class="break-keep">
+
 <!-- prettier-ignore -->
-| 장소 | 지역 | 권장 연령 | 비용 | 예약 | 주차 | 이럴 때 추천 |
-| --- | --- | --- | --- | --- | --- | --- |
-| 국립어린이박물관            | 용산구 | 1~6세     | 유료      | 필요      | 가능 | 만지고 체험하는 전시       |
-| 서울상상나라                | 광진구 | 1~6세     | 유료      | 필요      | 가능 | 놀이와 전시를 길게 즐길 때 |
-| 송파책박물관 북키움         | 송파구 | 1~6세     | 무료      | 필요      | 가능 | 책 중심의 차분한 코스      |
-| 국립항공박물관              | 강서구 | 3~6세     | 부분 무료 | 공식 확인 | 가능 | 비행기·교통 관심 아이      |
-| 서울생활사박물관 옴팡놀이터 | 노원구 | 1~6세     | 무료      | 필요      | 불가 | 무료 놀이·전시 후보        |
-| 둘리뮤지엄                  | 도봉구 | 1~6세     | 유료      | 공식 확인 | 가능 | 캐릭터 전시와 놀이         |
+| 장소·지역·권장 연령·추천 | 비용·예약·주차 |
+| --- | --- |
+| **국립중앙박물관 어린이박물관**<br>용산구 · 1~6세<br>만지고 체험하는 전시 | 무료<br>[온라인 예약](https://www.museum.go.kr/MUSEUM/contents/M0104010000.do?schM=child&act=intro)<br>주차 가능 |
+| **서울상상나라**<br>광진구 · 1~6세<br>놀이와 전시를 길게 즐길 때 | 유료<br>예약 필요<br>주차 가능 |
+| **송파책박물관 북키움**<br>송파구 · 1~6세<br>책 중심의 차분한 코스 | 무료<br>예약 필요<br>주차 가능 |
+| **국립항공박물관**<br>강서구 · 3~6세<br>비행기·교통 관심 아이 | 부분 무료<br>예약 여부 확인<br>주차 가능 |
+| **서울생활사박물관 옴팡놀이터**<br>노원구 · 1~6세<br>무료 놀이·전시 후보 | 무료<br>예약 필요<br>주차 불가 |
+| **둘리뮤지엄**<br>도봉구 · 1~6세<br>캐릭터 전시와 놀이 | 유료<br>예약 여부 확인<br>주차 가능 |
+
+</div>
 
 ## 생활권에 따른 장소 선택 기준
 
@@ -61,7 +66,7 @@ indoorOutdoor: 'indoor'
 
 ## 지역·연령·주차 관련 안내
 
-수도권 전체를 비교하려면 [수도권 비 오는 날 아이와 갈 만한 실내 장소](/blog/places/capital-area-rainy-day-indoor-places)를 확인하세요. 비용이 적게 드는 곳은 [비 오는 날 무료·저렴한 실내 나들이](/blog/places/rainy-day-free-low-cost-indoor-places), 어린아이에게 맞는 곳은 [1~3세 아이와 비 오는 날 갈 만한 실내 장소](/blog/places/toddlers-rainy-day-indoor-places)에서 살펴볼 수 있습니다. 주차 정보는 [송파책박물관 북키움 주차](/blog/parking/songpa-book-museum-bookium-parking), [서울상상나라 주차](/blog/parking/seoul-sangsangnara-parking), [국립어린이박물관 주차](/blog/parking/national-children-museum-parking), [서울백제어린이박물관 주차](/blog/parking/seoul-baekje-childrens-museum-parking)를 참고하세요.
+수도권 전체를 비교하려면 [수도권 비 오는 날 아이와 갈 만한 실내 장소](/blog/places/capital-area-rainy-day-indoor-places)를 확인하세요. 비용이 적게 드는 곳은 [비 오는 날 무료·저렴한 실내 나들이](/blog/places/rainy-day-free-low-cost-indoor-places), 어린아이에게 맞는 곳은 [1~3세 아이와 비 오는 날 갈 만한 실내 장소](/blog/places/toddlers-rainy-day-indoor-places)에서 살펴볼 수 있습니다. 주차 정보는 [송파책박물관 북키움 주차](/blog/parking/songpa-book-museum-bookium-parking), [서울상상나라 주차](/blog/parking/seoul-sangsangnara-parking), [국립중앙박물관 어린이박물관 주차](/blog/parking/national-children-museum-parking), [서울백제어린이박물관 주차](/blog/parking/seoul-baekje-childrens-museum-parking)를 참고하세요.
 
 ## FAQ
 

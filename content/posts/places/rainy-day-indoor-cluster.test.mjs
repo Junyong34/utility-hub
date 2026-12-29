@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
+import { unified } from 'unified';
+import remarkParse from 'remark-parse';
+import remarkGfm from 'remark-gfm';
 
 const POSTS_DIR = path.join(process.cwd(), 'content/posts/places');
 
@@ -230,9 +233,6 @@ const DISALLOWED_PATTERNS = [
   new RegExp('place' + 'holder', 'i'),
 ];
 
-const SUMMARY_TABLE_HEADER =
-  '| 장소 | 지역 | 권장 연령 | 비용 | 예약 | 주차 | 이럴 때 추천 |';
-const SUMMARY_TABLE_SEPARATOR = '| --- | --- | --- | --- | --- | --- | --- |';
 const TRUST_SENTENCE =
   '**기준일: 2026년 6월.** 장소별 운영 정보는 당시 확인한 공식·준공식 출처를 기준으로 정리했습니다. 운영시간·요금·예약 가능 여부는 바뀔 수 있으니 방문 전 공식 페이지에서 다시 확인하세요.';
 
@@ -306,19 +306,50 @@ test('rainy day indoor posts have the required editorial structure and links', (
       assert.match(content, requiredPattern, `${post.slug} ${requiredPattern}`);
     }
 
-    assert.match(
-      content,
-      new RegExp(escapeRegExp(SUMMARY_TABLE_HEADER)),
-      `${post.slug} summary table header`
-    );
-    assert.match(
-      content,
-      new RegExp(escapeRegExp(SUMMARY_TABLE_SEPARATOR)),
-      `${post.slug} summary table separator`
-    );
-
     for (const pattern of DISALLOWED_PATTERNS) {
       assert.equal(pattern.test(content), false, `${post.slug} ${pattern}`);
+    }
+  }
+});
+
+test('장소 비교표에서 각 장소의 비용과 예약·주차 정보를 함께 읽을 수 있다', () => {
+  const parser = unified()
+    .use(remarkParse)
+    .use(remarkGfm, { singleTilde: false });
+  for (const { slug } of EXPECTED_POSTS) {
+    const { content } = readPost(slug);
+    const table = parser
+      .parse(content)
+      .children.find(node => node.type === 'table');
+    assert.ok(table, slug);
+    const [header, ...rows] = table.children;
+    const labels = header.children
+      .map(cell => cell.children.map(node => node.value).join(''))
+      .join(' ');
+    for (const key of [
+      '장소',
+      '지역',
+      '권장 연령',
+      '비용',
+      '예약',
+      '주차',
+      '추천',
+    ]) {
+      assert.ok(labels.includes(key), slug + ' ' + key);
+    }
+    if (slug !== 'gyeonggi-south-rainy-day-indoor-places') {
+      assert.ok(
+        [2, 3].includes(header.children.length),
+        slug + ' 모바일 열 수'
+      );
+    }
+    assert.ok(rows.length > 0, slug);
+    for (const row of rows) {
+      assert.equal(row.children.length, header.children.length, slug);
+      assert.ok(
+        row.children.every(cell => cell.children.length > 0),
+        slug
+      );
     }
   }
 });
