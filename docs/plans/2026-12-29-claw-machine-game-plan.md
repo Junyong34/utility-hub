@@ -24,6 +24,8 @@
 
 4단계는 3단계를 통과한 뒤에만 시작한다. 6과 7은 순서를 바꾸거나 함께 진행할 수 있다.
 
+**기계 바깥의 가게(가게 앞, 기계 고르기, 진열장, 동전교환기)는 [젠토뽑기 가게 계획](./2026-12-30-zento-claw-shop-plan.md)이 기준이다.** 5단계의 시작과 기계 고르기, 6단계의 도감 화면은 그 문서를 따른다.
+
 **[디자인 개선 계획](#디자인-개선-계획)**은 3~5단계에 나눠 진행한다. 5명 시험 전에는 조준과 조작을 방해하는 문제부터 해결한다. 기계 외형과 성공 연출은 3단계를 통과한 뒤에 만든다.
 
 ## 바꾸지 않는 규칙
@@ -44,7 +46,7 @@ app/(claw-game)/layout.tsx                      광고 없는 전용 루트 레�
 app/(claw-game)/tools/claw-machine-game/page.tsx
 modules/tools/claw-machine-game/
   public.ts · client.ts · ui.ts
-  domain/        기계 3종, 인형 8종(충돌 모양·무게), 상태 전이, 실패 이유,
+  domain/        기계 6대(크기 3종), 인형 8종(충돌 모양·무게), 상태 전이, 실패 이유,
                  난이도, 퀘스트, 도감, 저장 형식. React·three·Rapier 없음
   client/
     simulation/  Rapier 세계, 집게, 고정 시간 진행. React·three 없음(Node에서 실행)

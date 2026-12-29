@@ -1,0 +1,26 @@
+import type { DollId } from './dolls.ts';
+import { MACHINE_IDS, type MachineId } from './machines.ts';
+
+export const SHOP_NAME = '젠토뽑기';
+
+/** 가게 안에서 앞에 설 수 있는 곳. 왼쪽부터 놓인 순서다. */
+export const SHOP_STOPS = ['shelf', ...MACHINE_IDS, 'coins'] as const;
+
+export type ShopStop = (typeof SHOP_STOPS)[number];
+
+/** 문을 열고 들어오면 바로 보이는 기계. 집게와 인형이 보통 크기라 처음 하기 좋다. */
+export const FIRST_STOP: ShopStop = 'medium';
+
+export function isMachine(stop: ShopStop): stop is MachineId {
+  return stop !== 'shelf' && stop !== 'coins';
+}
+
+/** 끝에서는 더 가지 않는다. */
+export function neighborStop(stop: ShopStop, step: -1 | 1): ShopStop {
+  return SHOP_STOPS[SHOP_STOPS.indexOf(stop) + step] ?? stop;
+}
+
+/** 진열장에는 같은 인형을 여러 번 뽑아도 한 자리만 채운다. */
+export function collectKinds(dollIds: readonly DollId[]): ReadonlySet<DollId> {
+  return new Set(dollIds);
+}

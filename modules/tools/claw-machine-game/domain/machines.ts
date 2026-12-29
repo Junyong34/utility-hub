@@ -1,3 +1,5 @@
+import { DOLL_IDS, type DollId } from './dolls.ts';
+
 /** 길이 단위는 인형 키(약 2)를 기준으로 한 게임 단위다. */
 export interface ChuteSpec {
   /** 출구 중심 */
@@ -21,7 +23,15 @@ export interface ClawSpec {
   aimMargin: number;
 }
 
-export const MACHINE_IDS = ['small', 'medium', 'large'] as const;
+/** 가게에 놓인 순서 */
+export const MACHINE_IDS = [
+  'small-dino',
+  'small',
+  'medium',
+  'large',
+  'medium-forest',
+  'large-dino',
+] as const;
 
 export type MachineId = (typeof MACHINE_IDS)[number];
 
@@ -31,6 +41,8 @@ export interface MachineSpec {
   name: string;
   /** 고르기 전에 무엇이 다른지 알려 주는 말 */
   summary: string;
+  /** 이 기계에 들어가는 인형 */
+  dollIds: readonly DollId[];
   /** 중형 기계의 인형을 1로 본 인형 크기 */
   dollScale: number;
   /** 넣을 수 있는 인형 수. 개수마다 미리 쌓아 둔 배치가 있다. */
@@ -43,10 +55,20 @@ export interface MachineSpec {
   claw: ClawSpec;
 }
 
+const DINOS: readonly DollId[] = ['trex', 'brachio', 'tri'];
+const FOREST_FRIENDS: readonly DollId[] = [
+  'fox',
+  'otter',
+  'hedgehog',
+  'raccoon',
+  'sheep',
+];
+
 export const SMALL_MACHINE: MachineSpec = {
   id: 'small',
   name: '꼬마뽑기',
   summary: '작은 인형이 많고 집게도 작아요',
+  dollIds: DOLL_IDS,
   dollScale: 0.75,
   dollCounts: [12, 18, 24],
   defaultDollCount: 18,
@@ -67,6 +89,7 @@ export const MEDIUM_MACHINE: MachineSpec = {
   id: 'medium',
   name: '인형뽑기',
   summary: '집게와 인형이 보통 크기예요',
+  dollIds: DOLL_IDS,
   dollScale: 1,
   dollCounts: [6, 12, 18, 24],
   defaultDollCount: 18,
@@ -87,6 +110,7 @@ export const LARGE_MACHINE: MachineSpec = {
   id: 'large',
   name: '대왕뽑기',
   summary: '큰 인형을 발 네 개로 들어요',
+  dollIds: DOLL_IDS,
   dollScale: 1.4,
   dollCounts: [4, 6, 8],
   defaultDollCount: 6,
@@ -104,9 +128,33 @@ export const LARGE_MACHINE: MachineSpec = {
 };
 
 export const MACHINES: Readonly<Record<MachineId, MachineSpec>> = {
+  'small-dino': {
+    ...SMALL_MACHINE,
+    id: 'small-dino',
+    name: '꼬마공룡',
+    summary: '작은 공룡만 모았어요',
+    dollIds: DINOS,
+    dollCounts: [12, 18],
+  },
   small: SMALL_MACHINE,
   medium: MEDIUM_MACHINE,
   large: LARGE_MACHINE,
+  'medium-forest': {
+    ...MEDIUM_MACHINE,
+    id: 'medium-forest',
+    name: '숲속친구',
+    summary: '여우와 수달 같은 동물 친구만 모았어요',
+    dollIds: FOREST_FRIENDS,
+    dollCounts: [12, 18],
+  },
+  'large-dino': {
+    ...LARGE_MACHINE,
+    id: 'large-dino',
+    name: '공룡대왕',
+    summary: '커다란 공룡을 발 네 개로 들어요',
+    dollIds: DINOS,
+    dollCounts: [4, 6],
+  },
 };
 
 /** 동전을 넣은 뒤 조준할 수 있는 시간. 지나면 그 자리에서 집게가 내려간다. */

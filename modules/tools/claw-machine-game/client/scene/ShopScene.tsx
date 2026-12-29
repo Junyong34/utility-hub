@@ -1,0 +1,661 @@
+'use client';
+
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import {
+  AdditiveBlending,
+  Color,
+  Matrix4,
+  MathUtils,
+  PerspectiveCamera,
+  Quaternion,
+  Vector3,
+  type Group,
+  type InstancedMesh,
+  type MeshStandardMaterial,
+  type Texture,
+} from 'three';
+
+import { DOLL_IDS, type DollId } from '../../domain/dolls.ts';
+import { SHOP_NAME, type ShopStop } from '../../domain/shop.ts';
+import type { MachineDisplay } from '../game/machine-display.ts';
+import {
+  BACK_WALL_Z,
+  FACADE_Z,
+  FLOOR_Y,
+  STOP_PLACES,
+  placeOf,
+} from '../game/shop-layout.ts';
+import type { ShopTour } from '../game/shop-tour.ts';
+import type { DollPlacement } from '../simulation/claw-simulation.ts';
+import { cabinetFrame } from './cabinet-geometry.ts';
+import { Cabinet, createSignTexture } from './Cabinet.tsx';
+import { Claw } from './Claw.tsx';
+import { createLogoShape } from './CoinSlot.tsx';
+import { createPlushMaterial, type DollModels } from './doll-models.ts';
+import {
+  CHANGER,
+  FACADE,
+  NIGHT,
+  ROOM_LEFT,
+  ROOM_RIGHT,
+  SHELF_SIGN_Y,
+  createBoardTexture,
+  createChangerGeometry,
+  createFacadeGeometry,
+  createFloorTexture,
+  createRoomGeometry,
+  createShelfGeometry,
+  createSoftSpot,
+  shelfSlot,
+} from './shop-geometry.ts';
+
+export interface ShopSceneProps {
+  tour: ShopTour;
+  displays: readonly MachineDisplay[];
+  models: DollModels;
+  /** 진열장에 놓을 인형의 종류 */
+  collected: ReadonlySet<DollId>;
+  /** 화면을 끌지 않고 눌렀을 때 그 자리에 있는 곳 */
+  onTapStop: (stop: ShopStop) => void;
+  onUnavailable: () => void;
+}
+
+const MAX_PIXEL_RATIO = 2;
+const FIELD_OF_VIEW = 40;
+const SLOPE = Math.tan((FIELD_OF_VIEW * Math.PI) / 360);
+/** 기계 앞에 섰을 때 화면에 담는 반높이와 반너비 */
+const STAND = { halfHeight: 9.6, halfWidth: 6.3, lookY: 2.75 };
+/** 문 밖에서 화면에 담는 반높이와 반너비 */
+const OUTSIDE = { halfHeight: 13.4, halfWidth: 13.2, lookY: 5 };
+const APPROACH_RATIO = 0.35;
+const SHELF_DOLL_SCALE = 0.88;
+/** 이보다 적게 움직이면 끈 것이 아니라 누른 것이다(px). */
+const TAP_SLOP = 10;
+
+function standDistance(aspect: number): number {
+  return Math.min(
+    FACADE_Z - 2,
+    Math.max(STAND.halfHeight / SLOPE, STAND.halfWidth / (SLOPE * aspect))
+  );
+}
+
+/** 만든 것을 화면에서 사라질 때 함께 지운다. */
+function useOwned<T extends { dispose: () => void }>(create: () => T): T {
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 한 번만 만든다.
+  const made = useMemo(create, []);
+  useEffect(() => () => made.dispose(), [made]);
+  return made;
+}
+
+function Walk({
+  tour,
+  onUnavailable,
+}: Pick<ShopSceneProps, 'tour' | 'onUnavailable'>) {
+  const canvas = useThree(state => state.gl.domElement);
+
+  useEffect(() => {
+    canvas.addEventListener('webglcontextlost', onUnavailable);
+    return () => canvas.removeEventListener('webglcontextlost', onUnavailable);
+  }, [canvas, onUnavailable]);
+
+  useFrame(({ camera, size }, elapsed) => {
+    tour.frame(elapsed);
+    if (!(camera instanceof PerspectiveCamera)) return;
+    const aspect = size.width / size.height;
+    const outside =
+      FACADE_Z +
+      Math.max(
+        OUTSIDE.halfHeight / SLOPE,
+        OUTSIDE.halfWidth / (SLOPE * aspect)
+      );
+    const inside =
+      standDistance(aspect) * (1 - APPROACH_RATIO * tour.approached);
+    const lookY = MathUtils.lerp(OUTSIDE.lookY, STAND.lookY, tour.walked);
+    camera.position.set(
+      tour.x,
+      lookY + 0.8 * tour.walked,
+      MathUtils.lerp(outside, inside, tour.walked)
+    );
+    camera.lookAt(tour.x, lookY, 0);
+  }, -1);
+
+  return null;
+}
+
+/** 화면 밖에 있는 것은 그리지 않는다. */
+function Stop({ stop, children }: { stop: ShopStop; children: ReactNode }) {
+  const { x, width } = placeOf(stop);
+  const group = useRef<Group>(null);
+
+  useFrame(({ camera, size }) => {
+    if (!group.current) return;
+    // 기계 뒤쪽까지 보이는 너비
+    const half =
+      SLOPE *
+      (size.width / size.height) *
+      (camera.position.z + Math.abs(BACK_WALL_Z));
+    group.current.visible = Math.abs(x - camera.position.x) < half + width / 2;
+  });
+
+  return (
+    <group ref={group} position={[x, 0, 0]}>
+      {children}
+    </group>
+  );
+}
+
+function FloorShadow({
+  texture,
+  width,
+  depth,
+  z,
+}: {
+  texture: Texture;
+  width: number;
+  depth: number;
+  z: number;
+}) {
+  return (
+    <mesh
+      position={[0, FLOOR_Y + 0.03, z]}
+      rotation={[-Math.PI / 2, 0, 0]}
+      renderOrder={1}
+    >
+      <planeGeometry args={[width * 1.5, depth * 1.7]} />
+      <meshBasicMaterial
+        map={texture}
+        transparent
+        opacity={0.55}
+        depthWrite={false}
+      />
+    </mesh>
+  );
+}
+
+/** 움직이지 않는 인형. 같은 종류끼리 한 번에 그린다. */
+function StillDolls({
+  dolls,
+  models: { geometries, unit },
+  material,
+}: {
+  dolls: readonly (DollPlacement & { scale: number })[];
+  models: DollModels;
+  material: MeshStandardMaterial;
+}) {
+  return DOLL_IDS.map(id => {
+    const same = dolls.filter(doll => doll.id === id);
+    if (same.length === 0) return null;
+    return (
+      <instancedMesh
+        // 인형 수가 달라지면 새로 만든다.
+        key={`${id}-${same.length}`}
+        ref={mesh => placeDolls(mesh, same, unit)}
+        args={[geometries[id], material, same.length]}
+      />
+    );
+  });
+}
+
+function placeDolls(
+  mesh: InstancedMesh | null,
+  dolls: readonly (DollPlacement & { scale: number })[],
+  unit: number
+) {
+  if (!mesh) return;
+  const matrix = new Matrix4();
+  dolls.forEach(({ position, rotation, scale }, index) =>
+    mesh.setMatrixAt(
+      index,
+      matrix.compose(
+        new Vector3(position.x, position.y, position.z),
+        new Quaternion(rotation.x, rotation.y, rotation.z, rotation.w),
+        new Vector3().setScalar(scale * unit)
+      )
+    )
+  );
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.computeBoundingSphere();
+}
+
+function Machine({
+  display,
+  models,
+  material,
+  shadow,
+}: {
+  display: MachineDisplay;
+  models: DollModels;
+  material: MeshStandardMaterial;
+  shadow: Texture;
+}) {
+  const { width, depth, front } = cabinetFrame(display.machine);
+  return (
+    <>
+      <group position={[0, 0, -front]}>
+        <Cabinet session={display} />
+        <Claw session={display} />
+        <StillDolls
+          dolls={display.current.dolls}
+          models={models}
+          material={material}
+        />
+      </group>
+      <FloorShadow texture={shadow} width={width} depth={depth} z={-front} />
+    </>
+  );
+}
+
+function Sign({
+  text,
+  width,
+  position,
+  glow = 0.4,
+}: {
+  text: string;
+  width: number;
+  position: [number, number, number];
+  glow?: number;
+}) {
+  const texture = useMemo(() => createSignTexture(text), [text]);
+  useEffect(() => () => texture.dispose(), [texture]);
+  return (
+    <mesh position={position}>
+      <planeGeometry args={[width, (width * 192) / 1024]} />
+      <meshStandardMaterial
+        map={texture}
+        emissive="#ffe9a8"
+        emissiveMap={texture}
+        emissiveIntensity={glow}
+        roughness={0.7}
+      />
+    </mesh>
+  );
+}
+
+/** 뽑은 인형은 제 모습으로, 아직 못 뽑은 인형은 그림자로 선다. */
+function Shelf({
+  models,
+  material,
+  collected,
+}: {
+  models: DollModels;
+  material: MeshStandardMaterial;
+  collected: ReadonlySet<DollId>;
+}) {
+  const geometry = useOwned(createShelfGeometry);
+  return (
+    <>
+      <mesh geometry={geometry}>
+        <meshStandardMaterial vertexColors roughness={0.7} />
+      </mesh>
+      <Sign text="내 진열장" width={6.6} position={[0, SHELF_SIGN_Y, -0.08]} />
+      {DOLL_IDS.map((id, index) => (
+        <mesh
+          key={id}
+          geometry={models.geometries[id]}
+          material={collected.has(id) ? material : undefined}
+          position={shelfSlot(index)}
+          rotation={[0, id === 'brachio' ? 0 : 0.2, 0]}
+          scale={models.unit * SHELF_DOLL_SCALE}
+        >
+          {collected.has(id) ? null : <meshBasicMaterial color="#d9bd92" />}
+        </mesh>
+      ))}
+    </>
+  );
+}
+
+function CoinChanger() {
+  const geometry = useOwned(createChangerGeometry);
+  const coin = useRef<Group>(null);
+  const logo = useMemo(() => createLogoShape(2), []);
+  useFrame(({ clock }) => {
+    if (coin.current)
+      coin.current.rotation.y = Math.sin(clock.elapsedTime * 1.4) * 0.35;
+  });
+  return (
+    <>
+      <mesh geometry={geometry}>
+        <meshStandardMaterial vertexColors roughness={0.55} />
+      </mesh>
+      <Sign text="동전교환기" width={5} position={[0, CHANGER.signY, 0.22]} />
+      <group ref={coin} position={[0, CHANGER.coinY, 0.75]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[1.4, 1.4, 0.3, 40]} />
+          <meshStandardMaterial color="#f6a90f" roughness={0.4} />
+        </mesh>
+        <mesh position={[0, 0, 0.17]}>
+          <shapeGeometry args={[logo]} />
+          <meshStandardMaterial color="#fff2cd" roughness={0.4} />
+        </mesh>
+      </group>
+    </>
+  );
+}
+
+/** 바닥과 벽. 천장의 전구 줄은 가게 끝까지 이어진다. */
+function Room() {
+  const geometry = useOwned(createRoomGeometry);
+  const floor = useOwned(createFloorTexture);
+  const width = ROOM_RIGHT - ROOM_LEFT;
+  const depth = FACADE_Z - BACK_WALL_Z;
+  useLayoutEffect(() => {
+    floor.repeat.set(width / 7, depth / 7);
+  }, [depth, floor, width]);
+  return (
+    <>
+      <mesh geometry={geometry}>
+        <meshStandardMaterial vertexColors roughness={0.9} />
+      </mesh>
+      <mesh
+        position={[
+          (ROOM_LEFT + ROOM_RIGHT) / 2,
+          FLOOR_Y,
+          (FACADE_Z + BACK_WALL_Z) / 2,
+        ]}
+        rotation={[-Math.PI / 2, 0, 0]}
+      >
+        <planeGeometry args={[width, depth]} />
+        <meshStandardMaterial map={floor} roughness={0.6} />
+      </mesh>
+      <LightString />
+    </>
+  );
+}
+
+const LAMP_GAP = 1.5;
+const LAMP_COLORS = ['#fff2a8', '#ff9d2e', '#ffd0dc', '#bfeedd'].map(
+  color => new Color(color)
+);
+
+function LightString() {
+  const count = Math.floor((ROOM_RIGHT - ROOM_LEFT) / LAMP_GAP);
+  const place = (mesh: InstancedMesh | null) => {
+    if (!mesh) return;
+    const matrix = new Matrix4();
+    for (let index = 0; index < count; index += 1) {
+      const sag = Math.abs(Math.sin((index * Math.PI) / 8));
+      mesh.setMatrixAt(
+        index,
+        matrix.makeTranslation(
+          ROOM_LEFT + LAMP_GAP * (index + 0.5),
+          14.2 - sag * 1.3,
+          BACK_WALL_Z + 1
+        )
+      );
+      mesh.setColorAt(index, LAMP_COLORS[index % LAMP_COLORS.length]);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  return (
+    <instancedMesh
+      ref={place}
+      args={[undefined, undefined, count]}
+      frustumCulled={false}
+    >
+      <sphereGeometry args={[0.22, 12, 8]} />
+      <meshBasicMaterial />
+    </instancedMesh>
+  );
+}
+
+function GlassPane({
+  width,
+  height,
+  position,
+  opacity,
+}: {
+  width: number;
+  height: number;
+  position: [number, number, number];
+  opacity: number;
+}) {
+  return (
+    <mesh position={position} renderOrder={4}>
+      <planeGeometry args={[width, height]} />
+      <meshBasicMaterial
+        color="#fff4d6"
+        transparent
+        opacity={opacity}
+        depthWrite={false}
+      />
+    </mesh>
+  );
+}
+
+/** 양옆으로 열리는 유리문 한 짝 */
+function DoorLeaf({ tour, side }: { tour: ShopTour; side: -1 | 1 }) {
+  const { halfWidth, top } = FACADE.door;
+  const leaf = useRef<Group>(null);
+  const height = top - FLOOR_Y;
+  useFrame(() => {
+    if (leaf.current)
+      leaf.current.position.x = side * halfWidth * (0.5 + tour.doorOpen * 0.94);
+  });
+  const frame = <meshStandardMaterial color="#fff2cd" roughness={0.5} />;
+  return (
+    <group ref={leaf} position={[side * halfWidth * 0.5, 0, FACADE_Z - 0.9]}>
+      <GlassPane
+        width={halfWidth}
+        height={height}
+        position={[0, FLOOR_Y + height / 2, 0]}
+        opacity={0.16}
+      />
+      {[-1, 1].map(edge => (
+        <mesh
+          key={edge}
+          position={[edge * (halfWidth / 2 - 0.14), FLOOR_Y + height / 2, 0]}
+        >
+          <boxGeometry args={[0.28, height, 0.3]} />
+          {frame}
+        </mesh>
+      ))}
+      {[FLOOR_Y + 0.4, top - 0.2].map(y => (
+        <mesh key={y} position={[0, y, 0]}>
+          <boxGeometry args={[halfWidth, 0.6, 0.3]} />
+          {frame}
+        </mesh>
+      ))}
+      <mesh position={[-side * (halfWidth / 2 - 0.65), 0.4, 0.35]}>
+        <boxGeometry args={[0.22, 3, 0.25]} />
+        <meshStandardMaterial color="#e2540f" roughness={0.4} />
+      </mesh>
+    </group>
+  );
+}
+
+function Street({ tour }: { tour: ShopTour }) {
+  const geometry = useOwned(createFacadeGeometry);
+  const spill = useOwned(() => createSoftSpot('#ffb85c'));
+  const board = useOwned(() =>
+    createBoardTexture(['영업 중', '인형뽑기', '한 판에', '동전 1개'])
+  );
+  const { window: pane, sign } = FACADE;
+  const street = useRef<Group>(null);
+  // 안으로 들어오면 앞벽은 등 뒤에 있다.
+  useFrame(({ camera }) => {
+    if (street.current) street.current.visible = camera.position.z > FACADE_Z;
+  });
+  return (
+    <group ref={street}>
+      <mesh geometry={geometry}>
+        <meshStandardMaterial vertexColors roughness={0.8} />
+      </mesh>
+      <Sign
+        text={SHOP_NAME}
+        width={sign.width}
+        position={[0, sign.y, FACADE_Z + 0.97]}
+        glow={0.6}
+      />
+      {([-1, 1] as const).map(side => (
+        <group key={side}>
+          <GlassPane
+            width={pane.to - pane.from}
+            height={pane.top - pane.bottom}
+            position={[
+              (side * (pane.from + pane.to)) / 2,
+              (pane.bottom + pane.top) / 2,
+              FACADE_Z,
+            ]}
+            opacity={0.1}
+          />
+          <DoorLeaf tour={tour} side={side} />
+        </group>
+      ))}
+      <mesh
+        position={[9.4, FLOOR_Y + 3.12, FACADE_Z + 5.29]}
+        rotation={[-0.16, 0, 0]}
+      >
+        <planeGeometry args={[3.5, 4.92]} />
+        <meshBasicMaterial map={board} />
+      </mesh>
+      <mesh
+        position={[0, FLOOR_Y - 0.05, FACADE_Z + 45]}
+        rotation={[-Math.PI / 2, 0, 0]}
+      >
+        <planeGeometry args={[200, 90]} />
+        <meshStandardMaterial color="#4b3a4c" roughness={0.9} />
+      </mesh>
+      <mesh
+        position={[0, FLOOR_Y, FACADE_Z + 9]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        renderOrder={1}
+      >
+        <planeGeometry args={[46, 30]} />
+        <meshBasicMaterial
+          map={spill}
+          transparent
+          opacity={0.75}
+          blending={AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
+    </group>
+  );
+}
+
+/** 끌면 옆으로 걷고, 끌지 않고 누르면 그 자리를 고른다. */
+function useWalkByDrag(tour: ShopTour, onTapStop: (stop: ShopStop) => void) {
+  const drag = useRef<{ id: number; x: number; moved: number } | null>(null);
+  /** 기계 앞면에서 화면 1px이 차지하는 너비 */
+  const unitsPerPixel = (element: HTMLElement) => {
+    const { clientWidth, clientHeight } = element;
+    return (
+      (2 * SLOPE * standDistance(clientWidth / clientHeight)) / clientHeight
+    );
+  };
+  return {
+    onPointerDown(event: PointerEvent<HTMLDivElement>) {
+      if (drag.current) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      drag.current = { id: event.pointerId, x: event.clientX, moved: 0 };
+    },
+    onPointerMove(event: PointerEvent<HTMLDivElement>) {
+      const last = drag.current;
+      if (last?.id !== event.pointerId) return;
+      const distance = event.clientX - last.x;
+      tour.drag(distance * unitsPerPixel(event.currentTarget));
+      drag.current = {
+        ...last,
+        x: event.clientX,
+        moved: last.moved + Math.abs(distance),
+      };
+    },
+    onPointerUp(event: PointerEvent<HTMLDivElement>) {
+      if (drag.current?.id !== event.pointerId) return;
+      const isTap = drag.current.moved < TAP_SLOP;
+      drag.current = null;
+      tour.release();
+      if (!isTap) return;
+      const { left, width } = event.currentTarget.getBoundingClientRect();
+      const x =
+        tour.x +
+        (event.clientX - left - width / 2) * unitsPerPixel(event.currentTarget);
+      const tapped = STOP_PLACES.find(
+        place => Math.abs(place.x - x) < place.width / 2
+      );
+      if (tapped) onTapStop(tapped.stop);
+    },
+    onPointerCancel(event: PointerEvent<HTMLDivElement>) {
+      if (drag.current?.id !== event.pointerId) return;
+      drag.current = null;
+      tour.release();
+    },
+  };
+}
+
+export function ShopScene({
+  tour,
+  displays,
+  models,
+  collected,
+  onTapStop,
+  onUnavailable,
+}: ShopSceneProps) {
+  const walk = useWalkByDrag(tour, onTapStop);
+  return (
+    <div
+      data-testid="claw-shop-scene"
+      className="absolute inset-0 touch-none cursor-grab active:cursor-grabbing"
+      {...walk}
+    >
+      <Canvas
+        flat
+        dpr={[1, MAX_PIXEL_RATIO]}
+        gl={{ antialias: true, powerPreference: 'high-performance' }}
+        camera={{ fov: FIELD_OF_VIEW, near: 1, far: 260 }}
+      >
+        <color attach="background" args={[NIGHT]} />
+        <hemisphereLight args={['#ffffff', '#e0b488', 2]} />
+        <directionalLight position={[-4, 13, 12]} intensity={1.5} />
+        <Walk tour={tour} onUnavailable={onUnavailable} />
+        <ShopFloor
+          tour={tour}
+          displays={displays}
+          models={models}
+          collected={collected}
+        />
+      </Canvas>
+    </div>
+  );
+}
+
+function ShopFloor({
+  tour,
+  displays,
+  models,
+  collected,
+}: Pick<ShopSceneProps, 'tour' | 'displays' | 'models' | 'collected'>) {
+  const material = useOwned(() => createPlushMaterial(models.unit));
+  const shadow = useOwned(() => createSoftSpot('#7a4826'));
+  return (
+    <>
+      <Room />
+      <Street tour={tour} />
+      <Stop stop="shelf">
+        <Shelf models={models} material={material} collected={collected} />
+      </Stop>
+      {displays.map(display => (
+        <Stop key={display.machine.id} stop={display.machine.id}>
+          <Machine
+            display={display}
+            models={models}
+            material={material}
+            shadow={shadow}
+          />
+        </Stop>
+      ))}
+      <Stop stop="coins">
+        <CoinChanger />
+      </Stop>
+    </>
+  );
+}

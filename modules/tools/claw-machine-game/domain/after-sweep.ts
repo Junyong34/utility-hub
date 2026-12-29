@@ -6,7 +6,14 @@ export const SWEEP_COINS = 3;
 export const ALMOST_SWEPT = 3;
 
 /** 자동 시험에서 쉬웠던 순서. 마지막 다음은 처음으로 돌아간다. */
-const COURSE: readonly MachineId[] = ['large', 'medium', 'small'];
+const COURSE: readonly MachineId[] = [
+  'large',
+  'large-dino',
+  'medium',
+  'medium-forest',
+  'small',
+  'small-dino',
+];
 
 export interface AfterSweep {
   machineName: string;

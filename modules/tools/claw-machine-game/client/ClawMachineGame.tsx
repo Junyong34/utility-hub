@@ -6,7 +6,6 @@ import {
   Component,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   type ComponentType,
@@ -56,6 +55,7 @@ import {
   type PlaySettings,
 } from '../domain/play-settings.ts';
 import { canAim, type PlayPhase } from '../domain/play-state.ts';
+import { FIRST_STOP, SHOP_NAME } from '../domain/shop.ts';
 import {
   AimCountdown,
   CoinDeck,
@@ -63,7 +63,6 @@ import {
   ControlDeck,
   DollBasket,
   GripPowerMeter,
-  MachinePicker,
   NextPlayDeck,
   PrizeDeck,
   ResultNotice,
@@ -75,10 +74,17 @@ import {
 import { ClawSession, type PlayUpdate } from './game/claw-session.ts';
 import { Joystick } from './game/Joystick.tsx';
 import { PerformanceReadout } from './game/PerformanceReadout.tsx';
+import { useFullScreen } from './game/use-full-screen.ts';
 import { useKeyboardControls } from './game/use-keyboard-controls.ts';
 import type { ViewName } from './game/view.ts';
 import type { ClawSceneProps } from './scene/ClawScene.tsx';
 import type { DollModels } from './scene/doll-models.ts';
+import type { ShopSceneProps } from './scene/ShopScene.tsx';
+import { ShopScreen } from './ShopScreen.tsx';
+import type {
+  DollPlacement,
+  RapierModule,
+} from './simulation/claw-simulation.ts';
 import { loadRapier } from './simulation/load-rapier.ts';
 
 const NEXT_PLAY_DELAY_MS = 1200;
@@ -92,11 +98,22 @@ const VIEW_BUTTONS: readonly { name: ViewName; label: string }[] = [
   { name: 'top', label: '위' },
 ];
 
-interface LoadedGame {
-  session: ClawSession;
+/** 가게 문을 열 때 한 번 받아 두는 것 */
+interface LoadedShop {
+  rapier: RapierModule;
   models: DollModels;
-  Scene: ComponentType<ClawSceneProps>;
+  ShopScene: ComponentType<ShopSceneProps>;
+  ClawScene: ComponentType<ClawSceneProps>;
   showsPerformance: boolean;
+}
+
+/** 다른 기계에 다녀와도 그대로 남아 있는 것 */
+interface LeftPile {
+  dolls: readonly DollPlacement[];
+  dollCount: number;
+  /** 인형을 새로 놓을 때마다 달라지는 번호와 그 뒤로 한 판 수 */
+  pile: number;
+  playsOnPile: number;
 }
 
 class SceneErrorBoundary extends Component<
@@ -122,33 +139,27 @@ function prefersReducedMotion() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-function StartScreen({
+/** 문을 열기 전의 가게 앞. 3D는 문을 연 뒤에 받는다. */
+function ShopFront({
   status,
-  machine,
   buttonRef,
-  onMachine,
   onStart,
 }: {
   status: 'idle' | 'loading' | 'failed';
-  machine: MachineId;
   buttonRef: RefObject<HTMLButtonElement | null>;
-  onMachine: (machine: MachineId) => void;
   onStart: () => void;
 }) {
   return (
-    <div className="mt-8">
+    <div className="mt-6">
       <Image
-        src={`/images/claw-machine-game/coin-tray-${STARTING_COINS}.webp`}
-        alt={`동전 ${STARTING_COINS}개가 쌓인 접시`}
-        width={460}
-        height={300}
+        src="/images/claw-machine-game/shop-front.webp"
+        alt={`밤거리에 불이 켜진 ${SHOP_NAME} 가게. 유리창 안에 인형뽑기 기계가 보인다.`}
+        width={840}
+        height={840}
         unoptimized
         priority
-        className="mx-auto h-auto w-40"
+        className="h-auto w-full rounded-3xl"
       />
-      <div className="mt-4">
-        <MachinePicker value={machine} onChange={onMachine} />
-      </div>
       {status === 'failed' ? (
         <p role="alert" className="mt-4 font-bold">
           3D 화면을 열지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. 계속
@@ -160,14 +171,17 @@ function StartScreen({
         type="button"
         disabled={status === 'loading'}
         onClick={onStart}
-        className="mt-6 h-14 w-full touch-manipulation rounded-2xl bg-[#211712] text-lg font-bold text-[#fffaf0] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#211712] disabled:opacity-70"
+        className="mt-4 h-14 w-full touch-manipulation rounded-2xl bg-[#211712] text-lg font-bold text-[#fffaf0] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#211712] disabled:opacity-70"
       >
         {status === 'loading'
-          ? '기계를 준비하고 있어요'
+          ? '가게 문을 여는 중이에요'
           : status === 'failed'
             ? '다시 시도'
-            : '시작'}
+            : '문 열고 들어가기'}
       </button>
+      <p className="mt-3 text-center font-bold">
+        들어가면 동전 {STARTING_COINS}개를 그냥 드려요
+      </p>
     </div>
   );
 }
@@ -194,7 +208,8 @@ function CopyLogButton({ records }: { records: readonly PlayRecord[] }) {
 }
 
 function GameScreen({
-  game: { session, models, Scene, showsPerformance },
+  shop: { models, ClawScene, showsPerformance },
+  session,
   phase,
   secondsLeft,
   wallet,
@@ -221,7 +236,8 @@ function GameScreen({
   onUnavailable,
   onExit,
 }: {
-  game: LoadedGame;
+  shop: LoadedShop;
+  session: ClawSession;
   phase: PlayPhase;
   secondsLeft: number | null;
   wallet: CoinWallet;
@@ -283,25 +299,7 @@ function GameScreen({
   const showView = (name: ViewName) =>
     session.showView(name, prefersReducedMotion());
 
-  // Radix 설정·바구니 창은 body에 포털로 열리므로 게임 화면만 body에 띄우고 배경 main을 inert로 막는다.
-  useLayoutEffect(() => {
-    const main = document.querySelector('main');
-    if (main) main.inert = true;
-    screenRef.current?.focus({ preventScroll: true });
-    return () => {
-      if (main) main.inert = false;
-    };
-  }, []);
-
-  // 단계 전환으로 초점이 사라지면 게임 화면으로 되돌린다.
-  useEffect(() => {
-    const screen = screenRef.current;
-    if (!screen) return;
-    const active = document.activeElement;
-    if (!screen.contains(active) && !active?.closest('[role="dialog"]')) {
-      screen.focus({ preventScroll: true });
-    }
-  }, [phase]);
+  useFullScreen(screenRef, phase);
 
   return createPortal(
     <div
@@ -315,11 +313,12 @@ function GameScreen({
         <div className="flex items-center gap-1.5 sm:gap-3 [@media(orientation:landscape)_and_(max-height:520px)]:flex-1">
           <button
             type="button"
-            aria-label="게임 나가기"
+            aria-label="가게로 돌아가기"
             onClick={onExit}
-            className="grid size-9 shrink-0 touch-manipulation place-items-center rounded-full bg-[#fff8e7] text-[#211712] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-current sm:size-11"
+            className="flex h-9 shrink-0 touch-manipulation items-center rounded-full bg-[#fff8e7] pl-1 pr-2.5 text-xs font-bold text-[#211712] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-current sm:h-11 sm:pl-2 sm:pr-4 sm:text-base"
           >
             <ChevronLeft aria-hidden className="size-5" />
+            가게
           </button>
           <p className="flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-bold sm:gap-1.5 sm:text-base">
             <Image
@@ -350,7 +349,7 @@ function GameScreen({
       <div className="flex min-h-0 flex-1 flex-col [@media(orientation:landscape)_and_(max-height:520px)]:flex-row">
         <div className="relative min-h-0 min-w-0 flex-1 [@media(orientation:landscape)_and_(max-height:520px)]:pl-[env(safe-area-inset-left)]">
           <SceneErrorBoundary onError={onUnavailable}>
-            <Scene
+            <ClawScene
               session={session}
               models={models}
               prizes={prizes}
@@ -469,9 +468,28 @@ function GameScreen({
   );
 }
 
+/** 가게를 나갈 때까지 남는다. 기계 앞에서 뒤로 가면 가게로, 가게에서 뒤로 가면 페이지로 돌아간다. */
+function InsideShop({
+  onExit,
+  children,
+}: {
+  onExit: () => void;
+  children: ReactNode;
+}) {
+  useDismissOnBack(true, onExit);
+  return children;
+}
+
 export function ClawMachineGame() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'failed'>('idle');
-  const [game, setGame] = useState<LoadedGame | null>(null);
+  const [shop, setShop] = useState<LoadedShop | null>(null);
+  /** 하고 있는 기계. 가게를 둘러보는 중이면 null */
+  const [session, setSession] = useState<ClawSession | null>(null);
+  const [leftPiles, setLeftPiles] = useState<
+    Partial<Record<MachineId, LeftPile>>
+  >({});
+  /** 가게에 막 들어왔는지, 하던 기계에서 돌아왔는지 */
+  const [hasPlayed, setHasPlayed] = useState(false);
   const [phase, setPhase] = useState<PlayPhase>('READY');
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const [wallet, setWallet] = useState(createWallet);
@@ -489,10 +507,10 @@ export function ClawMachineGame() {
   const latest = useRef({
     settings,
     secondsLeft: AIM_SECONDS,
-    // 인형을 새로 놓은 횟수와 그 뒤로 한 판 수
     pile: 0,
     playsOnPile: 0,
   });
+  const pileCount = useRef(0);
   // 인형을 다시 놓을 때마다 3D 인형을 새로 만든다.
   const [layoutVersion, setLayoutVersion] = useState(0);
   const isMounted = useRef(false);
@@ -508,11 +526,11 @@ export function ClawMachineGame() {
   }, []);
 
   useEffect(() => {
-    if (!game && shouldRestoreFocus.current) {
+    if (!shop && shouldRestoreFocus.current) {
       shouldRestoreFocus.current = false;
       startButtonRef.current?.focus();
     }
-  }, [game]);
+  }, [shop]);
 
   useEffect(() => {
     const stopListening = listenForPopupBack();
@@ -532,92 +550,32 @@ export function ClawMachineGame() {
 
   // 화면이 사라진 뒤에 물리 메모리를 돌려준다.
   useEffect(() => {
-    if (!game) return;
+    if (!session) return;
     const pending = timers.current;
     return () => {
       pending.splice(0).forEach(timer => window.clearTimeout(timer));
-      game.session.dispose();
+      session.dispose();
     };
-  }, [game]);
+  }, [session]);
 
-  const start = async () => {
+  const enterShop = async () => {
     setStatus('loading');
     try {
-      const [rapier, models, { ClawScene }] = await Promise.all([
+      const [rapier, models, { ClawScene }, { ShopScene }] = await Promise.all([
         loadRapier(),
         import('./scene/doll-models.ts').then(({ loadDollModels }) =>
           loadDollModels()
         ),
         import('./scene/ClawScene.tsx'),
+        import('./scene/ShopScene.tsx'),
       ]);
       if (!isMounted.current) return;
-      const session = new ClawSession(
+      setHasPlayed(false);
+      setShop({
         rapier,
-        ({
-          phase: nextPhase,
-          secondsLeft: nextSeconds,
-          caught,
-          missReason,
-          remaining: nextRemaining,
-        }: PlayUpdate) => {
-          setPhase(nextPhase);
-          setSecondsLeft(nextSeconds);
-          if (nextSeconds !== null) latest.current.secondsLeft = nextSeconds;
-          else if (nextPhase === 'STARTING')
-            latest.current.secondsLeft = AIM_SECONDS;
-          if (nextPhase === 'STARTING') {
-            setIsInserting(false);
-            // 지원하는 휴대폰에서는 동전이 걸리는 느낌을 진동으로도 준다.
-            if (!prefersReducedMotion()) navigator.vibrate?.([40, 60, 90]);
-          }
-          if (nextPhase !== 'RESULT') return;
-          const names = caught.map(id => DOLLS[id].name);
-          setResult({ dollIds: caught, missReason });
-          setPrizes(caught);
-          setRemaining(nextRemaining);
-          latest.current.playsOnPile += 1;
-          if (nextRemaining === 0) {
-            const { pile, playsOnPile } = latest.current;
-            const { machine } = latest.current.settings;
-            const next = planAfterSweep(machine, playsOnPile, pile);
-            setSweep(next);
-            setWallet(previous => receiveCoins(previous, next.grant));
-          }
-          if (caught.length > 0 && !prefersReducedMotion())
-            navigator.vibrate?.([60, 50, 60, 50, 160]);
-          const play = latest.current;
-          const record: PlayRecord = {
-            ...play.settings,
-            names,
-            missReason,
-            aimedSeconds: AIM_SECONDS - play.secondsLeft,
-          };
-          setRecords(previous => [...previous, record]);
-          timers.current.push(
-            window.setTimeout(() => {
-              session.nextPlay();
-              if (caught.length > 0)
-                session.showView('door', prefersReducedMotion());
-            }, NEXT_PLAY_DELAY_MS),
-            window.setTimeout(
-              () => setResult(null),
-              caught.length > 0 ? SUCCESS_NOTICE_MS : NOTICE_MS
-            )
-          );
-        },
-        setActiveView
-      );
-      session.restock(latest.current.settings);
-      beginPile(latest.current.settings, session.remainingDolls);
-      setActiveView('front');
-      setPhase('READY');
-      setSecondsLeft(null);
-      setIsInserting(false);
-      setResult(null);
-      setGame({
-        session,
         models,
-        Scene: ClawScene,
+        ShopScene,
+        ClawScene,
         showsPerformance: new URLSearchParams(window.location.search).has(
           'debug'
         ),
@@ -628,25 +586,113 @@ export function ClawMachineGame() {
     }
   };
 
+  /** 고른 기계로 한 판을 준비한다. 하다가 나온 기계면 남은 인형으로 이어 한다. */
+  const openMachine = (machine: MachineId) => {
+    if (!shop) return;
+    const left = leftPiles[machine];
+    const isResuming = left !== undefined && left.dolls.length > 0;
+    const next = {
+      ...withMachine(settings, machine),
+      dollCount: isResuming
+        ? left.dollCount
+        : MACHINES[machine].defaultDollCount,
+    };
+    const opened: ClawSession = new ClawSession(
+      shop.rapier,
+      update => handleUpdate(opened, update),
+      setActiveView,
+      next,
+      isResuming ? left.dolls : undefined
+    );
+    latest.current.settings = next;
+    setSettings(next);
+    beginPile(opened.remainingDolls);
+    if (isResuming) {
+      latest.current.pile = left.pile;
+      latest.current.playsOnPile = left.playsOnPile;
+    }
+    setActiveView('front');
+    setPhase('READY');
+    setSecondsLeft(null);
+    setIsInserting(false);
+    setResult(null);
+    setHasPlayed(true);
+    setSession(opened);
+  };
+
+  const handleUpdate = (
+    from: ClawSession,
+    {
+      phase: nextPhase,
+      secondsLeft: nextSeconds,
+      caught,
+      missReason,
+      remaining: nextRemaining,
+    }: PlayUpdate
+  ) => {
+    setPhase(nextPhase);
+    setSecondsLeft(nextSeconds);
+    if (nextSeconds !== null) latest.current.secondsLeft = nextSeconds;
+    else if (nextPhase === 'STARTING') latest.current.secondsLeft = AIM_SECONDS;
+    if (nextPhase === 'STARTING') {
+      setIsInserting(false);
+      // 지원하는 휴대폰에서는 동전이 걸리는 느낌을 진동으로도 준다.
+      if (!prefersReducedMotion()) navigator.vibrate?.([40, 60, 90]);
+    }
+    if (nextPhase !== 'RESULT') return;
+    const names = caught.map(id => DOLLS[id].name);
+    setResult({ dollIds: caught, missReason });
+    setPrizes(caught);
+    setRemaining(nextRemaining);
+    latest.current.playsOnPile += 1;
+    if (nextRemaining === 0) {
+      const { pile, playsOnPile } = latest.current;
+      const { machine } = latest.current.settings;
+      const next = planAfterSweep(machine, playsOnPile, pile);
+      setSweep(next);
+      setWallet(previous => receiveCoins(previous, next.grant));
+    }
+    if (caught.length > 0 && !prefersReducedMotion())
+      navigator.vibrate?.([60, 50, 60, 50, 160]);
+    const play = latest.current;
+    const record: PlayRecord = {
+      ...play.settings,
+      names,
+      missReason,
+      aimedSeconds: AIM_SECONDS - play.secondsLeft,
+    };
+    setRecords(previous => [...previous, record]);
+    timers.current.push(
+      window.setTimeout(() => {
+        from.nextPlay();
+        if (caught.length > 0) from.showView('door', prefersReducedMotion());
+      }, NEXT_PLAY_DELAY_MS),
+      window.setTimeout(
+        () => setResult(null),
+        caught.length > 0 ? SUCCESS_NOTICE_MS : NOTICE_MS
+      )
+    );
+  };
+
   const insertCoin = useCallback(() => {
-    if (!game || isInserting || phase !== 'READY') return;
+    if (!session || isInserting || phase !== 'READY') return;
     const amount = affordableAmount(wallet.coins, coinAmount);
     const next = insertCoins(wallet, amount);
     if (!next) return;
     setWallet(next);
     setResult(null);
     setIsInserting(true);
-    game.session.insertCoins(amount, prefersReducedMotion());
-  }, [coinAmount, game, isInserting, phase, wallet]);
+    session.insertCoins(amount, prefersReducedMotion());
+  }, [coinAmount, isInserting, phase, session, wallet]);
 
   const startNextPlay = useCallback(() => {
-    if (!game || isInserting || phase !== 'READY') return;
+    if (!session || isInserting || phase !== 'READY') return;
     const next = startLoadedPlay(wallet);
     if (!next) return;
     setWallet(next);
     setResult(null);
-    game.session.startLoadedPlay(prefersReducedMotion());
-  }, [game, isInserting, phase, wallet]);
+    session.startLoadedPlay(prefersReducedMotion());
+  }, [isInserting, phase, session, wallet]);
 
   const topUp = useCallback(() => {
     const offer = findCoinOffer(wallet);
@@ -654,28 +700,31 @@ export function ClawMachineGame() {
   }, [wallet]);
 
   const takePrizes = useCallback(() => {
-    if (!game || isTaking || phase !== 'READY' || prizes.length === 0) return;
+    if (!session || isTaking || phase !== 'READY' || prizes.length === 0)
+      return;
     setResult(null);
     setIsTaking(true);
-    game.session.takeOut(prefersReducedMotion(), () => {
+    session.takeOut(prefersReducedMotion(), () => {
       setIsTaking(false);
       setPrizes([]);
       setBasket(previous => [...previous, ...prizes]);
     });
-  }, [game, isTaking, phase, prizes]);
+  }, [isTaking, phase, prizes, session]);
 
   /** 새로 놓은 인형부터 남은 수와 판 수를 다시 센다. */
-  function beginPile({ dollCount }: PlaySettings, actualRemaining?: number) {
-    latest.current.pile += 1;
+  function beginPile(dollsInMachine: number) {
+    pileCount.current += 1;
+    latest.current.pile = pileCount.current;
     latest.current.playsOnPile = 0;
-    setRemaining(actualRemaining ?? dollCount);
+    setRemaining(dollsInMachine);
     setSweep(null);
   }
 
   /** 인형 수가 달라질 수 있어 물리를 먼저 바꾸고 화면을 다시 그린다. */
   const layDolls = (next: PlaySettings) => {
-    game?.session.restock(next);
-    beginPile(next, game?.session.remainingDolls);
+    if (!session) return;
+    session.restock(next);
+    beginPile(session.remainingDolls);
     setLayoutVersion(version => version + 1);
     setResult(null);
   };
@@ -684,65 +733,64 @@ export function ClawMachineGame() {
     latest.current.settings = next;
     setSettings(next);
     if (needsNewLayout(settings, next)) layDolls(next);
-    else if (game) game.session.settings = next;
+    else if (session) session.settings = next;
   };
 
-  const leave = useCallback(
+  /** 기계 앞을 떠나며 동전과 인형을 정리한다. */
+  const leaveMachine = useCallback(
     (reason: 'exit' | 'failure') => {
+      if (!session) return;
       // 투입구로 날아가던 동전은 이미 넣은 것으로 보고 돌려준다.
       const leftPhase = isInserting ? 'AIMING' : phase;
-      shouldRestoreFocus.current = true;
       setWallet(left => refundOnLeave(left, leftPhase, reason));
       // 꺼내지 않고 나가도 뽑은 인형은 잃지 않는다.
       setBasket(previous => [...previous, ...prizes]);
       setPrizes([]);
       setIsTaking(false);
-      setGame(null);
+      const { pile, playsOnPile } = latest.current;
+      const { machine, dollCount } = session.settings;
+      const dolls = session.leaveDolls();
+      setLeftPiles(previous => ({
+        ...previous,
+        [machine]: { dolls, dollCount, pile, playsOnPile },
+      }));
+      setSession(null);
+    },
+    [isInserting, phase, prizes, session]
+  );
+
+  const leaveShop = useCallback(
+    (reason: 'exit' | 'failure') => {
+      leaveMachine(reason);
+      shouldRestoreFocus.current = true;
+      setShop(null);
       setStatus(reason === 'failure' ? 'failed' : 'idle');
     },
-    [isInserting, phase, prizes]
+    [leaveMachine]
   );
-  const handleUnavailable = useCallback(() => leave('failure'), [leave]);
+  const handleUnavailable = useCallback(
+    () => leaveShop('failure'),
+    [leaveShop]
+  );
 
-  const screen = game ? (
-    <GameScreen
-      game={game}
-      phase={phase}
-      secondsLeft={secondsLeft}
-      wallet={wallet}
-      coinAmount={coinAmount}
-      isInserting={isInserting}
-      result={result}
-      settings={settings}
-      remaining={remaining}
-      activeView={activeView}
-      sweep={sweep}
-      prizes={prizes}
-      isTaking={isTaking}
-      basket={basket}
-      records={records}
-      layoutVersion={layoutVersion}
-      onSettings={changeSettings}
-      onRestock={() => layDolls(settings)}
-      onCoinAmount={setCoinAmount}
-      onInsert={insertCoin}
-      onNextPlay={startNextPlay}
-      onTopUp={topUp}
-      onNextMachine={() => {
-        if (sweep) changeSettings(withMachine(settings, sweep.nextMachine));
-      }}
-      onTake={takePrizes}
-      onUnavailable={handleUnavailable}
-      onExit={() => leave('exit')}
-    />
-  ) : (
+  /** 다 뽑은 기계를 비운 채로 두고 다음 기계로 바로 간다. */
+  const goToNextMachine = () => {
+    if (!sweep) return;
+    const { machine, dollCount } = settings;
+    const { pile, playsOnPile } = latest.current;
+    setLeftPiles(previous => ({
+      ...previous,
+      [machine]: { dolls: [], dollCount, pile, playsOnPile },
+    }));
+    openMachine(sweep.nextMachine);
+  };
+
+  const screen = !shop ? (
     <>
-      <StartScreen
+      <ShopFront
         status={status}
-        machine={settings.machine}
         buttonRef={startButtonRef}
-        onMachine={machine => changeSettings(withMachine(settings, machine))}
-        onStart={start}
+        onStart={enterShop}
       />
       {basket.length > 0 ? (
         <div className="mt-4">
@@ -750,6 +798,61 @@ export function ClawMachineGame() {
         </div>
       ) : null}
     </>
+  ) : (
+    <InsideShop onExit={() => leaveShop('exit')}>
+      {session ? (
+        <GameScreen
+          key="machine"
+          shop={shop}
+          session={session}
+          phase={phase}
+          secondsLeft={secondsLeft}
+          wallet={wallet}
+          coinAmount={coinAmount}
+          isInserting={isInserting}
+          result={result}
+          settings={settings}
+          remaining={remaining}
+          activeView={activeView}
+          sweep={sweep}
+          prizes={prizes}
+          isTaking={isTaking}
+          basket={basket}
+          records={records}
+          layoutVersion={layoutVersion}
+          onSettings={changeSettings}
+          onRestock={() => layDolls(settings)}
+          onCoinAmount={setCoinAmount}
+          onInsert={insertCoin}
+          onNextPlay={startNextPlay}
+          onTopUp={topUp}
+          onNextMachine={goToNextMachine}
+          onTake={takePrizes}
+          onUnavailable={handleUnavailable}
+          onExit={() => leaveMachine('exit')}
+        />
+      ) : (
+        <SceneErrorBoundary onError={handleUnavailable}>
+          <ShopScreen
+            rapier={shop.rapier}
+            models={shop.models}
+            Scene={shop.ShopScene}
+            startsOutside={!hasPlayed && !prefersReducedMotion()}
+            firstStop={hasPlayed ? settings.machine : FIRST_STOP}
+            isCalm={prefersReducedMotion()}
+            wallet={wallet}
+            basket={basket}
+            leftDolls={Object.fromEntries(
+              Object.entries(leftPiles).map(([id, { dolls }]) => [id, dolls])
+            )}
+            onPlay={openMachine}
+            onTopUp={topUp}
+            onUnavailable={handleUnavailable}
+            onExit={() => leaveShop('exit')}
+          />
+        </SceneErrorBoundary>
+      )}
+    </InsideShop>
   );
 
   return (

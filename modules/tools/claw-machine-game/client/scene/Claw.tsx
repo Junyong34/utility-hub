@@ -12,11 +12,13 @@ import {
   type BufferGeometry,
   type Group,
   type Mesh,
+  type Texture,
+  type WebGLRenderer,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-import type { ClawSession } from '../game/claw-session.ts';
+import type { MachineLook } from '../game/machine-display.ts';
 import {
   FINGER_HALF_THICKNESS,
   FINGER_HALF_WIDTH,
@@ -48,27 +50,27 @@ function createFingerGeometry(scale: number): BufferGeometry {
   return merged;
 }
 
-/** 금속에 비칠 방. 집게에만 쓴다. */
-function useReflection() {
-  const gl = useThree(state => state.gl);
-  const target = useMemo(() => {
-    const generator = new PMREMGenerator(gl);
-    const rendered = generator.fromScene(new RoomEnvironment(), 0.04);
-    generator.dispose();
-    return rendered;
-  }, [gl]);
-  useEffect(() => () => target.dispose(), [target]);
-  return target.texture;
+const reflections = new WeakMap<WebGLRenderer, Texture>();
+
+/** 금속에 비칠 방. 가게에서는 집게 여섯 개가 한 장을 함께 쓰고, 화면을 닫을 때 같이 사라진다. */
+function reflectionOf(gl: WebGLRenderer): Texture {
+  const made = reflections.get(gl);
+  if (made) return made;
+  const generator = new PMREMGenerator(gl);
+  const { texture } = generator.fromScene(new RoomEnvironment(), 0.04);
+  generator.dispose();
+  reflections.set(gl, texture);
+  return texture;
 }
 
-export function Claw({ session }: { session: ClawSession }) {
+export function Claw({ session }: { session: MachineLook }) {
   const { fingerCount, scale } = session.machine.claw;
   const hub = useRef<Group>(null);
   const cable = useRef<Mesh>(null);
   const rail = useRef<Group>(null);
   const carriage = useRef<Mesh>(null);
   const fingers = useRef<(Group | null)[]>([]);
-  const reflection = useReflection();
+  const reflection = useThree(state => reflectionOf(state.gl));
   const finger = useMemo(() => createFingerGeometry(scale), [scale]);
   useEffect(() => () => finger.dispose(), [finger]);
 

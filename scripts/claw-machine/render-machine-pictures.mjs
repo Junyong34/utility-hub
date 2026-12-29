@@ -1,13 +1,20 @@
-// 기계 고르기에 쓸 그림을 실제 게임 화면에서 찍는다. 먼저 pnpm build와 pnpm start를 한다.
+// 다음 기계 안내와 가게 앞에 쓸 그림을 실제 게임 화면에서 찍는다. 먼저 pnpm build와 pnpm start를 한다.
 //   node scripts/claw-machine/render-machine-pictures.mjs http://localhost:3000
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 import { chromium } from '@playwright/test';
 
-const OUTPUT = 'public/images/claw-machine-game/machines';
+const IMAGES = 'public/images/claw-machine-game';
+const OUTPUT = `${IMAGES}/machines`;
 const HEIGHT = 400;
-const IDS = ['small', 'medium', 'large'];
-const NAMES = ['꼬마뽑기', '인형뽑기', '대왕뽑기'];
+const NAMES = {
+  small: '꼬마뽑기',
+  medium: '인형뽑기',
+  large: '대왕뽑기',
+  'small-dino': '꼬마공룡',
+  'medium-forest': '숲속친구',
+  'large-dino': '공룡대왕',
+};
 const [origin = 'http://localhost:3000'] = process.argv.slice(2);
 
 /** 투명한 가장자리를 잘라 내고 높이를 맞춘다. 브라우저 안에서 돈다. */
@@ -37,16 +44,55 @@ async function trimPicture({ source, height }) {
   return canvas.toDataURL('image/webp', 0.85);
 }
 
+async function toWebp(source) {
+  const bytes = Uint8Array.from(atob(source), letter => letter.charCodeAt(0));
+  const image = await createImageBitmap(new Blob([bytes]));
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  canvas.getContext('2d').drawImage(image, 0, 0);
+  return canvas.toDataURL('image/webp', 0.82);
+}
+
 const browser = await chromium.launch({ channel: 'chromium' });
 try {
   mkdirSync(OUTPUT, { recursive: true });
-  for (const [index, id] of IDS.entries()) {
+  // 가게 앞 그림은 문을 열고 들어가는 장면의 첫 화면이다. 화면 시계를 멈춰 두고 찍는다.
+  const street = await browser.newPage({
+    viewport: { width: 700, height: 1100 },
+    deviceScaleFactor: 1.2,
+  });
+  await street.goto(`${origin}/tools/claw-machine-game`);
+  await street.addStyleTag({
+    content: `[data-testid=claw-shop-scene] {
+      position: fixed !important; inset: 0 !important;
+      width: 700px; height: 700px; z-index: 99 }`,
+  });
+  await street.evaluate(() => {
+    const now = performance.now();
+    performance.now = () => now;
+  });
+  await street.getByRole('button', { name: '문 열고 들어가기' }).click();
+  await street.getByTestId('claw-shop-scene').locator('canvas').waitFor();
+  await street.waitForTimeout(3000);
+  const front = await street.getByTestId('claw-shop-scene').screenshot();
+  writeFileSync(
+    `${IMAGES}/shop-front.webp`,
+    Buffer.from(
+      (await street.evaluate(toWebp, front.toString('base64'))).split(',')[1],
+      'base64'
+    )
+  );
+  await street.close();
+  for (const [id, name] of Object.entries(NAMES)) {
     const page = await browser.newPage({
       viewport: { width: 700, height: 1100 },
     });
     await page.goto(`${origin}/tools/claw-machine-game`);
-    await page.getByText(NAMES[index], { exact: true }).click();
-    await page.getByRole('button', { name: '시작' }).click();
+    await page.getByRole('button', { name: '문 열고 들어가기' }).click();
+    await page.getByRole('button', { name: '바로 들어가기' }).click();
+    await page.getByRole('button', { name, exact: true }).click();
+    await page.getByRole('button', { name: '이 기계로 하기' }).click();
     await page.getByRole('button', { name: '설정' }).click();
     await page.getByText('집게 위치 가이드').click();
     await page.getByRole('button', { name: '확인' }).click();
@@ -54,7 +100,7 @@ try {
     await page.locator('[data-phase=AIMING]').waitFor();
     await page.addStyleTag({
       content: `* { background: transparent !important }
-        [data-testid=claw-scene] ~ * { visibility: hidden }`,
+        [data-testid=claw-scene] ~ *, [role=timer] { visibility: hidden }`,
     });
     await page.waitForTimeout(1000);
     const picture = await page

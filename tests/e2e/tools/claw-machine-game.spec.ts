@@ -33,9 +33,20 @@ async function expectInsideViewport(
   expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 0.5);
 }
 
-async function openGame(page: Page) {
+async function enterShop(page: Page) {
   await page.goto(PATH);
-  await page.getByRole('button', { name: '시작' }).click();
+  await page.getByRole('button', { name: '문 열고 들어가기' }).click();
+  await page.getByRole('button', { name: '바로 들어가기' }).click();
+  const shop = page.getByTestId('claw-shop');
+  await expect(
+    shop.getByRole('navigation', { name: '가게 안내도' })
+  ).toBeVisible();
+  return shop;
+}
+
+async function openGame(page: Page) {
+  await enterShop(page);
+  await page.getByRole('button', { name: '이 기계로 하기' }).click();
   const game = page.getByTestId('claw-game');
   await expect(game.locator('canvas')).toBeVisible();
   return game;
@@ -45,15 +56,14 @@ test('동전을 넣고 키보드로 집게를 내리면 결과를 알리고 다�
   page,
 }) => {
   test.setTimeout(60_000);
-  await page.goto(PATH);
-  await page.getByText('대왕뽑기', { exact: true }).click();
-  await page.getByRole('button', { name: '시작' }).click();
+  await enterShop(page);
+  await page.getByRole('button', { name: '대왕뽑기', exact: true }).click();
+  await page.getByRole('button', { name: '이 기계로 하기' }).click();
   const game = page.getByTestId('claw-game');
   await expect(game.locator('canvas')).toBeVisible();
   await expect(game.getByText('집게 힘 80/100')).toBeVisible();
 
   await page.getByRole('button', { name: '설정' }).click();
-  await expect(page.getByRole('radio', { name: '대왕뽑기' })).toBeChecked();
   await page.getByText('8개', { exact: true }).click();
   await page.getByText('어려움', { exact: true }).click();
   await expect(page.getByRole('radio', { name: '8개' })).toBeChecked();
@@ -190,11 +200,13 @@ test('키보드 초점, 시점 선택, 집게 힘, 대비가 올바르게 동작
   // 게임 중 Tab을 반복해도 배경의 도구 목록 등으로 초점이 빠져나가지 않는다.
   for (let i = 0; i < 12; i += 1) {
     await page.keyboard.press('Tab');
-    const insideGame = await page.evaluate(() => {
-      const root = document.querySelector('[data-testid="claw-game"]');
-      return root ? root.contains(document.activeElement) : false;
-    });
-    expect(insideGame).toBe(true);
+    // 마지막 버튼 다음에는 브라우저에 따라 문서(body)를 거쳐 처음으로 돌아온다.
+    const isInBackground = await page.evaluate(
+      () =>
+        document.querySelector('main')?.contains(document.activeElement) ??
+        false
+    );
+    expect(isInBackground).toBe(false);
   }
 
   // 바구니 버튼의 글자와 배경 대비가 4.5:1 이상인지 확인한다.
@@ -258,16 +270,48 @@ test('키보드 초점, 시점 선택, 집게 힘, 대비가 올바르게 동작
   await page.keyboard.press('Space');
   await expect(game).toHaveAttribute('data-phase', 'DESCENDING');
 
-  // 나가면 시작 버튼으로 초점이 돌아온다.
-  await game.getByRole('button', { name: '게임 나가기' }).click();
-  await expect(page.getByRole('button', { name: '시작' })).toBeFocused();
+  // 가게로 돌아갔다가 나가면 들어온 버튼으로 초점이 돌아온다.
+  await game.getByRole('button', { name: '가게로 돌아가기' }).click();
+  await page.getByRole('button', { name: '가게 나가기' }).click();
+  await expect(
+    page.getByRole('button', { name: '문 열고 들어가기' })
+  ).toBeFocused();
+});
+
+test('가게를 키보드로 둘러보고, 기계에 다녀와도 남은 인형이 그대로다', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const shop = await enterShop(page);
+  const machine = (name: string) =>
+    shop.getByRole('button', { name, exact: true });
+  await expect(machine('인형뽑기')).toHaveAttribute('aria-current', 'true');
+
+  await page.keyboard.press('ArrowRight');
+  await expect(machine('대왕뽑기')).toHaveAttribute('aria-current', 'true');
+  await page.keyboard.press('Enter');
+  const game = page.getByTestId('claw-game');
+  await game.getByRole('button', { name: '설정' }).click();
+  await page.getByText('4개', { exact: true }).click();
+  await page.getByRole('button', { name: '확인' }).click();
+  await game.getByRole('button', { name: '가게로 돌아가기' }).click();
+
+  await expect(machine('대왕뽑기')).toHaveAttribute('aria-current', 'true');
+  await expect(shop.getByText(/남은 인형 4개/)).toBeVisible();
+
+  await machine('내 진열장').click();
+  await expect(shop.getByText('8종 중 0종 모음')).toBeVisible();
+  await machine('동전교환기').click();
+  await expect(shop.getByText(/동전이 10개 남아 있어요/)).toBeVisible();
+  await expect(
+    shop.getByRole('button', { name: '오른쪽으로 가기' })
+  ).toBeHidden();
 });
 
 test('뒤로 가기로 창과 게임을 닫아도 페이지를 떠나지 않는다', async ({
   page,
 }) => {
-  await page.goto(PATH);
-  await page.getByRole('button', { name: '시작' }).click();
+  await openGame(page);
   await page.getByRole('button', { name: /바구니 0개/ }).click();
   await expect(page.getByRole('dialog')).toContainText('아직 비어 있어요');
 
@@ -276,7 +320,12 @@ test('뒤로 가기로 창과 게임을 닫아도 페이지를 떠나지 않는�
   await expect(page.getByTestId('claw-game')).toBeVisible();
 
   await page.goBack();
-  await expect(page.getByRole('button', { name: '시작' })).toBeVisible();
+  await expect(page.getByTestId('claw-shop')).toBeVisible();
+
+  await page.goBack();
+  await expect(
+    page.getByRole('button', { name: '문 열고 들어가기' })
+  ).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`${PATH}$`));
 });
 
@@ -287,7 +336,7 @@ test('3D를 쓸 수 없으면 이유를 알리고 다시 시도할 수 있다', 
     HTMLCanvasElement.prototype.getContext = () => null;
   });
   await page.goto(PATH);
-  await page.getByRole('button', { name: '시작' }).click();
+  await page.getByRole('button', { name: '문 열고 들어가기' }).click();
 
   await expect(page.getByRole('main').getByRole('alert')).toContainText(
     '3D 화면을 열지 못했어요'

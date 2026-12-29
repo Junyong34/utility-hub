@@ -17,6 +17,7 @@ import {
 
 import { canPressDrop } from '../../domain/play-state.ts';
 import type { ClawSession } from '../game/claw-session.ts';
+import type { MachineLook } from '../game/machine-display.ts';
 import {
   PAINTS,
   bulbPositions,
@@ -34,7 +35,7 @@ const BULB_ON = new Color('#fff2a8');
 const BULB_WARM = new Color('#ff9d2e');
 const BULB_OFF = new Color('#7a6250');
 
-function createSignTexture(text: string): CanvasTexture {
+export function createSignTexture(text: string): CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
   canvas.height = 192;
@@ -57,7 +58,7 @@ function Bulbs({
   session,
   positions,
 }: {
-  session: ClawSession;
+  session: MachineLook;
   positions: readonly (readonly [number, number, number])[];
 }) {
   const mesh = useRef<InstancedMesh>(null);
@@ -127,7 +128,7 @@ function Glass({
 }
 
 /** 화면의 막대와 버튼을 누르면 기계의 막대와 버튼도 같이 움직인다. */
-function Controls({ session }: { session: ClawSession }) {
+function Controls({ session }: { session: MachineLook }) {
   const { stick, dropButton, consoleTilt } = cabinetFrame(session.machine);
   const lever = useRef<Group>(null);
   const button = useRef<Mesh>(null);
@@ -178,7 +179,7 @@ function Controls({ session }: { session: ClawSession }) {
   );
 }
 
-function Roof({ session }: { session: ClawSession }) {
+function Roof({ session }: { session: MachineLook }) {
   const { machine } = session;
   const roof = useRef<Group>(null);
   const face = useRef<MeshStandardMaterial>(null);
@@ -216,7 +217,7 @@ function Roof({ session }: { session: ClawSession }) {
 }
 
 /** 출구 위에서 누르면 턱이 바닥 아래로 내려갔다가 다시 올라온다. */
-function ChuteRim({ session }: { session: ClawSession }) {
+function ChuteRim({ session }: { session: MachineLook }) {
   const { x, z, size, rimHeight } = session.machine.chute;
   const edge = size / 2 + 0.04;
   const rim = useRef<Group>(null);
@@ -253,7 +254,7 @@ function ChuteRim({ session }: { session: ClawSession }) {
   );
 }
 
-export function Cabinet({ session }: { session: ClawSession }) {
+export function Cabinet({ session }: { session: MachineLook }) {
   const { machine } = session;
   const { halfWidth, halfDepth, height } = machine;
   const geometry = useMemo(() => createBodyGeometry(machine), [machine]);

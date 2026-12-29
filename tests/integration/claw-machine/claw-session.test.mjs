@@ -111,3 +111,62 @@ test('움직임을 줄인 사람은 기다리지 않고 바로 꺼낸다', t => 
 
   assert.ok(isTaken);
 });
+
+test('가게에 다녀오면 뽑은 인형은 빠지고 남은 인형은 두고 간 자리에 있다', t => {
+  const session = createSession(t);
+  session.restock({ ...withMachine(session.settings, 'large'), dollCount: 4 });
+  for (let play = 0; play < 10; play += 1) {
+    playOnFirstDoll(session);
+    session.nextPlay();
+    if (session.remainingDolls < 4) break;
+  }
+  const left = session.leaveDolls();
+  assert.ok(left.length < 4);
+
+  const returned = new ClawSession(
+    rapier,
+    () => {},
+    undefined,
+    session.settings,
+    left
+  );
+  t.after(() => returned.dispose());
+
+  assert.deepEqual(
+    returned.current.dolls.map(({ id, position }) => [
+      id,
+      position.x.toFixed(2),
+      position.z.toFixed(2),
+    ]),
+    left.map(({ id, position }) => [
+      id,
+      position.x.toFixed(2),
+      position.z.toFixed(2),
+    ])
+  );
+});
+
+test('집게가 움직일 때 떠나면 인형은 그 판을 시작하기 전 자리로 돌아간다', t => {
+  const session = createSession(t);
+  session.restock({ ...withMachine(session.settings, 'large'), dollCount: 4 });
+  const before = session.leaveDolls();
+
+  session.insertCoins(1, true);
+  let isLifted = false;
+  for (let frame = 0; frame < 3000 && !isLifted; frame += 1) {
+    const { phase, hub, dolls } = session.current;
+    if (phase === 'AIMING') {
+      const { x, z } = dolls[0].position;
+      const push = { x: x - hub.position.x, y: hub.position.z - z };
+      session.setStick(push);
+      if (Math.hypot(push.x, push.y) < 0.15) session.drop();
+    }
+    session.frame(FRAME_SECONDS);
+    isLifted = session.current.dolls.some(
+      ({ position }, index) => position.y > before[index].position.y + 1
+    );
+  }
+  assert.ok(isLifted);
+
+  assert.deepEqual(session.leaveDolls(), before);
+});

@@ -26,13 +26,16 @@ export const PAINTS: Readonly<
   small: { body: '#2f86d1', deep: '#1f6db3' },
   medium: { body: '#f4661a', deep: '#e2540f' },
   large: { body: '#e0548a', deep: '#c43d72' },
+  'small-dino': { body: '#1f9e8f', deep: '#157f73' },
+  'medium-forest': { body: '#5f9e3a', deep: '#4a812b' },
+  'large-dino': { body: '#7a5bc7', deep: '#6246ab' },
 };
-const CREAM = '#fff2cd';
+export const CREAM = '#fff2cd';
 const WALL = '#ffe3a8';
 const WALL_STRIPE = '#ffd48a';
 const FLOOR = '#ffcf7d';
 const RAIL = '#8a5a3c';
-const INK = '#2f211a';
+export const INK = '#2f211a';
 const CHUTE = '#5a3420';
 
 /** 유리 안쪽보다 몸통이 이만큼 더 넓다. */
@@ -68,7 +71,7 @@ export function cabinetFrame({
 }
 
 /** 색이 다른 부품을 하나로 합쳐 그리기 명령을 한 번으로 줄인다. */
-class Parts {
+export class Parts {
   private readonly list: BufferGeometry[] = [];
 
   add(
@@ -247,7 +250,7 @@ export function createBodyGeometry(machine: MachineSpec): BufferGeometry {
   return parts.merge();
 }
 
-function createAwningFlap(): ExtrudeGeometry {
+export function createAwningFlap(): ExtrudeGeometry {
   const shape = new Shape();
   shape.moveTo(-0.3, 0);
   shape.lineTo(0.3, 0);
