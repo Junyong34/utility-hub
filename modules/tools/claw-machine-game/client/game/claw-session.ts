@@ -67,7 +67,7 @@ export class ClawSession {
   private readonly onUpdate: (update: PlayUpdate) => void;
   private readonly stepper = new FixedStepper(STEP_SECONDS);
   private simulation: ClawSimulation;
-  private settings = DEFAULT_SETTINGS;
+  settings = DEFAULT_SETTINGS;
   private layout = 0;
   private stick = CENTERED;
   private turns = 0;

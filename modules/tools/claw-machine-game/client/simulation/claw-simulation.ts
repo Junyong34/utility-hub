@@ -54,6 +54,8 @@ export interface ClawSnapshot {
   dolls: (Pose & { id: DollId; scale: number; caught: boolean })[];
   /** 이번 판에 출구로 들어온 인형의 번호. 없으면 빈 배열 */
   caughtThisPlay: number[];
+  /** 출구 위에서 누르는 동안 턱이 내려가 있는지 */
+  isRimDown: boolean;
   /** 결과가 나왔는데 못 뽑았으면 그 이유 */
   missReason: MissReason | null;
   /** 조준할 수 있는 남은 시간(초, 올림). 조준 중이 아니거나 제한이 없으면 null */
@@ -101,6 +103,16 @@ const CLOSE_STEPS = 50;
 const MIN_HUB_HEIGHT = 1.72;
 /** 발이 이보다 깊게 눌리면 하강을 멈춘다. */
 const PRESS_DEPTH = 0.04;
+/** 출구 위에서는 인형에 닿아도 멈추지 않고 이 높이까지 누르며 내려간다. */
+const MIN_PRESS_HEIGHT = 0.9;
+const PRESS_SPEED = 0.02;
+/** 기다려도 인형이 비켜나지 않으면 그만 누르고 오므린다. */
+const MAX_PRESS_WAIT_STEPS = 40;
+/** 오므린 발을 막대 하나로 본 크기 */
+const FIST_RADIUS = 0.24;
+const FIST_LENGTH = 1.6;
+/** 막대가 이보다 깊게 눌리면 인형이 비켜날 때까지 기다린다. */
+const FIST_DEPTH = 0.1;
 /** 발이 다 벌어진 뒤에는 인형을 막지 않는다. 걸린 인형도 한 번에 떨어진다. */
 const RELEASE_AFTER_STEPS = 15;
 /** 벌린 뒤 이만큼 지나 움직이는 인형이 없으면 판을 끝낸다. */
@@ -129,6 +141,7 @@ const FLOOR_GROUPS = groups(GROUP.solid, 0xffff);
 const GLASS_GROUPS = groups(GROUP.glass, GROUP.solid);
 const FINGER_GROUPS = groups(GROUP.finger, GROUP.solid);
 const RELEASED_GROUPS = groups(GROUP.finger, 0);
+const FIST_GROUPS = groups(GROUP.finger, GROUP.solid);
 
 interface Doll {
   id: DollId;
@@ -197,6 +210,10 @@ export class ClawSimulation {
   private readonly joints: RAPIER.RevoluteImpulseJoint[] = [];
   private readonly dolls: Doll[];
   private readonly chuteSensor: RAPIER.Collider;
+  private fist!: RAPIER.Collider;
+  private readonly rims: RAPIER.Collider[] = [];
+  private isRimDown = false;
+  private pressWaitSteps = 0;
   private readonly fingerHandles = new Set<number>();
   private phase: PlayPhase = 'READY';
   private phaseSteps = 0;
@@ -255,7 +272,9 @@ export class ClawSimulation {
       if (this.phaseSteps > START_STEPS)
         this.enter(advancePhase(this.phase, 'STARTED'));
     } else if (this.phase === 'DESCENDING') {
-      if (this.hasTouched()) this.enter(advancePhase(this.phase, 'TOUCHED'));
+      if (this.isOverChute()) this.pressDown();
+      else if (this.hasTouched())
+        this.enter(advancePhase(this.phase, 'TOUCHED'));
       else this.position.y -= LIFT_SPEED;
     } else if (this.phase === 'GRABBING') {
       if (this.phaseSteps > CLOSE_STEPS)
@@ -274,6 +293,9 @@ export class ClawSimulation {
       if (this.phaseSteps === RELEASE_AFTER_STEPS)
         this.setFingerGroups(RELEASED_GROUPS);
     }
+
+    if (this.isRimDown && this.phase !== 'DESCENDING' && this.isRimClear())
+      this.setRimDown(false);
 
     this.swing();
     this.hub.setNextKinematicTranslation(this.clawPosition());
@@ -312,6 +334,7 @@ export class ClawSimulation {
         ...readPose(body),
       })),
       caughtThisPlay: [...this.caughtThisPlay],
+      isRimDown: this.isRimDown,
       missReason:
         this.phase === 'RESULT' && this.caughtThisPlay.length === 0
           ? explainMiss(this.grab)
@@ -350,18 +373,9 @@ export class ClawSimulation {
   /** 지금 발이 인형 속으로 가장 깊게 들어간 거리 */
   fingerDepth(): number {
     let deepest = 0;
-    for (const finger of this.fingers) {
-      for (let i = 0; i < finger.numColliders(); i += 1) {
-        const collider = finger.collider(i);
-        this.world.contactPairsWith(collider, other => {
-          this.world.contactPair(collider, other, manifold => {
-            for (let k = 0; k < manifold.numContacts(); k += 1) {
-              deepest = Math.max(deepest, -manifold.contactDist(k));
-            }
-          });
-        });
-      }
-    }
+    for (const finger of this.fingers)
+      for (let i = 0; i < finger.numColliders(); i += 1)
+        deepest = Math.max(deepest, this.depthOf(finger.collider(i)));
     return deepest;
   }
 
@@ -373,9 +387,17 @@ export class ClawSimulation {
     if (phase === this.phase) return;
     this.phase = phase;
     this.phaseSteps = 0;
+    this.pressWaitSteps = 0;
     if (phase === 'STARTING') {
       this.setFingers(START_ANGLE, OPEN_STIFFNESS);
+    } else if (phase === 'DESCENDING' && this.isOverChute()) {
+      // 오므린 발로 눌러야 턱 바깥쪽을 함께 누르지 않는다.
+      this.setFingers(CLOSED_ANGLE, OPEN_STIFFNESS);
+      this.setFingerGroups(RELEASED_GROUPS);
+      this.fist.setCollisionGroups(FIST_GROUPS);
     } else if (phase === 'GRABBING') {
+      this.fist.setCollisionGroups(RELEASED_GROUPS);
+      this.setFingerGroups(FINGER_GROUPS);
       this.setFingers(CLOSED_ANGLE, toMotorStiffness(this.gripPower));
     } else if (phase === 'DROPPING') {
       this.setFingers(RELEASE_ANGLE, OPEN_STIFFNESS);
@@ -488,12 +510,16 @@ export class ClawSimulation {
   }
 
   private hasSettled(): boolean {
-    if (this.caughtThisPlay.length > 0) return true;
     if (this.phaseSteps <= MIN_DROP_STEPS) return false;
     if (this.phaseSteps > MAX_DROP_STEPS) return true;
+    const hasCaught = this.caughtThisPlay.length > 0;
     return this.dolls.every(({ body, caught, insideSteps }) => {
+      if (caught) return true;
+      if (insideSteps > 0) return false;
+      // 하나를 뽑았으면 출구 위에서 떨어지는 중인 인형만 더 기다린다.
+      if (hasCaught && !this.isOverChute(body.worldCom())) return true;
       const { x, y, z } = body.linvel();
-      return caught || (insideSteps === 0 && Math.hypot(x, y, z) < STILL_SPEED);
+      return Math.hypot(x, y, z) < STILL_SPEED;
     });
   }
 
@@ -517,6 +543,71 @@ export class ClawSimulation {
       collider => !this.fingerHandles.has(collider.handle)
     );
     return hit !== null || this.fingerDepth() > PRESS_DEPTH;
+  }
+
+  private isOverChute(at: { x: number; z: number } = this.position): boolean {
+    const { x, z, size } = this.machine.chute;
+    return Math.abs(at.x - x) <= size / 2 && Math.abs(at.z - z) <= size / 2;
+  }
+
+  /** 출구 턱에 걸린 인형을 오므린 발로 눌러 떨어뜨린다. */
+  private pressDown() {
+    const { scale } = this.machine.claw;
+    // 턱을 사이에 끼고 걸린 인형은 눌러도 빠지지 않아서, 발이 닿으면 턱을 내린다.
+    if (
+      !this.isRimDown &&
+      this.dolls.some(({ body }) => this.isTouching(this.hub, body))
+    )
+      this.setRimDown(true);
+    const isBlocked =
+      this.depthOf(this.fist) > FIST_DEPTH ||
+      this.position.y <= MIN_PRESS_HEIGHT * scale;
+    if (isBlocked) this.pressWaitSteps += 1;
+    else this.position.y -= PRESS_SPEED;
+    if (
+      this.caughtThisPlay.length > 0 ||
+      this.pressWaitSteps > MAX_PRESS_WAIT_STEPS
+    )
+      this.enter(advancePhase(this.phase, 'TOUCHED'));
+  }
+
+  private setRimDown(isDown: boolean) {
+    this.isRimDown = isDown;
+    for (const rim of this.rims)
+      rim.setCollisionGroups(isDown ? RELEASED_GROUPS : GLASS_GROUPS);
+  }
+
+  /** 턱 자리에 인형이 없을 때만 다시 올린다. */
+  private isRimClear(): boolean {
+    return this.rims.every(rim => {
+      let isClear = true;
+      this.world.intersectionsWithShape(
+        rim.translation(),
+        rim.rotation(),
+        rim.shape,
+        () => (isClear = false),
+        this.R.QueryFilterFlags.ONLY_DYNAMIC,
+        GLASS_GROUPS
+      );
+      return isClear;
+    });
+  }
+
+  private depthOf(collider: RAPIER.Collider): number {
+    let deepest = 0;
+    this.world.contactPairsWith(collider, other => {
+      deepest = Math.max(deepest, this.depthBetween(collider, other));
+    });
+    return deepest;
+  }
+
+  private depthBetween(a: RAPIER.Collider, b: RAPIER.Collider): number {
+    let deepest = 0;
+    this.world.contactPair(a, b, manifold => {
+      for (let k = 0; k < manifold.numContacts(); k += 1)
+        deepest = Math.max(deepest, -manifold.contactDist(k));
+    });
+    return deepest;
   }
 
   private checkChute() {
@@ -613,15 +704,17 @@ export class ClawSimulation {
 
     const rim = 0.04;
     const rimHalf = chute.rimHeight / 2;
-    this.addFixedBox(
-      [rim, rimHalf, half],
-      [left - rim, rimHalf, chute.z],
-      GLASS_GROUPS
-    );
-    this.addFixedBox(
-      [half, rimHalf, rim],
-      [chute.x, rimHalf, back - rim],
-      GLASS_GROUPS
+    this.rims.push(
+      this.addFixedBox(
+        [rim, rimHalf, half],
+        [left - rim, rimHalf, chute.z],
+        GLASS_GROUPS
+      ),
+      this.addFixedBox(
+        [half, rimHalf, rim],
+        [chute.x, rimHalf, back - rim],
+        GLASS_GROUPS
+      )
     );
     this.addFixedBox(
       [half + wall, 0.5, half + wall],
@@ -667,6 +760,16 @@ export class ClawSimulation {
         this.position.y,
         this.position.z
       )
+    );
+    this.fist = this.world.createCollider(
+      this.R.ColliderDesc.capsule(
+        (FIST_LENGTH / 2 - FIST_RADIUS) * scale,
+        FIST_RADIUS * scale
+      )
+        .setTranslation(0, (-FIST_LENGTH / 2) * scale, 0)
+        .setFriction(0.2)
+        .setCollisionGroups(RELEASED_GROUPS),
+      hub
     );
     for (let index = 0; index < fingerCount; index += 1) {
       const angle = (index * 2 * Math.PI) / fingerCount;

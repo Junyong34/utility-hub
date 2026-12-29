@@ -32,10 +32,10 @@ export interface MachineSpec {
 export const MEDIUM_MACHINE: MachineSpec = {
   id: 'medium',
   name: '인형뽑기',
-  halfWidth: 3.45,
-  halfDepth: 2.6,
+  halfWidth: 4.4,
+  halfDepth: 2.9,
   height: 8.3,
-  chute: { x: 2.05, z: 1.2, size: 2.8, rimHeight: 0.7, depth: 3 },
+  chute: { x: 3, z: 1.5, size: 2.8, rimHeight: 0.7, depth: 3 },
   claw: { fingerCount: 3, scale: 1.1, travelHeight: 5.6, aimMargin: 0.8 },
 };
 

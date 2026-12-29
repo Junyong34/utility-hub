@@ -11,7 +11,7 @@ import {
 } from '../../../modules/tools/claw-machine-game/public.ts';
 import { PILES } from '../../../modules/tools/claw-machine-game/client/simulation/piles.ts';
 import { playPile } from '../../../scripts/claw-machine/play-pile.mjs';
-import { playOnce } from '../../../scripts/claw-machine/play.mjs';
+import { aimAt, playOnce } from '../../../scripts/claw-machine/play.mjs';
 
 const rapier = await loadRapier();
 const PLAYS_PER_DOLL = 12;
@@ -251,6 +251,38 @@ test('흔들리는 집게는 멈추기를 기다렸다 내린 판이 더 자주 
   const rushed = countPlays(0);
 
   assert.ok(waited > rushed, `기다림 ${waited}판, 바로 ${rushed}판`);
+});
+
+test('출구 턱에 걸린 인형은 집게로 누르면 떨어져 뽑힌다', t => {
+  // 떨어뜨리면 몸이 턱을 사이에 끼고 멈추는 자세들이다.
+  const hung = [
+    {
+      doll: {
+        id: 'tri',
+        position: { x: 2.153, y: 0.971, z: 1.149 },
+        rotation: { x: -0.448, y: 0.547, z: -0.475, w: -0.524 },
+      },
+      aim: { x: 2.05, z: 1.1 },
+    },
+    {
+      doll: {
+        id: 'fox',
+        position: { x: 1.451, y: 1.477, z: 0.627 },
+        rotation: { x: 0.703, y: -0.228, z: 0.502, w: -0.448 },
+      },
+      aim: { x: 2.05, z: 0.55 },
+    },
+  ];
+  for (const { doll, aim } of hung) {
+    const simulation = createSimulation(t, [doll]);
+    run(simulation, 300);
+    assert.equal(simulation.snapshot().dolls[0].caught, false);
+
+    aimAt(simulation, aim);
+    simulation.step({ drop: true });
+    run(simulation, 1200);
+    assert.deepEqual(simulation.snapshot().caughtThisPlay, [0], doll.id);
+  }
 });
 
 test('빈 바닥을 잡으면 인형에 닿지 않았다고 알려 준다', t => {

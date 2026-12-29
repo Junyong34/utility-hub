@@ -3,7 +3,10 @@ import { MISS_MESSAGES, type MissReason } from './miss-reason.ts';
 import type { PlaySettings } from './play-settings.ts';
 
 /** 한 판의 기록. 사람 시험에서 어디서 막히는지 보는 데만 쓴다. */
-export interface PlayRecord extends PlaySettings {
+export interface PlayRecord extends Pick<
+  PlaySettings,
+  'dollCount' | 'difficulty'
+> {
   /** 뽑은 인형 이름. 놓쳤으면 빈 배열 */
   names: string[];
   missReason: MissReason | null;

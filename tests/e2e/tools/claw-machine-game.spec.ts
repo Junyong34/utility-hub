@@ -12,11 +12,15 @@ test('동전을 넣고 키보드로 집게를 내리면 결과를 알리고 다�
   await expect(game.locator('canvas')).toBeVisible();
 
   await page.getByRole('button', { name: '설정' }).click();
-  await page.getByText('4개', { exact: true }).click();
+  await page.getByText('6개', { exact: true }).click();
   await page.getByText('어려움', { exact: true }).click();
-  await expect(page.getByRole('radio', { name: '4개' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: '6개' })).toBeChecked();
+  await page.getByText('집게 위치 가이드').click();
+  await expect(
+    page.getByRole('switch', { name: /집게 위치 가이드/ })
+  ).not.toBeChecked();
   await page.getByRole('button', { name: '확인' }).click();
-  await expect(game.getByText('어려움, 인형 4개')).toBeVisible();
+  await expect(game.getByText('어려움, 인형 6개')).toBeVisible();
   await page.getByRole('button', { name: '동전 넣기' }).click();
   await expect(game.getByText('동전 9개')).toBeVisible();
   await expect(page.getByRole('button', { name: '내리기' })).toBeEnabled();

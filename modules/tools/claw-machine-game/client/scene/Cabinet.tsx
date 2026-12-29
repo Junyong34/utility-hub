@@ -15,7 +15,6 @@ import {
   type MeshStandardMaterial,
 } from 'three';
 
-import type { MachineSpec } from '../../domain/machines.ts';
 import { canPressDrop } from '../../domain/play-state.ts';
 import type { ClawSession } from '../game/claw-session.ts';
 import {
@@ -209,11 +208,22 @@ function Roof({ session }: { session: ClawSession }) {
   );
 }
 
-function ChuteRim({ chute }: { chute: MachineSpec['chute'] }) {
-  const { x, z, size, rimHeight } = chute;
+/** 출구 위에서 누르면 턱이 바닥 아래로 내려갔다가 다시 올라온다. */
+function ChuteRim({ session }: { session: ClawSession }) {
+  const { x, z, size, rimHeight } = session.machine.chute;
   const edge = size / 2 + 0.04;
+  const rim = useRef<Group>(null);
+
+  useFrame((_, elapsed) => {
+    if (!rim.current) return;
+    const { position } = rim.current;
+    const y = session.current.isRimDown ? -rimHeight - 0.1 : 0;
+    position.y +=
+      (y - position.y) * (1 - Math.exp(-14 * Math.min(0.1, elapsed)));
+  });
+
   return (
-    <>
+    <group ref={rim}>
       <Glass
         size={[0.08, rimHeight, size]}
         at={[x - edge, rimHeight / 2, z]}
@@ -232,13 +242,13 @@ function ChuteRim({ chute }: { chute: MachineSpec['chute'] }) {
         <boxGeometry args={[size + 0.1, 0.08, 0.1]} />
         <meshStandardMaterial color="#fff2cd" roughness={0.5} />
       </mesh>
-    </>
+    </group>
   );
 }
 
 export function Cabinet({ session }: { session: ClawSession }) {
   const { machine } = session;
-  const { halfWidth, halfDepth, height, chute } = machine;
+  const { halfWidth, halfDepth, height } = machine;
   const geometry = useMemo(() => createBodyGeometry(machine), [machine]);
   const bulbs = useMemo(() => bulbPositions(machine).body, [machine]);
   useEffect(() => () => geometry.dispose(), [geometry]);
@@ -250,7 +260,7 @@ export function Cabinet({ session }: { session: ClawSession }) {
       </mesh>
       <Bulbs session={session} positions={bulbs} />
       <Controls session={session} />
-      <ChuteRim chute={chute} />
+      <ChuteRim session={session} />
       {[-1, 1].map(side => (
         <Glass
           key={side}
@@ -289,8 +299,8 @@ export function MachineLights({ session }: { session: ClawSession }) {
         intensity={1}
         castShadow
         shadow-mapSize={[1024, 1024]}
-        shadow-camera-left={-5}
-        shadow-camera-right={5}
+        shadow-camera-left={-6}
+        shadow-camera-right={6}
         shadow-camera-top={6}
         shadow-camera-bottom={-5}
         shadow-normalBias={0.03}

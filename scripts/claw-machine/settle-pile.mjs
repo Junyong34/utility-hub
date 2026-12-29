@@ -21,40 +21,26 @@ const OUTPUT = new URL(
 );
 const SETTLE_STEPS = 900;
 const LAYOUTS_PER_COUNT = 3;
-/** 떨어뜨릴 자리 [x, y, z]. 오른쪽 앞의 출구와 가운데 매달린 집게를 피한다. */
-const FLOOR = [
-  [-2.5, 0.1, -1.6],
-  [-2.5, 0.1, 1.5],
-  [-0.5, 0.1, -1.6],
-  [-0.6, 0.1, 1.5],
-  [1.5, 0.1, -1.6],
-  [-2.4, 0.1, 0],
-  [2.7, 0.1, -1.6],
-];
-const SECOND = [
-  [-2.1, 2.7, -0.9],
-  [-2.2, 2.7, 1.1],
-  [1.9, 2.7, -1.6],
-  [-1.5, 5, 1.5],
-  [-0.6, 5, -1.7],
-];
-const THIRD = [
-  [2.5, 5, -1.6],
-  [-2.6, 5, -0.6],
-  [-2.6, 7.2, 1.2],
-  [-1.4, 7.2, -1.6],
-  [1.4, 7.2, -1.7],
-  [-0.9, 7.2, 1.7],
-  [-2.6, 9.4, -1.5],
-  [-2.4, 9.4, 0.4],
-];
-/** 18개는 넘치게 쏟고, 출구로 굴러떨어진 인형을 뺀다. */
-const SPOTS = {
-  4: [0, 3, 4, 1].map(index => FLOOR[index]),
-  7: FLOOR,
-  12: [...FLOOR, ...SECOND],
-  18: [...FLOOR, ...SECOND, ...THIRD],
-};
+/** 쏟다가 출구로 굴러떨어지는 몫만큼 더 넣는다. */
+const SPARE_FROM = 18;
+const SPARE = 3;
+const { chute } = MEDIUM_MACHINE;
+const COLUMNS = [-3.4, -1.75, 0, 1.6, 3.3];
+const ROWS = [-1.9, 0, 1.8];
+const LAYER_HEIGHTS = [0.1, 2.7, 5, 7.2];
+const CELLS = COLUMNS.flatMap(x => ROWS.map(z => [x, z])).filter(
+  ([x, z]) =>
+    !(x > chute.x - chute.size / 2 - 0.7 && z > chute.z - chute.size / 2 - 0.7)
+);
+
+/** 아래층부터 채운다. 위층은 가운데 매달린 집게를 피한다. */
+function pickSpots(count, random) {
+  return LAYER_HEIGHTS.flatMap((y, layer) =>
+    shuffle(CELLS, random)
+      .filter(([x, z]) => layer === 0 || x !== 0 || z !== 0)
+      .map(([x, z]) => [x, y, z])
+  ).slice(0, count >= SPARE_FROM ? count + SPARE : count);
+}
 
 const rapier = await loadRapier();
 const round = value => Math.round(value * 1000) / 1000 || 0;
@@ -66,8 +52,9 @@ function shuffle(items, random) {
     .map(([, item]) => item);
 }
 
-function settle(spots, count, seed) {
+function settle(count, seed) {
   const random = createRandom(seed);
+  const spots = pickSpots(count, random);
   const rounds = Math.max(2, Math.ceil(spots.length / DOLL_IDS.length));
   const ids = Array.from({ length: rounds }, () =>
     shuffle(DOLL_IDS, random)
@@ -102,14 +89,15 @@ function settle(spots, count, seed) {
         position.z - before[index].position.z
       ) < 0.02
   );
-  const { chute } = MEDIUM_MACHINE;
   const inside = after.filter(({ caught }) => !caught);
   const isClear = inside.every(
     ({ position: { x, y, z } }) =>
       y > -0.5 &&
       !(x > chute.x - chute.size / 2 && z > chute.z - chute.size / 2)
   );
-  return isStill && isClear && inside.length === count ? inside : null;
+  return isStill && isClear && inside.length >= count
+    ? inside.slice(0, count)
+    : null;
 }
 
 /** 저장한 숫자 그대로 다시 놓아도 무너지지 않는지 본다. */
@@ -136,7 +124,7 @@ const piles = DOLL_COUNTS.map(count => {
   const layouts = [];
   for (let seed = 1; layouts.length < LAYOUTS_PER_COUNT; seed += 1) {
     if (seed > 200) throw new Error(`${count}개: 가만히 있는 배치를 못 찾음`);
-    const layout = settle(SPOTS[count], count, seed);
+    const layout = settle(count, seed);
     if (layout && staysStill(layout)) layouts.push(layout);
   }
   return [count, layouts];

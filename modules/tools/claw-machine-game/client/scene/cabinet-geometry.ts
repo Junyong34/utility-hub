@@ -166,7 +166,7 @@ export function createBodyGeometry(machine: MachineSpec): BufferGeometry {
     ]);
   }
 
-  const stripes = 9;
+  const stripes = 11;
   const stripe = (halfWidth * 2) / stripes;
   parts.box([halfWidth * 2, height, 0.1], WALL, [
     0,
@@ -224,8 +224,16 @@ export function createBodyGeometry(machine: MachineSpec): BufferGeometry {
     );
 
   // 인형이 나오는 문
-  parts.rounded([2.8, 2, 0.2], 0.09, CREAM, [2, -3.6, front - 0.02]);
-  parts.rounded([2.4, 1.58, 0.2], 0.09, INK, [2, -3.64, front + 0.06]);
+  parts.rounded([2.8, 2, 0.2], 0.09, CREAM, [
+    chute.x - 0.2,
+    -3.6,
+    front - 0.02,
+  ]);
+  parts.rounded([2.4, 1.58, 0.2], 0.09, INK, [
+    chute.x - 0.2,
+    -3.64,
+    front + 0.06,
+  ]);
   return parts.merge();
 }
 
@@ -269,7 +277,7 @@ export function createRoofGeometry(machine: MachineSpec): BufferGeometry {
     ]);
 
   const flap = createAwningFlap();
-  const frontCount = 12;
+  const frontCount = 15;
   const frontWidth = width / frontCount;
   for (let index = 0; index < frontCount; index += 1)
     parts.add(
@@ -278,7 +286,7 @@ export function createRoofGeometry(machine: MachineSpec): BufferGeometry {
       [-width / 2 + frontWidth * (index + 0.5), height - 0.08, front + 0.02],
       { turn: [-0.16, 0, 0], scale: [frontWidth / 0.605, 0.85, 1] }
     );
-  const sideCount = 9;
+  const sideCount = 10;
   const sideWidth = (depth - 0.2) / sideCount;
   for (const side of SIDES)
     for (let index = 0; index < sideCount; index += 1)

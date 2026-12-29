@@ -37,8 +37,8 @@ const FIELD_OF_VIEW = 30;
 const LOOK_HEIGHT = 3.35;
 const FIT_HALF_HEIGHT = 6.15;
 /** 위에서 볼 때는 인형이 있는 바닥만 크게 보여 준다. */
-const FIT_HALF_HEIGHT_TOP = 4.6;
-const FIT_HALF_WIDTH = 4.3;
+const FIT_HALF_HEIGHT_TOP = 5;
+const FIT_HALF_WIDTH = 5.1;
 const MARKER_DOTS = 9;
 
 function Dolls({
@@ -91,7 +91,7 @@ function LandingMarker({ session }: { session: ClawSession }) {
   useFrame(() => {
     if (!group.current || !ring.current) return;
     const { phase, hub } = session.current;
-    group.current.visible = canPressDrop(phase);
+    group.current.visible = session.settings.showsGuide && canPressDrop(phase);
     if (!group.current.visible) return;
     const { x, y, z } = hub.position;
     const height = session.landingHeight();

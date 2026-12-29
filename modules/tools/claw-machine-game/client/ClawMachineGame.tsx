@@ -38,6 +38,7 @@ import {
 } from '../domain/play-log.ts';
 import {
   DEFAULT_SETTINGS,
+  needsNewLayout,
   type PlaySettings,
 } from '../domain/play-settings.ts';
 import { canAim, type PlayPhase } from '../domain/play-state.ts';
@@ -172,6 +173,7 @@ function GameScreen({
   records,
   layoutVersion,
   onSettings,
+  onRestock,
   onInsert,
   onUnavailable,
   onExit,
@@ -187,6 +189,7 @@ function GameScreen({
   records: readonly PlayRecord[];
   layoutVersion: number;
   onSettings: (settings: PlaySettings) => void;
+  onRestock: () => void;
   onInsert: () => void;
   onUnavailable: () => void;
   onExit: () => void;
@@ -245,22 +248,6 @@ function GameScreen({
         <AimCountdown secondsLeft={secondsLeft} />
         <StartBanner isShown={phase === 'STARTING'} />
         <ResultNotice result={result} />
-        <div
-          role="group"
-          aria-label="보는 방향"
-          className={`absolute bottom-3 right-2 flex flex-col rounded-3xl bg-[#fff8e7] p-1 text-sm text-[#211712] ${isInserting ? 'invisible' : ''}`}
-        >
-          {VIEW_BUTTONS.map(({ name, label }) => (
-            <button
-              key={name}
-              type="button"
-              onClick={() => showView(name)}
-              className="h-11 min-w-12 rounded-full px-1 font-bold hover:bg-[#ffe3ad]"
-            >
-              {label}
-            </button>
-          ))}
-        </div>
       </div>
 
       <div className="shrink-0 bg-[#f97449] text-[#211712] px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
@@ -293,27 +280,37 @@ function GameScreen({
               }
             />
           ) : null}
-          <div className="flex h-11 items-center justify-between text-sm">
-            <span>
-              {phase === 'READY'
-                ? `${DIFFICULTIES[settings.difficulty].name}, 인형 ${settings.dollCount}개`
-                : phase === 'STARTING'
-                  ? '기계가 켜지고 있어요'
-                  : phase === 'DESCENDING'
-                    ? '한 번 더 누르면 그 높이에서 잡아요'
-                    : '기계를 끌면 돌아가요'}
-            </span>
-            {phase === 'READY' ? (
+          {phase === 'READY' ? (
+            <div className="flex h-11 items-center justify-between text-sm">
+              {DIFFICULTIES[settings.difficulty].name}, 인형{' '}
+              {settings.dollCount}개
               <button
                 type="button"
                 disabled={isInserting}
-                onClick={() => onSettings(settings)}
+                onClick={onRestock}
                 className="h-11 px-2 font-bold underline underline-offset-4"
               >
                 인형 다시 놓기
               </button>
-            ) : null}
-          </div>
+            </div>
+          ) : (
+            <div
+              role="group"
+              aria-label="보는 방향"
+              className="flex rounded-full bg-[#fff8e7] p-0.5"
+            >
+              {VIEW_BUTTONS.map(({ name, label }) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => showView(name)}
+                  className="h-11 flex-1 rounded-full font-bold active:bg-[#ffe3ad]"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -454,13 +451,18 @@ export function ClawMachineGame() {
     game.session.insertCoin(prefersReducedMotion());
   }, [coins, game, isInserting, phase]);
 
+  /** 인형 수가 달라질 수 있어 물리를 먼저 바꾸고 화면을 다시 그린다. */
+  const layDolls = (next: PlaySettings) => {
+    game?.session.restock(next);
+    setLayoutVersion(version => version + 1);
+    setResult(null);
+  };
+
   const changeSettings = (next: PlaySettings) => {
     latest.current.settings = next;
     setSettings(next);
-    setResult(null);
-    // 인형 수가 달라지므로 물리를 먼저 바꾸고 화면을 다시 그린다.
-    game?.session.restock(next);
-    setLayoutVersion(version => version + 1);
+    if (needsNewLayout(settings, next)) layDolls(next);
+    else if (game) game.session.settings = next;
   };
 
   const leave = useCallback(
@@ -488,6 +490,7 @@ export function ClawMachineGame() {
       records={records}
       layoutVersion={layoutVersion}
       onSettings={changeSettings}
+      onRestock={() => layDolls(settings)}
       onInsert={insertCoin}
       onUnavailable={handleUnavailable}
       onExit={() => leave('exit')}
