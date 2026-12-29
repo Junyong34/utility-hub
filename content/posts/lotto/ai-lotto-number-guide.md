@@ -1,6 +1,7 @@
 ---
 title: 'AI 로또 번호 추천은 어떻게 써야 할까? AI 통계·MBTI·행운 번호 사용법'
 date: '2026-03-12'
+updatedAt: '2026-12-29'
 author: '관리자'
 excerpt: 'AI 로또 번호 추천 페이지에서 AI 통계 분석, MBTI 추천, 행운 번호 기능을 실제 화면 예시로 정리한 사용 가이드입니다.'
 tags:
@@ -16,26 +17,22 @@ categorySlug: 'lotto'
 thumbnail: '/images/blog/ai-lotto-number-guide/thumbnail-v1.webp'
 ---
 
-## TL;DR
-
 [AI 로또 번호 추천](/tools/lotto)은 생각보다 단순합니다. 추천 개수만 정하고 원하는 방식 하나를 고르면 바로 번호를 받을 수 있습니다.  
 처음이라면 `AI 통계 분석`부터 써 보고, 재미를 더 보고 싶으면 `MBTI 추천`, 특정 숫자를 꼭 넣고 싶다면 `행운 번호 추천`을 쓰면 됩니다.
 
----
-
-## 본문
+어떤 방식을 골라도 **당첨 확률은 달라지지 않습니다.** 번호를 고르는 재미로만 쓰세요.
 
 처음 들어가면 추천 방식이 많아 살짝 복잡해 보일 수 있습니다. 그래도 실제로 써 보면 흐름은 단순합니다. 몇 세트의 번호를 받을지 정한 뒤, 어떤 방식으로 번호를 추천받을지만 고르면 됩니다.  
 이 글에서는 처음 들어온 사람도 바로 따라 할 수 있게 `AI 통계 분석`, `MBTI 추천`, `행운 번호 추천` 세 가지를 중심으로 정리했습니다. 나머지 방식은 뒤쪽 표에서 짧게 비교해 두었습니다.
 
-이 글은 2026년 3월 12일 기준 실서비스 [AI 로또 번호 추천 페이지](https://www.zento.kr/tools/lotto)를 직접 보며 정리했습니다. 추천 번호는 참고용으로 보는 편이 맞고, 당첨을 보장하지는 않습니다.
+2026년 12월 29일 화면을 기준으로 정리했습니다. 추천 번호는 참고용으로 보는 편이 맞고, 당첨을 보장하지는 않습니다.
 
 ### AI 로또 번호 추천 바로가기
 
 - [AI 로또 번호 추천 바로가기](/tools/lotto)
 - [로또 통계 페이지 바로가기](/tools/lotto/stats)
 
-![AI 로또 번호 추천 첫 화면](/images/blog/ai-lotto-number-guide/01-lotto-overview.webp)
+<img src="/images/blog/ai-lotto-number-guide/11-choose-method.webp" alt="추천 개수와 여섯 가지 추천 방식을 고르는 화면" width="320" height="310" loading="lazy" class="mx-auto" />
 
 ### 공통 사용법부터 보면 쉽습니다
 
@@ -60,7 +57,7 @@ thumbnail: '/images/blog/ai-lotto-number-guide/thumbnail-v1.webp'
 
 어떤 방식을 먼저 써야 할지 모르겠다면 `AI 통계 분석`부터 시작하는 편이 무난합니다. 과거 당첨 번호 흐름을 바탕으로 추천을 보여주기 때문에, 랜덤보다 기준이 있는 조합을 보고 싶을 때 잘 맞습니다.
 
-![AI 통계 분석 패널](/images/blog/ai-lotto-number-guide/02-ai-stats-panel.webp)
+<img src="/images/blog/ai-lotto-number-guide/12-ai-panel.webp" alt="AI 통계 분석의 전략 버튼과 번호 생성하기 버튼" width="320" height="527" loading="lazy" class="mx-auto" />
 
 기본값은 `AI 추천`입니다. 필요하면 아래 전략 버튼으로 바로 바꿔 볼 수 있습니다.
 
@@ -73,14 +70,14 @@ thumbnail: '/images/blog/ai-lotto-number-guide/thumbnail-v1.webp'
 
 처음에는 전략을 자주 바꾸기보다 `AI 추천` 상태로 한 번 생성해 보는 게 편합니다.
 
-![AI 통계 분석 결과](/images/blog/ai-lotto-number-guide/03-ai-stats-result.webp)
+<img src="/images/blog/ai-lotto-number-guide/13-ai-result.webp" alt="AI 통계 분석 결과. 추천 방식과 생성된 번호, 번호 복사와 공유 링크 복사 버튼" width="320" height="400" loading="lazy" class="mx-auto" />
 
 결과 시트가 열리면 먼저 어떤 방식으로 번호를 뽑았는지 상단 라벨이 보이고, 그 아래로 1세트부터 5세트까지 번호 조합이 순서대로 나옵니다. 이때는 아래 항목만 보면 충분합니다.
 
 - 상단 추천 방식 라벨: 어떤 기준으로 뽑은 결과인지 확인
 - 생성된 번호 1~5세트: 각 번호 조합 확인
 - `번호 복사`: 원하는 조합만 빠르게 복사
-- `공유 링크 복사`: 지금 조건을 그대로 저장하거나 공유
+- `공유 링크 복사`: 추천 방식, 개수와 생성된 번호를 링크로 전달
 
 아무 기준 없는 랜덤보다 통계형 추천부터 보고 싶다면 이 모드가 가장 잘 맞습니다.
 
@@ -88,7 +85,7 @@ thumbnail: '/images/blog/ai-lotto-number-guide/thumbnail-v1.webp'
 
 MBTI 추천은 성격 유형과 오늘 날짜를 조합해 번호를 뽑는 방식입니다. 확률 계산 도구라기보다 재미 요소가 있는 추천에 가깝다고 보면 이해가 쉽습니다.
 
-![MBTI 추천 패널](/images/blog/ai-lotto-number-guide/04-mbti-panel.webp)
+<img src="/images/blog/ai-lotto-number-guide/14-mbti-panel.webp" alt="MBTI를 고르고 유형 설명을 확인하는 화면" width="320" height="466" loading="lazy" class="mx-auto" />
 
 쓰는 방법은 간단합니다.
 
@@ -99,16 +96,14 @@ MBTI 추천은 성격 유형과 오늘 날짜를 조합해 번호를 뽑는 방�
 
 예시로는 기본값인 `INTJ`를 그대로 사용했습니다.
 
-![MBTI 추천 결과](/images/blog/ai-lotto-number-guide/05-mbti-result.webp)
-
-결과에는 `선택 MBTI: INTJ`처럼 어떤 유형을 기준으로 생성했는지가 함께 표시됩니다.  
+결과에는 `선택 유형 INTJ`처럼 어떤 유형을 기준으로 생성했는지가 함께 표시됩니다.  
 내 MBTI만 보는 것도 괜찮지만, 다른 유형으로 바꿔 가며 조합 분위기가 어떻게 달라지는지 보는 재미도 있습니다.
 
 ### 행운 번호 추천 사용법
 
 행운 번호 추천은 특정 숫자 하나를 꼭 넣고 싶을 때 가장 쓰기 쉽습니다. 생일, 기념일, 개인적으로 의미를 두는 숫자가 있을 때 잘 맞습니다.
 
-![행운 번호 추천 패널](/images/blog/ai-lotto-number-guide/06-lucky-number-panel.webp)
+<img src="/images/blog/ai-lotto-number-guide/15-lucky-panel.webp" alt="행운 번호 칸에 7을 입력한 화면" width="320" height="320" loading="lazy" class="mx-auto" />
 
 순서는 아주 단순합니다.
 
@@ -118,7 +113,7 @@ MBTI 추천은 성격 유형과 오늘 날짜를 조합해 번호를 뽑는 방�
 
 여기서는 `7`을 넣어 예시를 확인했습니다.
 
-![행운 번호 추천 결과](/images/blog/ai-lotto-number-guide/07-lucky-number-result.webp)
+<img src="/images/blog/ai-lotto-number-guide/16-lucky-result.webp" alt="행운 번호 7이 들어간 추천 결과" width="320" height="400" loading="lazy" class="mx-auto" />
 
 결과를 보면 각 조합에 입력한 숫자 `7`이 들어간 상태로 번호가 생성됩니다.  
 좋아하는 숫자를 꼭 포함하고 싶다면 가장 직관적으로 쓸 수 있는 방식입니다.
@@ -141,7 +136,7 @@ MBTI 추천은 성격 유형과 오늘 날짜를 조합해 번호를 뽑는 방�
 결과 시트에서는 `번호 복사`와 `공유 링크 복사`를 꽤 자주 쓰게 됩니다.
 
 - `번호 복사`: 한 세트씩 메모하거나 메신저로 보낼 때 편합니다.
-- `공유 링크 복사`: 지금 선택한 방식과 조건을 그대로 남기거나 전달할 때 유용합니다.
+- `공유 링크 복사`: 추천 방식, 개수와 **생성된 번호**를 전달합니다. MBTI 유형, 날짜, 행운 번호, 통계 전략은 링크에 담기지 않습니다. 받는 사람에게 필요하면 따로 알려 주세요.
 
 같이 알아두면 좋은 점도 있습니다.
 
@@ -169,11 +164,11 @@ MBTI 추천은 성격 유형과 오늘 날짜를 조합해 번호를 뽑는 방�
 
 ### Q3. 행운 번호 추천에 넣은 숫자는 모든 번호 조합에 꼭 들어가나요?
 
-2026년 3월 12일 실서비스 화면 기준으로는 넣은 숫자가 각 번호 조합에 포함된 상태로 생성되는 것을 확인했습니다. 다만 이후 로직이 바뀌면 결과는 달라질 수 있습니다.
+네. 입력한 숫자는 모든 번호 조합에 들어갑니다.
 
 ### Q4. 결과 화면의 공유 링크 복사는 언제 쓰면 좋나요?
 
-지금 고른 추천 방식과 조건을 그대로 저장하거나 전달하고 싶을 때 유용합니다. 친구와 같은 조건으로 비교해 보거나, 나중에 다시 열어 보고 싶을 때 특히 편합니다.
+생성된 번호를 친구에게 보내거나 나중에 다시 보고 싶을 때 쓰세요. 링크에는 추천 방식, 개수, 번호만 담깁니다. 내가 고른 MBTI나 행운 번호 같은 세부 조건은 전달되지 않습니다.
 
 ### Q5. 랜덤 추천, 날짜 추천, 슬롯머신 추천은 안 써도 되나요?
 

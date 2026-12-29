@@ -1,7 +1,7 @@
 ---
 title: '대출 계산기는 왜 월 상환액보다 총이자를 먼저 봐야 할까?'
 date: '2026-04-03'
-updatedAt: '2026-12-22'
+updatedAt: '2026-12-29'
 author: 'Zento 편집실'
 excerpt: '대출 계산기를 볼 때 매달 얼마를 내는지보다 총이자를 먼저 봐야 하는 이유를 공식 금융계산기 구조와 실제 예시로 설명합니다.'
 tags:
@@ -15,15 +15,11 @@ categorySlug: 'investment'
 thumbnail: '/images/blog/loan-calculator-total-interest-guide/thumbnail-v1.webp'
 ---
 
-## TL;DR
-
 대출 계산기는 `월 상환액`만 보면 안 됩니다. 특히 대출 총이자를 먼저 봐야 전체 비용이 보입니다.  
 월 부담 차이는 작아 보여도, 금리와 기간이 길어지면 총이자 차이는 수천만 원까지 벌어질 수 있습니다.  
 그래서 대출 비교는 `총이자 → 월 상환액 → 조기상환 가능성` 순서로 보는 게 훨씬 실용적입니다.
 
-![대출 계산기 예시 결과 화면](/images/blog/loan-calculator-total-interest-guide/01-loan-result.webp)
-
-## 본문
+<img src="/images/blog/loan-calculator-total-interest-guide/02-loan-result-card.webp" alt="3억원을 연 4%, 30년 원리금균등으로 빌린 계산 결과. 총대출이자 215,608,519원, 매월 1,432,246원" width="360" height="432" loading="lazy" class="mx-auto" />
 
 대출을 비교할 때 가장 먼저 눈에 들어오는 건 대개 `매달 얼마를 내는가`입니다.  
 하지만 월 상환액만 보면 실제 총비용 구조를 놓치기 쉽습니다.
@@ -46,10 +42,14 @@ thumbnail: '/images/blog/loan-calculator-total-interest-guide/thumbnail-v1.webp'
 
 아래 예시는 `원리금균등상환` 기준으로 계산한 값입니다.
 
-| 조건                 |   월 상환액 |     총 상환액 |        총이자 |
-| -------------------- | ----------: | ------------: | ------------: |
-| 3억원, 30년, 연 4.0% | 1,432,246원 | 515,608,519원 | 215,608,519원 |
-| 3억원, 30년, 연 4.5% | 1,520,056원 | 547,220,135원 | 247,220,135원 |
+<div class="break-keep">
+
+| 3억원, 30년 |  월 상환액 |            총이자 |
+| ----------- | ---------: | ----------------: |
+| 연 4.0%     | 약 143만원 | **2억 1,561만원** |
+| 연 4.5%     | 약 152만원 | **2억 4,722만원** |
+
+</div>
 
 월 상환액 차이는 약 8만 8천 원입니다.  
 그런데 총이자 차이는 약 `3,161만 원`입니다.
@@ -131,6 +131,6 @@ thumbnail: '/images/blog/loan-calculator-total-interest-guide/thumbnail-v1.webp'
 주택 구입을 앞두고 있다면 대출 총이자와 함께 취득세·중개보수 같은 부대비용도 같이 계산해야 실제 필요 현금이 보입니다. [주택 구입 비용 계산기](/tools/home-buying-funds-calculator)에서 대출 제외 자기자본까지 한 번에 확인할 수 있습니다.
 
 <small>
-최신 업데이트: 2026-12-22<br />
+최신 업데이트: 2026-12-29<br />
 작성자 전문성: Zento 편집실
 </small>
