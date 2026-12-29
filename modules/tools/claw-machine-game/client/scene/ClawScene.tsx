@@ -23,6 +23,8 @@ import {
 
 export interface ClawSceneProps {
   session: ClawSession;
+  /** 인형 배치가 바뀔 때마다 커지는 번호 */
+  layoutVersion: number;
   onUnavailable: () => void;
 }
 
@@ -36,10 +38,15 @@ const MARKER_DOTS = 9;
 const FRAME_COLOR = '#a89f92';
 const BODY_COLOR = '#c9c1b4';
 const CLAW_COLOR = '#7d8287';
-const DOLL_COLORS: Partial<Record<DollId, string>> = {
+const DOLL_COLORS: Record<DollId, string> = {
   brachio: '#a58fc4',
   raccoon: '#8b8f96',
   trex: '#d4705c',
+  tri: '#6fa58c',
+  fox: '#e08b45',
+  otter: '#8c6a50',
+  hedgehog: '#b58a5a',
+  sheep: '#f0e7d6',
 };
 
 const targetRotation = new Quaternion();
@@ -105,11 +112,7 @@ function Dolls({ session }: { session: ClawSession }) {
       scale={scale}
     >
       {DOLLS[id].colliders.map((shape, part) => (
-        <ShapeMesh
-          key={part}
-          shape={shape}
-          color={DOLL_COLORS[id] ?? '#b9b2a7'}
-        />
+        <ShapeMesh key={part} shape={shape} color={DOLL_COLORS[id]} />
       ))}
     </group>
   ));
@@ -352,7 +355,10 @@ function Cabinet({ machine }: { machine: MachineSpec }) {
   );
 }
 
-function GameLoop({ session, onUnavailable }: ClawSceneProps) {
+function GameLoop({
+  session,
+  onUnavailable,
+}: Omit<ClawSceneProps, 'layoutVersion'>) {
   const canvas = useThree(state => state.gl.domElement);
 
   useEffect(() => {
@@ -423,7 +429,11 @@ function useDragToOrbit(
 }
 
 /** 회색 모형으로 물리와 똑같은 모양을 보여 준다. */
-export function ClawScene({ session, onUnavailable }: ClawSceneProps) {
+export function ClawScene({
+  session,
+  layoutVersion,
+  onUnavailable,
+}: ClawSceneProps) {
   const orbit = useDragToOrbit(session);
   return (
     <div
@@ -447,7 +457,7 @@ export function ClawScene({ session, onUnavailable }: ClawSceneProps) {
         <Cabinet machine={session.machine} />
         <CoinSlot session={session} />
         <FlyingCoin session={session} />
-        <Dolls session={session} />
+        <Dolls key={layoutVersion} session={session} />
         <Claw session={session} />
         <LandingMarker session={session} />
       </Canvas>

@@ -6,6 +6,11 @@ import {
   type ChuteSpec,
   type MachineSpec,
 } from '../../domain/machines.ts';
+import {
+  explainMiss,
+  type GrabRecord,
+  type MissReason,
+} from '../../domain/miss-reason.ts';
 import { advancePhase, type PlayPhase } from '../../domain/play-state.ts';
 
 export type RapierModule = typeof RAPIER;
@@ -49,6 +54,8 @@ export interface ClawSnapshot {
   dolls: (Pose & { id: DollId; scale: number; caught: boolean })[];
   /** 이번 판에 출구로 들어온 인형의 번호. 없으면 빈 배열 */
   caughtThisPlay: number[];
+  /** 결과가 나왔는데 못 뽑았으면 그 이유 */
+  missReason: MissReason | null;
   /** 조준할 수 있는 남은 시간(초, 올림). 조준 중이 아니거나 제한이 없으면 null */
   secondsLeft: number | null;
 }
@@ -57,6 +64,8 @@ export interface ClawSimulationOptions {
   machine: MachineSpec;
   dolls: readonly DollPlacement[];
   gripPower: number;
+  /** 케이블이 흔들리는 정도(0~1). 0이면 집게가 레일에 고정된 것처럼 움직인다. */
+  sway?: number;
   /** 조준할 수 있는 시간. 없으면 연습처럼 끝없이 조준한다. */
   aimSeconds?: number;
 }
@@ -99,6 +108,13 @@ const MIN_DROP_STEPS = 45;
 const STILL_SPEED = 0.3;
 /** 동전을 넣은 뒤 집게가 한 번 오므렸다 펴며 켜지는 시간 */
 const START_STEPS = 60;
+/** 흔들리는 집게가 제자리로 돌아오는 힘과 잦아드는 정도 */
+const SWAY_SPRING = 0.012;
+const SWAY_DAMPING = 0.03;
+/** 레일의 속도가 바뀔 때 집게가 뒤처지는 비율 */
+const SWAY_LAG = 2.5;
+/** 무게중심이 이만큼 올라가면 들어 올린 것으로 본다. */
+const LIFTED_HEIGHT = 0.6;
 const START_ANGLE = -0.1;
 const CAUGHT_STEPS = 30;
 /** 긴 인형이 출구 위에 가로로 놓여도 무게중심이 안쪽이면 뽑은 것으로 본다. */
@@ -186,6 +202,11 @@ export class ClawSimulation {
   private phaseSteps = 0;
   private position: Vector;
   private velocity = { x: 0, z: 0 };
+  private sway = { x: 0, z: 0, speedX: 0, speedZ: 0 };
+  private readonly swayStrength: number;
+  private lastRail = { x: 0, z: 0, speedX: 0, speedZ: 0 };
+  private grab: GrabRecord = { touches: [], lifted: false };
+  private heightsAtGrab: number[] = [];
   private yaw = 0;
   private targetYaw = 0;
   private gripPower: number;
@@ -196,6 +217,7 @@ export class ClawSimulation {
     this.R = R;
     this.machine = options.machine;
     this.gripPower = options.gripPower;
+    this.swayStrength = options.sway ?? 0;
     this.aimSteps =
       options.aimSeconds === undefined
         ? null
@@ -253,10 +275,12 @@ export class ClawSimulation {
         this.setFingerGroups(RELEASED_GROUPS);
     }
 
-    this.hub.setNextKinematicTranslation(this.position);
+    this.swing();
+    this.hub.setNextKinematicTranslation(this.clawPosition());
     this.hub.setNextKinematicRotation(yawRotation(this.yaw));
     this.world.step();
     this.checkChute();
+    this.recordGrab();
 
     if (this.phase === 'DROPPING' && this.hasSettled()) {
       this.enter(advancePhase(this.phase, 'SETTLED'));
@@ -288,6 +312,10 @@ export class ClawSimulation {
         ...readPose(body),
       })),
       caughtThisPlay: [...this.caughtThisPlay],
+      missReason:
+        this.phase === 'RESULT' && this.caughtThisPlay.length === 0
+          ? explainMiss(this.grab)
+          : null,
       secondsLeft:
         this.phase === 'AIMING' && this.aimSteps !== null
           ? Math.ceil((this.aimSteps - this.phaseSteps) * STEP_SECONDS)
@@ -303,7 +331,7 @@ export class ClawSimulation {
 
   /** 집게 바로 아래에서 처음 닿는 곳의 높이. 내려갈 자리를 표시할 때 쓴다. */
   landingHeight(): number {
-    const { x, y, z } = this.position;
+    const { x, y, z } = this.clawPosition();
     const ray = new this.R.Ray({ x, y, z }, { x: 0, y: -1, z: 0 });
     const { depth } = this.machine.chute;
     const hit = this.world.castRay(
@@ -391,6 +419,74 @@ export class ClawSimulation {
     return false;
   }
 
+  /** 레일 아래에 매달린 집게의 위치. 흔들림을 더한다. */
+  private clawPosition(): Vector {
+    const { x, y, z } = this.position;
+    return { x: x + this.sway.x, y, z: z + this.sway.z };
+  }
+
+  /** 레일이 빨라지거나 멈출 때 집게가 뒤처졌다가 되돌아오며 흔들린다. */
+  private swing() {
+    if (this.swayStrength === 0) return;
+    const { x, z } = this.position;
+    const speedX = x - this.lastRail.x;
+    const speedZ = z - this.lastRail.z;
+    const push = this.swayStrength * SWAY_LAG;
+    this.sway.speedX +=
+      -this.sway.x * SWAY_SPRING -
+      this.sway.speedX * SWAY_DAMPING -
+      (speedX - this.lastRail.speedX) * push;
+    this.sway.speedZ +=
+      -this.sway.z * SWAY_SPRING -
+      this.sway.speedZ * SWAY_DAMPING -
+      (speedZ - this.lastRail.speedZ) * push;
+    this.sway.x += this.sway.speedX;
+    this.sway.z += this.sway.speedZ;
+    this.lastRail = { x, z, speedX, speedZ };
+  }
+
+  /** 실패 이유를 말할 수 있게 다 오므렸을 때 닿은 발과 들어 올렸는지를 적어 둔다. */
+  private recordGrab() {
+    if (this.phase === 'GRABBING') {
+      if (this.phaseSteps === 1) {
+        this.grab = { touches: [], lifted: false };
+        this.heightsAtGrab = this.dolls.map(({ body }) => body.worldCom().y);
+      }
+      if (this.phaseSteps === CLOSE_STEPS) this.grab.touches = this.touches();
+    } else if (this.phase === 'ASCENDING' || this.phase === 'RETURNING') {
+      this.grab.lifted ||= this.dolls.some(
+        ({ body, caught }, index) =>
+          !caught &&
+          body.worldCom().y - this.heightsAtGrab[index] > LIFTED_HEIGHT
+      );
+    }
+  }
+
+  /** 인형마다 닿아 있는 발의 수. 닿지 않은 인형은 뺀다. */
+  private touches(): number[] {
+    return this.dolls
+      .map(({ body, caught }) =>
+        caught
+          ? 0
+          : this.fingers.filter(finger => this.isTouching(finger, body)).length
+      )
+      .filter(count => count > 0);
+  }
+
+  private isTouching(finger: RAPIER.RigidBody, doll: RAPIER.RigidBody) {
+    let touching = false;
+    for (let i = 0; i < finger.numColliders(); i += 1) {
+      const collider = finger.collider(i);
+      this.world.contactPairsWith(collider, other => {
+        if (other.parent()?.handle !== doll.handle) return;
+        this.world.contactPair(collider, other, manifold => {
+          touching ||= manifold.numContacts() > 0;
+        });
+      });
+    }
+    return touching;
+  }
+
   private hasSettled(): boolean {
     if (this.caughtThisPlay.length > 0) return true;
     if (this.phaseSteps <= MIN_DROP_STEPS) return false;
@@ -405,12 +501,9 @@ export class ClawSimulation {
   private hasTouched(): boolean {
     const { scale } = this.machine.claw;
     if (this.position.y <= MIN_HUB_HEIGHT * scale) return true;
+    const { x, y, z } = this.clawPosition();
     const ray = new this.R.Ray(
-      {
-        x: this.position.x,
-        y: this.position.y - 0.3 * scale,
-        z: this.position.z,
-      },
+      { x, y: y - 0.3 * scale, z },
       { x: 0, y: -1, z: 0 }
     );
     const hit = this.world.castRay(

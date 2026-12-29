@@ -34,7 +34,9 @@
     "update-lotto": "node --experimental-strip-types scripts/lotto/collect.mjs",
     "collect-rates": "node --env-file-if-exists=.env --experimental-strip-types scripts/rates/collect.mjs",
     "collect-apartments": "node --env-file-if-exists=.env --experimental-strip-types scripts/apartments/collect.mjs",
+    "settle-claw-piles": "node --experimental-strip-types scripts/claw-machine/settle-pile.mjs && prettier --write modules/tools/claw-machine-game/client/simulation/piles.ts",
     "simulate-claw": "node --experimental-strip-types scripts/claw-machine/simulate.mjs",
+    "simulate-claw-piles": "node --experimental-strip-types scripts/claw-machine/simulate-piles.mjs",
     "report-apartment-sales": "node --env-file-if-exists=.env --experimental-strip-types scripts/apartments/sales-match-report.mjs"
   },
   "dependencies": {

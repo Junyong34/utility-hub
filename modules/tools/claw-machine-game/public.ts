@@ -23,3 +23,9 @@ export {
 export type { ChuteSpec, ClawSpec, MachineSpec } from './domain/machines.ts';
 export { advancePhase, canAim, canPressDrop } from './domain/play-state.ts';
 export type { PlayEvent, PlayPhase } from './domain/play-state.ts';
+export { DIFFICULTIES, DIFFICULTY_IDS } from './domain/difficulty.ts';
+export type { DifficultyId, DifficultySpec } from './domain/difficulty.ts';
+export { countCaughtPlays, formatPlayLog } from './domain/play-log.ts';
+export type { PlayRecord } from './domain/play-log.ts';
+export { MISS_MESSAGES, explainMiss } from './domain/miss-reason.ts';
+export type { GrabRecord, MissReason } from './domain/miss-reason.ts';

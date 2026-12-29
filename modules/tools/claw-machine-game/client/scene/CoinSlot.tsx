@@ -195,8 +195,8 @@ export function MachineLights({ session }: { session: ClawSession }) {
 
   useFrame(({ clock }) => {
     const { power } = session;
-    if (ambient.current) ambient.current.intensity = 0.35 + power * 1.65;
-    if (sun.current) sun.current.intensity = 0.3 + power * 1.4;
+    if (ambient.current) ambient.current.intensity = 0.75 + power * 1.25;
+    if (sun.current) sun.current.intensity = 0.55 + power * 1.15;
     if (sign.current) sign.current.emissiveIntensity = power * 0.75;
     for (const material of signLogos.current)
       if (material) material.emissiveIntensity = power * 0.9;
@@ -220,11 +220,11 @@ export function MachineLights({ session }: { session: ClawSession }) {
 
   return (
     <>
-      <hemisphereLight ref={ambient} args={['#ffffff', '#c9a27a', 0.35]} />
+      <hemisphereLight ref={ambient} args={['#ffffff', '#c9a27a', 0.75]} />
       <directionalLight
         ref={sun}
         position={[-4, 13, 7]}
-        intensity={0.3}
+        intensity={0.55}
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-6}

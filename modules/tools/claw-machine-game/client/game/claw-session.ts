@@ -2,12 +2,14 @@ import {
   toMachineDirection,
   type StickDirection,
 } from '../../domain/aim-direction.ts';
+import { DIFFICULTIES, type DifficultyId } from '../../domain/difficulty.ts';
 import type { DollId } from '../../domain/dolls.ts';
 import {
   AIM_SECONDS,
   DEFAULT_GRIP_POWER,
   MEDIUM_MACHINE,
 } from '../../domain/machines.ts';
+import type { MissReason } from '../../domain/miss-reason.ts';
 import { canAim, type PlayPhase } from '../../domain/play-state.ts';
 import {
   ClawSimulation,
@@ -16,7 +18,7 @@ import {
   type RapierModule,
 } from '../simulation/claw-simulation.ts';
 import { FixedStepper } from '../simulation/fixed-step.ts';
-import { PROTOTYPE_DOLLS } from './prototype-dolls.ts';
+import { PILES } from '../simulation/piles.ts';
 import { VIEWS, clampView, type ViewAngles, type ViewName } from './view.ts';
 
 /** 화면에 다시 그려야 하는 변화. 상태나 남은 초가 바뀔 때 알린다. */
@@ -24,6 +26,7 @@ export interface PlayUpdate {
   phase: PlayPhase;
   secondsLeft: number | null;
   caught: DollId[];
+  missReason: MissReason | null;
   /** 기계 안에 남은 인형 수 */
   remaining: number;
 }
@@ -60,6 +63,8 @@ export class ClawSession {
   private readonly onUpdate: (update: PlayUpdate) => void;
   private readonly stepper = new FixedStepper(STEP_SECONDS);
   private simulation: ClawSimulation;
+  private difficulty: DifficultyId = 'easy';
+  private layout = 0;
   private stick = CENTERED;
   private turns = 0;
   private dropPressed = false;
@@ -102,8 +107,13 @@ export class ClawSession {
     this.publish();
   }
 
-  /** 인형을 처음 자리에 다시 놓는다. */
-  restock() {
+  /** 같은 난이도의 다른 배치로 인형을 다시 놓는다. */
+  restock(difficulty: DifficultyId = this.difficulty) {
+    this.layout =
+      difficulty === this.difficulty
+        ? (this.layout + 1) % PILES[difficulty].length
+        : 0;
+    this.difficulty = difficulty;
     this.simulation.dispose();
     this.simulation = this.createSimulation();
     this.current = this.simulation.snapshot();
@@ -184,7 +194,8 @@ export class ClawSession {
   private createSimulation() {
     return new ClawSimulation(this.rapier, {
       machine: this.machine,
-      dolls: PROTOTYPE_DOLLS,
+      dolls: PILES[this.difficulty][this.layout],
+      sway: DIFFICULTIES[this.difficulty].sway,
       gripPower: this.gripPower,
       aimSeconds: AIM_SECONDS,
     });
@@ -214,6 +225,7 @@ export class ClawSession {
     this.onUpdate({
       phase: next.phase,
       secondsLeft: next.secondsLeft,
+      missReason: next.missReason,
       caught: next.caughtThisPlay.map(index => next.dolls[index].id),
       remaining: next.dolls.filter(doll => !doll.caught).length,
     });

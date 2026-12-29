@@ -18,12 +18,22 @@ import {
   refundOnLeave,
   spendCoin,
 } from '../domain/coins.ts';
+import { copyTextToClipboard } from '@/shared/client/clipboard';
+
+import { DIFFICULTIES, type DifficultyId } from '../domain/difficulty.ts';
 import { DOLLS } from '../domain/dolls.ts';
+import { AIM_SECONDS } from '../domain/machines.ts';
+import {
+  countCaughtPlays,
+  formatPlayLog,
+  type PlayRecord,
+} from '../domain/play-log.ts';
 import { canAim, type PlayPhase } from '../domain/play-state.ts';
 import {
   AimCountdown,
   CoinDeck,
   ControlDeck,
+  DifficultyPicker,
   ResultNotice,
   StartBanner,
   type PlayResult,
@@ -114,6 +124,27 @@ function StartScreen({
   );
 }
 
+/** 사람 시험에서 판마다의 결과를 보내 줄 수 있게 복사한다. */
+function CopyLogButton({ records }: { records: readonly PlayRecord[] }) {
+  const [copiedCount, setCopiedCount] = useState(0);
+  const copy = async () => {
+    const isCopied = await copyTextToClipboard(formatPlayLog(records));
+    if (isCopied) setCopiedCount(records.length);
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      className="h-11 font-bold underline underline-offset-4"
+    >
+      {copiedCount === records.length
+        ? '기록을 복사했어요'
+        : `${records.length}판 중 ${countCaughtPlays(records)}판 성공, 기록 복사`}
+    </button>
+  );
+}
+
 function GameScreen({
   game: { session, Scene, showsPerformance },
   phase,
@@ -121,6 +152,10 @@ function GameScreen({
   coins,
   isInserting,
   result,
+  difficulty,
+  records,
+  layoutVersion,
+  onDifficulty,
   onInsert,
   onUnavailable,
   onExit,
@@ -131,6 +166,10 @@ function GameScreen({
   coins: number;
   isInserting: boolean;
   result: PlayResult | null;
+  difficulty: DifficultyId;
+  records: readonly PlayRecord[];
+  layoutVersion: number;
+  onDifficulty: (difficulty: DifficultyId) => void;
   onInsert: () => void;
   onUnavailable: () => void;
   onExit: () => void;
@@ -165,12 +204,22 @@ function GameScreen({
           />
           동전 {coins}개
         </p>
-        <p className="ml-auto text-sm font-bold">집게 힘 {session.gripPower}</p>
+        <div className="ml-auto text-sm font-bold">
+          {phase === 'READY' && records.length > 0 ? (
+            <CopyLogButton records={records} />
+          ) : (
+            `집게 힘 ${session.gripPower}`
+          )}
+        </div>
       </header>
 
       <div className="relative min-h-0 flex-1">
         <SceneErrorBoundary onError={onUnavailable}>
-          <Scene session={session} onUnavailable={onUnavailable} />
+          <Scene
+            session={session}
+            layoutVersion={layoutVersion}
+            onUnavailable={onUnavailable}
+          />
         </SceneErrorBoundary>
         {showsPerformance ? <PerformanceReadout session={session} /> : null}
         <AimCountdown secondsLeft={secondsLeft} />
@@ -195,7 +244,7 @@ function GameScreen({
       </div>
 
       <div className="shrink-0 bg-[#f97449] text-[#211712] px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
-        <div className="mx-auto max-w-md">
+        <div className="mx-auto flex h-50 max-w-md flex-col justify-between">
           {phase === 'READY' ? (
             <CoinDeck
               coins={coins}
@@ -215,10 +264,17 @@ function GameScreen({
               onDrop={() => session.drop()}
             />
           )}
-          <div className="mt-3 flex h-11 items-center justify-between text-sm">
+          {phase === 'READY' ? (
+            <DifficultyPicker
+              value={difficulty}
+              disabled={isInserting}
+              onChange={onDifficulty}
+            />
+          ) : null}
+          <div className="flex h-11 items-center justify-between text-sm">
             <span>
               {phase === 'READY'
-                ? '동전을 누르면 기계에 들어가요'
+                ? DIFFICULTIES[difficulty].summary
                 : phase === 'STARTING'
                   ? '기계가 켜지고 있어요'
                   : phase === 'DESCENDING'
@@ -229,7 +285,7 @@ function GameScreen({
               <button
                 type="button"
                 disabled={isInserting}
-                onClick={() => session.restock()}
+                onClick={() => onDifficulty(difficulty)}
                 className="h-11 px-2 font-bold underline underline-offset-4"
               >
                 인형 다시 놓기
@@ -250,6 +306,11 @@ export function ClawMachineGame() {
   const [coins, setCoins] = useState(STARTING_COINS);
   const [isInserting, setIsInserting] = useState(false);
   const [result, setResult] = useState<PlayResult | null>(null);
+  const [difficulty, setDifficulty] = useState<DifficultyId>('easy');
+  const [records, setRecords] = useState<PlayRecord[]>([]);
+  const latest = useRef({ difficulty, secondsLeft: AIM_SECONDS });
+  // 인형을 다시 놓을 때마다 3D 인형을 새로 만든다.
+  const [layoutVersion, setLayoutVersion] = useState(0);
   const isMounted = useRef(false);
   const timers = useRef<number[]>([]);
 
@@ -284,20 +345,36 @@ export function ClawMachineGame() {
           phase: nextPhase,
           secondsLeft: nextSeconds,
           caught,
+          missReason,
           remaining,
         }: PlayUpdate) => {
           setPhase(nextPhase);
           setSecondsLeft(nextSeconds);
+          if (nextSeconds !== null) latest.current.secondsLeft = nextSeconds;
+          else if (nextPhase === 'STARTING')
+            latest.current.secondsLeft = AIM_SECONDS;
           if (nextPhase === 'STARTING') {
             setIsInserting(false);
             // 지원하는 휴대폰에서는 동전이 걸리는 느낌을 진동으로도 준다.
             if (!prefersReducedMotion()) navigator.vibrate?.([40, 60, 90]);
           }
           if (nextPhase !== 'RESULT') return;
-          setResult({ names: caught.map(id => DOLLS[id].name) });
+          const names = caught.map(id => DOLLS[id].name);
+          setResult({ names, missReason });
+          const play = latest.current;
+          const record: PlayRecord = {
+            difficulty: play.difficulty,
+            names,
+            missReason,
+            aimedSeconds: AIM_SECONDS - play.secondsLeft,
+          };
+          setRecords(previous => [...previous, record]);
           timers.current.push(
             window.setTimeout(() => {
-              if (remaining === 0) session.restock();
+              if (remaining === 0) {
+                session.restock();
+                setLayoutVersion(version => version + 1);
+              }
               session.nextPlay();
               setCoins(refillForTrial);
             }, NEXT_PLAY_DELAY_MS),
@@ -305,6 +382,7 @@ export function ClawMachineGame() {
           );
         }
       );
+      session.restock(latest.current.difficulty);
       setPhase('READY');
       setSecondsLeft(null);
       setIsInserting(false);
@@ -331,6 +409,14 @@ export function ClawMachineGame() {
     game.session.insertCoin(prefersReducedMotion());
   }, [coins, game, isInserting, phase]);
 
+  const changeDifficulty = (next: DifficultyId) => {
+    latest.current.difficulty = next;
+    setDifficulty(next);
+    // 인형 수가 달라지므로 물리를 먼저 바꾸고 화면을 다시 그린다.
+    game?.session.restock(next);
+    setLayoutVersion(version => version + 1);
+  };
+
   const leave = useCallback(
     (reason: 'exit' | 'failure') => {
       // 투입구로 날아가던 동전은 이미 넣은 것으로 보고 돌려준다.
@@ -351,6 +437,10 @@ export function ClawMachineGame() {
       coins={coins}
       isInserting={isInserting}
       result={result}
+      difficulty={difficulty}
+      records={records}
+      layoutVersion={layoutVersion}
+      onDifficulty={changeDifficulty}
       onInsert={insertCoin}
       onUnavailable={handleUnavailable}
       onExit={() => leave('exit')}

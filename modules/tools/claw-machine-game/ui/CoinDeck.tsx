@@ -20,7 +20,7 @@ export function CoinDeck({
       type="button"
       disabled={isInserting || coins < 1}
       onClick={onInsert}
-      className="flex h-32 w-full items-center justify-between gap-2 rounded-2xl pr-2 text-left active:translate-y-0.5"
+      className="flex h-24 w-full items-center justify-between gap-2 rounded-2xl pr-2 text-left active:translate-y-0.5"
     >
       <Image
         src={`${ASSETS}/coin-tray-${Math.min(MAX_DRAWN, coins)}.webp`}
@@ -29,7 +29,7 @@ export function CoinDeck({
         height={300}
         unoptimized
         loading="eager"
-        className="h-auto w-48"
+        className="h-auto w-36"
       />
       <span className="grid h-14 min-w-32 place-items-center rounded-2xl bg-[#fff8e7] px-4 text-lg font-bold shadow-[0_6px_0_#c94b00]">
         {isInserting ? '넣는 중' : '동전 넣기'}

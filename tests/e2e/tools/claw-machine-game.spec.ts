@@ -11,6 +11,8 @@ test('동전을 넣고 키보드로 집게를 내리면 결과를 알리고 다�
   const game = page.getByTestId('claw-game');
   await expect(game.locator('canvas')).toBeVisible();
 
+  await page.getByText('어려움', { exact: true }).click();
+  await expect(page.getByRole('radio', { name: '어려움' })).toBeChecked();
   await page.getByRole('button', { name: '동전 넣기' }).click();
   await expect(game.getByText('동전 9개')).toBeVisible();
   await expect(page.getByRole('button', { name: '내리기' })).toBeEnabled();
@@ -18,10 +20,13 @@ test('동전을 넣고 키보드로 집게를 내리면 결과를 알리고 다�
 
   await page.keyboard.press('Space');
   await expect(page.getByRole('button', { name: '내리기' })).toBeDisabled();
-  await expect(game.getByRole('status')).toContainText(/성공|놓쳤어요/, {
+  await expect(game.getByRole('status')).toContainText(/성공|요/, {
     timeout: 40_000,
   });
   await expect(page.getByRole('button', { name: '동전 넣기' })).toBeEnabled();
+  await expect(
+    page.getByRole('button', { name: /1판 중 \d판 성공/ })
+  ).toBeVisible();
 });
 
 test('3D를 쓸 수 없으면 이유를 알리고 다시 시도할 수 있다', async ({

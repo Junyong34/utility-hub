@@ -9,6 +9,8 @@ import {
   DOLL_IDS,
   MEDIUM_MACHINE,
 } from '../../../modules/tools/claw-machine-game/public.ts';
+import { PILES } from '../../../modules/tools/claw-machine-game/client/simulation/piles.ts';
+import { playPile } from '../../../scripts/claw-machine/play-pile.mjs';
 import { playOnce } from '../../../scripts/claw-machine/play.mjs';
 
 const rapier = await loadRapier();
@@ -197,4 +199,63 @@ test('시간 제한이 없는 연습에서는 오래 조준해도 내려가지 �
     { phase, secondsLeft },
     { phase: 'AIMING', secondsLeft: null }
   );
+});
+
+test('저장해 둔 배치는 게임을 시작해도 무너지지 않는다', () => {
+  for (const [level, layouts] of Object.entries(PILES)) {
+    layouts.forEach((dolls, layout) => {
+      const simulation = new ClawSimulation(rapier, {
+        machine: MEDIUM_MACHINE,
+        gripPower: DEFAULT_GRIP_POWER,
+        dolls,
+      });
+      run(simulation, 300);
+      const moved = simulation
+        .snapshot()
+        .dolls.map(({ position }, index) =>
+          Math.hypot(
+            position.x - dolls[index].position.x,
+            position.y - dolls[index].position.y,
+            position.z - dolls[index].position.z
+          )
+        );
+      simulation.dispose();
+      assert.ok(Math.max(...moved) < 0.15, `${level} ${layout}: ${moved}`);
+    });
+  }
+});
+
+test('흔들리는 집게는 멈추기를 기다렸다 내린 판이 더 자주 성공한다', () => {
+  const countPlays = waitSteps => {
+    let caught = 0;
+    for (let target = 7; target < 12; target += 1) {
+      for (let seed = 1; seed <= 8; seed += 1) {
+        caught +=
+          playPile(rapier, {
+            difficulty: 'hard',
+            layout: 0,
+            target,
+            offset: 0,
+            gripPower: DEFAULT_GRIP_POWER,
+            waitSteps,
+            seed,
+          }).caught > 0
+            ? 1
+            : 0;
+      }
+    }
+    return caught;
+  };
+  const waited = countPlays(120);
+  const rushed = countPlays(0);
+
+  assert.ok(waited > rushed, `기다림 ${waited}판, 바로 ${rushed}판`);
+});
+
+test('빈 바닥을 잡으면 인형에 닿지 않았다고 알려 준다', t => {
+  const simulation = createSimulation(t, []);
+  simulation.step({ drop: true });
+  run(simulation, 1200);
+
+  assert.equal(simulation.snapshot().missReason, 'missed');
 });

@@ -20,7 +20,7 @@ function randomRotation(random) {
 }
 
 /** 막대를 움직이는 사람처럼 조작 입력만으로 목표 위에 집게를 놓는다. */
-function aimAt(simulation, target) {
+export function aimAt(simulation, target) {
   for (let step = 0; step < 400; step += 1) {
     const { hub } = simulation.snapshot();
     const deltaX = target.x - hub.position.x;
