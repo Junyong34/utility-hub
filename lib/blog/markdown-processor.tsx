@@ -125,7 +125,8 @@ export function extractTableOfContents(markdown: string): BlogTocItem[] {
 export async function processMarkdown(markdown: string) {
   const file = await unified()
     .use(remarkParse)
-    .use(remarkGfm)
+    // '18~23시'처럼 범위를 나타내는 물결표가 취소선으로 바뀌지 않게 한다.
+    .use(remarkGfm, { singleTilde: false })
     .use(remarkRehype, { allowDangerousHtml: true })
     .use(rehypePrettyCode, {
       theme: {
