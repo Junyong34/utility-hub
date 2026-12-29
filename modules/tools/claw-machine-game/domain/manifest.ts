@@ -1,8 +1,8 @@
 import type { ToolManifest } from '../../../../shared/contracts/tool-manifest.ts';
 
 /**
- * 공개 준비가 끝날 때까지 도구 카탈로그에 등록하지 않는다.
- * 등록하면 목록, 사이트맵, 도구 전환 메뉴에 바로 나온다.
+ * 정식 등록 전에는 /tools 생활 도구에만 표시한다.
+ * 사이트맵과 도구 전환 메뉴는 공개 단계에서 함께 연다.
  */
 export const CLAW_MACHINE_GAME_MANIFEST = {
   id: 'claw-machine-game',

@@ -4,13 +4,27 @@ import test from 'node:test';
 
 import matter from 'gray-matter';
 
-import { TOOL_MANIFESTS } from '../../modules/tools/catalog/domain/catalog.ts';
-import { CLAW_MACHINE_GAME_MANIFEST } from '../../modules/tools/claw-machine-game/public.ts';
+import {
+  listToolNavigationItems,
+  listToolsPageGroups,
+} from '../../modules/tools/catalog/public.ts';
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url));
 
-// 공개 단계에서 세 가지를 함께 바꾸고 이 파일을 지운다.
-test('인형뽑기는 공개 전까지 검색, 도구 목록, 블로그에 나오지 않는다', () => {
+test('생활 도구에서 로또 번호 추천 바로 다음에 인형뽑기 게임이 한 번 나온다', () => {
+  const living = listToolsPageGroups().find(group => group.id === 'living');
+  assert.deepEqual(
+    living.tools.map(tool => tool.href),
+    [
+      '/tools/savings-calculator',
+      '/tools/lotto',
+      '/tools/claw-machine-game',
+      '/tools/last-digit-game',
+    ]
+  );
+});
+
+test('인형뽑기는 정식 공개 전까지 검색 색인, 도구 전환 메뉴, 블로그에서 제외한다', () => {
   const page = String(read('app/(claw-game)/tools/claw-machine-game/page.tsx'));
   const guide = matter(
     String(read('content/posts/consumer/claw-machine-aiming-guide.md'))
@@ -19,11 +33,11 @@ test('인형뽑기는 공개 전까지 검색, 도구 목록, 블로그에 나�
   assert.deepEqual(
     {
       isIndexed: !page.includes('index: false'),
-      isListed: TOOL_MANIFESTS.some(
-        ({ id }) => id === CLAW_MACHINE_GAME_MANIFEST.id
+      inSwitcher: listToolNavigationItems().some(
+        ({ href }) => href === '/tools/claw-machine-game'
       ),
       isGuidePublished: guide.data.published !== false,
     },
-    { isIndexed: false, isListed: false, isGuidePublished: false }
+    { isIndexed: false, inSwitcher: false, isGuidePublished: false }
   );
 });
