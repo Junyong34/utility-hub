@@ -10,11 +10,8 @@ const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
 };
 const TURN_KEYS: Readonly<Record<string, number>> = { KeyQ: -1, KeyE: 1 };
 
-/** 방향키로 옮기고 Q·E로 돌리고 스페이스로 내린다. 동전은 Enter로 넣는다. 한글 입력 상태에서도 된다. */
-export function useKeyboardControls(
-  session: ClawSession,
-  onInsertCoin: () => void
-) {
+/** 방향키로 옮기고 Q·E로 돌리고 스페이스로 내린다. 동전 넣기와 인형 꺼내기는 Enter다. 한글 입력 상태에서도 된다. */
+export function useKeyboardControls(session: ClawSession, onEnter: () => void) {
   useEffect(() => {
     const held = new Set<string>();
     const applyStick = () => {
@@ -41,7 +38,7 @@ export function useKeyboardControls(
         if ((event.target as Element).closest('button, a')) return;
         event.preventDefault();
         if (event.repeat) return;
-        if (event.code === 'Enter') onInsertCoin();
+        if (event.code === 'Enter') onEnter();
         else session.drop();
       }
     };
@@ -60,5 +57,5 @@ export function useKeyboardControls(
       window.removeEventListener('keyup', handleUp);
       window.removeEventListener('blur', handleBlur);
     };
-  }, [onInsertCoin, session]);
+  }, [onEnter, session]);
 }

@@ -49,7 +49,7 @@ function SuccessCard({ dollIds }: { dollIds: readonly DollId[] }) {
       </div>
       <strong className="text-5xl font-extrabold">성공!</strong>
       <span className="mt-2 text-lg font-bold">
-        {dollIds.map(id => DOLLS[id].name).join(', ')}, 바구니에 담았어요
+        {dollIds.map(id => DOLLS[id].name).join(', ')}, 아래 문으로 나왔어요
       </span>
     </div>
   );

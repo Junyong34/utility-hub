@@ -8,24 +8,24 @@ import {
   type RefObject,
 } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import {
-  PerspectiveCamera,
-  type Quaternion,
-  type Group,
-  type Mesh,
-} from 'three';
+import { MathUtils, PerspectiveCamera, type Group, type Mesh } from 'three';
 
 import { canAim, canPressDrop } from '../../domain/play-state.ts';
+import type { DollId } from '../../domain/dolls.ts';
 import type { ClawSession } from '../game/claw-session.ts';
+import { cabinetFrame } from './cabinet-geometry.ts';
 import { Cabinet, MachineLights } from './Cabinet.tsx';
 import { Claw } from './Claw.tsx';
 import { CoinSlot, FlyingCoin } from './CoinSlot.tsx';
 import { createPlushMaterial, type DollModels } from './doll-models.ts';
 import { applyPose } from './pose.ts';
+import { PrizeDoor } from './PrizeDoor.tsx';
 
 export interface ClawSceneProps {
   session: ClawSession;
   models: DollModels;
+  /** 문 안에서 꺼내 주기를 기다리는 인형 */
+  prizes: readonly DollId[];
   /** 인형 배치가 바뀔 때마다 커지는 번호 */
   layoutVersion: number;
   onUnavailable: () => void;
@@ -39,6 +39,9 @@ const FIT_HALF_HEIGHT = 6.15;
 /** 위에서 볼 때는 인형이 있는 바닥만 크게 보여 준다. */
 const FIT_HALF_HEIGHT_TOP = 5;
 const FIT_HALF_WIDTH = 5.1;
+/** 꺼내는 문을 볼 때 화면에 담는 반높이와 반너비 */
+const FIT_DOOR_HEIGHT = 2.3;
+const FIT_DOOR_WIDTH = 2;
 const MARKER_DOTS = 9;
 
 function Dolls({
@@ -97,7 +100,8 @@ function LandingMarker({ session }: { session: ClawSession }) {
     const height = session.landingHeight();
     group.current.position.set(x, 0, z);
     ring.current.position.y = height + 0.04;
-    ring.current.quaternion.copy(hub.rotation as Quaternion);
+    // 기울어진 집게에서 돌린 각도만 뽑아 바닥에 눕힌다.
+    ring.current.rotation.y = 2 * Math.atan2(hub.rotation.y, hub.rotation.w);
     const top = y - 0.6;
     dots.current.forEach((dot, index) => {
       if (!dot) return;
@@ -184,22 +188,27 @@ function GameLoop({
     const topRoom = 1 + 0.22 * fromTop;
     const halfHeight =
       FIT_HALF_HEIGHT + (FIT_HALF_HEIGHT_TOP - FIT_HALF_HEIGHT) * fromTop;
-    const distance =
-      Math.max(
-        halfHeight / slope,
-        FIT_HALF_WIDTH / (slope * (size.width / size.height))
-      ) *
+    const aspect = size.width / size.height;
+    const farDistance =
+      Math.max(halfHeight / slope, FIT_HALF_WIDTH / (slope * aspect)) *
         topRoom +
       session.machine.halfDepth;
+    const { door } = cabinetFrame(session.machine);
+    const focus = session.doorFocus;
+    const nearDistance =
+      Math.max(FIT_DOOR_HEIGHT, FIT_DOOR_WIDTH / aspect) / slope;
+    const distance = MathUtils.lerp(farDistance, nearDistance, focus);
     const flat = Math.cos(tilt) * distance;
     // 위에서 볼 때는 바닥을 가운데에 둔다.
-    const lookHeight = LOOK_HEIGHT * Math.cos(tilt);
+    const lookX = door.x * focus;
+    const lookY = MathUtils.lerp(LOOK_HEIGHT * Math.cos(tilt), door.y, focus);
+    const lookZ = door.z * focus;
     camera.position.set(
-      Math.sin(angle) * flat,
-      lookHeight + Math.sin(tilt) * distance,
-      Math.cos(angle) * flat
+      lookX + Math.sin(angle) * flat,
+      lookY + Math.sin(tilt) * distance,
+      lookZ + Math.cos(angle) * flat
     );
-    camera.lookAt(0, lookHeight, 0);
+    camera.lookAt(lookX, lookY, lookZ);
   }, -1);
 
   return null;
@@ -241,6 +250,7 @@ function useDragToOrbit(
 export function ClawScene({
   session,
   models,
+  prizes,
   layoutVersion,
   onUnavailable,
 }: ClawSceneProps) {
@@ -268,6 +278,7 @@ export function ClawScene({
         <CoinSlot session={session} />
         <FlyingCoin session={session} />
         <Dolls key={layoutVersion} session={session} models={models} />
+        <PrizeDoor session={session} models={models} prizes={prizes} />
         <Claw session={session} />
         <LandingMarker session={session} />
       </Canvas>

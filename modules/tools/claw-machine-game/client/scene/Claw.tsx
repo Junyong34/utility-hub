@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import {
   CatmullRomCurve3,
+  MathUtils,
   PMREMGenerator,
   SphereGeometry,
   TubeGeometry,
@@ -20,8 +21,12 @@ import {
   FINGER_HALF_THICKNESS,
   FINGER_HALF_WIDTH,
   FINGER_PROFILE,
+  ROPE_TOP_GAP,
 } from '../simulation/claw-simulation.ts';
 import { applyPose } from './pose.ts';
+
+const UP = new Vector3(0, 1, 0);
+const scratch = { top: new Vector3(), along: new Vector3() };
 
 /** 물리의 발 상자를 따라 휘어진 갈고리. 두께와 폭도 물리와 같다. */
 function createFingerGeometry(scale: number): BufferGeometry {
@@ -73,13 +78,18 @@ export function Claw({ session }: { session: ClawSession }) {
       applyPose(fingers.current[index], previous.fingers[index], pose, progress)
     );
     if (!hub.current) return;
-    const { x, y, z } = hub.current.position;
+    const x = MathUtils.lerp(previous.rail.x, current.rail.x, progress);
+    const z = MathUtils.lerp(previous.rail.z, current.rail.z, progress);
     if (rail.current) rail.current.position.z = z;
     if (carriage.current) carriage.current.position.x = x;
     if (!cable.current) return;
-    const length = Math.max(0.01, machine.height - 0.5 - y);
-    cable.current.position.set(x, y + length / 2, z);
+    // 줄은 레일에서 집게까지 비스듬히 이어진다.
+    const top = scratch.top.set(x, machine.height - ROPE_TOP_GAP, z);
+    const along = scratch.along.copy(top).sub(hub.current.position);
+    const length = Math.max(0.01, along.length());
+    cable.current.position.copy(top).addScaledVector(along, -0.5);
     cable.current.scale.y = length;
+    cable.current.quaternion.setFromUnitVectors(UP, along.divideScalar(length));
   });
 
   const chrome = (

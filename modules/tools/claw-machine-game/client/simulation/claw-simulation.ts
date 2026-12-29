@@ -12,6 +12,7 @@ import {
   type MissReason,
 } from '../../domain/miss-reason.ts';
 import { advancePhase, type PlayPhase } from '../../domain/play-state.ts';
+import { Swing, type SwingMode } from './swing.ts';
 
 export type RapierModule = typeof RAPIER;
 
@@ -48,6 +49,8 @@ export interface ClawInput {
 export interface ClawSnapshot {
   phase: PlayPhase;
   hub: Pose;
+  /** 집게가 매달린 레일의 위치 */
+  rail: { x: number; z: number };
   /** 집게가 열릴 때 쓰는 목표 방향(라디안) */
   yaw: number;
   fingers: Pose[];
@@ -120,11 +123,10 @@ const MIN_DROP_STEPS = 45;
 const STILL_SPEED = 0.3;
 /** 동전을 넣은 뒤 집게가 한 번 오므렸다 펴며 켜지는 시간 */
 const START_STEPS = 60;
-/** 흔들리는 집게가 제자리로 돌아오는 힘과 잦아드는 정도 */
-const SWAY_SPRING = 0.012;
-const SWAY_DAMPING = 0.03;
-/** 레일의 속도가 바뀔 때 집게가 뒤처지는 비율 */
-const SWAY_LAG = 2.5;
+/** 줄이 매달린 곳은 천장보다 이만큼 아래다. */
+export const ROPE_TOP_GAP = 0.5;
+/** 흔들리는 집게의 중심은 유리에서 이만큼 안쪽까지만 간다. */
+const SWING_MARGIN = 0.6;
 /** 무게중심이 이만큼 올라가면 들어 올린 것으로 본다. */
 const LIFTED_HEIGHT = 0.6;
 const START_ANGLE = -0.1;
@@ -219,9 +221,7 @@ export class ClawSimulation {
   private phaseSteps = 0;
   private position: Vector;
   private velocity = { x: 0, z: 0 };
-  private sway = { x: 0, z: 0, speedX: 0, speedZ: 0 };
-  private readonly swayStrength: number;
-  private lastRail = { x: 0, z: 0, speedX: 0, speedZ: 0 };
+  private readonly swing: Swing;
   private grab: GrabRecord = { touches: [], lifted: false };
   private heightsAtGrab: number[] = [];
   private yaw = 0;
@@ -234,7 +234,6 @@ export class ClawSimulation {
     this.R = R;
     this.machine = options.machine;
     this.gripPower = options.gripPower;
-    this.swayStrength = options.sway ?? 0;
     this.aimSteps =
       options.aimSeconds === undefined
         ? null
@@ -245,6 +244,12 @@ export class ClawSimulation {
     // 발이 인형 속으로 파고드는 판을 줄인다.
     this.world.integrationParameters.numInternalPgsIterations = 4;
     this.position = { x: 0, y: options.machine.claw.travelHeight, z: 0 };
+    const { halfWidth, halfDepth } = options.machine;
+    this.swing = new Swing(
+      options.sway ?? 0,
+      { x: halfWidth - SWING_MARGIN, z: halfDepth - SWING_MARGIN },
+      this.position
+    );
     this.chuteSensor = this.addCabinet();
     this.dolls = options.dolls.map(placement => this.addDoll(placement));
     this.hub = this.addClaw();
@@ -297,9 +302,13 @@ export class ClawSimulation {
     if (this.isRimDown && this.phase !== 'DESCENDING' && this.isRimClear())
       this.setRimDown(false);
 
-    this.swing();
+    this.swing.step(
+      this.position,
+      this.ropeLength(this.machine.claw.travelHeight) / this.ropeLength(),
+      this.swingMode()
+    );
     this.hub.setNextKinematicTranslation(this.clawPosition());
-    this.hub.setNextKinematicRotation(yawRotation(this.yaw));
+    this.hub.setNextKinematicRotation(this.clawRotation());
     this.world.step();
     this.checkChute();
     this.recordGrab();
@@ -325,6 +334,7 @@ export class ClawSimulation {
     return {
       phase: this.phase,
       hub: readPose(this.hub),
+      rail: { x: this.position.x, z: this.position.z },
       yaw: this.targetYaw,
       fingers: this.fingers.map(readPose),
       dolls: this.dolls.map(({ id, scale, caught, body }) => ({
@@ -441,30 +451,46 @@ export class ClawSimulation {
     return false;
   }
 
-  /** 레일 아래에 매달린 집게의 위치. 흔들림을 더한다. */
+  /** 줄에 매달린 집게의 위치. 흔들림을 더한다. */
   private clawPosition(): Vector {
     const { x, y, z } = this.position;
-    return { x: x + this.sway.x, y, z: z + this.sway.z };
+    const { offset } = this.swing;
+    return { x: x + offset.x, y, z: z + offset.z };
   }
 
-  /** 레일이 빨라지거나 멈출 때 집게가 뒤처졌다가 되돌아오며 흔들린다. */
-  private swing() {
-    if (this.swayStrength === 0) return;
-    const { x, z } = this.position;
-    const speedX = x - this.lastRail.x;
-    const speedZ = z - this.lastRail.z;
-    const push = this.swayStrength * SWAY_LAG;
-    this.sway.speedX +=
-      -this.sway.x * SWAY_SPRING -
-      this.sway.speedX * SWAY_DAMPING -
-      (speedX - this.lastRail.speedX) * push;
-    this.sway.speedZ +=
-      -this.sway.z * SWAY_SPRING -
-      this.sway.speedZ * SWAY_DAMPING -
-      (speedZ - this.lastRail.speedZ) * push;
-    this.sway.x += this.sway.speedX;
-    this.sway.z += this.sway.speedZ;
-    this.lastRail = { x, z, speedX, speedZ };
+  /** 집게는 줄과 같은 방향으로 기운다. */
+  private clawRotation(): Rotation {
+    const { offset } = this.swing;
+    const rope = Math.hypot(offset.x, this.ropeLength(), offset.z);
+    const up = {
+      x: -offset.x / rope,
+      y: this.ropeLength() / rope,
+      z: -offset.z / rope,
+    };
+    const length = Math.hypot(up.z, up.x, 1 + up.y);
+    const tilt = {
+      x: up.z / length,
+      z: -up.x / length,
+      w: (1 + up.y) / length,
+    };
+    const yaw = yawRotation(this.yaw);
+    return {
+      x: tilt.x * yaw.w - tilt.z * yaw.y,
+      y: tilt.w * yaw.y,
+      z: tilt.z * yaw.w + tilt.x * yaw.y,
+      w: tilt.w * yaw.w,
+    };
+  }
+
+  private ropeLength(y = this.position.y): number {
+    return this.machine.height - ROPE_TOP_GAP - y;
+  }
+
+  private swingMode(): SwingMode {
+    if (this.phase === 'DESCENDING')
+      return this.isOverChute() ? 'lifting' : 'dropping';
+    if (this.phase === 'GRABBING') return 'gripping';
+    return this.phase === 'ASCENDING' ? 'lifting' : 'free';
   }
 
   /** 실패 이유를 말할 수 있게 다 오므렸을 때 닿은 발과 들어 올렸는지를 적어 둔다. */

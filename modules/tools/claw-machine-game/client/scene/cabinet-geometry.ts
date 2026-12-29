@@ -38,7 +38,12 @@ const BULB_GAP = 0.57;
 const CONSOLE_TILT = 0.2;
 
 /** 화면과 전구, 조작대가 함께 쓰는 기계 겉면의 자리 */
-export function cabinetFrame({ halfWidth, halfDepth, height }: MachineSpec) {
+export function cabinetFrame({
+  halfWidth,
+  halfDepth,
+  height,
+  chute,
+}: MachineSpec) {
   const width = (halfWidth + SKIRT) * 2;
   const depth = (halfDepth + FRONT_SKIRT) * 2;
   const front = depth / 2;
@@ -51,6 +56,7 @@ export function cabinetFrame({ halfWidth, halfDepth, height }: MachineSpec) {
     stick: { x: -1.95, y: -0.84, z: front + 0.55 },
     slot: { x: -0.55, y: -0.32, z: front + 0.42 },
     dropButton: { x: 2.2, y: -0.76, z: front + 0.52 },
+    door: { x: chute.x - 0.2, y: -3.64, z: front + 0.16 },
     consoleTilt: CONSOLE_TILT,
   };
 }
@@ -112,7 +118,8 @@ const SIDES = [-1, 1] as const;
 /** 받침, 바닥, 뒷벽, 기둥, 조작대. 위에서 볼 때도 남는 부분이다. */
 export function createBodyGeometry(machine: MachineSpec): BufferGeometry {
   const { halfWidth, halfDepth, height, chute } = machine;
-  const { width, depth, front, stick, consoleTilt } = cabinetFrame(machine);
+  const { width, depth, front, stick, door, consoleTilt } =
+    cabinetFrame(machine);
   const parts = new Parts();
   const bodyY = -BODY_HEIGHT / 2 - 0.15;
 
@@ -225,15 +232,11 @@ export function createBodyGeometry(machine: MachineSpec): BufferGeometry {
 
   // 인형이 나오는 문
   parts.rounded([2.8, 2, 0.2], 0.09, CREAM, [
-    chute.x - 0.2,
-    -3.6,
+    door.x,
+    door.y + 0.04,
     front - 0.02,
   ]);
-  parts.rounded([2.4, 1.58, 0.2], 0.09, INK, [
-    chute.x - 0.2,
-    -3.64,
-    front + 0.06,
-  ]);
+  parts.rounded([2.4, 1.58, 0.2], 0.09, INK, [door.x, door.y, front + 0.06]);
   return parts.merge();
 }
 

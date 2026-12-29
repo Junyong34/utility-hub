@@ -253,6 +253,55 @@ test('흔들리는 집게는 멈추기를 기다렸다 내린 판이 더 자주 
   assert.ok(waited > rushed, `기다림 ${waited}판, 바로 ${rushed}판`);
 });
 
+/** 막대를 약 0.5초마다 반대로 민다. 처음 반 박자만 짧게 밀어 제자리에서 흔든다. */
+function rock(simulation, steps) {
+  const HALF_BEAT = 28;
+  let farthest = 0;
+  for (let step = 0; step < steps; step += 1) {
+    const isBack = Math.floor((step + HALF_BEAT / 2) / HALF_BEAT) % 2 === 1;
+    simulation.step({ moveX: isBack ? -1 : 1 });
+    const { hub } = simulation.snapshot();
+    farthest = Math.max(farthest, Math.abs(hub.position.x));
+  }
+  return farthest;
+}
+
+function leanOf(simulation) {
+  const { hub, rail } = simulation.snapshot();
+  return hub.position.x - rail.x;
+}
+
+test('쉬움에서 평소처럼 조준하면 집게가 흔들리지 않는다', t => {
+  const simulation = createSimulation(t, []);
+
+  const leans = [];
+  for (let step = 0; step < 240; step += 1) {
+    simulation.step({ moveX: step < 80 ? 1 : step < 160 ? -1 : 0 });
+    leans.push(Math.abs(leanOf(simulation)));
+  }
+
+  assert.ok(Math.max(...leans) < 0.01, `가장 크게 ${Math.max(...leans)}`);
+});
+
+test('쉬움에서도 막대를 흔들다 내리면 집게가 기운 채 바닥에 닿는다', t => {
+  const simulation = createSimulation(t, []);
+
+  rock(simulation, 192);
+  let phase = simulation.step({ drop: true });
+  while (phase === 'DESCENDING') phase = simulation.step();
+
+  assert.ok(Math.abs(leanOf(simulation)) > 0.7, `기움 ${leanOf(simulation)}`);
+});
+
+test('벽 옆에서 흔들어도 집게가 유리를 뚫지 않는다', t => {
+  const simulation = createSimulation(t, []);
+  aimAt(simulation, { x: claw.reachX, z: 0 });
+
+  const farthest = rock(simulation, 300);
+
+  assert.ok(farthest <= MEDIUM_MACHINE.halfWidth - 0.55, `중심 ${farthest}`);
+});
+
 test('출구 턱에 걸린 인형은 집게로 누르면 떨어져 뽑힌다', t => {
   // 떨어뜨리면 몸이 턱을 사이에 끼고 멈추는 자세들이다.
   const hung = [

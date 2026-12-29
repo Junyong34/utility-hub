@@ -40,6 +40,8 @@ const CENTERED: StickDirection = { x: 0, y: 0 };
 const VIEW_RESPONSE = 9;
 /** 동전이 접시에서 투입구로 들어가는 시간(초) */
 const COIN_SECONDS = 0.9;
+/** 문이 열리고 인형이 바구니 쪽으로 나오는 시간(초) */
+const TAKE_SECONDS = 1.5;
 /** 동전이 들어간 뒤 기계 불이 다 켜지는 시간(초) */
 const POWER_SECONDS = 0.8;
 /** 손가락을 1px 끌 때 돌아가는 각도(라디안) */
@@ -56,6 +58,13 @@ export class ClawSession {
   current: ClawSnapshot;
   view: ViewAngles = VIEWS.front;
   private viewTarget: ViewAngles = VIEWS.front;
+  /** 꺼내는 문에 다가간 정도(0~1) */
+  doorFocus = 0;
+  private isAtDoor = false;
+  /** 문에서 인형을 꺼내는 진행(0~1). 꺼내는 중이 아니면 null */
+  takeProgress: number | null = null;
+  private takeSeconds = TAKE_SECONDS;
+  private onTaken: () => void = () => {};
   /** 투입구로 가는 동전의 진행(0~1). 넣는 중이 아니면 null */
   coinProgress: number | null = null;
   /** 기계 불의 밝기(0~1). 동전을 넣으면 켜지고 판이 끝나면 꺼진다. */
@@ -106,6 +115,17 @@ export class ClawSession {
     this.coinProgress = 0;
   }
 
+  /** 문을 열고 인형을 꺼낸다. 다 나오면 onTaken을 부르고 앞모습으로 돌아간다. */
+  takeOut(immediate: boolean, onTaken: () => void) {
+    if (this.takeProgress !== null) return;
+    this.takeSeconds = immediate ? 0.01 : TAKE_SECONDS;
+    this.takeProgress = 0;
+    this.onTaken = () => {
+      this.showView('front', immediate);
+      onTaken();
+    };
+  }
+
   nextPlay() {
     this.simulation.nextPlay();
     this.publish();
@@ -126,7 +146,10 @@ export class ClawSession {
 
   showView(name: ViewName, immediate: boolean) {
     this.viewTarget = VIEWS[name];
-    if (immediate) this.view = this.viewTarget;
+    this.isAtDoor = name === 'door';
+    if (!immediate) return;
+    this.view = this.viewTarget;
+    this.doorFocus = this.isAtDoor ? 1 : 0;
   }
 
   /** 끈 방향으로 기계가 따라 돈다. */
@@ -148,7 +171,10 @@ export class ClawSession {
       tilt: tilt + (this.viewTarget.tilt - tilt) * ratio,
     };
 
+    this.doorFocus += ((this.isAtDoor ? 1 : 0) - this.doorFocus) * ratio;
+
     this.moveCoin(elapsedSeconds);
+    this.movePrize(elapsedSeconds);
     const isOn = this.current.phase !== 'READY';
     const powerStep = elapsedSeconds / POWER_SECONDS;
     this.power = Math.min(
@@ -198,6 +224,14 @@ export class ClawSession {
     this.coinProgress = null;
     this.simulation.insertCoin();
     this.publish();
+  }
+
+  private movePrize(elapsedSeconds: number) {
+    if (this.takeProgress === null) return;
+    this.takeProgress += Math.min(0.1, elapsedSeconds) / this.takeSeconds;
+    if (this.takeProgress < 1) return;
+    this.takeProgress = null;
+    this.onTaken();
   }
 
   private createSimulation() {

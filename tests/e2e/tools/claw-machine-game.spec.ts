@@ -31,7 +31,12 @@ test('동전을 넣고 키보드로 집게를 내리면 결과를 알리고 다�
   await expect(game.getByRole('status')).toContainText(/성공!|실패!/, {
     timeout: 40_000,
   });
-  await expect(page.getByRole('button', { name: '동전 넣기' })).toBeEnabled();
+  // 뽑았으면 문에서 꺼내야 다음 동전을 넣을 수 있다.
+  const takeButton = page.getByRole('button', { name: '인형 꺼내기' });
+  const coinButton = page.getByRole('button', { name: '동전 넣기' });
+  await expect(takeButton.or(coinButton)).toBeEnabled();
+  if (await takeButton.isVisible()) await takeButton.click();
+  await expect(coinButton).toBeEnabled({ timeout: 20_000 });
 });
 
 test('뒤로 가기로 창과 게임을 닫아도 페이지를 떠나지 않는다', async ({

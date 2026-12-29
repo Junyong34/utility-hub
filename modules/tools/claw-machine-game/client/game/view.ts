@@ -1,4 +1,5 @@
-export type ViewName = 'front' | 'left' | 'right' | 'top';
+/** door는 뽑은 인형이 나오는 문을 가까이서 본다. */
+export type ViewName = 'front' | 'left' | 'right' | 'top' | 'door';
 
 export interface ViewAngles {
   /** 정면에서 오른쪽으로 돌아간 각도(라디안) */
@@ -18,6 +19,7 @@ export const VIEWS: Readonly<Record<ViewName, ViewAngles>> = {
   left: { angle: -SIDE_ANGLE, tilt: 0.22 },
   right: { angle: SIDE_ANGLE, tilt: 0.22 },
   top: { angle: 0, tilt: MAX_TILT },
+  door: { angle: -0.16, tilt: 0.16 },
 };
 
 export function clampView({ angle, tilt }: ViewAngles): ViewAngles {
