@@ -44,6 +44,7 @@ import { PerformanceReadout } from './game/PerformanceReadout.tsx';
 import { useKeyboardControls } from './game/use-keyboard-controls.ts';
 import type { ViewName } from './game/view.ts';
 import type { ClawSceneProps } from './scene/ClawScene.tsx';
+import type { DollModels } from './scene/doll-models.ts';
 import { loadRapier } from './simulation/load-rapier.ts';
 
 const NEXT_PLAY_DELAY_MS = 700;
@@ -57,6 +58,7 @@ const VIEW_BUTTONS: readonly { name: ViewName; label: string }[] = [
 
 interface LoadedGame {
   session: ClawSession;
+  models: DollModels;
   Scene: ComponentType<ClawSceneProps>;
   showsPerformance: boolean;
 }
@@ -146,7 +148,7 @@ function CopyLogButton({ records }: { records: readonly PlayRecord[] }) {
 }
 
 function GameScreen({
-  game: { session, Scene, showsPerformance },
+  game: { session, models, Scene, showsPerformance },
   phase,
   secondsLeft,
   coins,
@@ -217,6 +219,7 @@ function GameScreen({
         <SceneErrorBoundary onError={onUnavailable}>
           <Scene
             session={session}
+            models={models}
             layoutVersion={layoutVersion}
             onUnavailable={onUnavailable}
           />
@@ -228,14 +231,14 @@ function GameScreen({
         <div
           role="group"
           aria-label="보는 방향"
-          className={`absolute inset-x-0 bottom-3 mx-auto flex w-fit rounded-full bg-[#fff8e7] p-1 text-[#211712] ${isInserting ? 'invisible' : ''}`}
+          className={`absolute bottom-3 right-2 flex flex-col rounded-3xl bg-[#fff8e7] p-1 text-sm text-[#211712] ${isInserting ? 'invisible' : ''}`}
         >
           {VIEW_BUTTONS.map(({ name, label }) => (
             <button
               key={name}
               type="button"
               onClick={() => showView(name)}
-              className="h-11 min-w-14 rounded-full px-3 font-bold hover:bg-[#ffe3ad]"
+              className="h-11 min-w-12 rounded-full px-1 font-bold hover:bg-[#ffe3ad]"
             >
               {label}
             </button>
@@ -334,8 +337,11 @@ export function ClawMachineGame() {
   const start = async () => {
     setStatus('loading');
     try {
-      const [rapier, { ClawScene }] = await Promise.all([
+      const [rapier, models, { ClawScene }] = await Promise.all([
         loadRapier(),
+        import('./scene/doll-models.ts').then(({ loadDollModels }) =>
+          loadDollModels()
+        ),
         import('./scene/ClawScene.tsx'),
       ]);
       if (!isMounted.current) return;
@@ -389,6 +395,7 @@ export function ClawMachineGame() {
       setResult(null);
       setGame({
         session,
+        models,
         Scene: ClawScene,
         showsPerformance: new URLSearchParams(window.location.search).has(
           'debug'

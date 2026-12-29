@@ -161,6 +161,11 @@ export class ClawSession {
     return this.stepper.progress;
   }
 
+  /** 막대를 민 방향. 기계에 달린 막대를 같이 기울일 때 쓴다. */
+  get push() {
+    return toMachineDirection(this.stick, this.view.angle);
+  }
+
   landingHeight(): number {
     return this.simulation.landingHeight();
   }

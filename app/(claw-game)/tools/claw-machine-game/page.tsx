@@ -51,7 +51,7 @@ export default function ClawMachineGamePage() {
       <h1 className="mt-6 text-4xl font-bold">{name}</h1>
       <p className="mt-3 text-lg">
         설치 없이 바로 하는 무료 3D 인형뽑기예요. 뽑기방에 가기 전에 조준을
-        연습해 보세요. 지금은 회색 모형으로 손맛을 확인하는 시제품입니다.
+        연습해 보세요. 아직 만들고 있는 시제품입니다.
       </p>
       <ClawMachineGame />
 

@@ -26,7 +26,7 @@ export function PerformanceReadout({ session }: { session: ClawSession }) {
   return (
     <p
       ref={output}
-      className="pointer-events-none absolute left-3 top-2 rounded bg-white/80 text-[#211712] px-2 py-1 text-xs tabular-nums"
+      className="pointer-events-none absolute left-3 bottom-2 rounded bg-white/80 text-[#211712] px-2 py-1 text-xs tabular-nums"
     />
   );
 }

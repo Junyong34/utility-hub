@@ -5,12 +5,12 @@ export function AimCountdown({ secondsLeft }: { secondsLeft: number | null }) {
   const isHurrying = secondsLeft !== null && secondsLeft <= HURRY_SECONDS;
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-6 flex justify-center">
+    <div className="pointer-events-none absolute inset-x-0 -top-7 z-10 flex justify-center">
       {secondsLeft === null ? null : (
         <p
           role="timer"
           aria-label={`조준할 시간 ${secondsLeft}초`}
-          className={`min-w-20 rounded-2xl px-4 py-1 text-center text-4xl font-bold tabular-nums text-[#fffaf0] ${isHurrying ? 'bg-[#b3261e]' : 'bg-[#211712]'}`}
+          className={`min-w-16 rounded-2xl px-4 py-1 text-center text-3xl font-bold tabular-nums text-[#fffaf0] ${isHurrying ? 'bg-[#b3261e]' : 'bg-[#211712]'}`}
         >
           {secondsLeft}
         </p>
