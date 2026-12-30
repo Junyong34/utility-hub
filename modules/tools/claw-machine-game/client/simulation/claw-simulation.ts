@@ -941,7 +941,7 @@ export function floorSlabs({
   halfWidth,
   halfDepth,
   chute,
-}: MachineSpec): BoxSpec[] {
+}: Pick<MachineSpec, 'halfWidth' | 'halfDepth' | 'chute'>): BoxSpec[] {
   const half = chute.size / 2;
   const left = chute.x - half;
   const right = chute.x + half;
