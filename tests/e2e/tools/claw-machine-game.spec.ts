@@ -33,10 +33,14 @@ async function expectInsideViewport(
   expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 0.5);
 }
 
-async function enterShop(page: Page) {
+async function enterShop(
+  page: Page,
+  { isCalm = false }: { isCalm?: boolean } = {}
+) {
   await page.goto(PATH);
   await page.getByRole('button', { name: '문 열고 들어가기' }).click();
-  await page.getByRole('button', { name: '바로 들어가기' }).click();
+  if (!isCalm)
+    await page.getByRole('button', { name: '바로 들어가기' }).click();
   const shop = page.getByTestId('claw-shop');
   await expect(
     shop.getByRole('navigation', { name: '가게 안내도' })
@@ -44,8 +48,10 @@ async function enterShop(page: Page) {
   return shop;
 }
 
+/** 걸어 들어가고 다가가는 장면 없이 바로 기계 앞에 선다. */
 async function openGame(page: Page) {
-  await enterShop(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await enterShop(page, { isCalm: true });
   await page.getByRole('button', { name: '이 기계로 하기' }).click();
   const game = page.getByTestId('claw-game');
   await expect(game.locator('canvas')).toBeVisible();
@@ -285,22 +291,22 @@ test('가게를 키보드로 둘러보고, 기계에 다녀와도 남은 인형�
   const shop = await enterShop(page);
   const machine = (name: string) =>
     shop.getByRole('button', { name, exact: true });
-  await expect(machine('인형뽑기')).toHaveAttribute('aria-current', 'true');
+  await expect(machine('말랑가득')).toHaveAttribute('aria-current', 'true');
 
   await page.keyboard.press('ArrowRight');
-  await expect(machine('대왕뽑기')).toHaveAttribute('aria-current', 'true');
+  await expect(machine('인형뽑기')).toHaveAttribute('aria-current', 'true');
   await page.keyboard.press('Enter');
   const game = page.getByTestId('claw-game');
   await game.getByRole('button', { name: '설정' }).click();
-  await page.getByText('4개', { exact: true }).click();
+  await page.getByText('6개', { exact: true }).click();
   await page.getByRole('button', { name: '확인' }).click();
   await game.getByRole('button', { name: '가게로 돌아가기' }).click();
 
-  await expect(machine('대왕뽑기')).toHaveAttribute('aria-current', 'true');
-  await expect(shop.getByText(/남은 인형 4개/)).toBeVisible();
+  await expect(machine('인형뽑기')).toHaveAttribute('aria-current', 'true');
+  await expect(shop.getByText(/남은 인형 6개/)).toBeVisible();
 
   await machine('내 진열장').click();
-  await expect(shop.getByText('8종 중 0종 모음')).toBeVisible();
+  await expect(shop.getByText('64종 중 0종 모음')).toBeVisible();
   await machine('동전교환기').click();
   await expect(shop.getByText(/동전이 10개 남아 있어요/)).toBeVisible();
   await expect(

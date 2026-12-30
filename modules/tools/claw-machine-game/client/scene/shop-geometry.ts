@@ -1,11 +1,13 @@
 import {
-  CanvasTexture,
   CylinderGeometry,
+  ExtrudeGeometry,
   RepeatWrapping,
-  SRGBColorSpace,
+  Shape,
   type BufferGeometry,
+  type CanvasTexture,
 } from 'three';
 
+import { isMachine } from '../../domain/shop.ts';
 import {
   BACK_WALL_Z,
   CEILING_Y,
@@ -15,17 +17,17 @@ import {
   SHELF_WIDTH,
   STOP_PLACES,
 } from '../game/shop-layout.ts';
-import { CREAM, INK, Parts, createAwningFlap } from './cabinet-geometry.ts';
+import { INK, Parts, TRIM } from './cabinet-geometry.ts';
+import { THEMES, paint } from './machine-themes.ts';
 
 type Triple = readonly [number, number, number];
 
 export const NIGHT = '#2b1f2e';
-const ORANGE = '#f4661a';
-const DEEP_ORANGE = '#e2540f';
-const WALL = '#ffdf9f';
-const WALL_STRIPE = '#ffd488';
-const WOOD = '#a8693d';
-const WOOD_DARK = '#7a4826';
+const ORANGE = '#fb6a26';
+const DEEP_ORANGE = '#d94c0c';
+const WALL = '#fbeee3';
+const PANEL = '#f5dccb';
+
 const SIDES = [-1, 1] as const;
 
 const FIRST = STOP_PLACES[0];
@@ -43,7 +45,30 @@ export const FACADE = {
   top: 16.5,
 } as const;
 
-/** 벽과 천장, 걸레받이 */
+/** 위가 둥근 벽판 */
+function createArchGeometry(half: number, height: number): BufferGeometry {
+  const corner = half * 0.75;
+  const shape = new Shape();
+  shape.moveTo(-half, 0);
+  shape.lineTo(-half, height - corner);
+  shape.quadraticCurveTo(-half, height, -half + corner, height);
+  shape.lineTo(half - corner, height);
+  shape.quadraticCurveTo(half, height, half, height - corner);
+  shape.lineTo(half, 0);
+  return new ExtrudeGeometry(shape, {
+    depth: 0.12,
+    bevelEnabled: false,
+    curveSegments: 14,
+  });
+}
+
+/** 천장에 길게 이어지는 조명과 뒷벽 위에서 벽을 비추는 조명의 높이 */
+export const CEILING_LIGHTS = [
+  { z: -3.5, width: 0.7 },
+  { z: 7, width: 0.7 },
+] as const;
+
+/** 벽과 천장, 벽판 */
 export function createRoomGeometry(): BufferGeometry {
   const parts = new Parts();
   const width = ROOM_RIGHT - ROOM_LEFT;
@@ -53,32 +78,26 @@ export function createRoomGeometry(): BufferGeometry {
   const depth = FACADE_Z - BACK_WALL_Z;
   const deep = (FACADE_Z + BACK_WALL_Z) / 2;
   parts.box([width, height, 0.3], WALL, [center, middle, BACK_WALL_Z - 0.15]);
-  for (let x = ROOM_LEFT + 1.2; x < ROOM_RIGHT; x += 2.4)
-    parts.box([1.1, height, 0.02], WALL_STRIPE, [
-      x,
-      middle,
-      BACK_WALL_Z + 0.01,
-    ]);
-  parts.box([width, 1, 0.2], ORANGE, [
+  // 기계마다 뒤에 그 기계 색의 둥근 벽판을 세워 자리를 나눈다.
+  for (const { stop, x, width: stand } of STOP_PLACES)
+    parts.add(
+      createArchGeometry(stand / 2 + 0.35, CEILING_Y - 2.6 - FLOOR_Y),
+      isMachine(stop) ? THEMES[stop].wall[0] : PANEL,
+      [x, FLOOR_Y, BACK_WALL_Z]
+    );
+  parts.box([width, 0.5, 0.16], TRIM, [
     center,
-    FLOOR_Y + 0.5,
-    BACK_WALL_Z + 0.1,
+    FLOOR_Y + 0.25,
+    BACK_WALL_Z + 0.3,
   ]);
-  parts.box([width, 0.5, 0.4], CREAM, [
-    center,
-    CEILING_Y - 0.25,
-    BACK_WALL_Z + 0.2,
-  ]);
-  parts.box([width, 0.3, depth], '#fff3d9', [center, CEILING_Y + 0.15, deep]);
-  for (const x of [ROOM_LEFT, ROOM_RIGHT]) {
-    parts.box([0.3, height, depth], '#fff1cf', [x, middle, deep]);
-    parts.box([0.5, 1, depth], ORANGE, [x, FLOOR_Y + 0.5, deep]);
-  }
+  parts.box([width, 0.3, depth], '#fffaf5', [center, CEILING_Y + 0.15, deep]);
+  for (const x of [ROOM_LEFT, ROOM_RIGHT])
+    parts.box([0.3, height, depth], '#f7e6d8', [x, middle, deep]);
   return parts.merge();
 }
 
 export function createFacadeGeometry(): BufferGeometry {
-  const { halfWidth, door, window, sign, top } = FACADE;
+  const { halfWidth, door, window, top } = FACADE;
   const parts = new Parts();
   const z = FACADE_Z;
   /** 앞벽을 이루는 한 조각 */
@@ -104,15 +123,15 @@ export function createFacadeGeometry(): BufferGeometry {
     slab(
       span(window.from - 0.2, window.to + 0.2),
       [window.bottom - 0.2, window.bottom + 0.3],
-      CREAM,
+      TRIM,
       1.8
     );
     for (const x of [window.from, window.to])
-      slab(span(x - 0.18, x + 0.18), [window.bottom, window.top], CREAM, 1.4);
+      slab(span(x - 0.18, x + 0.18), [window.bottom, window.top], TRIM, 1.4);
     slab(
       span(door.halfWidth - 0.1, door.halfWidth + 0.3),
       [FLOOR_Y, door.top],
-      CREAM,
+      TRIM,
       1.4
     );
     // 양옆의 불 꺼진 가게
@@ -134,32 +153,20 @@ export function createFacadeGeometry(): BufferGeometry {
       z + 0.6,
     ]);
   }
-  parts.rounded([halfWidth * 2 + 0.8, 0.9, 2.2], 0.25, CREAM, [0, top, z]);
-  parts.rounded([sign.width + 0.7, sign.height + 0.7, 0.5], 0.2, CREAM, [
+  parts.rounded([halfWidth * 2 + 0.8, 0.9, 2.2], 0.25, TRIM, [0, top, z]);
+  // 문과 창 위로 얇게 내민 처마
+  parts.rounded([halfWidth * 2 + 0.8, 0.5, 4], 0.15, TRIM, [
     0,
-    sign.y,
-    z + 0.7,
+    door.top + 0.55,
+    z + 1.7,
   ]);
 
-  const flap = createAwningFlap();
-  const count = 27;
-  const flapWidth = (halfWidth * 2) / count;
-  for (let index = 0; index < count; index += 1) {
-    const color = index % 2 ? CREAM : DEEP_ORANGE;
-    const x = -halfWidth + flapWidth * (index + 0.5);
-    // 비스듬히 내려오는 천과 그 끝의 물결
-    parts.add(flap, color, [x, door.top + 1.5, z + 0.7], {
-      turn: [-0.95, 0, 0],
-      scale: [flapWidth / 0.605, 3, 1],
-    });
-  }
-
   // 문 앞 발판과 입간판
-  parts.rounded([9.4, 0.12, 4.4], 0.05, '#8c3f1c', [0, FLOOR_Y + 0.1, z + 3.4]);
+  parts.rounded([9.4, 0.12, 4.4], 0.05, '#6d5a66', [0, FLOOR_Y + 0.1, z + 3.4]);
   parts.rounded(
     [4.4, 6, 0.3],
     0.12,
-    WOOD,
+    TRIM,
     [9.4, FLOOR_Y + 3, z + 5],
     [-0.16, 0, 0]
   );
@@ -173,44 +180,62 @@ export function createFacadeGeometry(): BufferGeometry {
   return parts.merge();
 }
 
-export const SHELF_COLUMNS = 2;
-export const SHELF_ROWS = 4;
-const SHELF_ROW_HEIGHT = 3.35;
+export const SHELF_COLUMNS = 8;
+export const SHELF_ROWS = 8;
+const SHELF_ROW_HEIGHT = 1.72;
 const SHELF_BOTTOM = FLOOR_Y + 1.1;
-const SHELF_DEPTH = 3.4;
+const SHELF_DEPTH = 1.9;
+const SLOT_WIDTH = (SHELF_WIDTH - 0.3) / SHELF_COLUMNS;
+/** 한 칸에 들어가는 인형의 최대 너비와 높이 */
+export const SLOT_ROOM = { width: 1.12, height: 1.26 } as const;
 
 /** 진열장 칸의 바닥 가운데. 위 칸부터 센다. */
 export function shelfSlot(index: number): Triple {
   const column = index % SHELF_COLUMNS;
   const row = Math.floor(index / SHELF_COLUMNS);
   return [
-    (column - (SHELF_COLUMNS - 1) / 2) * (SHELF_WIDTH / 2 - 0.2),
-    SHELF_BOTTOM + (SHELF_ROWS - 1 - row) * SHELF_ROW_HEIGHT + 0.12,
-    -SHELF_DEPTH / 2 + 0.2,
+    (column - (SHELF_COLUMNS - 1) / 2) * SLOT_WIDTH,
+    SHELF_BOTTOM + (SHELF_ROWS - 1 - row) * SHELF_ROW_HEIGHT + 0.1,
+    -SHELF_DEPTH / 2 + 0.1,
   ];
 }
 
 export const SHELF_SIGN_Y = SHELF_BOTTOM + SHELF_ROWS * SHELF_ROW_HEIGHT + 0.95;
+
+/** 칸마다 위쪽에 켜는 불빛의 높이와 너비 */
+export const SHELF_LIGHTS = Array.from({ length: SHELF_ROWS }, (_, row) => ({
+  y: SHELF_BOTTOM + (row + 1) * SHELF_ROW_HEIGHT - 0.12,
+  width: SHELF_WIDTH - 0.4,
+  z: -SHELF_DEPTH + 0.3,
+}));
 
 export function createShelfGeometry(): BufferGeometry {
   const parts = new Parts();
   const height = SHELF_ROWS * SHELF_ROW_HEIGHT;
   const middle = SHELF_BOTTOM + height / 2;
   const z = -SHELF_DEPTH / 2;
-  parts.box([SHELF_WIDTH, height, 0.2], '#fff0cf', [0, middle, -SHELF_DEPTH]);
-  for (const x of [-SHELF_WIDTH / 2, 0, SHELF_WIDTH / 2])
-    parts.rounded([0.3, height + 0.3, SHELF_DEPTH], 0.08, WOOD, [x, middle, z]);
+  parts.box([SHELF_WIDTH, height, 0.2], '#fff1e2', [0, middle, -SHELF_DEPTH]);
+  for (const side of SIDES)
+    parts.rounded([0.24, height + 0.3, SHELF_DEPTH], 0.08, TRIM, [
+      (side * SHELF_WIDTH) / 2,
+      middle,
+      z,
+    ]);
   for (let row = 0; row <= SHELF_ROWS; row += 1)
-    parts.rounded([SHELF_WIDTH + 0.3, 0.26, SHELF_DEPTH + 0.1], 0.08, WOOD, [
+    parts.rounded([SHELF_WIDTH, 0.14, SHELF_DEPTH + 0.1], 0.05, TRIM, [
       0,
       SHELF_BOTTOM + row * SHELF_ROW_HEIGHT,
       z,
     ]);
-  parts.box([SHELF_WIDTH, 1.1, SHELF_DEPTH], WOOD_DARK, [0, FLOOR_Y + 0.55, z]);
-  parts.rounded([SHELF_WIDTH + 0.4, 1.7, 1], 0.25, ORANGE, [
+  parts.rounded([SHELF_WIDTH + 0.2, 1.1, SHELF_DEPTH + 0.2], 0.12, ORANGE, [
+    0,
+    FLOOR_Y + 0.55,
+    z,
+  ]);
+  parts.rounded([SHELF_WIDTH + 0.2, 1.7, SHELF_DEPTH + 0.2], 0.25, ORANGE, [
     0,
     SHELF_SIGN_Y,
-    -0.6,
+    z,
   ]);
   return parts.merge();
 }
@@ -222,47 +247,43 @@ export function createChangerGeometry(): BufferGeometry {
   const parts = new Parts();
   const width = COIN_CHANGER_WIDTH;
   const height = 13;
-  parts.rounded([width, height, 4], 0.4, '#ffc12e', [
-    0,
-    FLOOR_Y + height / 2,
-    -2,
-  ]);
-  parts.rounded([width - 0.8, 1.8, 0.3], 0.12, CREAM, [0, CHANGER.signY, 0.05]);
+  parts.rounded([width, height, 4], 0.4, ORANGE, [0, FLOOR_Y + height / 2, -2]);
   parts.add(
     new CylinderGeometry(1.75, 1.75, 0.2, 40),
-    CREAM,
+    TRIM,
     [0, CHANGER.coinY, 0.05],
     { turn: [Math.PI / 2, 0, 0] }
   );
   parts.rounded([2.6, 0.9, 0.2], 0.08, INK, [0, -0.9, 0.05]);
-  parts.rounded([3.6, 1.8, 0.3], 0.12, CREAM, [0, -3.4, 0.05]);
+  parts.rounded([3.6, 1.8, 0.3], 0.12, TRIM, [0, -3.4, 0.05]);
   parts.rounded([3, 1.2, 0.3], 0.1, INK, [0, -3.45, 0.12]);
-  parts.box([width + 0.1, 0.8, 4.1], '#d98f0c', [0, FLOOR_Y + 0.4, -2]);
+  parts.box([width + 0.1, 0.8, 4.1], DEEP_ORANGE, [0, FLOOR_Y + 0.4, -2]);
   return parts.merge();
 }
 
-function paint(
-  width: number,
-  height: number,
-  draw: (context: CanvasRenderingContext2D) => void
-): CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext('2d');
-  if (context) draw(context);
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
-}
-
 export function createFloorTexture(): CanvasTexture {
-  const texture = paint(128, 128, context => {
-    context.fillStyle = '#ffedc9';
-    context.fillRect(0, 0, 128, 128);
-    context.fillStyle = '#f7c290';
-    context.fillRect(0, 0, 64, 64);
-    context.fillRect(64, 64, 64, 64);
+  // 큰 타일의 가는 줄눈과 잔돌 무늬
+  const texture = paint(512, 512, context => {
+    context.fillStyle = '#f7e9dd';
+    context.fillRect(0, 0, 512, 512);
+    const colors = ['#efcdb8', '#e8d9d0', '#ffffff', '#f3b795'];
+    for (let index = 0; index < 220; index += 1) {
+      context.fillStyle = colors[index % colors.length];
+      context.beginPath();
+      context.ellipse(
+        (index * 197) % 512,
+        (index * 331 + index * index * 7) % 512,
+        2 + (index % 4),
+        1.5 + (index % 3),
+        index,
+        0,
+        Math.PI * 2
+      );
+      context.fill();
+    }
+    context.strokeStyle = '#ead6c8';
+    context.lineWidth = 3;
+    context.strokeRect(0, 0, 512, 512);
   });
   texture.wrapS = RepeatWrapping;
   texture.wrapT = RepeatWrapping;
@@ -285,7 +306,7 @@ export function createSoftSpot(color: string): CanvasTexture {
 export function createBoardTexture(lines: readonly string[]): CanvasTexture {
   return paint(384, 540, context => {
     const { fontFamily } = getComputedStyle(document.body);
-    context.fillStyle = '#2f211a';
+    context.fillStyle = INK;
     context.fillRect(0, 0, 384, 540);
     context.textAlign = 'center';
     context.textBaseline = 'middle';

@@ -1,8 +1,13 @@
 import type { ReactNode } from 'react';
 
-import { DOLL_IDS } from '../domain/dolls.ts';
+import { DOLL_IDS, type DollId } from '../domain/dolls.ts';
 import { MACHINES, type MachineId } from '../domain/machines.ts';
-import { SHOP_STOPS, isMachine, type ShopStop } from '../domain/shop.ts';
+import {
+  SHOP_STOPS,
+  countCollections,
+  isMachine,
+  type ShopStop,
+} from '../domain/shop.ts';
 
 export function stopName(stop: ShopStop): string {
   if (isMachine(stop)) return MACHINES[stop].name;
@@ -104,21 +109,22 @@ export function MachineCard({
 }
 
 export function ShelfCard({
-  collectedCount,
+  collected,
   children,
 }: {
-  collectedCount: number;
+  collected: ReadonlySet<DollId>;
   /** 뽑은 인형을 종류별로 펼쳐 보는 버튼 */
   children: ReactNode;
 }) {
-  const left = DOLL_IDS.length - collectedCount;
   return (
     <StopCard
-      title={`${DOLL_IDS.length}종 중 ${collectedCount}종 모음`}
+      title={`${DOLL_IDS.length}종 중 ${collected.size}종 모음`}
       detail={
-        left === 0
+        collected.size === DOLL_IDS.length
           ? '진열장을 다 채웠어요!'
-          : `그림자만 있는 ${left}종은 아직 못 뽑은 인형이에요`
+          : countCollections(collected)
+              .map(({ name, count, total }) => `${name} ${count}/${total}`)
+              .join(', ')
       }
     >
       {children}

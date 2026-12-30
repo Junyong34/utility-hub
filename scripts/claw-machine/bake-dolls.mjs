@@ -1,4 +1,4 @@
-// 인형 8종을 게임용 GLB 하나로 굽는다.
+// 인형을 모두 게임용 GLB 하나로 굽는다.
 //   node scripts/claw-machine/bake-dolls.mjs [삼각형 수]
 // 한 인형이 메시 하나, 재질 하나다. 색과 그늘은 꼭짓점에 넣고 텍스처는 쓰지 않는다.
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -15,6 +15,7 @@ import {
   Vector3,
 } from 'three';
 import { MeshoptSimplifier } from 'three/examples/jsm/libs/meshopt_simplifier.module.js';
+import { MeshoptEncoder } from 'meshoptimizer';
 
 import { V } from './models/sdf.mjs';
 import { SCULPTURES } from './models/sculptures.mjs';
@@ -69,8 +70,8 @@ function occlusion(model, point, normal) {
 }
 
 /** 색 경계에서 삼각형을 잘라 무늬가 톱니처럼 보이지 않게 한다. */
-function sculptBody({ model, min, max }) {
-  const { P, T } = model.mesh(min, max, CELL);
+function sculptBody({ model, min, max, cell = CELL }) {
+  const { P, T } = model.mesh(min, max, cell);
   const normals = P.map(p => model.n(...p));
   const colors = P.map((p, i) => model.col(...p, normals[i]));
   const vertices = [];
@@ -159,7 +160,7 @@ function simplify({ vertices, indices }, budget) {
     3,
     [0.35, 0.35, 0.35],
     null,
-    budget * 3,
+    Math.min(budget * 3, indices.length),
     0.05,
     []
   );
@@ -226,7 +227,8 @@ function bake(sculpture) {
   for (const blush of model.blushes) addBlush(data, blush);
 
   const body = sculptBody(sculpture);
-  const budget = TARGET_TRIANGLES - data.indices.length / 3;
+  const budget =
+    (sculpture.triangles ?? TARGET_TRIANGLES) - data.indices.length / 3;
   const moved = new Map();
   for (const index of simplify(body, budget)) {
     if (!moved.has(index)) {
@@ -241,12 +243,36 @@ function bake(sculpture) {
   return data;
 }
 
-/** KHR_mesh_quantization으로 꼭짓점 하나를 20바이트에 담는다. */
+/** 압축이 잘되게 삼각형과 꼭짓점의 순서를 바꾼다. */
+function reorder(data) {
+  const indices = Uint32Array.from(data.indices);
+  const [places, count] = MeshoptEncoder.reorderMesh(indices, true, true);
+  const move = (values, size) => {
+    const moved = new Float32Array(count * size);
+    places.forEach((to, from) => {
+      if (to >= count) return;
+      for (let i = 0; i < size; i += 1)
+        moved[to * size + i] = values[from * size + i];
+    });
+    return moved;
+  };
+  return {
+    positions: move(data.positions, 3),
+    normals: move(data.normals, 3),
+    colors: move(data.colors, 4),
+    indices,
+  };
+}
+
+/**
+ * 꼭짓점 하나를 20바이트에 담고 meshopt로 압축한다.
+ * 서버가 이 파일을 따로 압축하지 않아서 파일 안에서 줄인다.
+ */
 function writeGlb(dolls) {
   const json = {
     asset: { version: '2.0', generator: 'bake-dolls.mjs' },
-    extensionsUsed: ['KHR_mesh_quantization'],
-    extensionsRequired: ['KHR_mesh_quantization'],
+    extensionsUsed: ['KHR_mesh_quantization', 'EXT_meshopt_compression'],
+    extensionsRequired: ['KHR_mesh_quantization', 'EXT_meshopt_compression'],
     scene: 0,
     scenes: [{ nodes: [] }],
     nodes: [],
@@ -257,23 +283,45 @@ function writeGlb(dolls) {
   };
   const chunks = [];
   let offset = 0;
+  /** 압축을 풀었을 때의 크기. 실제로 담지는 않는다. */
+  let plainOffset = 0;
   const view = (array, target, byteStride) => {
-    const bytes = Buffer.from(array.buffer);
+    const size = byteStride ?? array.BYTES_PER_ELEMENT;
+    const count = array.byteLength / size;
+    const mode = byteStride ? 'ATTRIBUTES' : 'TRIANGLES';
+    const bytes = MeshoptEncoder.encodeGltfBuffer(
+      new Uint8Array(array.buffer),
+      count,
+      size,
+      mode
+    );
     const padding = Buffer.alloc((4 - (bytes.length % 4)) % 4);
     json.bufferViews.push({
-      buffer: 0,
-      byteOffset: offset,
-      byteLength: bytes.length,
+      buffer: 1,
+      byteOffset: plainOffset,
+      byteLength: array.byteLength,
       target,
       ...(byteStride && { byteStride }),
+      extensions: {
+        EXT_meshopt_compression: {
+          buffer: 0,
+          byteOffset: offset,
+          byteLength: bytes.length,
+          byteStride: size,
+          count,
+          mode,
+        },
+      },
     });
     chunks.push(bytes, padding);
     offset += bytes.length + padding.length;
+    plainOffset += Math.ceil(array.byteLength / 4) * 4;
     return json.bufferViews.length - 1;
   };
   const accessor = value => json.accessors.push(value) - 1;
 
-  for (const [name, data] of Object.entries(dolls)) {
+  for (const [name, baked] of Object.entries(dolls)) {
+    const data = reorder(baked);
     const count = data.positions.length / 3;
     const positions = new Int16Array(count * 4);
     const normals = new Int8Array(count * 4);
@@ -336,7 +384,13 @@ function writeGlb(dolls) {
     console.log(`${name}: 삼각형 ${data.indices.length / 3}, 꼭짓점 ${count}`);
   }
 
-  json.buffers.push({ byteLength: offset });
+  json.buffers.push(
+    { byteLength: offset },
+    {
+      byteLength: plainOffset,
+      extensions: { EXT_meshopt_compression: { fallback: true } },
+    }
+  );
   const text = JSON.stringify(json);
   const head = Buffer.from(
     text + ' '.repeat((4 - (Buffer.byteLength(text) % 4)) % 4)
@@ -352,7 +406,7 @@ function writeGlb(dolls) {
   return Buffer.concat([header, head, body, ...chunks]);
 }
 
-await MeshoptSimplifier.ready;
+await Promise.all([MeshoptSimplifier.ready, MeshoptEncoder.ready]);
 const dolls = Object.fromEntries(
   Object.entries(SCULPTURES).map(([name, sculpt]) => [name, bake(sculpt())])
 );

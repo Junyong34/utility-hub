@@ -208,7 +208,7 @@ export function ShopScreen({
                     onPlay={() => play(stop)}
                   />
                 ) : stop === 'shelf' ? (
-                  <ShelfCard collectedCount={collected.size}>
+                  <ShelfCard collected={collected}>
                     <DollBasket dollIds={basket} />
                   </ShelfCard>
                 ) : (

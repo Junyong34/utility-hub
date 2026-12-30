@@ -1,12 +1,12 @@
 import { Model, V, cone, ell, norm, tiltedEll } from './sdf.mjs';
 
-const EYE = '#2a1a14';
-const BLUSH = '#f3a08f';
+export const EYE = '#2a1a14';
+export const BLUSH = '#f3a08f';
 const inEllipse = (x, y, [a, b], [w, h]) =>
   ((x - a) / w) ** 2 + ((y - b) / h) ** 2 < 1;
 
 /** 얼굴 앞쪽 표면 위의 점. 눈과 입을 표면에 붙일 때 쓴다. */
-const onFace = (model, x, y, lift = 0) => {
+export const onFace = (model, x, y, lift = 0) => {
   const step = 0.004;
   let z = 1.4;
   while (z > 0 && model.f(x, y, z) > 0) z -= step;
@@ -14,7 +14,7 @@ const onFace = (model, x, y, lift = 0) => {
 };
 
 /** 반짝이는 동그란 눈 한 쌍 */
-function addEyes(model, x, y, size) {
+export function addEyes(model, x, y, size) {
   for (const side of [1, -1]) {
     const point = onFace(model, side * x, y, -size * 0.12);
     const normal = model.n(...point);
@@ -40,7 +40,7 @@ export function addBlush(model, x, y, size) {
 }
 
 /** 표면을 따라 그린 가는 선. 감은 눈과 입에 쓴다. */
-function addCurve(model, points, radius, color) {
+export function addCurve(model, points, radius, color) {
   model.lines.push([
     points.map(([x, y]) => onFace(model, x, y, 0.004)),
     radius,
@@ -49,7 +49,7 @@ function addCurve(model, points, radius, color) {
 }
 
 /** 코에서 양쪽으로 갈라지는 입 */
-function addMouth(model, y, width, color, radius = 0.013) {
+export function addMouth(model, y, width, color, radius = 0.013) {
   for (const side of [1, -1])
     addCurve(
       model,

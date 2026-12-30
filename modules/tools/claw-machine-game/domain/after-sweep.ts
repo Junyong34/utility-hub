@@ -10,8 +10,13 @@ const COURSE: readonly MachineId[] = [
   'large',
   'large-dino',
   'medium',
+  'medium-snack',
+  'medium-vehicle',
   'medium-forest',
+  'medium-hangul',
+  'medium-beans',
   'small',
+  'small-alphabet',
   'small-dino',
 ];
 

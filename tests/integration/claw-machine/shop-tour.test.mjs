@@ -5,10 +5,12 @@ import { placeOf } from '../../../modules/tools/claw-machine-game/client/game/sh
 import { ShopTour } from '../../../modules/tools/claw-machine-game/client/game/shop-tour.ts';
 
 const FRAME_SECONDS = 1 / 60;
+const START = 'medium-forest';
 
 function walk(startsOutside = false) {
-  const seen = { stop: 'medium', enteredCount: 0 };
+  const seen = { stop: START, enteredCount: 0 };
   const tour = new ShopTour({
+    stop: START,
     startsOutside,
     onStop: stop => {
       seen.stop = stop;
@@ -30,7 +32,7 @@ test('문이 다 열린 뒤에 가게 안으로 들어오고, 그 전에는 기�
   wait(1.4);
   assert.deepEqual(
     { doorOpen: tour.doorOpen, isInside: tour.isInside, ...seen },
-    { doorOpen: 1, isInside: false, stop: 'medium', enteredCount: 0 }
+    { doorOpen: 1, isInside: false, stop: START, enteredCount: 0 }
   );
 
   wait(2);
@@ -45,7 +47,7 @@ test('조금만 끌어도 옆 기계로 넘어가고, 거의 안 끌면 제자�
   const { tour, seen, wait } = walk();
   tour.drag(-0.5);
   tour.release();
-  assert.equal(seen.stop, 'medium');
+  assert.equal(seen.stop, START);
 
   tour.drag(-2);
   tour.release();
@@ -78,6 +80,6 @@ test('기계 앞으로 다가가는 동안에는 다른 기계로 옮기지 않�
   wait(1);
   assert.deepEqual(
     { openedCount, stop: seen.stop },
-    { openedCount: 1, stop: 'medium' }
+    { openedCount: 1, stop: START }
   );
 });

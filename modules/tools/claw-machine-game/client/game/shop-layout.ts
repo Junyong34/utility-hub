@@ -1,8 +1,13 @@
 import { MACHINES } from '../../domain/machines.ts';
-import { SHOP_STOPS, isMachine, type ShopStop } from '../../domain/shop.ts';
+import {
+  FIRST_STOP,
+  SHOP_STOPS,
+  isMachine,
+  type ShopStop,
+} from '../../domain/shop.ts';
 import { cabinetFrame } from '../scene/cabinet-geometry.ts';
 
-export const SHELF_WIDTH = 8.4;
+export const SHELF_WIDTH = 11.4;
 export const COIN_CHANGER_WIDTH = 6;
 const GAP = 1.7;
 
@@ -38,7 +43,7 @@ function placeStops(doorStop: ShopStop): readonly StopPlace[] {
   return places.map(place => ({ ...place, x: place.x - door }));
 }
 
-export const STOP_PLACES = placeStops('medium');
+export const STOP_PLACES = placeStops(FIRST_STOP);
 
 export function placeOf(stop: ShopStop): StopPlace {
   return STOP_PLACES[SHOP_STOPS.indexOf(stop)];

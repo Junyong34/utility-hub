@@ -11,12 +11,12 @@ import {
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
   AdditiveBlending,
-  Color,
   Matrix4,
   MathUtils,
   PerspectiveCamera,
   Quaternion,
   Vector3,
+  type BufferGeometry,
   type Group,
   type InstancedMesh,
   type MeshStandardMaterial,
@@ -28,6 +28,7 @@ import { SHOP_NAME, type ShopStop } from '../../domain/shop.ts';
 import type { MachineDisplay } from '../game/machine-display.ts';
 import {
   BACK_WALL_Z,
+  CEILING_Y,
   FACADE_Z,
   FLOOR_Y,
   STOP_PLACES,
@@ -35,18 +36,22 @@ import {
 } from '../game/shop-layout.ts';
 import type { ShopTour } from '../game/shop-tour.ts';
 import type { DollPlacement } from '../simulation/claw-simulation.ts';
-import { cabinetFrame } from './cabinet-geometry.ts';
-import { Cabinet, createSignTexture } from './Cabinet.tsx';
+import { TRIM, cabinetFrame } from './cabinet-geometry.ts';
+import { Cabinet } from './Cabinet.tsx';
 import { Claw } from './Claw.tsx';
 import { createLogoShape } from './CoinSlot.tsx';
 import { createPlushMaterial, type DollModels } from './doll-models.ts';
+import { THEMES, createSignTexture } from './machine-themes.ts';
 import {
+  CEILING_LIGHTS,
   CHANGER,
   FACADE,
   NIGHT,
   ROOM_LEFT,
   ROOM_RIGHT,
+  SHELF_LIGHTS,
   SHELF_SIGN_Y,
+  SLOT_ROOM,
   createBoardTexture,
   createChangerGeometry,
   createFacadeGeometry,
@@ -76,7 +81,6 @@ const STAND = { halfHeight: 9.6, halfWidth: 6.3, lookY: 2.75 };
 /** 문 밖에서 화면에 담는 반높이와 반너비 */
 const OUTSIDE = { halfHeight: 13.4, halfWidth: 13.2, lookY: 5 };
 const APPROACH_RATIO = 0.35;
-const SHELF_DOLL_SCALE = 0.88;
 /** 이보다 적게 움직이면 끈 것이 아니라 누른 것이다(px). */
 const TAP_SLOP = 10;
 
@@ -230,11 +234,14 @@ function Machine({
   models,
   material,
   shadow,
+  glow,
 }: {
   display: MachineDisplay;
   models: DollModels;
   material: MeshStandardMaterial;
   shadow: Texture;
+  /** 기계 색이 바닥에 비친 자리 */
+  glow: Texture;
 }) {
   const { width, depth, front } = cabinetFrame(display.machine);
   return (
@@ -249,35 +256,49 @@ function Machine({
         />
       </group>
       <FloorShadow texture={shadow} width={width} depth={depth} z={-front} />
+      <mesh
+        position={[0, FLOOR_Y + 0.04, 2.6]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        renderOrder={2}
+      >
+        <planeGeometry args={[width * 1.25, 7]} />
+        <meshBasicMaterial
+          map={glow}
+          color={THEMES[display.machine.id].body}
+          transparent
+          opacity={0.3}
+          depthWrite={false}
+        />
+      </mesh>
     </>
   );
 }
 
+/** 벽이나 간판에 바로 붙인 빛나는 글자 */
 function Sign({
   text,
   width,
   position,
-  glow = 0.4,
 }: {
   text: string;
   width: number;
   position: [number, number, number];
-  glow?: number;
 }) {
   const texture = useMemo(() => createSignTexture(text), [text]);
   useEffect(() => () => texture.dispose(), [texture]);
   return (
     <mesh position={position}>
       <planeGeometry args={[width, (width * 192) / 1024]} />
-      <meshStandardMaterial
-        map={texture}
-        emissive="#ffe9a8"
-        emissiveMap={texture}
-        emissiveIntensity={glow}
-        roughness={0.7}
-      />
+      <meshBasicMaterial map={texture} transparent depthWrite={false} />
     </mesh>
   );
+}
+
+/** 키와 너비가 제각각인 인형을 한 칸에 들어가게 줄인다. */
+function fitInSlot(geometry: BufferGeometry): number {
+  geometry.computeBoundingBox();
+  const size = geometry.boundingBox!.getSize(new Vector3());
+  return Math.min(SLOT_ROOM.width / size.x, SLOT_ROOM.height / size.y);
 }
 
 /** 뽑은 인형은 제 모습으로, 아직 못 뽑은 인형은 그림자로 선다. */
@@ -291,12 +312,22 @@ function Shelf({
   collected: ReadonlySet<DollId>;
 }) {
   const geometry = useOwned(createShelfGeometry);
+  const fits = useMemo(
+    () => DOLL_IDS.map(id => fitInSlot(models.geometries[id])),
+    [models]
+  );
   return (
     <>
       <mesh geometry={geometry}>
         <meshStandardMaterial vertexColors roughness={0.7} />
       </mesh>
-      <Sign text="내 진열장" width={6.6} position={[0, SHELF_SIGN_Y, -0.08]} />
+      <Sign text="내 진열장" width={7.4} position={[0, SHELF_SIGN_Y, 0.2]} />
+      {SHELF_LIGHTS.map(({ y, width, z }) => (
+        <mesh key={y} position={[0, y, z]}>
+          <boxGeometry args={[width, 0.05, 0.08]} />
+          <meshBasicMaterial color="#ffffff" />
+        </mesh>
+      ))}
       {DOLL_IDS.map((id, index) => (
         <mesh
           key={id}
@@ -304,9 +335,9 @@ function Shelf({
           material={collected.has(id) ? material : undefined}
           position={shelfSlot(index)}
           rotation={[0, id === 'brachio' ? 0 : 0.2, 0]}
-          scale={models.unit * SHELF_DOLL_SCALE}
+          scale={fits[index]}
         >
-          {collected.has(id) ? null : <meshBasicMaterial color="#d9bd92" />}
+          {collected.has(id) ? null : <meshBasicMaterial color="#dbbfa9" />}
         </mesh>
       ))}
     </>
@@ -326,7 +357,7 @@ function CoinChanger() {
       <mesh geometry={geometry}>
         <meshStandardMaterial vertexColors roughness={0.55} />
       </mesh>
-      <Sign text="동전교환기" width={5} position={[0, CHANGER.signY, 0.22]} />
+      <Sign text="동전교환기" width={5.4} position={[0, CHANGER.signY, 0.06]} />
       <group ref={coin} position={[0, CHANGER.coinY, 0.75]}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[1.4, 1.4, 0.3, 40]} />
@@ -334,14 +365,14 @@ function CoinChanger() {
         </mesh>
         <mesh position={[0, 0, 0.17]}>
           <shapeGeometry args={[logo]} />
-          <meshStandardMaterial color="#fff2cd" roughness={0.4} />
+          <meshStandardMaterial color={TRIM} roughness={0.4} />
         </mesh>
       </group>
     </>
   );
 }
 
-/** 바닥과 벽. 천장의 전구 줄은 가게 끝까지 이어진다. */
+/** 바닥과 벽. 천장 조명은 가게 끝까지 한 줄로 이어진다. */
 function Room() {
   const geometry = useOwned(createRoomGeometry);
   const floor = useOwned(createFloorTexture);
@@ -364,46 +395,43 @@ function Room() {
         rotation={[-Math.PI / 2, 0, 0]}
       >
         <planeGeometry args={[width, depth]} />
-        <meshStandardMaterial map={floor} roughness={0.6} />
+        <meshStandardMaterial map={floor} roughness={0.35} />
       </mesh>
-      <LightString />
+      <CeilingLights />
     </>
   );
 }
 
-const LAMP_GAP = 1.5;
-const LAMP_COLORS = ['#fff2a8', '#ff9d2e', '#ffd0dc', '#bfeedd'].map(
-  color => new Color(color)
-);
-
-function LightString() {
-  const count = Math.floor((ROOM_RIGHT - ROOM_LEFT) / LAMP_GAP);
-  const place = (mesh: InstancedMesh | null) => {
-    if (!mesh) return;
-    const matrix = new Matrix4();
-    for (let index = 0; index < count; index += 1) {
-      const sag = Math.abs(Math.sin((index * Math.PI) / 8));
-      mesh.setMatrixAt(
-        index,
-        matrix.makeTranslation(
-          ROOM_LEFT + LAMP_GAP * (index + 0.5),
-          14.2 - sag * 1.3,
-          BACK_WALL_Z + 1
-        )
-      );
-      mesh.setColorAt(index, LAMP_COLORS[index % LAMP_COLORS.length]);
-    }
-    mesh.instanceMatrix.needsUpdate = true;
-  };
+/** 천장의 긴 조명과, 그 빛이 뒷벽 위쪽과 바닥에 번진 자리 */
+function CeilingLights() {
+  const glow = useOwned(() => createSoftSpot('#ffffff'));
+  const width = ROOM_RIGHT - ROOM_LEFT;
+  const center = (ROOM_LEFT + ROOM_RIGHT) / 2;
   return (
-    <instancedMesh
-      ref={place}
-      args={[undefined, undefined, count]}
-      frustumCulled={false}
-    >
-      <sphereGeometry args={[0.22, 12, 8]} />
-      <meshBasicMaterial />
-    </instancedMesh>
+    <>
+      {CEILING_LIGHTS.map(({ z, width: thickness }) => (
+        <mesh key={z} position={[center, CEILING_Y - 0.06, z]}>
+          <boxGeometry args={[width - 3, 0.12, thickness]} />
+          <meshBasicMaterial color="#ffffff" />
+        </mesh>
+      ))}
+      <mesh position={[center, CEILING_Y - 0.5, BACK_WALL_Z + 0.5]}>
+        <boxGeometry args={[width, 0.12, 0.2]} />
+        <meshBasicMaterial color="#ffffff" />
+      </mesh>
+      <mesh
+        position={[center, CEILING_Y - 0.6, BACK_WALL_Z + 0.45]}
+        renderOrder={1}
+      >
+        <planeGeometry args={[width * 1.2, 7]} />
+        <meshBasicMaterial
+          map={glow}
+          transparent
+          opacity={0.6}
+          depthWrite={false}
+        />
+      </mesh>
+    </>
   );
 }
 
@@ -440,7 +468,7 @@ function DoorLeaf({ tour, side }: { tour: ShopTour; side: -1 | 1 }) {
     if (leaf.current)
       leaf.current.position.x = side * halfWidth * (0.5 + tour.doorOpen * 0.94);
   });
-  const frame = <meshStandardMaterial color="#fff2cd" roughness={0.5} />;
+  const frame = <meshStandardMaterial color={TRIM} roughness={0.5} />;
   return (
     <group ref={leaf} position={[side * halfWidth * 0.5, 0, FACADE_Z - 0.9]}>
       <GlassPane
@@ -492,9 +520,12 @@ function Street({ tour }: { tour: ShopTour }) {
       <Sign
         text={SHOP_NAME}
         width={sign.width}
-        position={[0, sign.y, FACADE_Z + 0.97]}
-        glow={0.6}
+        position={[0, sign.y, FACADE_Z + 0.65]}
       />
+      <mesh position={[0, FACADE.door.top + 0.26, FACADE_Z + 3.3]}>
+        <boxGeometry args={[FACADE.halfWidth * 2, 0.12, 0.16]} />
+        <meshBasicMaterial color="#fff3e2" />
+      </mesh>
       {([-1, 1] as const).map(side => (
         <group key={side}>
           <GlassPane
@@ -614,8 +645,8 @@ export function ShopScene({
         camera={{ fov: FIELD_OF_VIEW, near: 1, far: 260 }}
       >
         <color attach="background" args={[NIGHT]} />
-        <hemisphereLight args={['#ffffff', '#e0b488', 2]} />
-        <directionalLight position={[-4, 13, 12]} intensity={1.5} />
+        <hemisphereLight args={['#ffffff', '#f2e2da', 2.3]} />
+        <directionalLight position={[-4, 13, 12]} intensity={1.35} />
         <Walk tour={tour} onUnavailable={onUnavailable} />
         <ShopFloor
           tour={tour}
@@ -635,7 +666,8 @@ function ShopFloor({
   collected,
 }: Pick<ShopSceneProps, 'tour' | 'displays' | 'models' | 'collected'>) {
   const material = useOwned(() => createPlushMaterial(models.unit));
-  const shadow = useOwned(() => createSoftSpot('#7a4826'));
+  const shadow = useOwned(() => createSoftSpot('#7d6470'));
+  const glow = useOwned(() => createSoftSpot('#ffffff'));
   return (
     <>
       <Room />
@@ -650,6 +682,7 @@ function ShopFloor({
             models={models}
             material={material}
             shadow={shadow}
+            glow={glow}
           />
         </Stop>
       ))}

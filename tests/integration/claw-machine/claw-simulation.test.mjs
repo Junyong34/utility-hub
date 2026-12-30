@@ -6,7 +6,6 @@ import { loadRapier } from '../../../modules/tools/claw-machine-game/client/simu
 import {
   AIM_SECONDS,
   DEFAULT_GRIP_POWER,
-  DOLL_IDS,
   MACHINES,
   MEDIUM_MACHINE,
 } from '../../../modules/tools/claw-machine-game/public.ts';
@@ -38,7 +37,7 @@ function run(simulation, steps) {
 
 function countCaught(offset) {
   let caught = 0;
-  for (const dollId of DOLL_IDS) {
+  for (const dollId of MEDIUM_MACHINE.dollIds) {
     for (let seed = 1; seed <= PLAYS_PER_DOLL; seed += 1) {
       caught += playOnce(rapier, {
         machine: MEDIUM_MACHINE,
@@ -57,7 +56,7 @@ test('중심을 잡은 판이 크게 빗나간 판보다 훨씬 자주 성공한
   const missed = countCaught(0.7);
 
   assert.ok(
-    centered - missed >= DOLL_IDS.length * PLAYS_PER_DOLL * 0.4,
+    centered - missed >= MEDIUM_MACHINE.dollIds.length * PLAYS_PER_DOLL * 0.4,
     `중심 ${centered}판, 빗나감 ${missed}판`
   );
 });

@@ -1,21 +1,17 @@
 'use client';
 
 import { useEffect, useMemo, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import {
   CatmullRomCurve3,
   MathUtils,
-  PMREMGenerator,
   SphereGeometry,
   TubeGeometry,
   Vector3,
   type BufferGeometry,
   type Group,
   type Mesh,
-  type Texture,
-  type WebGLRenderer,
 } from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 import type { MachineLook } from '../game/machine-display.ts';
@@ -25,8 +21,9 @@ import {
   FINGER_PROFILE,
   ROPE_TOP_GAP,
 } from '../simulation/claw-simulation.ts';
-import { PAINTS } from './cabinet-geometry.ts';
+import { THEMES } from './machine-themes.ts';
 import { applyPose } from './pose.ts';
+import { useReflection } from './reflection.ts';
 
 const UP = new Vector3(0, 1, 0);
 const scratch = { top: new Vector3(), along: new Vector3() };
@@ -50,19 +47,6 @@ function createFingerGeometry(scale: number): BufferGeometry {
   return merged;
 }
 
-const reflections = new WeakMap<WebGLRenderer, Texture>();
-
-/** 금속에 비칠 방. 가게에서는 집게 여섯 개가 한 장을 함께 쓰고, 화면을 닫을 때 같이 사라진다. */
-function reflectionOf(gl: WebGLRenderer): Texture {
-  const made = reflections.get(gl);
-  if (made) return made;
-  const generator = new PMREMGenerator(gl);
-  const { texture } = generator.fromScene(new RoomEnvironment(), 0.04);
-  generator.dispose();
-  reflections.set(gl, texture);
-  return texture;
-}
-
 export function Claw({ session }: { session: MachineLook }) {
   const { fingerCount, scale } = session.machine.claw;
   const hub = useRef<Group>(null);
@@ -70,7 +54,7 @@ export function Claw({ session }: { session: MachineLook }) {
   const rail = useRef<Group>(null);
   const carriage = useRef<Mesh>(null);
   const fingers = useRef<(Group | null)[]>([]);
-  const reflection = useThree(state => reflectionOf(state.gl));
+  const reflection = useReflection();
   const finger = useMemo(() => createFingerGeometry(scale), [scale]);
   useEffect(() => () => finger.dispose(), [finger]);
 
@@ -109,16 +93,16 @@ export function Claw({ session }: { session: MachineLook }) {
     <>
       <mesh ref={cable}>
         <cylinderGeometry args={[0.055, 0.055, 1, 10]} />
-        <meshStandardMaterial color="#4c3b33" />
+        <meshStandardMaterial color="#5d5763" />
       </mesh>
       <group ref={rail} position={[0, session.machine.height - 0.45, 0]}>
         <mesh>
           <boxGeometry args={[session.machine.halfWidth * 2, 0.16, 0.22]} />
-          <meshStandardMaterial color="#8a5a3c" roughness={0.7} />
+          <meshStandardMaterial color="#b9b4bd" roughness={0.7} />
         </mesh>
         <mesh ref={carriage}>
           <boxGeometry args={[0.6, 0.3, 0.5]} />
-          <meshStandardMaterial color="#4c3b33" roughness={0.6} />
+          <meshStandardMaterial color="#5d5763" roughness={0.6} />
         </mesh>
       </group>
       <group ref={hub}>
@@ -126,7 +110,7 @@ export function Claw({ session }: { session: MachineLook }) {
           <mesh position={[0, 0.18, 0]} castShadow>
             <cylinderGeometry args={[0.32, 0.4, 0.5, 28]} />
             <meshStandardMaterial
-              color={PAINTS[session.machine.id].body}
+              color={THEMES[session.machine.id].body}
               roughness={0.3}
             />
           </mesh>

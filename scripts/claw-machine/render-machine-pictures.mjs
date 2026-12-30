@@ -14,6 +14,11 @@ const NAMES = {
   'small-dino': '꼬마공룡',
   'medium-forest': '숲속친구',
   'large-dino': '공룡대왕',
+  'small-alphabet': '알파벳뽑기',
+  'medium-hangul': '가나다뽑기',
+  'medium-beans': '말랑가득',
+  'medium-snack': '달콤간식',
+  'medium-vehicle': '부릉부릉',
 };
 const [origin = 'http://localhost:3000'] = process.argv.slice(2);
 

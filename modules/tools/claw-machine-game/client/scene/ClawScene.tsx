@@ -5,11 +5,19 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   type PointerEvent,
   type RefObject,
 } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { MathUtils, PerspectiveCamera, type Group, type Mesh } from 'three';
+import {
+  MathUtils,
+  Object3D,
+  PerspectiveCamera,
+  type Group,
+  type InstancedMesh,
+  type Mesh,
+} from 'three';
 
 import { canAim, canPressDrop } from '../../domain/play-state.ts';
 import type { DollId } from '../../domain/dolls.ts';
@@ -54,6 +62,16 @@ const DOOR_TAP_HEIGHT = 1.3;
 const TAP_SLOP = 10;
 const MARKER_DOTS = 9;
 
+const posed = new Object3D();
+
+function groupByKind(dolls: readonly { id: DollId }[]) {
+  const kinds = new Map<DollId, number[]>();
+  dolls.forEach(({ id }, index) =>
+    kinds.set(id, [...(kinds.get(id) ?? []), index])
+  );
+  return [...kinds].map(([id, indices]) => ({ id, indices }));
+}
+
 function Dolls({
   session,
   models: { geometries, unit },
@@ -63,34 +81,37 @@ function Dolls({
 }) {
   const material = useMemo(() => createPlushMaterial(unit), [unit]);
   useEffect(() => () => material.dispose(), [material]);
-  const groups = useRef<(Group | null)[]>([]);
+  const meshes = useRef<Partial<Record<DollId, InstancedMesh | null>>>({});
+  /** 같은 종류끼리 한 번에 그린다. 가득 찬 기계도 그리기 명령이 종류 수만큼만 든다. */
+  const [kinds] = useState(() => groupByKind(session.current.dolls));
 
   useFrame(() => {
     const { previous, current, progress } = session;
-    current.dolls.forEach((doll, index) => {
-      const group = groups.current[index];
-      if (!group) return;
-      group.visible = !doll.caught;
-      applyPose(group, previous.dolls[index], doll, progress);
-    });
+    for (const { id, indices } of kinds) {
+      const mesh = meshes.current[id];
+      if (!mesh) continue;
+      indices.forEach((index, slot) => {
+        const doll = current.dolls[index];
+        applyPose(posed, previous.dolls[index], doll, progress);
+        posed.scale.setScalar(doll.caught ? 0 : doll.scale * unit);
+        posed.updateMatrix();
+        mesh.setMatrixAt(slot, posed.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    }
   });
 
-  return session.current.dolls.map(({ id, scale }, index) => (
-    <group
-      key={index}
-      ref={group => {
-        groups.current[index] = group;
+  return kinds.map(({ id, indices }) => (
+    <instancedMesh
+      key={id}
+      ref={mesh => {
+        meshes.current[id] = mesh;
       }}
-      scale={scale}
-    >
-      <mesh
-        geometry={geometries[id]}
-        material={material}
-        scale={unit}
-        castShadow
-        receiveShadow
-      />
-    </group>
+      args={[geometries[id], material, indices.length]}
+      frustumCulled={false}
+      castShadow
+      receiveShadow
+    />
   ));
 }
 

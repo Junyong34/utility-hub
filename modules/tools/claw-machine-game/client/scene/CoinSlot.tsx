@@ -7,7 +7,7 @@ import { Shape, type Group, type MeshStandardMaterial } from 'three';
 import { BRAND_MARK } from '@/config/brand';
 
 import type { ClawSession } from '../game/claw-session.ts';
-import { cabinetFrame } from './cabinet-geometry.ts';
+import { TRIM, cabinetFrame } from './cabinet-geometry.ts';
 
 const COIN_RADIUS = 0.4;
 const COIN_THICKNESS = 0.12;
@@ -56,7 +56,7 @@ export function CoinSlot({ session }: { session: ClawSession }) {
         <boxGeometry args={[1.05, 1.4, 0.2]} />
         <meshStandardMaterial
           ref={glow}
-          color="#fff2cd"
+          color={TRIM}
           emissive="#ffb300"
           roughness={0.45}
         />

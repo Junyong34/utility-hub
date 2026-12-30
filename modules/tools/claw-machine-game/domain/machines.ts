@@ -1,4 +1,13 @@
-import { DOLL_IDS, type DollId } from './dolls.ts';
+import {
+  BEANS,
+  DINOS,
+  FOREST_FRIENDS,
+  LETTERS,
+  SNACKS,
+  SYLLABLES,
+  VEHICLES,
+  type DollId,
+} from './dolls.ts';
 
 /** 길이 단위는 인형 키(약 2)를 기준으로 한 게임 단위다. */
 export interface ChuteSpec {
@@ -27,9 +36,14 @@ export interface ClawSpec {
 export const MACHINE_IDS = [
   'small-dino',
   'small',
+  'small-alphabet',
+  'medium-hangul',
+  'medium-beans',
   'medium',
-  'large',
+  'medium-snack',
+  'medium-vehicle',
   'medium-forest',
+  'large',
   'large-dino',
 ] as const;
 
@@ -55,20 +69,13 @@ export interface MachineSpec {
   claw: ClawSpec;
 }
 
-const DINOS: readonly DollId[] = ['trex', 'brachio', 'tri'];
-const FOREST_FRIENDS: readonly DollId[] = [
-  'fox',
-  'otter',
-  'hedgehog',
-  'raccoon',
-  'sheep',
-];
+const PLUSHIES: readonly DollId[] = [...DINOS, ...FOREST_FRIENDS];
 
 export const SMALL_MACHINE: MachineSpec = {
   id: 'small',
   name: '꼬마뽑기',
   summary: '작은 인형이 많고 집게도 작아요',
-  dollIds: DOLL_IDS,
+  dollIds: PLUSHIES,
   dollScale: 0.75,
   dollCounts: [12, 18, 24],
   defaultDollCount: 18,
@@ -89,7 +96,7 @@ export const MEDIUM_MACHINE: MachineSpec = {
   id: 'medium',
   name: '인형뽑기',
   summary: '집게와 인형이 보통 크기예요',
-  dollIds: DOLL_IDS,
+  dollIds: PLUSHIES,
   dollScale: 1,
   dollCounts: [6, 12, 18, 24],
   defaultDollCount: 18,
@@ -110,7 +117,7 @@ export const LARGE_MACHINE: MachineSpec = {
   id: 'large',
   name: '대왕뽑기',
   summary: '인형은 큰데 집게는 작아서 가운데를 잘 맞춰야 해요',
-  dollIds: DOLL_IDS,
+  dollIds: PLUSHIES,
   dollScale: 1.4,
   dollCounts: [4, 6, 8],
   defaultDollCount: 6,
@@ -147,6 +154,58 @@ export const MACHINES: Readonly<Record<MachineId, MachineSpec>> = {
     summary: '여우와 수달 같은 동물 친구만 모았어요',
     dollIds: FOREST_FRIENDS,
     dollCounts: [12, 18],
+  },
+  'small-alphabet': {
+    ...SMALL_MACHINE,
+    id: 'small-alphabet',
+    name: '알파벳뽑기',
+    summary: 'A부터 Z까지 한 글자씩 들어 있어요',
+    dollIds: LETTERS,
+    dollCounts: [13, 26],
+    defaultDollCount: 26,
+  },
+  'medium-hangul': {
+    ...MEDIUM_MACHINE,
+    id: 'medium-hangul',
+    name: '가나다뽑기',
+    summary: '가부터 하까지 한 글자씩 들어 있어요',
+    dollIds: SYLLABLES,
+    dollScale: 0.85,
+    dollCounts: [7, 14],
+    defaultDollCount: 14,
+  },
+  'medium-beans': {
+    ...MEDIUM_MACHINE,
+    id: 'medium-beans',
+    name: '말랑가득',
+    summary: '동글동글한 말랑콩이 가득 쌓여 있어요',
+    dollIds: BEANS,
+    dollScale: 0.85,
+    dollCounts: [30, 45, 60],
+    defaultDollCount: 60,
+    height: 9.4,
+    // 가득 쌓인 인형이 저절로 넘어오지 않게 출구 벽을 높인다.
+    chute: { ...MEDIUM_MACHINE.chute, rimHeight: 2.4 },
+    // 옆 인형에 끼어 있어 빼내려면 힘이 더 든다.
+    claw: { ...MEDIUM_MACHINE.claw, travelHeight: 6.8, gripRatio: 1.6 },
+  },
+  'medium-snack': {
+    ...MEDIUM_MACHINE,
+    id: 'medium-snack',
+    name: '달콤간식',
+    summary: '도넛과 아이스크림 같은 간식 인형이에요',
+    dollIds: SNACKS,
+    dollCounts: [12, 18],
+  },
+  'medium-vehicle': {
+    ...MEDIUM_MACHINE,
+    id: 'medium-vehicle',
+    name: '부릉부릉',
+    summary: '소방차와 로켓 같은 탈것을 모았어요',
+    dollIds: VEHICLES,
+    dollCounts: [10, 15],
+    defaultDollCount: 15,
+    claw: { ...MEDIUM_MACHINE.claw, scale: 0.95 },
   },
   'large-dino': {
     ...LARGE_MACHINE,
