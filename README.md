@@ -1,76 +1,45 @@
-# utility-hub
+# <img src="public/asset/apple-icon-152x152.png" width="32" height="32" alt=""> Zento
 
-`utility-hub`는 [Zento](https://www.zento.kr)의 Next.js App Router 저장소입니다. 한국어 블로그, 생활·금융 도구, SEO·OG·분석 인프라를 함께 운영하며 육아 중심 리브랜딩을 점진적으로 진행합니다.
+[Zento](https://www.zento.kr)는 집을 사고 이사하는 사람을 위한 주거비 계산 서비스입니다. 아파트 실거래가와 은행별 대출 금리, 매수 자금 리포트, 입주·이사 플래너를 한곳에서 제공합니다.
 
-## 시작하기
+관심 있는 아파트의 매매가와 가계 소득, 대출 조건을 바탕으로 **잔금일까지 필요한 현금**과 **입주 후 매달 남는 돈**을 계산합니다. 집을 고르기 전이라면 지금 가진 돈과 매달 감당할 수 있는 상환액으로 매수 예산부터 가늠할 수 있습니다.
 
-요구 사항:
+## 내 예산에 맞는 아파트 찾기
 
-- Node.js 22 이상
-- pnpm
+[살 수 있는 집값 계산기](https://www.zento.kr/tools/affordable-home-price-calculator)는 보유 현금과 소득, 기존 대출, 생활비를 바탕으로 매수 예산을 세 단계로 나눠 보여줍니다.
 
-```bash
-pnpm install
-pnpm dev
-```
+| 구분 | 집값을 산정하는 기준                                                                    |
+| ---- | --------------------------------------------------------------------------------------- |
+| 안전 | 금리가 1%p 오르고 월 실수령액이 10% 줄고 생활비가 10% 늘어도 매달 적자가 나지 않는 금액 |
+| 빠듯 | 현재 소득과 생활비를 기준으로 매달 원리금을 갚을 수 있는 금액                           |
+| 최대 | 생활비를 고려하지 않고 보유 현금과 대출 한도로 계산한 금액                              |
 
-개발 서버는 기본적으로 `http://localhost:3000`에서 실행됩니다.
+[아파트 지도](https://www.zento.kr/home-buying/apartments)에서는 서울·경기 지역에서 예산에 맞는 단지를 찾을 수 있습니다. 단지마다 최근 12개월 실거래가를 전용면적별로 나눠 보여주며, 공개된 관리비와 주변 교통·생활시설 정보도 제공합니다.
 
-## 주요 명령
+## 계약부터 입주까지의 자금 계획
 
-```bash
-pnpm format:check
-pnpm type-check
-pnpm lint:check
-pnpm test:architecture
-pnpm test:contracts
-pnpm test:integration
-pnpm test:e2e
-pnpm build
-```
+[매수 자금 리포트](https://www.zento.kr/home-buying/apartments/report)는 관심 단지의 매수 희망가를 기준으로 계약금, 중도금, 잔금과 입주 비용을 날짜별로 정리합니다. 취득세와 중개보수, 등기 비용까지 포함해 직접 마련해야 할 현금을 계산합니다.
 
-## 코드 찾기
+매수 자금이 충분해도 전세보증금을 돌려받는 날이 새집 잔금일보다 늦으면 당장 쓸 돈이 모자랄 수 있습니다. 리포트는 보증금 반환일과 대출 실행일을 반영해 **언제 얼마가 부족한지** 보여줍니다. 금리가 오르거나 소득이 줄어들 때 매달 남는 돈이 어떻게 달라지는지도 비교합니다.
 
-| 변경 대상             | 첫 진입점                     | 구현 소유 위치                           |
-| --------------------- | ----------------------------- | ---------------------------------------- |
-| 공개 페이지와 API     | `app/**`                      | `modules/<domain>/**`로 점진 이관        |
-| 공통 UI·계약·adapter  | 해당 module entry             | `shared/**`                              |
-| 환경 변수·런타임 설정 | 루트 설정 adapter             | `config/**`                              |
-| 블로그 원문           | `content/posts/**`            | `lib/blog/**`에서 module로 점진 이관     |
-| 혜택 원천 데이터      | `content/benefits/**`         | 대응 domain module                       |
-| 테스트                | source 인접 또는 `tests/**`   | unit, integration, E2E, live 목적별 위치 |
-| 문서                  | [문서 인덱스](docs/README.md) | `docs/<purpose>/**`                      |
+## 대출 금리와 상환 부담
 
-현재 구조와 목표 모듈을 연결할 때는 [프로젝트 맵](docs/architecture/project-map.md)을 먼저 보고, import 가능 범위는 [모듈 경계](docs/architecture/module-boundaries.md)를 따릅니다.
+[은행별 금리 비교](https://www.zento.kr/mortgage-rates)는 주택담보대출과 전세자금대출의 최저·최고금리를 은행별로 보여줍니다. 각 금리의 공시월과 출처, 최근 시장 금리 추이도 확인할 수 있습니다. [대출 계산기](https://www.zento.kr/tools/loan-calculator)는 금리와 상환 방식, 대출 기간에 따른 월 상환액과 총이자를 비교합니다.
 
-## 핵심 기준 문서
+[주담대 갈아타기 계산기](https://www.zento.kr/tools/mortgage-refinance-calculator)는 지금 갈아탈 때와 중도상환수수료가 사라진 뒤 갈아탈 때의 비용을 기존 대출과 비교합니다. 절약한 이자가 대출을 바꾸는 데 든 비용을 넘어서는 시점도 알려줍니다.
 
-- [문서 인덱스](docs/README.md)
-- [프로젝트 맵](docs/architecture/project-map.md)
-- [모듈 경계](docs/architecture/module-boundaries.md)
-- [공개 계약 매트릭스](docs/architecture/public-contract-matrix.md)
-- [마이그레이션 원장](docs/architecture/migration-ledger.md)
-- [문서 이동 맵](docs/architecture/document-migration-map.md)
-- [계산기 간 입력값 공유와 전체 초기화 스펙](docs/specs/tools/calculator-input-sharing/README.md)
-- [Zento 주거비·생활 도구 전환 계획](docs/plans/2026-12-10-zento-housing-cost-transition-plan.md)
-- [Zento SEO 감사 및 최적화 스펙](docs/specs/2026-12-13-zento-seo-audit-and-optimization-spec.md)
-- [모듈 작성 규칙](modules/README.md)
-- [공통 코드 승격 규칙](shared/README.md)
+## 잔금일과 이사 준비
 
-## 문서와 테스트 배치
+[입주·이사 플래너](https://www.zento.kr/tools/move-in-planner)는 잔금과 납부 내역, 인테리어 공사 일정, 이사 전후에 할 일을 한곳에 모아 보여줍니다. 기록은 사용 중인 브라우저에 자동으로 저장되며, 인쇄하거나 백업 파일로 옮길 수 있습니다.
 
-문서는 목적에 따라 `docs/architecture`, `docs/specs`, `docs/plans`, `docs/implementation`, `docs/testing`, `docs/reference`에 둡니다. 라우트 디렉터리에는 런타임 코드와 범위 지침인 `AGENTS.md`만 둡니다.
+[3D 이삿짐 톤수 계산기](https://www.zento.kr/tools/moving-truck-calculator)는 가구와 가전의 크기, 박스 수를 바탕으로 1톤·2.5톤·5톤 트럭에 짐을 실은 모습을 보여줍니다. 차량별로 싣지 못한 짐을 확인하고, 큰 가구를 제외했을 때 더 작은 트럭으로 옮길 수 있는지도 비교할 수 있습니다.
 
-순수 단위 테스트는 소스 옆에 두고, 파일시스템·외부 경계는 `tests/integration`, 사용자 여정은 `tests/e2e`, 실제 네트워크 의존 검사는 `tests/live`에서 관리합니다.
+## 전월세·청약·세금과 생활 정보
 
-## 변경 전 확인
+[전세와 매매 비용 비교](https://www.zento.kr/tools/jeonse-vs-purchase-calculator)는 같은 집에 같은 기간 거주할 때 이자, 세금, 중개보수 등 돌려받지 못하는 돈을 비교합니다. 두 경우의 비용이 같아지려면 집값이 매년 얼마나 올라야 하는지도 계산합니다.
 
-- 공개 URL, 도구 ID, 콘텐츠 경로, SEO·OG·RSS·sitemap 계약을 유지합니다.
-- 새 도메인 코드는 `modules/<domain>`의 명시적 `public.ts`, `ui.ts`, `client.ts`, `server.ts` 중 필요한 진입점만 노출합니다.
-- 기존 `components/**`, `lib/**`, `hooks/**`, `types/**`는 관련 기능을 수정할 때 회귀 증거와 함께 점진적으로 이관합니다.
-- 리브랜딩 작업 전에는 기준 스펙과 해당 `docs/plans/**` 실행 계획을 확인합니다.
-- 세부 작업 규칙과 검증 순서는 [AGENTS.md](AGENTS.md)를 따릅니다.
+[전체 도구](https://www.zento.kr/tools)에는 전월세 전환, 월세 세액공제, 청약 가점과 1순위 자격 확인, 주택 보유세와 양도소득세 계산기도 있습니다.
 
-## 결론
+[Zento 블로그](https://www.zento.kr/blog)는 아파트 매매 부대비용과 대출 이자를 구체적인 사례로 설명합니다. 생활용품 품질 비교와 주요 시설의 주차 요금도 다룹니다.
 
-수정 위치를 찾을 때는 `app`의 공개 진입점에서 대응 도메인으로 이동하고, 설계·계획·구현·테스트 문서는 [문서 인덱스](docs/README.md)에서 목적별로 찾습니다.
+> 계산 결과는 입력한 조건에 따른 추정치입니다. 실제 대출 한도와 적용 금리, 세액은 금융회사 심사와 개인별 과세 조건에 따라 달라질 수 있습니다.
