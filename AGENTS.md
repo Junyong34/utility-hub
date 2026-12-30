@@ -20,7 +20,7 @@ Zento는 집을 사고 옮기는 사람이 필요한 현금·대출·이사 비�
 - **아파트 탐색·리포트(1차 구현 중)**: `/home-buying/apartments`, `/home-buying/apartments/report`, API `/api/apartments/{search,detail,section,district-sales}`
 - **도구**: `/tools`와 `/tools/<tool-id>`. 부동산·세금·대출·청약 계산기와 이삿짐 톤수 계산기, 생활 도구(로또, 끝자리 게임)
 - **블로그**: `/blog`, `/blog/[category]`, `/blog/[category]/[slug]`, `/api/posts`, `/rss.xml`
-- **인형뽑기 시제품**: `/tools/claw-machine-game`은 `/tools` 생활 도구에서 로또 다음에 베타로 표시합니다. 정식 등록 전까지 `noindex`를 유지하고 사이트맵과 도구 전환 메뉴에서는 제외합니다. 단계와 공개 조건은 `docs/plans/2026-12-29-claw-machine-game-plan.md`
+- **인형뽑기 시제품**: `/tools/claw-machine-game`은 `/tools` 생활 도구에서 로또 다음에 베타로 표시합니다. 정식 등록 전까지 `noindex`를 유지하고 사이트맵과 도구 전환 메뉴에서는 제외합니다. 단계와 공개 조건은 `docs/plans/2026-12-29-claw-machine-game-plan.md`, 가게 화면과 이야기는 `docs/plans/2026-12-30-zento-claw-shop-plan.md`
 - **보조 페이지**: `/benefits`(푸터에서만 연결), `/about`, `/faq`
 - **내부용 OG 제작**: `/tools/og-image-studio`, `/api/og/custom`
 - **Route group**: `app/(site)`(일반 화면, 루트 layout), `app/(apartments-explore)`, `app/(purchase-report)`, `app/(claw-game)`(각자 전용 layout), `app/(meta)`(sitemap)

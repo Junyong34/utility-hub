@@ -1,5 +1,7 @@
 import { Model, V, cl, cone, ell, norm, rbox } from './sdf.mjs';
 import { addBlush, friends } from './friends.mjs';
+import { kids } from './kids.mjs';
+import { letters } from './letters.mjs';
 
 /** 티라노: 큰 네모 턱, 눈썹뼈, 두 손가락, 세 발가락, 두꺼운 꼬리 */
 function trex() {
@@ -517,4 +519,11 @@ function tri() {
   };
 }
 
-export const SCULPTURES = { trex, brachio, tri, ...friends };
+export const SCULPTURES = {
+  trex,
+  brachio,
+  tri,
+  ...friends,
+  ...kids,
+  ...letters,
+};

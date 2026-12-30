@@ -1,11 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import {
   CatmullRomCurve3,
   MathUtils,
-  PMREMGenerator,
   SphereGeometry,
   TubeGeometry,
   Vector3,
@@ -13,18 +12,18 @@ import {
   type Group,
   type Mesh,
 } from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-import type { ClawSession } from '../game/claw-session.ts';
+import type { MachineLook } from '../game/machine-display.ts';
 import {
   FINGER_HALF_THICKNESS,
   FINGER_HALF_WIDTH,
   FINGER_PROFILE,
   ROPE_TOP_GAP,
 } from '../simulation/claw-simulation.ts';
-import { PAINTS } from './cabinet-geometry.ts';
+import { THEMES } from './machine-themes.ts';
 import { applyPose } from './pose.ts';
+import { useReflection } from './reflection.ts';
 
 const UP = new Vector3(0, 1, 0);
 const scratch = { top: new Vector3(), along: new Vector3() };
@@ -48,20 +47,7 @@ function createFingerGeometry(scale: number): BufferGeometry {
   return merged;
 }
 
-/** 금속에 비칠 방. 집게에만 쓴다. */
-function useReflection() {
-  const gl = useThree(state => state.gl);
-  const target = useMemo(() => {
-    const generator = new PMREMGenerator(gl);
-    const rendered = generator.fromScene(new RoomEnvironment(), 0.04);
-    generator.dispose();
-    return rendered;
-  }, [gl]);
-  useEffect(() => () => target.dispose(), [target]);
-  return target.texture;
-}
-
-export function Claw({ session }: { session: ClawSession }) {
+export function Claw({ session }: { session: MachineLook }) {
   const { fingerCount, scale } = session.machine.claw;
   const hub = useRef<Group>(null);
   const cable = useRef<Mesh>(null);
@@ -107,16 +93,16 @@ export function Claw({ session }: { session: ClawSession }) {
     <>
       <mesh ref={cable}>
         <cylinderGeometry args={[0.055, 0.055, 1, 10]} />
-        <meshStandardMaterial color="#4c3b33" />
+        <meshStandardMaterial color="#5d5763" />
       </mesh>
       <group ref={rail} position={[0, session.machine.height - 0.45, 0]}>
         <mesh>
           <boxGeometry args={[session.machine.halfWidth * 2, 0.16, 0.22]} />
-          <meshStandardMaterial color="#8a5a3c" roughness={0.7} />
+          <meshStandardMaterial color="#b9b4bd" roughness={0.7} />
         </mesh>
         <mesh ref={carriage}>
           <boxGeometry args={[0.6, 0.3, 0.5]} />
-          <meshStandardMaterial color="#4c3b33" roughness={0.6} />
+          <meshStandardMaterial color="#5d5763" roughness={0.6} />
         </mesh>
       </group>
       <group ref={hub}>
@@ -124,7 +110,7 @@ export function Claw({ session }: { session: ClawSession }) {
           <mesh position={[0, 0.18, 0]} castShadow>
             <cylinderGeometry args={[0.32, 0.4, 0.5, 28]} />
             <meshStandardMaterial
-              color={PAINTS[session.machine.id].body}
+              color={THEMES[session.machine.id].body}
               roughness={0.3}
             />
           </mesh>

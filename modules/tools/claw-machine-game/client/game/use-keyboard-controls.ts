@@ -11,7 +11,7 @@ const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
 };
 const TURN_KEYS: Readonly<Record<string, number>> = { KeyQ: -1, KeyE: 1 };
 
-function isKeyboardFocusedControl(
+export function isKeyboardFocusedControl(
   target: EventTarget | null,
   selector: string
 ): boolean {

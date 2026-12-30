@@ -1,3 +1,13 @@
+import {
+  ALPHABET,
+  ALPHABET_KEYS,
+  HANGUL,
+  HANGUL_KEYS,
+  strokeColliders,
+  type AlphabetKey,
+  type HangulKey,
+} from './letters.ts';
+
 export type Vector3Tuple = readonly [x: number, y: number, z: number];
 
 /** 인형 밑면 가운데가 원점이다. tilt는 z축 회전(라디안)이다. */
@@ -13,18 +23,62 @@ export type ColliderShape =
     }
   | { kind: 'box'; half: Vector3Tuple; at: Vector3Tuple };
 
-export const DOLL_IDS = [
-  'trex',
-  'brachio',
-  'tri',
+export const DINOS = ['trex', 'brachio', 'tri'] as const;
+export const FOREST_FRIENDS = [
   'fox',
   'otter',
   'hedgehog',
   'raccoon',
   'sheep',
 ] as const;
+export const BEANS = [
+  'chick',
+  'frog',
+  'bunny',
+  'cat',
+  'panda',
+  'octopus',
+] as const;
+export const SNACKS = [
+  'donut',
+  'icecream',
+  'cupcake',
+  'strawberry',
+  'pudding',
+] as const;
+export const VEHICLES = [
+  'bus',
+  'police',
+  'ambulance',
+  'firetruck',
+  'mixer',
+  'excavator',
+  'bulldozer',
+  'train',
+  'plane',
+  'rocket',
+] as const;
+export const LETTERS = ALPHABET_KEYS.map(key => `letter-${key}` as const);
+export const SYLLABLES = HANGUL_KEYS.map(key => `hangul-${key}` as const);
 
-export type DollId = (typeof DOLL_IDS)[number];
+type FigureId =
+  | (typeof DINOS)[number]
+  | (typeof FOREST_FRIENDS)[number]
+  | (typeof BEANS)[number]
+  | (typeof SNACKS)[number]
+  | (typeof VEHICLES)[number];
+export type DollId = FigureId | `letter-${AlphabetKey}` | `hangul-${HangulKey}`;
+
+/** 진열장에 놓인 순서 */
+export const DOLL_IDS: readonly DollId[] = [
+  ...DINOS,
+  ...FOREST_FRIENDS,
+  ...BEANS,
+  ...SNACKS,
+  ...VEHICLES,
+  ...LETTERS,
+  ...SYLLABLES,
+];
 
 export interface DollSpec {
   id: DollId;
@@ -49,6 +103,52 @@ function capsule(
 function box(half: Vector3Tuple, at: Vector3Tuple): ColliderShape {
   return { kind: 'box', half, at };
 }
+
+/** 말랑콩은 몸이 모두 같은 크기라 한 모양을 함께 쓴다. */
+function bean(id: FigureId, name: string): DollSpec {
+  return {
+    id,
+    name,
+    mass: 0.7,
+    colliders: [
+      ball(0.69, 0, 0.7, 0),
+      ball(0.6, 0.15, 0.68, 0),
+      ball(0.6, -0.15, 0.68, 0),
+    ],
+  };
+}
+
+/** 바퀴 네 개. 차체 상자만으로는 바닥이 평평해 집게가 걸리지 않는다. */
+function wheels(radius: number, ...xs: number[]): ColliderShape[] {
+  return xs.flatMap(x => [
+    ball(radius, x, radius, 0.32),
+    ball(radius, x, radius, -0.32),
+  ]);
+}
+
+const LETTER_SPECS = Object.fromEntries<DollSpec>(
+  ALPHABET_KEYS.map(key => [
+    `letter-${key}`,
+    {
+      id: `letter-${key}`,
+      name: `알파벳 ${key.toUpperCase()}`,
+      mass: 0.7,
+      colliders: strokeColliders(ALPHABET[key]),
+    },
+  ])
+) as Record<`letter-${AlphabetKey}`, DollSpec>;
+
+const SYLLABLE_SPECS = Object.fromEntries<DollSpec>(
+  HANGUL_KEYS.map(key => [
+    `hangul-${key}`,
+    {
+      id: `hangul-${key}`,
+      name: `글자 ${HANGUL[key]}`,
+      mass: 0.9,
+      colliders: [box([0.74, 0.74, 0.74], [0, 0.76, 0])],
+    },
+  ])
+) as Record<`hangul-${HangulKey}`, DollSpec>;
 
 /**
  * 집게가 걸릴 부위만 단순 도형으로 만든다. 볼과 눈 같은 장식은 뺀다.
@@ -154,4 +254,184 @@ export const DOLLS: Readonly<Record<DollId, DollSpec>> = {
       capsule(0.13, 0.12, [-0.3, 0.17, -0.3]),
     ],
   },
+  chick: bean('chick', '병아리콩'),
+  frog: bean('frog', '개구리콩'),
+  bunny: bean('bunny', '토끼콩'),
+  cat: bean('cat', '고양이콩'),
+  panda: bean('panda', '판다콩'),
+  octopus: bean('octopus', '문어콩'),
+  donut: {
+    id: 'donut',
+    name: '딸기 도넛',
+    mass: 0.9,
+    colliders: Array.from({ length: 8 }, (_, index) =>
+      ball(
+        0.33,
+        Math.cos((index * Math.PI) / 4) * 0.53,
+        0.88 + Math.sin((index * Math.PI) / 4) * 0.53,
+        0
+      )
+    ),
+  },
+  icecream: {
+    id: 'icecream',
+    name: '아이스크림',
+    mass: 0.9,
+    colliders: [
+      ball(0.17, 0, 0.18, 0),
+      ball(0.3, 0, 0.58, 0),
+      ball(0.54, 0, 1.12, 0),
+      ball(0.4, 0, 1.6, 0),
+    ],
+  },
+  cupcake: {
+    id: 'cupcake',
+    name: '컵케이크',
+    mass: 1,
+    colliders: [
+      ball(0.5, 0, 0.51, 0),
+      capsule(0.28, 0.86, [0, 0.95, 0], Math.PI / 2),
+      ball(0.62, 0, 0.98, 0),
+      ball(0.36, 0, 1.44, 0),
+    ],
+  },
+  strawberry: {
+    id: 'strawberry',
+    name: '딸기',
+    mass: 0.9,
+    colliders: [ball(0.24, 0, 0.26, 0), ball(0.62, 0, 0.95, 0)],
+  },
+  pudding: {
+    id: 'pudding',
+    name: '푸딩',
+    mass: 1,
+    colliders: [
+      box([0.52, 0.32, 0.52], [0, 0.34, 0]),
+      ball(0.64, 0, 0.67, 0),
+      ball(0.3, 0, 1.38, 0),
+    ],
+  },
+  bus: {
+    id: 'bus',
+    name: '노란 버스',
+    mass: 1.2,
+    colliders: [
+      box([0.98, 0.58, 0.48], [0, 0.9, 0]),
+      ...wheels(0.27, -0.6, 0.6),
+    ],
+  },
+  firetruck: {
+    id: 'firetruck',
+    name: '소방차',
+    mass: 1.2,
+    colliders: [
+      box([0.76, 0.5, 0.46], [-0.3, 0.88, 0]),
+      box([0.38, 0.52, 0.48], [0.72, 0.88, 0]),
+      ...wheels(0.27, -0.65, 0.62),
+    ],
+  },
+  police: {
+    id: 'police',
+    name: '경찰차',
+    mass: 1.1,
+    colliders: [
+      box([1.06, 0.26, 0.48], [0, 0.62, 0]),
+      box([0.56, 0.3, 0.42], [-0.1, 1.08, 0]),
+      ...wheels(0.28, -0.68, 0.68),
+    ],
+  },
+  ambulance: {
+    id: 'ambulance',
+    name: '구급차',
+    mass: 1.2,
+    colliders: [
+      box([0.78, 0.58, 0.48], [-0.28, 0.94, 0]),
+      box([0.36, 0.36, 0.46], [0.76, 0.72, 0]),
+      ...wheels(0.28, -0.66, 0.64),
+    ],
+  },
+  mixer: {
+    id: 'mixer',
+    name: '레미콘',
+    mass: 1.2,
+    colliders: [
+      box([0.34, 0.5, 0.48], [0.82, 0.88, 0]),
+      ball(0.4, 0.08, 1.02, 0),
+      ball(0.5, -0.42, 1.18, 0),
+      ball(0.27, -0.94, 1.38, 0),
+      ...wheels(0.27, -0.78, 0.72),
+    ],
+  },
+  excavator: {
+    id: 'excavator',
+    name: '포크레인',
+    mass: 1.2,
+    colliders: [
+      box([0.78, 0.26, 0.58], [0, 0.29, 0]),
+      box([0.56, 0.3, 0.48], [-0.32, 0.9, 0]),
+      ball(0.4, -0.3, 1.36, 0.08),
+      ball(0.17, 0.3, 1.3, 0),
+      ball(0.17, 0.52, 1.74, 0),
+      ball(0.17, 0.78, 1.98, 0),
+      ball(0.15, 0.94, 1.56, 0),
+      ball(0.25, 1, 0.98, 0),
+    ],
+  },
+  bulldozer: {
+    id: 'bulldozer',
+    name: '불도저',
+    mass: 1.3,
+    colliders: [
+      box([0.78, 0.26, 0.58], [0, 0.29, 0]),
+      box([0.8, 0.3, 0.4], [-0.1, 0.84, 0]),
+      box([0.4, 0.36, 0.4], [-0.42, 1.44, 0]),
+      ...[-0.68, 0, 0.68].flatMap(z => [
+        ball(0.17, 1.12, 0.26, z),
+        ball(0.17, 1.12, 0.86, z),
+      ]),
+    ],
+  },
+  train: {
+    id: 'train',
+    name: '칙칙폭폭 기차',
+    mass: 1.2,
+    colliders: [
+      capsule(0.42, 0.9, [0.4, 0.8, 0], Math.PI / 2),
+      box([0.48, 0.66, 0.48], [-0.62, 1.04, 0]),
+      ...wheels(0.26, -0.65, 0.7),
+    ],
+  },
+  plane: {
+    id: 'plane',
+    name: '비행기',
+    mass: 1,
+    colliders: [
+      capsule(0.42, 1.3, [0, 0.68, 0], Math.PI / 2),
+      ball(0.16, 0.1, 0.62, 0.9),
+      ball(0.16, 0.1, 0.62, -0.9),
+      ball(0.2, 0.1, 0.62, 0.6),
+      ball(0.2, 0.1, 0.62, -0.6),
+      ball(0.16, -1, 1.3, 0),
+    ],
+  },
+  rocket: {
+    id: 'rocket',
+    name: '로켓',
+    mass: 1.1,
+    colliders: [
+      ball(0.5, 0, 0.95, 0),
+      ball(0.45, 0, 1.4, 0),
+      ball(0.24, 0, 1.8, 0),
+      ...[1, 3, 5, 7].map(index =>
+        ball(
+          0.16,
+          Math.cos((index * Math.PI) / 4) * 0.72,
+          0.28,
+          Math.sin((index * Math.PI) / 4) * 0.72
+        )
+      ),
+    ],
+  },
+  ...LETTER_SPECS,
+  ...SYLLABLE_SPECS,
 };
