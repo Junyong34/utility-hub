@@ -201,10 +201,10 @@ export const MACHINES: Readonly<Record<MachineId, MachineSpec>> = {
     ...MEDIUM_MACHINE,
     id: 'medium-vehicle',
     name: '부릉부릉',
-    summary: '소방차와 로켓 같은 탈것을 모았어요',
+    summary: '소방차와 포크레인 같은 탈것을 모았어요',
     dollIds: VEHICLES,
-    dollCounts: [10, 15],
-    defaultDollCount: 15,
+    dollCounts: [10, 15, 20],
+    defaultDollCount: 20,
     claw: { ...MEDIUM_MACHINE.claw, scale: 0.95 },
   },
   'large-dino': {

@@ -48,7 +48,12 @@ export const SNACKS = [
 ] as const;
 export const VEHICLES = [
   'bus',
+  'police',
+  'ambulance',
   'firetruck',
+  'mixer',
+  'excavator',
+  'bulldozer',
   'train',
   'plane',
   'rocket',
@@ -111,6 +116,14 @@ function bean(id: FigureId, name: string): DollSpec {
       ball(0.6, -0.15, 0.68, 0),
     ],
   };
+}
+
+/** 바퀴 네 개. 차체 상자만으로는 바닥이 평평해 집게가 걸리지 않는다. */
+function wheels(radius: number, ...xs: number[]): ColliderShape[] {
+  return xs.flatMap(x => [
+    ball(radius, x, radius, 0.32),
+    ball(radius, x, radius, -0.32),
+  ]);
 }
 
 const LETTER_SPECS = Object.fromEntries<DollSpec>(
@@ -304,8 +317,7 @@ export const DOLLS: Readonly<Record<DollId, DollSpec>> = {
     mass: 1.2,
     colliders: [
       box([0.98, 0.58, 0.48], [0, 0.9, 0]),
-      ...[-0.6, 0.6].map(x => ball(0.27, x, 0.27, 0.32)),
-      ...[-0.6, 0.6].map(x => ball(0.27, x, 0.27, -0.32)),
+      ...wheels(0.27, -0.6, 0.6),
     ],
   },
   firetruck: {
@@ -315,8 +327,68 @@ export const DOLLS: Readonly<Record<DollId, DollSpec>> = {
     colliders: [
       box([0.76, 0.5, 0.46], [-0.3, 0.88, 0]),
       box([0.38, 0.52, 0.48], [0.72, 0.88, 0]),
-      ...[-0.65, 0.62].map(x => ball(0.27, x, 0.27, 0.32)),
-      ...[-0.65, 0.62].map(x => ball(0.27, x, 0.27, -0.32)),
+      ...wheels(0.27, -0.65, 0.62),
+    ],
+  },
+  police: {
+    id: 'police',
+    name: '경찰차',
+    mass: 1.1,
+    colliders: [
+      box([1.06, 0.26, 0.48], [0, 0.62, 0]),
+      box([0.56, 0.3, 0.42], [-0.1, 1.08, 0]),
+      ...wheels(0.28, -0.68, 0.68),
+    ],
+  },
+  ambulance: {
+    id: 'ambulance',
+    name: '구급차',
+    mass: 1.2,
+    colliders: [
+      box([0.78, 0.58, 0.48], [-0.28, 0.94, 0]),
+      box([0.36, 0.36, 0.46], [0.76, 0.72, 0]),
+      ...wheels(0.28, -0.66, 0.64),
+    ],
+  },
+  mixer: {
+    id: 'mixer',
+    name: '레미콘',
+    mass: 1.2,
+    colliders: [
+      box([0.34, 0.5, 0.48], [0.82, 0.88, 0]),
+      ball(0.4, 0.08, 1.02, 0),
+      ball(0.5, -0.42, 1.18, 0),
+      ball(0.27, -0.94, 1.38, 0),
+      ...wheels(0.27, -0.78, 0.72),
+    ],
+  },
+  excavator: {
+    id: 'excavator',
+    name: '포크레인',
+    mass: 1.2,
+    colliders: [
+      box([0.78, 0.26, 0.58], [0, 0.29, 0]),
+      box([0.56, 0.3, 0.48], [-0.32, 0.9, 0]),
+      ball(0.4, -0.3, 1.36, 0.08),
+      ball(0.17, 0.3, 1.3, 0),
+      ball(0.17, 0.52, 1.74, 0),
+      ball(0.17, 0.78, 1.98, 0),
+      ball(0.15, 0.94, 1.56, 0),
+      ball(0.25, 1, 0.98, 0),
+    ],
+  },
+  bulldozer: {
+    id: 'bulldozer',
+    name: '불도저',
+    mass: 1.3,
+    colliders: [
+      box([0.78, 0.26, 0.58], [0, 0.29, 0]),
+      box([0.8, 0.3, 0.4], [-0.1, 0.84, 0]),
+      box([0.4, 0.36, 0.4], [-0.42, 1.44, 0]),
+      ...[-0.68, 0, 0.68].flatMap(z => [
+        ball(0.17, 1.12, 0.26, z),
+        ball(0.17, 1.12, 0.86, z),
+      ]),
     ],
   },
   train: {
@@ -326,8 +398,7 @@ export const DOLLS: Readonly<Record<DollId, DollSpec>> = {
     colliders: [
       capsule(0.42, 0.9, [0.4, 0.8, 0], Math.PI / 2),
       box([0.48, 0.66, 0.48], [-0.62, 1.04, 0]),
-      ...[-0.65, 0.7].map(x => ball(0.26, x, 0.26, 0.32)),
-      ...[-0.65, 0.7].map(x => ball(0.26, x, 0.26, -0.32)),
+      ...wheels(0.26, -0.65, 0.7),
     ],
   },
   plane: {

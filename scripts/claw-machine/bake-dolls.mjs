@@ -24,6 +24,9 @@ const OUTPUT = 'public/models/claw-machine-game/dolls.glb';
 const TARGET_TRIANGLES = Number(process.argv[2] ?? 5000);
 const CELL = 0.034;
 const POSITION_SCALE = 8000;
+/** 색을 1,023단계로 나눠 16비트 칸에 담는다. */
+const COLOR_STEPS = 1023;
+const COLOR_STEP = 64;
 const EYE_COLOR = '#2a1a14';
 const BLUSH_COLOR = '#f39a8a';
 
@@ -335,8 +338,10 @@ function writeGlb(dolls) {
         min[axis] = Math.min(min[axis], value);
         max[axis] = Math.max(max[axis], value);
       }
-    const colors = Uint16Array.from(data.colors, value =>
-      Math.round(Math.min(1, value) * 65535)
+    // 눈에 안 보이는 아래 자리를 비우면 압축이 더 잘된다.
+    const colors = Uint16Array.from(
+      data.colors,
+      value => Math.round(Math.min(1, value) * COLOR_STEPS) * COLOR_STEP
     );
     const mesh = {
       name,

@@ -306,7 +306,7 @@ test('가게를 키보드로 둘러보고, 기계에 다녀와도 남은 인형�
   await expect(shop.getByText(/남은 인형 6개/)).toBeVisible();
 
   await machine('내 진열장').click();
-  await expect(shop.getByText('64종 중 0종 모음')).toBeVisible();
+  await expect(shop.getByText('69종 중 0종 모음')).toBeVisible();
   await machine('동전교환기').click();
   await expect(shop.getByText(/동전이 10개 남아 있어요/)).toBeVisible();
   await expect(

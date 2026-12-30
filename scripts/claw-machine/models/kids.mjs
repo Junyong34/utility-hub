@@ -172,7 +172,7 @@ function addWheels(m, xs, radius, [tire, hub]) {
 const vehicle = (palette, max, build) => {
   const m = new Model();
   build(m);
-  return { model: m, palette, min: [-1.3, -0.08, -1.25], max, triangles: 3400 };
+  return { model: m, palette, min: [-1.3, -0.08, -1.25], max, triangles: 2500 };
 };
 const TIRE = '#3a3440';
 const HUB = '#f3efe6';
@@ -200,17 +200,23 @@ const bus = () =>
 
 const firetruck = () =>
   vehicle(
-    ['#ea4335', TIRE, HUB, WINDOW, '#fff6dc', '#3f9ff0'],
+    ['#ea4335', TIRE, HUB, WINDOW, '#fff6dc', '#3f9ff0', '#ffd34a'],
     [1.3, 1.85, 0.85],
     m => {
       m.u(rbox([-0.3, 0.78, 0], [0.8, 0.42, 0.5], 0.16), 0.02);
       m.u(rbox([0.72, 0.86, 0], [0.42, 0.56, 0.52], 0.2), 0.04);
       addWheels(m, [-0.65, 0.62], 0.27, [1, 2]);
-      m.u(ell([0.72, 1.46, 0], [0.15, 0.12, 0.15]), 0.01, 5);
+      m.m(s =>
+        m.u(rbox([0.72, 1.46, s * 0.2], [0.13, 0.1, 0.16], 0.08), 0.01, 5)
+      );
+      m.m(s => m.u(ell([1.13, 0.62, s * 0.32], [0.05, 0.09, 0.1]), 0.01, 6));
+      m.u(rbox([1.08, 0.42, 0], [0.1, 0.09, 0.5], 0.07), 0.01, 4);
       for (const z of [-0.2, 0.2])
-        m.u(cone([-1.08, 1.3, z], [0.4, 1.42, z], 0.06, 0.06), 0.01, 4);
-      for (const x of [-0.85, -0.5, -0.15, 0.2])
-        m.u(cone([x, 1.35, -0.2], [x, 1.35, 0.2], 0.045, 0.045), 0.01, 4);
+        m.u(cone([-1.08, 1.3, z], [0.2, 1.44, z], 0.06, 0.06), 0.01, 4);
+      for (const x of [-0.85, -0.52, -0.19, 0.12]) {
+        const y = 1.42 + x * 0.11;
+        m.u(cone([x, y, -0.2], [x, y, 0.2], 0.045, 0.045), 0.01, 4);
+      }
       m.paint = (x, y, z, n) => {
         if (y > 0.88 && y < 1.2) {
           if (n[0] > 0.7 && x > 1) return Math.abs(z) < 0.36 ? 3 : 0;
@@ -219,6 +225,155 @@ const firetruck = () =>
         return Math.abs(n[2]) > 0.6 && x < 0.28 && Math.abs(y - 0.72) < 0.06
           ? 4
           : 0;
+      };
+    }
+  );
+
+const YELLOW = '#ffbe2e';
+
+const police = () =>
+  vehicle(
+    ['#fbfaf5', TIRE, HUB, WINDOW, '#2f62d8', '#ea4335', '#ffd34a'],
+    [1.3, 1.6, 0.85],
+    m => {
+      m.u(rbox([0, 0.58, 0], [1.16, 0.32, 0.54], 0.22), 0.02);
+      m.u(rbox([-0.1, 1, 0], [0.66, 0.34, 0.46], 0.22), 0.1);
+      addWheels(m, [-0.68, 0.68], 0.28, [1, 2]);
+      m.u(rbox([-0.1, 1.4, 0.19], [0.13, 0.1, 0.17], 0.08), 0.01, 5);
+      m.u(rbox([-0.1, 1.4, -0.19], [0.13, 0.1, 0.17], 0.08), 0.01, 4);
+      m.m(s => m.u(ell([1.12, 0.66, s * 0.34], [0.06, 0.09, 0.1]), 0.01, 6));
+      m.paint = (x, y, z, n) => {
+        if (y > 0.95 && y < 1.24) {
+          if (Math.abs(n[0]) > 0.6) return Math.abs(z) < 0.34 ? 3 : 0;
+          if (Math.abs(n[2]) < 0.6) return 0;
+          return Math.abs(x + 0.38) < 0.2 || Math.abs(x - 0.14) < 0.2 ? 3 : 0;
+        }
+        if (Math.abs(n[2]) < 0.6) return y > 0.8 && x > 0.62 ? 4 : 0;
+        if (Math.abs(y - 0.8) < 0.035) return 6;
+        return Math.abs(y - 0.62) < 0.12 ? 4 : 0;
+      };
+    }
+  );
+
+/** 빨간 십자는 적십자 표장이라 쓰지 않고 초록 십자를 단다. */
+const ambulance = () =>
+  vehicle(
+    ['#fbfaf5', TIRE, HUB, WINDOW, '#f0503c', '#2fa866', '#ffd34a'],
+    [1.3, 1.85, 0.85],
+    m => {
+      m.u(rbox([-0.28, 0.92, 0], [0.84, 0.62, 0.54], 0.16), 0.02);
+      m.u(rbox([0.76, 0.7, 0], [0.42, 0.4, 0.5], 0.2), 0.06);
+      addWheels(m, [-0.66, 0.64], 0.28, [1, 2]);
+      m.m(s =>
+        m.u(rbox([0.36, 1.58, s * 0.3], [0.13, 0.1, 0.15], 0.08), 0.01, 4)
+      );
+      m.m(s => m.u(ell([1.16, 0.6, s * 0.32], [0.05, 0.09, 0.1]), 0.01, 6));
+      m.paint = (x, y, z, n) => {
+        if (x > 0.62 && y > 0.74 && y < 1.02) {
+          if (n[0] > 0.6) return Math.abs(z) < 0.36 ? 3 : 0;
+          if (Math.abs(n[2]) > 0.6 && x < 1.02) return 3;
+        }
+        if (Math.abs(n[2]) < 0.6) return 0;
+        const [across, up] = [Math.abs(x + 0.3), Math.abs(y - 1.1)];
+        if (Math.min(across, up) < 0.08 && Math.max(across, up) < 0.23)
+          return 5;
+        return Math.abs(y - 0.6) < 0.08 ? 4 : 0;
+      };
+    }
+  );
+
+const mixer = () =>
+  vehicle(
+    ['#fff3dc', TIRE, HUB, WINDOW, '#f58a2c', '#6d6577', '#ffd34a'],
+    [1.35, 2, 0.85],
+    m => {
+      m.u(rbox([-0.1, 0.42, 0], [1.1, 0.12, 0.44], 0.1), 0.02, 5);
+      m.u(rbox([0.82, 0.88, 0], [0.38, 0.52, 0.52], 0.18), 0.02, 4);
+      m.u(cone([0.08, 1.02, 0], [-0.42, 1.18, 0], 0.4, 0.52), 0.06);
+      m.u(cone([-0.42, 1.18, 0], [-0.98, 1.42, 0], 0.52, 0.24), 0.06);
+      m.u(cone([-1.04, 1.36, 0], [-1.14, 0.84, 0], 0.13, 0.1), 0.02, 5);
+      addWheels(m, [-0.78, -0.2, 0.72], 0.27, [1, 2]);
+      m.m(s => m.u(ell([1.2, 0.6, s * 0.32], [0.05, 0.08, 0.09]), 0.01, 6));
+      m.m(s =>
+        m.u(rbox([0.86, 1.08, s * 0.5], [0.2, 0.17, 0.05], 0.04), 0.005, 3)
+      );
+      m.u(rbox([1.18, 1.08, 0], [0.05, 0.17, 0.36], 0.04), 0.005, 3);
+      // 통을 감아 도는 줄무늬
+      m.paint = (x, y, z) => {
+        const along = -x * 0.93 + (y - 1.18) * 0.37;
+        const around = Math.atan2(z, y - 1.18 + (x + 0.42) * 0.4);
+        const turn = along * 1.7 + around / (Math.PI * 2);
+        return turn - Math.floor(turn) < 0.36 ? 4 : 0;
+      };
+    }
+  );
+
+/** 양쪽 무한궤도 */
+function addTracks(m, reach, [track, hub]) {
+  m.m(s => {
+    m.u(rbox([0, 0.29, s * 0.46], [reach, 0.29, 0.19], 0.18), 0.01, track);
+    for (const x of [-reach + 0.3, 0, reach - 0.3])
+      m.u(ell([x, 0.29, s * 0.64], [0.15, 0.15, 0.06]), 0.01, hub);
+  });
+}
+
+const excavator = () =>
+  vehicle([YELLOW, TIRE, HUB, WINDOW, '#6d6577'], [1.35, 2.25, 0.85], m => {
+    addTracks(m, 0.88, [1, 2]);
+    m.u(cone([-0.1, 0.5, 0], [-0.1, 0.66, 0], 0.3, 0.3), 0.02, 4);
+    m.u(rbox([-0.32, 0.92, 0], [0.62, 0.28, 0.52], 0.16), 0.02);
+    m.u(rbox([-0.3, 1.36, 0.1], [0.36, 0.42, 0.36], 0.14), 0.03);
+    m.chain(
+      [
+        [0.16, 0.98, 0, 0.17],
+        [0.42, 1.62, 0, 0.16],
+        [0.78, 1.98, 0, 0.15],
+      ],
+      0.03
+    );
+    m.u(cone([0.78, 1.98, 0], [1.08, 1.2, 0], 0.14, 0.11), 0.02);
+    m.u(ell([0.78, 1.98, 0], [0.12, 0.12, 0.2]), 0.01, 4);
+    m.u(rbox([0.98, 0.94, 0], [0.24, 0.24, 0.32], 0.12), 0.02, 4);
+    m.cut(ell([0.76, 0.98, 0], [0.24, 0.17, 0.24]), 0.03, 4);
+    for (const z of [-0.2, 0, 0.2])
+      m.u(cone([0.86, 0.72, z], [0.7, 0.64, z], 0.07, 0.04), 0.02, 2);
+    m.paint = (x, y, z, n) => {
+      if (y < 1.22 || y > 1.64 || x > 0.12) return 0;
+      if (Math.abs(n[0]) > 0.7) return Math.abs(z - 0.1) < 0.24 ? 3 : 0;
+      return Math.abs(n[2]) > 0.6 && Math.abs(x + 0.3) < 0.24 ? 3 : 0;
+    };
+  });
+
+/** 앞으로 오목하게 휜 삽날 */
+const blade = (x, y, z) => {
+  const middle = 1.08 + (y - 0.58) ** 2 * 0.7;
+  return rbox([middle, 0.58, 0], [0.1, 0.5, 0.86], 0.09)(x, y, z) * 0.8;
+};
+
+const bulldozer = () =>
+  vehicle(
+    [YELLOW, TIRE, HUB, WINDOW, '#6d6577', '#f58a2c'],
+    [1.35, 2, 0.95],
+    m => {
+      m.u(rbox([-0.1, 0.8, 0], [0.86, 0.34, 0.42], 0.16), 0.02);
+      m.u(rbox([-0.42, 1.34, 0], [0.42, 0.42, 0.42], 0.14), 0.03);
+      m.u(rbox([-0.42, 1.78, 0], [0.5, 0.08, 0.5], 0.07), 0.01, 5);
+      m.u(cone([0.4, 1.1, 0.16], [0.4, 1.5, 0.16], 0.08, 0.08), 0.01, 4);
+      m.u(blade, 0.01, 5);
+      addTracks(m, 0.84, [1, 2]);
+      m.m(s =>
+        m.u(
+          cone([0.3, 0.4, s * 0.7], [1.0, 0.36, s * 0.7], 0.08, 0.08),
+          0.01,
+          4
+        )
+      );
+      m.paint = (x, y, z, n) => {
+        if (n[0] > 0.7 && x > 0.6 && x < 0.9 && y > 0.6)
+          return Math.abs(z) < 0.28 && Math.abs(y - 0.82) < 0.14 ? 4 : 0;
+        if (y < 1.2 || y > 1.62) return 0;
+        if (Math.abs(n[0]) > 0.7) return Math.abs(z) < 0.28 ? 3 : 0;
+        return Math.abs(n[2]) > 0.6 && Math.abs(x + 0.42) < 0.27 ? 3 : 0;
       };
     }
   );
@@ -291,14 +446,14 @@ const rocket = () => {
     palette: ['#fdfaf3', '#f0503c', WINDOW, '#5b6fd6'],
     min: [-1, -0.08, -1],
     max: [1, 2.15, 1],
-    triangles: 3000,
+    triangles: 2500,
   };
 };
 
 const snack = (palette, build, max = [1, 2.1, 1]) => {
   const m = new Model();
   build(m);
-  return { model: m, palette, min: [-1, -0.08, -1], max, triangles: 3200 };
+  return { model: m, palette, min: [-1, -0.08, -1], max, triangles: 3000 };
 };
 const SPRINKLES = ['#fff6dc', '#ffd34a', '#5cc4e8', '#7ccf6a'];
 
@@ -455,7 +610,12 @@ export const kids = {
   strawberry,
   pudding,
   bus,
+  police,
+  ambulance,
   firetruck,
+  mixer,
+  excavator,
+  bulldozer,
   train,
   plane,
   rocket,

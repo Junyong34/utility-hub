@@ -181,7 +181,7 @@ export function createFacadeGeometry(): BufferGeometry {
 }
 
 export const SHELF_COLUMNS = 8;
-export const SHELF_ROWS = 8;
+export const SHELF_ROWS = 9;
 const SHELF_ROW_HEIGHT = 1.72;
 const SHELF_BOTTOM = FLOOR_Y + 1.1;
 const SHELF_DEPTH = 1.9;

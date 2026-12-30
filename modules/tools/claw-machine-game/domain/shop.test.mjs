@@ -35,7 +35,7 @@ test('묶음별로 모은 수를 세고, 모든 인형이 한 묶음에만 속�
       { name: '공룡과 동물', count: 1, total: 8 },
       { name: '말랑콩', count: 0, total: 6 },
       { name: '간식', count: 0, total: 5 },
-      { name: '탈것', count: 0, total: 5 },
+      { name: '탈것', count: 0, total: 10 },
       { name: '알파벳', count: 2, total: 26 },
       { name: '가나다', count: 1, total: 14 },
     ]
