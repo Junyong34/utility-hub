@@ -236,24 +236,6 @@ export function getAllToolConfigs(): ToolManifest[] {
   return [...TOOL_MANIFESTS];
 }
 
-export function getToolsByCategory(category: string): ToolManifest[] {
-  return TOOL_MANIFESTS.filter(manifest => manifest.category === category);
-}
-
-export function getToolCount(): number {
-  return TOOL_MANIFESTS.length;
-}
-
-export function getToolTitle(toolId: string): string {
-  const tool = getToolConfig(toolId);
-  return tool ? (tool.shortName ?? tool.name) : 'Tool';
-}
-
-export function getToolShareText(toolId: string): string {
-  const tool = getToolConfig(toolId);
-  return tool ? `${tool.name} - ${tool.description}` : '';
-}
-
 export function listToolNavigationItems(): ToolNavigationItem[] {
   return TOOL_MANIFESTS.map((manifest: ToolManifest) => ({
     id: manifest.id,

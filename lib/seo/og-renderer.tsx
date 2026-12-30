@@ -167,10 +167,7 @@ async function resolveLocalImageAsDataUri(
   return cached;
 }
 
-function buildResponseHeaders(
-  format: string,
-  filename?: string
-): Record<string, string> {
+function buildResponseHeaders(filename?: string): Record<string, string> {
   const headers: Record<string, string> = {
     'Cache-Control':
       'public, max-age=0, s-maxage=86400, stale-while-revalidate=604800',
@@ -243,7 +240,7 @@ async function createBrandedOgResponse(
     model.footerText ?? SITE_CONFIG.url.replace(/^https?:\/\//, '');
   const label = model.label ?? SITE_CONFIG.name.toUpperCase();
   const format = responseOptions.format ?? 'png';
-  const headers = buildResponseHeaders(format, responseOptions.filename);
+  const headers = buildResponseHeaders(responseOptions.filename);
 
   const layoutProps: OgLayoutProps = {
     title: model.title,
@@ -328,7 +325,7 @@ async function createLegacyOgResponse(
     model.footerText ?? SITE_CONFIG.url.replace(/^https?:\/\//, '');
   const label = model.label ?? SITE_CONFIG.name.toUpperCase();
   const format = responseOptions.format ?? 'png';
-  const headers = buildResponseHeaders(format, responseOptions.filename);
+  const headers = buildResponseHeaders(responseOptions.filename);
 
   return new ImageResponse(
     <div

@@ -24,15 +24,15 @@ import { cn } from '@/shared/ui/class-names';
 import { celebrate } from '@/shared/client/confetti';
 import {
   calculateRankedUsers,
-  calculateScore,
+  clampPlayerCount,
   canStart,
   canStop,
   createInitialGameStateFromProfiles,
   createPlayerProfiles,
   formatStopwatchTime,
-  getTopDoneUserId,
+  startLastDigitGameAttempt,
+  stopLastDigitGameAttempt,
   type LastDigitGamePlayerProfile,
-  type LastDigitGamePhase,
   type LastDigitGameState,
   type LastDigitGameUser,
   DEFAULT_LAST_DIGIT_GAME_PLAYERS,
@@ -44,14 +44,6 @@ const USER_STATUSES: Record<LastDigitGameUser['status'], string> = {
   playing: '진행',
   done: '완료',
 };
-
-function clampPlayerCount(value: number): number {
-  if (!Number.isFinite(value)) {
-    return DEFAULT_LAST_DIGIT_GAME_PLAYERS;
-  }
-
-  return Math.max(1, Math.min(MAX_LAST_DIGIT_GAME_PLAYERS, Math.floor(value)));
-}
 
 function getActiveUser(
   state: LastDigitGameState
@@ -304,6 +296,16 @@ export function LastDigitGameTool() {
     () => calculateRankedUsers(gameState.users),
     [gameState.users]
   );
+  const [previousRanks, setPreviousRanks] = useState<Map<number, number>>(
+    () => new Map()
+  );
+
+  function applyTransition(next: LastDigitGameState) {
+    if (next === gameState) return;
+    setPreviousRanks(new Map(rankedUsers.map(user => [user.id, user.rank])));
+    setGameState(next);
+  }
+
   const hasPlayers = gameState.users.length > 0;
   const activeUser = getActiveUser(gameState);
   const phaseBadge = getPhaseBadgeClass(gameState, activeUser);
@@ -358,144 +360,34 @@ export function LastDigitGameTool() {
       window.cancelAnimationFrame(rafRef.current);
     }
 
-    setGameState(nextState);
+    applyTransition(nextState);
     setAttemptElapsedMs(0);
     setResultOpen(false);
     setPlayerCountInput(String(safeCount));
     attemptStartRef.current = null;
-    return nextState;
-  };
-
-  const startNextAttempt = () => {
-    if (!canStart(gameState)) {
-      return;
-    }
-
-    attemptStartRef.current = performance.now();
-    setAttemptElapsedMs(0);
-
-    setGameState(prevState => {
-      const users = [...prevState.users];
-      const nextIndex =
-        prevState.phase === 'readyToNext'
-          ? prevState.currentUserIndex + 1
-          : prevState.currentUserIndex;
-      const selected = users[nextIndex];
-
-      if (!selected || selected.status === 'done') {
-        return prevState;
-      }
-
-      users[nextIndex] = {
-        ...selected,
-        status: 'playing',
-      };
-
-      return {
-        ...prevState,
-        users,
-        currentUserIndex: nextIndex,
-        isRunning: true,
-        phase:
-          prevState.phase === 'readyToSecondStart'
-            ? 'readyToSecondStart'
-            : 'readyToFirstStop',
-      };
-    });
-  };
-
-  const finalizeAttempt = () => {
-    if (!canStop(gameState)) {
-      return;
-    }
-
-    if (attemptStartRef.current === null) {
-      return;
-    }
-
-    const now = performance.now();
-    const formattedTime = formatStopwatchTime(now - attemptStartRef.current);
-    const previousTop = getTopDoneUserId(gameState.users);
-    const users = [...gameState.users];
-    const current = users[gameState.currentUserIndex];
-
-    if (!current || current.status === 'done') {
-      stopClock();
-      return;
-    }
-
-    const copiedTimes = [...current.times, formattedTime];
-
-    if (gameState.phase === 'readyToFirstStop') {
-      users[gameState.currentUserIndex] = {
-        ...current,
-        times: copiedTimes.slice(0, 1),
-      };
-
-      setGameState(prevState => ({
-        ...prevState,
-        users,
-        isRunning: false,
-        phase: 'readyToSecondStart',
-      }));
-      stopClock();
-      return;
-    }
-
-    const resolvedTimes = copiedTimes.slice(0, 2);
-    const score = calculateScore(
-      resolvedTimes[0] ?? '00:00:00',
-      resolvedTimes[1] ?? '00:00:00'
-    );
-    const isLastUser =
-      gameState.currentUserIndex === gameState.users.length - 1;
-
-    users[gameState.currentUserIndex] = {
-      ...current,
-      times: resolvedTimes,
-      score,
-      status: 'done',
-      finishedAt: now,
-    };
-
-    const nextPhase: LastDigitGamePhase = isLastUser ? 'result' : 'readyToNext';
-    const nextTop = getTopDoneUserId(users);
-    const isNewLeader = nextTop !== null && nextTop !== previousTop;
-
-    setGameState(prevState => ({
-      ...prevState,
-      users,
-      isRunning: false,
-      phase: nextPhase,
-    }));
-    stopClock();
-
-    if (isLastUser) {
-      setResultOpen(true);
-    }
-
-    if (isNewLeader) {
-      setTimeout(() => {
-        celebrate();
-      }, 300);
-    }
   };
 
   const handleMainAction = () => {
-    if (!hasPlayers) {
+    if (!gameState.isRunning) {
+      const next = startLastDigitGameAttempt(gameState);
+      if (next === gameState) return;
+      attemptStartRef.current = performance.now();
+      setAttemptElapsedMs(0);
+      applyTransition(next);
       return;
     }
 
-    if (gameState.isRunning) {
-      finalizeAttempt();
-      return;
-    }
-
-    if (!canStart(gameState)) {
-      return;
-    }
-
-    startNextAttempt();
+    if (attemptStartRef.current === null) return;
+    const now = performance.now();
+    const result = stopLastDigitGameAttempt(
+      gameState,
+      formatStopwatchTime(now - attemptStartRef.current),
+      now
+    );
+    applyTransition(result.state);
+    stopClock();
+    if (result.isGameComplete) setResultOpen(true);
+    if (result.isNewLeader) setTimeout(celebrate, 300);
   };
 
   const handleReset = () => {
@@ -534,7 +426,6 @@ export function LastDigitGameTool() {
 
     setDraftProfiles(safeProfiles);
     applyGameStateFromProfiles(safeProfiles);
-    setPlayerCountInput(String(safeCount));
 
     if (dashboardRef.current) {
       window.requestAnimationFrame(() => {
@@ -551,27 +442,9 @@ export function LastDigitGameTool() {
     (gameState.isRunning ? !canStop(gameState) : !canStart(gameState));
   const isResetDisabled = gameState.isRunning;
   const isSetupDisabled = gameState.isRunning;
-  const previousRanksRef = useRef<Map<number, number>>(new Map());
-  const [rankMovementMap, setRankMovementMap] = useState<Map<number, number>>(
-    new Map()
-  );
-
   useLayoutEffect(() => {
     const previous = new Map(previousRankingPositions.current);
     const nextPositions = new Map<number, number>();
-    const nextRankMovementMap = new Map<number, number>();
-
-    if (previousRanksRef.current.size > 0) {
-      rankedUsers.forEach((user, index) => {
-        const previousRank = previousRanksRef.current.get(user.id);
-        if (previousRank === undefined) {
-          return;
-        }
-
-        nextRankMovementMap.set(user.id, previousRank - (index + 1));
-      });
-    }
-
     rankedUsers.forEach(user => {
       const element = rankingRefs.current.get(user.id);
       if (!element) {
@@ -610,10 +483,6 @@ export function LastDigitGameTool() {
     });
 
     previousRankingPositions.current = nextPositions;
-    previousRanksRef.current = new Map(
-      rankedUsers.map((user, index) => [user.id, index + 1])
-    );
-    setRankMovementMap(nextRankMovementMap);
   }, [rankedUsers]);
 
   return (
@@ -828,11 +697,11 @@ export function LastDigitGameTool() {
               const isDone = user.status === 'done';
               const orderText =
                 userIndex >= 0 ? `${userIndex + 1}-순서` : '미확인';
-              const rankMovement = rankMovementMap.get(user.id);
+              const previousRank = previousRanks.get(user.id);
               const movementInfo =
-                rankMovement === undefined
+                previousRank === undefined
                   ? null
-                  : getRankMovement(rankMovement);
+                  : getRankMovement(previousRank - user.rank);
 
               return (
                 <div

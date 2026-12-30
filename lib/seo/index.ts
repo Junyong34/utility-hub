@@ -4,6 +4,3 @@
 
 export * from './metadata';
 export * from './structured-data';
-export * from './canonical';
-export * from './sitemap';
-export * from './robots';

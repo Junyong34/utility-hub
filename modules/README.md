@@ -2,7 +2,7 @@
 
 `modules`는 제품 기능을 사용자에게 보이는 소유권 기준으로 모은다. URL 이름이나 기술 종류만으로 묶지 않고, 호출자가 작은 인터페이스만 학습해도 기능을 사용할 수 있는 깊은 모듈을 만든다.
 
-현재 구현은 아직 주로 `app`, `components`, `lib`, `hooks`, `types`에 있다. 이 디렉터리는 새 구조의 기준이며, 실제 이관 상태는 [`docs/architecture/migration-ledger.md`](../docs/architecture/migration-ledger.md)에서 확인한다.
+홈·아파트·리포트·금리·계산기와 게임은 이 디렉터리에 있다. 블로그·혜택·로또·SEO 등은 기존 경로도 사용한다. 이관 상태는 [`docs/architecture/migration-ledger.md`](../docs/architecture/migration-ledger.md)에서 확인한다.
 
 ## 코드를 찾는 순서
 
@@ -12,17 +12,14 @@
 
 전체 route owner는 [`docs/architecture/project-map.md`](../docs/architecture/project-map.md), import 규칙은 [`docs/architecture/module-boundaries.md`](../docs/architecture/module-boundaries.md)를 따른다.
 
-## 초기 module 소유권
+## 현재 모듈
 
-- `home`: 홈 큐레이션과 promotion 조합
-- `places`: 장소 원천 계약, 발행 정책, 필터/페이지네이션, 목록·상세 UI
-- `benefits`: 혜택 원천 계약, 발행/검증 정책, 허브 UI
-- `blog`: Markdown loader, category/post 계약, 목록·본문, RSS용 데이터
-- `tools/catalog`: 공개 tool ID, 순서, metadata, FAQ, HowTo, tool promotion DTO
-- `tools/<tool-id>`: 각 계산기·게임·Lotto·내부 도구의 규칙과 UI
-- `seo`: canonical, robots, JSON-LD, sitemap, OG renderer
-- `analytics`: GA4 visitor 계약, fresh/stale cache, client reader
-- `site-shell`: navigation, provider, 공통 layout/about/faq 표시
+- `home`과 `housing-region`은 홈 콘텐츠·매매가 입력과 소재지 판정을 맡는다.
+- `apartments`, `purchase-report`, `public-data`는 단지 탐색, 매수 자금 리포트, 외부 데이터 연결을 나눠 맡는다.
+- `mortgage-rates`는 수집된 공시 금리와 시장 금리를 읽는다.
+- `calculator-session`은 같은 탭에서 계산기 입력값과 초안을 관리한다.
+- `street-view`는 블로그 본문에서 요청한 거리뷰를 표시한다.
+- `tools/catalog`는 공개 도구 목록과 메타데이터를, `tools/<tool-id>`는 각 도구의 규칙과 화면을 관리한다.
 
 module 이름을 추가하기 전에 기존 owner가 인터페이스를 확장하는 편이 더 단순한지 확인한다.
 
@@ -47,17 +44,17 @@ modules/<domain>/
 다른 module과 `app`은 명시적 entry만 사용한다.
 
 ```ts
-import { queryPlaceList } from '@/modules/places/public';
-import { PlacesHub } from '@/modules/places/ui';
-import { PlacesFilters } from '@/modules/places/client';
-import { loadPlace } from '@/modules/places/server';
+import { buildApartmentAreaGroups } from '@/modules/apartments/public';
+import { ApartmentDetailView } from '@/modules/apartments/ui';
+import { ApartmentExploreWorkspace } from '@/modules/apartments/client';
+import { getApartmentDetail } from '@/modules/apartments/server';
 ```
 
 다음은 금지한다.
 
 ```ts
-import { loadPlace } from '@/modules/places/server/place-repository';
-import { anything } from '@/modules/places';
+import { getApartmentDetail } from '@/modules/apartments/server/repository';
+import { anything } from '@/modules/apartments';
 ```
 
 - module root `index.ts`를 만들지 않는다.
@@ -89,7 +86,7 @@ modules/tools/
   move-in-planner/
   last-digit-game/
   lotto/
-  og-image-studio/
+  claw-machine-game/
 ```
 
 각 `<tool-id>`가 독립 module이다. catalog는 tool의 공개 요약 계약을 소유하지만 계산기 내부 규칙이나 client 상태를 소유하지 않는다.

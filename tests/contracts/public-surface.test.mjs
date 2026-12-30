@@ -34,7 +34,7 @@ import {
   collectSitemapEntries,
   collectStaticPageEntries,
 } from '../../lib/seo/sitemap.ts';
-import { getAllToolConfigs } from '../../lib/tools/tool-config.ts';
+import { getAllToolConfigs } from '../../modules/tools/catalog/public.ts';
 
 const REPOSITORY_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const APP_ROOT = path.join(REPOSITORY_ROOT, 'app');

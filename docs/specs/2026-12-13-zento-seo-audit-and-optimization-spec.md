@@ -77,6 +77,8 @@ Zento는 `2026-12-10` 주거·생활비 플랫폼 전환 이후 핵심 기술적
 
 ### T-05. 페이지네이션 대체 링크 처리 점검
 
+2026-12-30에 미사용 헬퍼를 제거했다. 페이지별 canonical과 HTML 링크는 유지한다. 아래는 감사 당시 기록이다.
+
 - **Issue**: `lib/seo/metadata.ts`의 `generatePaginationMetadata`가 사용되지 않고 있으며, `alternates`에 비표준 키를 `as any`로 넣는 레거시 패턴이 존재한다.
 - **Impact**: Low (Google은 2019년 이후 `rel="prev/next"`를 색인 신호로 사용하지 않으며, 현재 Zento는 self-referencing `canonical` + `<BlogPaginationNav>` 크롤링 가능한 `<a>` 링크 + 사이트맵 페이지네이션 엔트리로 표준 대응 중)
 - **Evidence**: `lib/seo/metadata.ts` lines 152–193, `tests/e2e/seo/pagination-routes.spec.ts`

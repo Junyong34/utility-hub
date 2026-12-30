@@ -1,28 +1,14 @@
-/**
- * 로또 추천 서비스 Phase 0(설계 고정) 스펙
- * - 1차 릴리즈 모드 범위
- * - URL 쿼리 규칙
- * - 모바일/데스크탑 레이아웃 기준
- */
-
 import {
   LOTTO_MBTI_OPTIONS,
-  LOTTO_PHASE1_MODES,
   LOTTO_RECOMMEND_COUNT_OPTIONS,
   LOTTO_RECOMMEND_DEFAULTS,
   LOTTO_RECOMMEND_MODES,
   LOTTO_RECOMMEND_QUERY_KEYS,
 } from './types';
-import type {
-  LottoPhase1Mode,
-  LottoRecommendCount,
-  LottoRecommendMode,
-  LottoRecommendQueryState,
-} from './types';
+import type { LottoRecommendCount, LottoRecommendMode } from './types';
 
 export {
   LOTTO_MBTI_OPTIONS,
-  LOTTO_PHASE1_MODES,
   LOTTO_RECOMMEND_COUNT_OPTIONS,
   LOTTO_RECOMMEND_DEFAULTS,
   LOTTO_RECOMMEND_MODES,
@@ -30,40 +16,16 @@ export {
 };
 export type {
   LottoMbtiType,
-  LottoPhase1Mode,
   LottoRecommendCount,
   LottoRecommendMode,
-  LottoRecommendQueryState,
 } from './types';
 
-export const LOTTO_RECOMMEND_LAYOUT_SPEC = {
-  desktop: {
-    gridColumns: 12,
-    mainColumnSpan: 8,
-    sideColumnSpan: 4,
-  },
-  mobile: {
-    gridColumns: 1,
-    useBottomFixedAction: true,
-  },
-} as const;
-
 const LOTTO_QUERY_GAME_SEPARATOR = '|';
-
-interface RecommendQueryInput {
-  mode?: string | null;
-  count?: string | null;
-  numbers?: string | null;
-}
 
 const LOTTO_MIN_NUMBER = 1;
 const LOTTO_MAX_NUMBER = 45;
 const LOTTO_NUMBERS_PER_GAME = 6;
 const LOTTO_MAX_GAMES_PER_SHARE = LOTTO_RECOMMEND_COUNT_OPTIONS.length;
-
-export function isLottoPhase1Mode(value: string): value is LottoPhase1Mode {
-  return LOTTO_RECOMMEND_MODES.includes(value as LottoPhase1Mode);
-}
 
 /** URL에 들어온 mode 문자열이 허용 목록인지 검사 */
 export function isLottoRecommendMode(
@@ -72,31 +34,11 @@ export function isLottoRecommendMode(
   return LOTTO_RECOMMEND_MODES.includes(value as LottoRecommendMode);
 }
 
-export function parseLottoRecommendMode(
-  value?: string | null
-): LottoRecommendMode {
-  if (!value) return LOTTO_RECOMMEND_DEFAULTS.mode;
-  return isLottoRecommendMode(value) ? value : LOTTO_RECOMMEND_DEFAULTS.mode;
-}
-
-/** count 문자열을 정수로 파싱 후 허용 범위 여부를 검증 */
+/** 게임 수가 선택 가능한 값인지 확인한다. */
 export function isLottoRecommendCount(
   value: number
 ): value is LottoRecommendCount {
   return LOTTO_RECOMMEND_COUNT_OPTIONS.includes(value as LottoRecommendCount);
-}
-
-export function parseLottoRecommendCount(
-  value?: string | null
-): LottoRecommendCount {
-  if (!value) return LOTTO_RECOMMEND_DEFAULTS.count;
-
-  const parsed = Number.parseInt(value, 10);
-  if (!Number.isInteger(parsed)) return LOTTO_RECOMMEND_DEFAULTS.count;
-
-  return isLottoRecommendCount(parsed)
-    ? parsed
-    : LOTTO_RECOMMEND_DEFAULTS.count;
 }
 
 /** 개별 게임 문자열(CSV: 6개 숫자)을 정렬·중복제거·범위 체크 후 파싱 */
@@ -183,15 +125,4 @@ export function formatLottoRecommendGamesForQuery(
   }
 
   return serializedGames.join(LOTTO_QUERY_GAME_SEPARATOR);
-}
-
-/** URL 쿼리 객체 전체를 내부 상태형으로 한 번에 변환 */
-export function parseLottoRecommendQuery(
-  input: RecommendQueryInput
-): LottoRecommendQueryState {
-  return {
-    mode: parseLottoRecommendMode(input.mode),
-    count: parseLottoRecommendCount(input.count),
-    numbers: parseLottoRecommendGames(input.numbers),
-  };
 }

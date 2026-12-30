@@ -178,15 +178,6 @@ function buildBlogPaginationEntries({
 }
 
 /**
- * 태그 페이지용 사이트맵 엔트리 생성
- * (현재는 /blog/tag 라우트 미구현으로 비활성화)
- */
-export function collectBlogTagEntries(): SitemapEntry[] {
-  // 현재 /blog/tag 경로가 라우트로 구현되어 있지 않아 비활성화
-  return [];
-}
-
-/**
  * Tool 페이지 및 서브페이지 사이트맵 엔트리 생성
  * TOOL_CONFIGS에서 자동으로 모든 Tool을 가져와 sitemap에 포함
  */
@@ -224,103 +215,6 @@ export function collectSitemapEntries(): SitemapEntry[] {
     ...collectBlogCategoryEntries(), // Blog 카테고리
     ...collectBlogPaginationEntries(), // Blog 목록 페이지네이션
     ...collectBlogPostEntries(), // Blog 포스트
-    ...collectBlogTagEntries(), // Blog 태그(구현 전까지 비활성화)
     ...collectToolEntries(), // Tools (자동 추가)
   ];
-}
-
-/**
- * 과거 호출 규약 호환성용 별칭
- * (점진적으로 collect* 함수명으로 마이그레이션)
- */
-export const getStaticPages = collectStaticPageEntries;
-export const getBlogPostPages = collectBlogPostEntries;
-export const getBlogCategoryPages = collectBlogCategoryEntries;
-export const getTagPages = collectBlogTagEntries;
-export const getToolPages = collectToolEntries;
-export const getAllSitemapEntries = collectSitemapEntries;
-
-/**
- * XML 사이트맵 생성
- */
-export function generateSitemapXml(entries: SitemapEntry[]): string {
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${entries
-  .map(entry => {
-    const lastmod = entry.lastModified
-      ? `<lastmod>${new Date(entry.lastModified).toISOString()}</lastmod>`
-      : '';
-
-    return `  <url>
-    <loc>${escapeXml(entry.url)}</loc>
-    ${lastmod}
-    ${entry.changeFrequency ? `<changefreq>${entry.changeFrequency}</changefreq>` : ''}
-    ${entry.priority !== undefined ? `<priority>${entry.priority}</priority>` : ''}
-  </url>`;
-  })
-  .join('\n')}
-</urlset>`;
-
-  return xml;
-}
-
-/**
- * 이미지 사이트맵 생성 (블로그 포스트 이미지)
- */
-export function generateImageSitemapXml(): string {
-  const posts = getAllPosts();
-  const postsWithImages = posts.filter(() => {
-    // 향후 포스트에 featured images 필드 추가 시 사용
-    return false; // 현재는 이미지 없음
-  });
-
-  if (postsWithImages.length === 0) {
-    return '';
-  }
-
-  // 이미지 사이트맵 생성 로직
-  // 추후 구현
-  return '';
-}
-
-/**
- * XML 특수문자 이스케이프
- */
-function escapeXml(unsafe: string): string {
-  return unsafe.replace(/[<>&'"]/g, c => {
-    switch (c) {
-      case '<':
-        return '&lt;';
-      case '>':
-        return '&gt;';
-      case '&':
-        return '&amp;';
-      case "'":
-        return '&apos;';
-      case '"':
-        return '&quot;';
-      default:
-        return c;
-    }
-  });
-}
-
-/**
- * 사이트맵 인덱스 생성 (여러 사이트맵이 있는 경우)
- */
-export function generateSitemapIndexXml(sitemaps: string[]): string {
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${sitemaps
-  .map(sitemap => {
-    return `  <sitemap>
-    <loc>${escapeXml(sitemap)}</loc>
-  </sitemap>`;
-  })
-  .join('\n')}
-</sitemapindex>`;
-
-  return xml;
 }

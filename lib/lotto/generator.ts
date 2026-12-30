@@ -15,18 +15,11 @@ import {
 } from './algorithms/probability-statistical-recommendation';
 import { analyzeLottoStatistics } from './algorithms/statistics-analyzer';
 import { getLottoRoundResults } from './round-data';
-import {
-  type LottoGameSet,
-  type LottoNumbers,
-  type LottoStatsStrategy,
-  type LottoStatsSummary,
-} from './types';
+import { type LottoStatsStrategy, type LottoStatsSummary } from './types';
 
 export { LOTTO_STATS_STRATEGIES } from './types';
 export type {
   AIRecommendationConfig,
-  LottoGameSet,
-  LottoNumbers,
   LottoStatsStrategy,
   LottoStatsSummary,
   ProbabilityStrategy,
@@ -45,25 +38,6 @@ export function generateLottoNumbers(): number[] {
   }
 
   return Array.from(numbers).sort((a, b) => a - b);
-}
-
-/**
- * 여러 게임의 로또 번호를 한 번에 생성합니다.
- * @param count - 생성할 게임 수 (기본값: 5)
- * @returns 로또 게임 세트
- */
-export function generateMultipleLottoNumbers(count: number = 5): LottoGameSet {
-  const games: number[][] = [];
-
-  for (let i = 0; i < count; i++) {
-    games.push(generateLottoNumbers());
-  }
-
-  return {
-    id: generateId(),
-    games,
-    timestamp: Date.now(),
-  };
 }
 
 /**
@@ -127,57 +101,6 @@ export function generateLottoNumbersWithLucky(
 }
 
 /**
- * 보너스 번호를 포함한 로또 번호를 생성합니다
- * @returns 6개의 기본 번호와 1개의 보너스 번호
- */
-export function generateLottoNumbersWithBonus(): LottoNumbers {
-  const numbers = new Set<number>();
-
-  while (numbers.size < 7) {
-    const randomNum = Math.floor(Math.random() * 45) + 1;
-    numbers.add(randomNum);
-  }
-
-  const allNumbers = Array.from(numbers).sort((a, b) => a - b);
-
-  return {
-    id: generateId(),
-    numbers: allNumbers.slice(0, 6),
-    bonus: allNumbers[6],
-    timestamp: Date.now(),
-  };
-}
-
-/**
- * 로또 번호의 합계를 계산합니다
- */
-export function calculateSum(numbers: number[]): number {
-  return numbers.reduce((sum, num) => sum + num, 0);
-}
-
-/**
- * 로또 번호를 분석합니다 (홀수/짝수, 고/저)
- */
-export function analyzeLottoNumbers(numbers: number[]) {
-  const oddCount = numbers.filter(num => num % 2 !== 0).length;
-  const evenCount = numbers.length - oddCount;
-
-  const lowCount = numbers.filter(num => num <= 22).length;
-  const highCount = numbers.length - lowCount;
-
-  const sum = calculateSum(numbers);
-
-  return {
-    odd: oddCount,
-    even: evenCount,
-    low: lowCount,
-    high: highCount,
-    sum,
-    average: Math.round((sum / numbers.length) * 10) / 10,
-  };
-}
-
-/**
  * 로또 번호가 유효한지 검증합니다
  */
 export function validateLottoNumbers(numbers: number[]): boolean {
@@ -221,14 +144,6 @@ export function calculateRank(
   if (matches === 3) return '5등';
 
   return '낙첨';
-}
-
-/**
- * 고유 ID를 생성합니다.
- * @returns 타임스탬프 기반 고유 ID
- */
-function generateId(): string {
-  return `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
 }
 
 /**

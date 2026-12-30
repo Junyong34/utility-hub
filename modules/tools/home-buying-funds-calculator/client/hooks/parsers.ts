@@ -244,9 +244,6 @@ export const SENSITIVE_FUNDS_QUERY_KEYS = [
   'manualAcquisitionTaxRelief',
 ] as const;
 
-export type SensitiveFundsQueryKey =
-  (typeof SENSITIVE_FUNDS_QUERY_KEYS)[number];
-
 export const NON_SENSITIVE_FUNDS_QUERY_PARSERS = {
   purchaseType: purchaseTypeParser,
   downPaymentRatio: downPaymentRatioParser,

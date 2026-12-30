@@ -46,28 +46,6 @@ export function getBlogCategoryBreadcrumbItems(
 }
 
 /**
- * Blog 포스트 상세 페이지 Breadcrumb 항목 생성
- * @param categoryName - 카테고리 한글 이름
- * @param categorySlug - 카테고리 slug
- * @returns Breadcrumb 항목 배열
- *
- * @example
- * ```tsx
- * <Breadcrumb items={getBlogPostBreadcrumbItems('개발', 'development')} />
- * // 결과: [{ name: '블로그', url: '/blog' }, { name: '개발', url: '/blog/development' }]
- * ```
- */
-export function getBlogPostBreadcrumbItems(
-  categoryName: string,
-  categorySlug: string
-): BreadcrumbLink[] {
-  return [
-    { name: BLOG_MAIN_LABEL, url: BLOG_MAIN_URL },
-    { name: categoryName, url: `${BLOG_MAIN_URL}/${categorySlug}` },
-  ];
-}
-
-/**
  * JSON-LD용 Breadcrumb 항목 생성 (홈 포함)
  * @param categoryName - 카테고리 한글 이름 (선택)
  * @returns Breadcrumb 항목 배열

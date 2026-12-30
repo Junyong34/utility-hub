@@ -2,7 +2,6 @@ import type {
   BalanceGroupId,
   BalanceItem,
   PaymentItem,
-  PlannerState,
 } from './planner-types.ts';
 
 export interface BalanceGroupDefinition {
@@ -181,8 +180,4 @@ export function moveItem<T>(
   const [moved] = next.splice(index, 1);
   next.splice(target, 0, moved);
   return next;
-}
-
-export function selectBalanceSummary(state: PlannerState): BalanceSummary {
-  return calculateBalanceSummary(state.balance.groups);
 }

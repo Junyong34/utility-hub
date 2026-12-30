@@ -112,7 +112,7 @@ const DEFAULT_COLORS = [
   'from-orange-400 to-amber-500',
 ];
 
-function clampPlayerCount(count: number): number {
+export function clampPlayerCount(count: number): number {
   const parsed = Number.isFinite(count)
     ? Math.floor(count)
     : DEFAULT_LAST_DIGIT_GAME_PLAYERS;

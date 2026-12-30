@@ -7,14 +7,12 @@ const REPOSITORY_ROOT = path.resolve(import.meta.dirname, '../..');
 const DOCUMENT_ROOTS = [
   'README.md',
   'AGENTS.md',
+  'CLAUDE.md',
   'config',
   'docs',
   'modules',
   'shared',
 ];
-const EXCLUDED_PATHS = new Set([
-  'docs/superpowers/plans/2026-07-11-childcare-blog-research-plan.md',
-]);
 
 async function pathExists(candidatePath) {
   try {
@@ -29,10 +27,6 @@ async function pathExists(candidatePath) {
 }
 
 async function collectMarkdownFiles(relativePath) {
-  if (EXCLUDED_PATHS.has(relativePath)) {
-    return [];
-  }
-
   const absolutePath = path.join(REPOSITORY_ROOT, relativePath);
   const entryStats = await pathExists(absolutePath);
 

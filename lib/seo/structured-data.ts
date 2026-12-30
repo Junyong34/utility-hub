@@ -302,23 +302,6 @@ export function createBlogPostStructuredData(post: {
 }
 
 /**
- * 카테고리/태그 페이지용 구조화 데이터
- */
-export function createCategoryStructuredData(category: {
-  name: string;
-  url: string;
-  description?: string;
-}) {
-  return {
-    breadcrumb: createBreadcrumbSchema([
-      { name: '홈', url: '/' },
-      { name: '블로그', url: '/blog' },
-      { name: category.name },
-    ]),
-  };
-}
-
-/**
  * ItemList 구조화 데이터 생성 (블로그 목록용)
  * Google에게 무한스크롤 목록의 구조를 알려줍니다
  */
@@ -358,11 +341,4 @@ export function createItemListSchema(
     itemListElement,
     numberOfItems: posts.length,
   };
-}
-
-/**
- * 구조화 데이터를 JSON-LD 스크립트로 변환
- */
-export function toJsonLd<T extends Record<string, unknown>>(data: T): string {
-  return JSON.stringify(data, null, 2);
 }
