@@ -19,8 +19,7 @@ import type { MachineLook } from '../game/machine-display.ts';
 import {
   TRIM,
   cabinetFrame,
-  createBodyGeometry,
-  createRoofGeometry,
+  cabinetGeometry,
   createStripGeometry,
   lightStrips,
   stripHalos,
@@ -193,14 +192,12 @@ function Roof({ session }: { session: MachineLook }) {
   const roof = useRef<Group>(null);
   const face = useRef<MeshBasicMaterial>(null);
   const theme = THEMES[machine.id];
-  const geometry = useMemo(() => createRoofGeometry(machine), [machine]);
   const texture = useMemo(
     () => createSignTexture(machine.name, theme.sign),
     [machine, theme]
   );
   const { sign } = cabinetFrame(machine);
 
-  useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => texture.dispose(), [texture]);
   useFrame(() => {
     if (roof.current) roof.current.visible = session.view.tilt < ROOF_HIDE_TILT;
@@ -209,7 +206,7 @@ function Roof({ session }: { session: MachineLook }) {
 
   return (
     <group ref={roof}>
-      <mesh geometry={geometry}>
+      <mesh geometry={cabinetGeometry(machine).roof}>
         <meshStandardMaterial vertexColors roughness={0.32} />
       </mesh>
       <mesh position={[0, sign.y, sign.z + 0.03]}>
@@ -267,10 +264,8 @@ function ChuteRim({ session }: { session: MachineLook }) {
 export function Cabinet({ session }: { session: MachineLook }) {
   const { machine } = session;
   const { halfWidth, halfDepth, height } = machine;
-  const geometry = useMemo(() => createBodyGeometry(machine), [machine]);
   const backlight = useRef<MeshStandardMaterial>(null);
   const wall = useMemo(() => createWallTexture(THEMES[machine.id]), [machine]);
-  useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => wall.dispose(), [wall]);
   useFrame(() => {
     if (backlight.current)
@@ -279,7 +274,7 @@ export function Cabinet({ session }: { session: MachineLook }) {
 
   return (
     <>
-      <mesh geometry={geometry} receiveShadow>
+      <mesh geometry={cabinetGeometry(machine).body} receiveShadow>
         <meshStandardMaterial vertexColors roughness={0.35} />
       </mesh>
       <mesh position={[0, height / 2, -halfDepth]} receiveShadow>
