@@ -151,8 +151,8 @@ test('price_is_zero_when_the_reserve_uses_up_all_cash', () => {
 test('loan_rules_are_marked_outdated_after_the_checked_period', () => {
   assert.equal(calculate().loanRulesCheckedUntil, null);
   assert.equal(
-    calculate({ asOfDate: '2027-01-01' }).loanRulesCheckedUntil,
-    '2026-12-31'
+    calculate({ asOfDate: '2027-07-01' }).loanRulesCheckedUntil,
+    '2027-06-30'
   );
 });
 
@@ -161,7 +161,7 @@ test('unknown_region_has_no_result', () => {
 });
 
 test('unverified_loan_policy_withholds_home_prices', () => {
-  const result = calculate({ asOfDate: '2027-01-01' });
+  const result = calculate({ asOfDate: '2027-07-01' });
   assert.equal(result.max, null);
   assert.equal(result.safe, null);
 });

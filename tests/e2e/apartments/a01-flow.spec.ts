@@ -136,10 +136,10 @@ test.describe('A01 아파트 지도 검색 및 개인 맞춤 매수 자금 리�
       .click();
     await expect(page.getByText('위기 조건', { exact: true })).toBeVisible();
 
-    // 6. 2027-01-01 신청일 입력 시 한도·충족 판정 보류 + 월 상환액 유지
+    // 6. 2027-07-01 신청일 입력 시 한도·충족 판정 보류 + 월 상환액 유지
     await page.getByRole('tab', { name: '1. 집·계약' }).click();
     await openMoreInputs(page);
-    await page.locator('#report-application-date').fill('2027-01-01');
+    await page.locator('#report-application-date').fill('2027-07-01');
     await expect(page.getByTestId('summary-mortgage-limit-held')).toBeVisible();
     await openReportSection(page, '대출 한도 판단');
     await expect(page.getByTestId('policy-hold-box')).toBeVisible();

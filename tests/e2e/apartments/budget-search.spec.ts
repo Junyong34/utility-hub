@@ -142,7 +142,7 @@ test('예산을 넣기 전에 가정을 읽고 계산한 뒤 담보 한도를 �
   await result.getByText('이 가격이 나온 이유').click();
   await expect(result).toContainText('1억 5,600만원');
   await expect(result).toContainText('1억 100만원');
-  await page.clock.setFixedTime(new Date('2027-01-01T01:00:00Z'));
+  await page.clock.setFixedTime(new Date('2027-07-01T01:00:00Z'));
   await page.reload();
   await expect(result).toContainText('대출 기준을 확인');
   await expect(result).not.toContainText('3억 9,000만원');

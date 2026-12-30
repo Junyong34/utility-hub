@@ -111,7 +111,7 @@ test('초기화하면 입력값과 결과가 사라진다', async ({ page }) => 
 test('확인 기간 밖에서는 대출 포함 집값을 넘기지 않고 현금으로 다시 계산한다', async ({
   page,
 }) => {
-  await page.clock.setFixedTime(new Date('2027-01-01T01:00:00Z'));
+  await page.clock.setFixedTime(new Date('2027-07-01T01:00:00Z'));
   await page.goto(PATH);
   await fillHousehold(page, '서울특별시 강서구');
   const submit = page.getByRole('button', { name: '살 수 있는 집값 계산' });

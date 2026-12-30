@@ -42,7 +42,7 @@ test.describe('A09 종합 리포트, 상한 비교, 상환표 및 인쇄 검증'
       .click();
     await expect(page.getByText('위기 조건', { exact: true })).toBeVisible();
 
-    // 3. 희망액(5억) 보존 + 유효한 상한(4.2억) 비교 → 2027-01-01 시 상한 비교 제외
+    // 3. 희망액(5억) 보존 + 유효한 상한(4.2억) 비교 → 2027-07-01 시 상한 비교 제외
     await openReportSection(page, '대출 한도 판단');
     const maxLimitBox = page.getByTestId('max-limit-comparison');
     await expect(maxLimitBox).toBeVisible();
@@ -53,7 +53,7 @@ test.describe('A09 종합 리포트, 상한 비교, 상환표 및 인쇄 검증'
     await page
       .getByRole('button', { name: '조건 수정하기', exact: true })
       .click();
-    await page.locator('#report-application-date').fill('2027-01-01');
+    await page.locator('#report-application-date').fill('2027-07-01');
     await expect(maxLimitBox).toHaveCount(0);
     await openReportSection(page, '희망 대출 상환 요약');
     await expect(page.getByTestId('loan-schedule-details')).toBeVisible();

@@ -173,7 +173,7 @@ test.describe('/tools/mortgage-limit-calculator', () => {
 test('정책 확인 기간이 지나면 은행 한도 전달을 막고 DTI 가정은 비교할 수 있다', async ({
   page,
 }) => {
-  await page.clock.setFixedTime(new Date('2027-01-01T01:00:00Z'));
+  await page.clock.setFixedTime(new Date('2027-07-01T01:00:00Z'));
   await page.goto('/tools/mortgage-limit-calculator');
   await page.getByLabel('매매가', { exact: true }).fill('500000000');
   await page
