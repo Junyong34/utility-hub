@@ -77,9 +77,9 @@ function paintShape(
   const colors = new Float32Array(position.count * 3);
   let index = 0;
   for (const { color, count } of fills) {
-    const { r, g, b } = new Color(colorOf(color));
+    const fill = new Color(colorOf(color));
     for (const end = index + count; index < end; index += 1)
-      colors.set([r, g, b], index * 3);
+      fill.toArray(colors, index * 3);
   }
   return new BufferGeometry()
     .setAttribute('position', position)
@@ -293,10 +293,21 @@ interface CabinetGeometry {
 const shapes = new Map<string, { body: Shape; roof: Shape }>();
 const cabinets = new WeakMap<MachineSpec, CabinetGeometry>();
 
-function shapesOf({ halfWidth, halfDepth, height, chute }: CabinetSize) {
-  const size = { halfWidth, halfDepth, height, chute };
-  const key = JSON.stringify(size);
-  const made = shapes.get(key) ?? {
+function shapesOf(size: CabinetSize) {
+  const { halfWidth, halfDepth, height, chute } = size;
+  // 출구 턱은 ChuteRim에서 따로 그리므로 턱 높이는 모양에 영향을 주지 않는다.
+  const key = JSON.stringify([
+    halfWidth,
+    halfDepth,
+    height,
+    chute.x,
+    chute.z,
+    chute.size,
+    chute.depth,
+  ]);
+  const cached = shapes.get(key);
+  if (cached) return cached;
+  const made = {
     body: createBodyShape(size),
     roof: createRoofShape(size),
   };
