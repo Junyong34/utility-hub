@@ -20,6 +20,7 @@ import {
   ClawSimulation,
   STEP_SECONDS,
   type ClawSnapshot,
+  type DollPlacement,
   type RapierModule,
 } from '../simulation/claw-simulation.ts';
 import { FixedStepper } from '../simulation/fixed-step.ts';
@@ -80,9 +81,11 @@ export class ClawSession {
   private activeView: ViewName | null = 'front';
   private readonly stepper = new FixedStepper(STEP_SECONDS);
   private simulation: ClawSimulation;
-  settings = DEFAULT_SETTINGS;
+  settings: PlaySettings;
   private coinsToInsert = 0;
   private layout = 0;
+  /** 이번 판을 시작하기 전에 놓여 있던 인형 */
+  private dollsBeforePlay: readonly DollPlacement[] = [];
   private stick = CENTERED;
   private turns = 0;
   private dropPressed = false;
@@ -93,18 +96,40 @@ export class ClawSession {
   constructor(
     rapier: RapierModule,
     onUpdate: (update: PlayUpdate) => void,
-    onViewChange?: (view: ViewName | null) => void
+    onViewChange?: (view: ViewName | null) => void,
+    settings: PlaySettings = DEFAULT_SETTINGS,
+    /** 전에 하다가 남긴 인형. 없으면 새로 놓는다. */
+    leftDolls?: readonly DollPlacement[]
   ) {
     this.rapier = rapier;
     this.onUpdate = onUpdate;
     this.onViewChange = onViewChange;
-    this.simulation = this.createSimulation();
+    this.settings = settings;
+    this.simulation = this.createSimulation(leftDolls);
     this.current = this.simulation.snapshot();
     this.previous = this.current;
   }
 
   get remainingDolls(): number {
     return this.current.dolls.filter(doll => !doll.caught).length;
+  }
+
+  /**
+   * 기계를 떠날 때 그대로 두고 갈 인형. 집게가 움직이는 중이면
+   * 공중에 든 인형이 남지 않게 판을 시작하기 전 자리로 되돌린다.
+   */
+  leaveDolls(): DollPlacement[] {
+    const { phase, dolls } = this.current;
+    const isResting = phase === 'READY' || phase === 'RESULT';
+    return dolls.flatMap(({ id, position, rotation, caught }, index) =>
+      caught
+        ? []
+        : [
+            isResting
+              ? { id, position, rotation }
+              : (this.dollsBeforePlay[index] ?? { id, position, rotation }),
+          ]
+    );
   }
 
   get selectedView(): ViewName | null {
@@ -158,8 +183,7 @@ export class ClawSession {
   startLoadedPlay(immediate: boolean) {
     if (this.current.phase !== 'READY' || this.coinProgress !== null) return;
     this.showView('front', immediate);
-    this.simulation.insertCoin();
-    this.publish();
+    this.startPlay();
   }
 
   /** 다음 동전을 기다린다. 기계가 비어 있어도 인형은 그대로 두니 restock을 부른다. */
@@ -277,6 +301,13 @@ export class ClawSession {
       return;
     }
     this.coinProgress = null;
+    this.startPlay();
+  }
+
+  private startPlay() {
+    this.dollsBeforePlay = this.current.dolls.map(
+      ({ id, position, rotation }) => ({ id, position, rotation })
+    );
     this.simulation.insertCoin();
     this.publish();
   }
@@ -289,10 +320,14 @@ export class ClawSession {
     this.onTaken();
   }
 
-  private createSimulation() {
+  private createSimulation(
+    dolls: readonly DollPlacement[] = PILES[this.settings.machine][
+      this.settings.dollCount
+    ][this.layout]
+  ) {
     return new ClawSimulation(this.rapier, {
       machine: this.machine,
-      dolls: PILES[this.settings.machine][this.settings.dollCount][this.layout],
+      dolls,
       sway: DIFFICULTIES[this.settings.difficulty].sway,
       gripPower: this.gripPower,
       aimSeconds: AIM_SECONDS,

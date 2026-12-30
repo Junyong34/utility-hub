@@ -42,13 +42,20 @@ test('기계를 바꾸면 그 기계의 인형 크기와 수로 다시 놓인다
   );
 });
 
-/** 화면만 보는 사람처럼 막대로 첫 인형 위에 집게를 옮기고 내린다. */
-function playOnFirstDoll(session) {
+/**
+ * 화면만 보는 사람처럼 막대로 인형 위에 집게를 옮기고 내린다.
+ * 놓치면 다음 판에 다른 인형과 다른 각도를 고른다. 결과가 나오거나 stopWhen이 참이면 멈춘다.
+ */
+function playOnDoll(session, attempt = 0, stopWhen = () => false) {
   session.insertCoins(1, true);
-  while (session.current.phase !== 'RESULT') {
+  let hasTurned = false;
+  while (session.current.phase !== 'RESULT' && !stopWhen()) {
     const { phase, hub, dolls } = session.current;
     if (phase === 'AIMING') {
-      const { x, z } = dolls.find(({ caught }) => !caught).position;
+      if (!hasTurned) session.turn(attempt % 8);
+      hasTurned = true;
+      const left = dolls.filter(({ caught }) => !caught);
+      const { x, z } = left[attempt % left.length].position;
       const push = { x: x - hub.position.x, y: hub.position.z - z };
       session.setStick(push);
       if (Math.hypot(push.x, push.y) < 0.15) session.drop();
@@ -64,7 +71,7 @@ test('마지막 인형까지 뽑으면 빈 기계로 기다리고, 다른 기계
   session.restock({ ...withMachine(session.settings, 'large'), dollCount: 4 });
 
   for (let play = 0; play < 40; play += 1) {
-    playOnFirstDoll(session);
+    playOnDoll(session, play);
     session.nextPlay();
     if (updates.at(-1).remaining === 0) break;
   }
@@ -110,4 +117,59 @@ test('움직임을 줄인 사람은 기다리지 않고 바로 꺼낸다', t => 
   watch(session, 0.1);
 
   assert.ok(isTaken);
+});
+
+test('가게에 다녀오면 뽑은 인형은 빠지고 남은 인형은 두고 간 자리에 있다', t => {
+  const session = createSession(t);
+  session.restock({ ...withMachine(session.settings, 'large'), dollCount: 4 });
+  for (let play = 0; play < 10; play += 1) {
+    playOnDoll(session, play);
+    session.nextPlay();
+    if (session.remainingDolls < 4) break;
+  }
+  const left = session.leaveDolls();
+  assert.ok(left.length < 4);
+
+  const returned = new ClawSession(
+    rapier,
+    () => {},
+    undefined,
+    session.settings,
+    left
+  );
+  t.after(() => returned.dispose());
+
+  assert.deepEqual(
+    returned.current.dolls.map(({ id, position }) => [
+      id,
+      position.x.toFixed(2),
+      position.z.toFixed(2),
+    ]),
+    left.map(({ id, position }) => [
+      id,
+      position.x.toFixed(2),
+      position.z.toFixed(2),
+    ])
+  );
+});
+
+test('집게가 움직일 때 떠나면 인형은 그 판을 시작하기 전 자리로 돌아간다', t => {
+  const session = createSession(t);
+  session.restock({ ...withMachine(session.settings, 'large'), dollCount: 4 });
+  let before = session.leaveDolls();
+  const isLifted = () =>
+    session.current.phase !== 'RESULT' &&
+    session.current.dolls.some(
+      ({ position }, index) => position.y > before[index].position.y + 1
+    );
+
+  for (let play = 0; play < 20; play += 1) {
+    before = session.leaveDolls();
+    playOnDoll(session, play, isLifted);
+    if (isLifted()) break;
+    session.nextPlay();
+  }
+  assert.ok(isLifted());
+
+  assert.deepEqual(session.leaveDolls(), before);
 });

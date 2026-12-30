@@ -6,6 +6,7 @@ import {
   RepeatWrapping,
   type BufferGeometry,
 } from 'three';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 import { DOLL_IDS, type DollId } from '../../domain/dolls.ts';
@@ -23,6 +24,7 @@ let loading: Promise<DollModels> | null = null;
 
 export function loadDollModels(): Promise<DollModels> {
   loading ??= new GLTFLoader()
+    .setMeshoptDecoder(MeshoptDecoder)
     .loadAsync(MODEL_URL)
     .then(({ scene }) => {
       const meshes = DOLL_IDS.map(id => {

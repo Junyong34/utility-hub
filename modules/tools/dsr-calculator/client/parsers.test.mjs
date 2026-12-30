@@ -215,15 +215,17 @@ test('createDsrQueryParsers는 기준 날짜에 맞는 정책 버전을 기본�
       h2_2025: createDsrQueryParsers('2025-12-31').policy.parseServerSide(null),
       h1_2026: createDsrQueryParsers('2026-06-30').policy.parseServerSide(null),
       h2_2026: createDsrQueryParsers('2026-12-11').policy.parseServerSide(null),
+      h1_2027: createDsrQueryParsers('2027-01-01').policy.parseServerSide(null),
       outdated_2027:
-        createDsrQueryParsers('2027-01-01').policy.parseServerSide(null),
+        createDsrQueryParsers('2027-07-01').policy.parseServerSide(null),
       explicit_h2: DSR_QUERY_PARSERS.policy.parseServerSide('2026-h2'),
     },
     {
       h2_2025: '2025-h2',
       h1_2026: '2026-h1',
       h2_2026: '2026-h2',
-      outdated_2027: '2026-h2',
+      h1_2027: '2027-h1',
+      outdated_2027: '2027-h1',
       explicit_h2: '2026-h2',
     }
   );

@@ -109,7 +109,7 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
   'loan-calculator':
     'ae04634ae89fed209273d24890afe3e79336228e1d75328c15094160253009b5',
   'dsr-calculator':
-    '003900a6d66c12028bb787d3887f0eeece95530d1456c6648cee74994c8daf84',
+    '330aeaee4559e3916e771db2820ea02a610c34de20ccd3480c3a0dce287a7e92',
   'savings-calculator':
     '11fae35081f8be3935c5b1fa4f3e3ef359928e0ea38f9005575fc755a41d476b',
   lotto: '2fd87f1e4b263e6f001ef5731e7e3548be24d7527bedcee34d0205d3ddcbb6a9',
@@ -1266,7 +1266,12 @@ test('공유 URL query key와 기본값은 현재 직렬화 계약을 유지한�
     ['useQueryStates(\n    NON_SENSITIVE_FUNDS_QUERY_PARSERS,']
   );
 
-  assert.deepEqual(getDsrPolicyVersions(), ['2025-h2', '2026-h1', '2026-h2']);
+  assert.deepEqual(getDsrPolicyVersions(), [
+    '2025-h2',
+    '2026-h1',
+    '2026-h2',
+    '2027-h1',
+  ]);
   assert.equal(
     createDsrQueryParsers('2026-12-11').policy.defaultValue,
     '2026-h2'

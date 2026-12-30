@@ -7,7 +7,7 @@ import { Shape, type Group, type MeshStandardMaterial } from 'three';
 import { BRAND_MARK } from '@/config/brand';
 
 import type { ClawSession } from '../game/claw-session.ts';
-import { cabinetFrame } from './cabinet-geometry.ts';
+import { TRIM, cabinetFrame } from './cabinet-geometry.ts';
 
 const COIN_RADIUS = 0.4;
 const COIN_THICKNESS = 0.12;
@@ -15,7 +15,7 @@ const COIN_THICKNESS = 0.12;
 const ARRIVAL = 0.68;
 
 /** 로고의 직선 경로(M·L·H·V·Z)를 동전에 새길 도형으로 바꾼다. */
-function createLogoShape(size: number): Shape {
+export function createLogoShape(size: number): Shape {
   const shape = new Shape();
   const scale = size / BRAND_MARK.size;
   const half = BRAND_MARK.size / 2;
@@ -56,7 +56,7 @@ export function CoinSlot({ session }: { session: ClawSession }) {
         <boxGeometry args={[1.05, 1.4, 0.2]} />
         <meshStandardMaterial
           ref={glow}
-          color="#fff2cd"
+          color={TRIM}
           emissive="#ffb300"
           roughness={0.45}
         />

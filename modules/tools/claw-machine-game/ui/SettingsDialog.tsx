@@ -11,9 +11,8 @@ import {
 
 import { DIFFICULTIES, DIFFICULTY_IDS } from '../domain/difficulty.ts';
 import { MACHINES } from '../domain/machines.ts';
-import { withMachine, type PlaySettings } from '../domain/play-settings.ts';
+import type { PlaySettings } from '../domain/play-settings.ts';
 import { Choices } from './Choices.tsx';
-import { MachinePicker } from './MachinePicker.tsx';
 
 /** 판 사이에만 연다. 고르면 바로 바뀐다. */
 export function SettingsDialog({
@@ -36,10 +35,6 @@ export function SettingsDialog({
       </DialogTrigger>
       <DialogContent className="max-h-[92dvh] max-w-md gap-5 overflow-y-auto break-keep border-0 bg-[#fff8e7] text-[#211712]">
         <DialogTitle className="text-2xl font-bold">설정</DialogTitle>
-        <MachinePicker
-          value={settings.machine}
-          onChange={machine => onChange(withMachine(settings, machine))}
-        />
         <Choices
           label="인형 개수"
           value={settings.dollCount}
@@ -83,7 +78,7 @@ export function SettingsDialog({
           />
         </label>
         <DialogDescription className="text-[#5c4a40]">
-          기계나 인형 개수, 난이도를 바꾸면 인형이 새로 놓여요. 동전과 바구니는
+          인형 개수나 난이도를 바꾸면 인형이 새로 놓여요. 동전과 바구니는
           그대로예요.
         </DialogDescription>
         <DialogClose className="h-13 rounded-2xl bg-[#211712] font-bold text-[#fffaf0]">

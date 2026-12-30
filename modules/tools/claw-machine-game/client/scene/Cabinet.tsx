@@ -1,105 +1,115 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import {
-  CanvasTexture,
+  AdditiveBlending,
   Color,
-  Matrix4,
-  SRGBColorSpace,
   type DirectionalLight,
   type Group,
   type HemisphereLight,
-  type InstancedMesh,
   type Mesh,
+  type MeshBasicMaterial,
   type MeshStandardMaterial,
 } from 'three';
 
 import { canPressDrop } from '../../domain/play-state.ts';
 import type { ClawSession } from '../game/claw-session.ts';
+import type { MachineLook } from '../game/machine-display.ts';
 import {
-  PAINTS,
-  bulbPositions,
+  TRIM,
   cabinetFrame,
   createBodyGeometry,
   createRoofGeometry,
+  createStripGeometry,
+  lightStrips,
+  stripHalos,
 } from './cabinet-geometry.ts';
+import {
+  THEMES,
+  createSignTexture,
+  createWallTexture,
+  paint,
+} from './machine-themes.ts';
 
 /** 이보다 내려다보면 지붕이 인형을 가려서 숨긴다. */
 const ROOF_HIDE_TILT = 0.7;
 const STICK_LEAN = 0.4;
 const BUTTON_TRAVEL = 0.09;
-/** 전구가 켜지고 꺼진 색. 1보다 밝은 색은 화면에서 하얗게 뭉개져 쓰지 않는다. */
-const BULB_ON = new Color('#fff2a8');
-const BULB_WARM = new Color('#ff9d2e');
-const BULB_OFF = new Color('#7a6250');
+const STRIP_OFF = new Color('#8d8590');
+const SIGN_OFF = new Color('#a59ca6');
+const SIGN_ON = new Color('#ffffff');
+const HALO_WIDTH = 0.8;
+const HALO_OPACITY = 0.2;
 
-function createSignTexture(text: string): CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 192;
-  const context = canvas.getContext('2d');
-  if (context) {
-    context.fillStyle = '#fff2cd';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.fillStyle = '#211712';
-    context.font = `700 128px ${getComputedStyle(document.body).fontFamily}`;
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
-    context.fillText(text, canvas.width / 2, canvas.height / 2 + 6);
-  }
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
+/** 띠에서 위아래로, 또 양 끝으로 옅어지는 빛 */
+function createHaloTexture() {
+  const fade = (gradient: CanvasGradient, edge: number) => {
+    gradient.addColorStop(0, 'rgba(255,255,255,0)');
+    gradient.addColorStop(edge, 'rgba(255,255,255,1)');
+    gradient.addColorStop(1 - edge, 'rgba(255,255,255,1)');
+    gradient.addColorStop(1, 'rgba(255,255,255,0)');
+    return gradient;
+  };
+  return paint(128, 64, context => {
+    context.fillStyle = fade(context.createLinearGradient(0, 0, 0, 64), 0.5);
+    context.fillRect(0, 0, 128, 64);
+    context.globalCompositeOperation = 'destination-in';
+    context.fillStyle = fade(context.createLinearGradient(0, 0, 128, 0), 0.12);
+    context.fillRect(0, 0, 128, 64);
+  });
 }
 
-function Bulbs({
+/** 테두리를 따라 고르게 켜지는 불빛 띠. 조준하는 동안 천천히 숨 쉬듯 밝아진다. */
+function LightStrips({
   session,
-  positions,
+  part,
 }: {
-  session: ClawSession;
-  positions: readonly (readonly [number, number, number])[];
+  session: MachineLook;
+  part: 'body' | 'roof';
 }) {
-  const mesh = useRef<InstancedMesh>(null);
-  const color = useMemo(() => new Color(), []);
-  const { width } = cabinetFrame(session.machine);
-
-  useLayoutEffect(() => {
-    if (!mesh.current) return;
-    const matrix = new Matrix4();
-    positions.forEach(([x, y, z], index) =>
-      mesh.current?.setMatrixAt(index, matrix.makeTranslation(x, y, z))
-    );
-    mesh.current.instanceMatrix.needsUpdate = true;
-  }, [positions]);
+  const { machine } = session;
+  const strips = useMemo(() => lightStrips(machine)[part], [machine, part]);
+  const geometry = useMemo(() => createStripGeometry(strips), [strips]);
+  const halo = useMemo(() => createHaloTexture(), []);
+  const lit = useMemo(() => new Color(THEMES[machine.id].light), [machine]);
+  const line = useRef<MeshBasicMaterial>(null);
+  const glows = useRef<(MeshBasicMaterial | null)[]>([]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  useEffect(() => () => halo.dispose(), [halo]);
 
   useFrame(({ clock }) => {
-    if (!mesh.current) return;
-    // 조준하는 동안 전구 불빛이 옆으로 흐른다.
-    const shift = session.hasCalmLights
-      ? 0
-      : Math.floor(clock.elapsedTime * 4) % 2;
-    positions.forEach(([x], index) => {
-      const isLit = session.power * (width + 0.2) > x + width / 2;
-      const isWarm = (index + shift) % 2 === 1;
-      mesh.current?.setColorAt(
-        index,
-        color.copy(isLit ? (isWarm ? BULB_WARM : BULB_ON) : BULB_OFF)
-      );
-    });
-    if (mesh.current.instanceColor)
-      mesh.current.instanceColor.needsUpdate = true;
+    const breath =
+      session.hasCalmLights || !canPressDrop(session.current.phase)
+        ? 1
+        : 0.8 + Math.sin(clock.elapsedTime * 3) * 0.2;
+    line.current?.color.copy(STRIP_OFF).lerp(lit, session.power);
+    for (const glow of glows.current)
+      if (glow) glow.opacity = session.power * breath * HALO_OPACITY;
   });
 
   return (
-    <instancedMesh
-      ref={mesh}
-      args={[undefined, undefined, positions.length]}
-      frustumCulled={false}
-    >
-      <sphereGeometry args={[0.13, 12, 8]} />
-      <meshBasicMaterial />
-    </instancedMesh>
+    <>
+      <mesh geometry={geometry}>
+        <meshBasicMaterial ref={line} />
+      </mesh>
+      {stripHalos(strips).map(({ length, turn, at }, index) => (
+        <mesh key={index} position={at} rotation={[0, 0, turn]} renderOrder={4}>
+          <planeGeometry args={[length, HALO_WIDTH]} />
+          <meshBasicMaterial
+            ref={material => {
+              glows.current[index] = material;
+            }}
+            map={halo}
+            color={lit}
+            transparent
+            opacity={0}
+            blending={AdditiveBlending}
+            depthWrite={false}
+          />
+        </mesh>
+      ))}
+    </>
   );
 }
 
@@ -127,7 +137,7 @@ function Glass({
 }
 
 /** 화면의 막대와 버튼을 누르면 기계의 막대와 버튼도 같이 움직인다. */
-function Controls({ session }: { session: ClawSession }) {
+function Controls({ session }: { session: MachineLook }) {
   const { stick, dropButton, consoleTilt } = cabinetFrame(session.machine);
   const lever = useRef<Group>(null);
   const button = useRef<Mesh>(null);
@@ -158,7 +168,7 @@ function Controls({ session }: { session: ClawSession }) {
         <mesh position={[0, 0.98, 0]} castShadow>
           <sphereGeometry args={[0.32, 24, 16]} />
           <meshStandardMaterial
-            color={PAINTS[session.machine.id].body}
+            color={THEMES[session.machine.id].body}
             roughness={0.3}
           />
         </mesh>
@@ -170,7 +180,7 @@ function Controls({ session }: { session: ClawSession }) {
       >
         <cylinderGeometry args={[0.52, 0.52, 0.24, 32]} />
         <meshStandardMaterial
-          color={PAINTS[session.machine.id].deep}
+          color={THEMES[session.machine.id].deep}
           roughness={0.3}
         />
       </mesh>
@@ -178,45 +188,46 @@ function Controls({ session }: { session: ClawSession }) {
   );
 }
 
-function Roof({ session }: { session: ClawSession }) {
+function Roof({ session }: { session: MachineLook }) {
   const { machine } = session;
   const roof = useRef<Group>(null);
-  const face = useRef<MeshStandardMaterial>(null);
+  const face = useRef<MeshBasicMaterial>(null);
+  const theme = THEMES[machine.id];
   const geometry = useMemo(() => createRoofGeometry(machine), [machine]);
-  const texture = useMemo(() => createSignTexture(machine.name), [machine]);
+  const texture = useMemo(
+    () => createSignTexture(machine.name, theme.sign),
+    [machine, theme]
+  );
   const { sign } = cabinetFrame(machine);
-  const bulbs = useMemo(() => bulbPositions(machine).roof, [machine]);
 
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => texture.dispose(), [texture]);
   useFrame(() => {
     if (roof.current) roof.current.visible = session.view.tilt < ROOF_HIDE_TILT;
-    if (face.current) face.current.emissiveIntensity = session.power * 0.55;
+    face.current?.color.copy(SIGN_OFF).lerp(SIGN_ON, session.power);
   });
 
   return (
     <group ref={roof}>
       <mesh geometry={geometry}>
-        <meshStandardMaterial vertexColors roughness={0.55} />
+        <meshStandardMaterial vertexColors roughness={0.32} />
       </mesh>
-      <mesh position={[0, sign.y, sign.z + 0.08]}>
-        <planeGeometry args={[sign.width - 0.2, sign.height - 0.12]} />
-        <meshStandardMaterial
+      <mesh position={[0, sign.y, sign.z + 0.03]}>
+        <planeGeometry args={[sign.width, sign.height]} />
+        <meshBasicMaterial
           ref={face}
           map={texture}
-          emissive="#ffe9a8"
-          emissiveMap={texture}
-          emissiveIntensity={0}
-          roughness={0.6}
+          transparent
+          depthWrite={false}
         />
       </mesh>
-      <Bulbs session={session} positions={bulbs} />
+      <LightStrips session={session} part="roof" />
     </group>
   );
 }
 
 /** 출구 위에서 누르면 턱이 바닥 아래로 내려갔다가 다시 올라온다. */
-function ChuteRim({ session }: { session: ClawSession }) {
+function ChuteRim({ session }: { session: MachineLook }) {
   const { x, z, size, rimHeight } = session.machine.chute;
   const edge = size / 2 + 0.04;
   const rim = useRef<Group>(null);
@@ -243,29 +254,46 @@ function ChuteRim({ session }: { session: ClawSession }) {
       />
       <mesh position={[x - edge, rimHeight, z]}>
         <boxGeometry args={[0.1, 0.08, size + 0.1]} />
-        <meshStandardMaterial color="#fff2cd" roughness={0.5} />
+        <meshStandardMaterial color={TRIM} roughness={0.5} />
       </mesh>
       <mesh position={[x, rimHeight, z - edge]}>
         <boxGeometry args={[size + 0.1, 0.08, 0.1]} />
-        <meshStandardMaterial color="#fff2cd" roughness={0.5} />
+        <meshStandardMaterial color={TRIM} roughness={0.5} />
       </mesh>
     </group>
   );
 }
 
-export function Cabinet({ session }: { session: ClawSession }) {
+export function Cabinet({ session }: { session: MachineLook }) {
   const { machine } = session;
   const { halfWidth, halfDepth, height } = machine;
   const geometry = useMemo(() => createBodyGeometry(machine), [machine]);
-  const bulbs = useMemo(() => bulbPositions(machine).body, [machine]);
+  const backlight = useRef<MeshStandardMaterial>(null);
+  const wall = useMemo(() => createWallTexture(THEMES[machine.id]), [machine]);
   useEffect(() => () => geometry.dispose(), [geometry]);
+  useEffect(() => () => wall.dispose(), [wall]);
+  useFrame(() => {
+    if (backlight.current)
+      backlight.current.emissiveIntensity = session.power * 0.24;
+  });
 
   return (
     <>
       <mesh geometry={geometry} receiveShadow>
-        <meshStandardMaterial vertexColors roughness={0.6} />
+        <meshStandardMaterial vertexColors roughness={0.35} />
       </mesh>
-      <Bulbs session={session} positions={bulbs} />
+      <mesh position={[0, height / 2, -halfDepth]} receiveShadow>
+        <planeGeometry args={[halfWidth * 2, height]} />
+        <meshStandardMaterial
+          ref={backlight}
+          map={wall}
+          emissive="#ffffff"
+          emissiveMap={wall}
+          emissiveIntensity={0}
+          roughness={0.9}
+        />
+      </mesh>
+      <LightStrips session={session} part="body" />
       <Controls session={session} />
       <ChuteRim session={session} />
       {[-1, 1].map(side => (
@@ -299,7 +327,7 @@ export function MachineLights({ session }: { session: ClawSession }) {
 
   return (
     <>
-      <hemisphereLight ref={ambient} args={['#ffffff', '#e0b488', 1.35]} />
+      <hemisphereLight ref={ambient} args={['#ffffff', '#d9c9d6', 1.35]} />
       <directionalLight
         ref={sun}
         position={[-4, 13, 7]}
