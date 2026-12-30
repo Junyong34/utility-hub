@@ -34,8 +34,9 @@ test('year_end_policy_boundaries_distinguish_2026_12_31_and_2027_01_01', () => {
   const dsrEnd = getDsrPolicyFor('2026-12-31');
   const dsrNext = getDsrPolicyFor('2027-01-01');
   assert.equal(dsrEnd.isOutdated, false);
-  assert.equal(dsrNext.isOutdated, true);
-  assert.equal(dsrNext.effectiveTo, '2026-12-31');
+  assert.equal(dsrNext.isOutdated, false);
+  assert.equal(dsrNext.effectiveTo, '2027-06-30');
+  assert.equal(getDsrPolicyFor('2027-07-01').isOutdated, true);
 
   // 2. 주택구입 정책대출
   const purchaseBase = {

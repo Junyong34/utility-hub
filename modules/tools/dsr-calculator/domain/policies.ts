@@ -14,7 +14,10 @@ import type {
  *   https://better.fsc.go.kr/fsc_new/status/adminMap/OpertnDetail.do?muNo=145&postNo=4215&stNo=11
  *   적용 금리는 2026-12-10 발표문의 '현행' 표 기준 https://www.fsc.go.kr/no010101/88341
  *   은행권 DSR 40% 유지는 2026-08-13 금융 종합대책 https://www.fsc.go.kr/no010101/87517
- * - 2027년 상반기는 지방 2단계 유지만 발표됐고 스트레스 금리는 2026년 12월 말 고시 예정이라 넣지 않았습니다.
+ * - 2027-h1: 2026-12-10 발표문의 2027년 상반기 표. 수도권·규제지역 주담대는 상·하한이 모두 3.0%,
+ *   그 외는 하한 1.5%~상한 3.0%입니다. 5년 내 최고 가계대출 금리(2022년 12월 5.64%)와
+ *   2026년 11월 금리(5.11%)의 차이가 0.53%p라 그 외 대출은 하한 1.5%를 적용합니다. (확인일 2026-12-30)
+ *   https://www.fsc.go.kr/no010101/88341
  */
 export const DSR_POLICY_PRESETS = {
   '2025-h2': {
@@ -91,6 +94,35 @@ export const DSR_POLICY_PRESETS = {
     localMortgageStageFactor: 0.5,
     localMortgageNote:
       '지방 주담대는 2026년 하반기에도 2단계 수준을 유지합니다.',
+  },
+  '2027-h1': {
+    version: '2027-h1',
+    checkedAt: '2026-12-30',
+    sources: [
+      {
+        label: '금융위 2027년 상반기 운영방향',
+        url: 'https://www.fsc.go.kr/no010101/88341',
+      },
+      {
+        label: '은행연합회 스트레스 금리 공시',
+        url: 'https://portal.kfb.or.kr/fingoods/stress_loan_overview.php',
+      },
+      {
+        label: '금융위 차주단위 DSR',
+        url: 'https://www.fsc.go.kr/po040200/78432',
+      },
+    ],
+    label: '2027년 상반기 정책',
+    effectiveFrom: '2027-01-01',
+    effectiveTo: '2027-06-30',
+    regulatoryLimit: 40,
+    generalStressRateFloor: 1.5,
+    capitalMortgageStressRateFloor: 3,
+    creditThreshold: 100_000_000,
+    defaultStageFactor: 1,
+    localMortgageStageFactor: 0.5,
+    localMortgageNote:
+      '지방 주담대는 2027년 상반기에도 2단계 수준을 유지합니다.',
   },
 } as const satisfies Record<
   string,

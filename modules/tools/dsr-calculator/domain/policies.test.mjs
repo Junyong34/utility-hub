@@ -29,6 +29,12 @@ const H2_2026 = {
   effectiveTo: '2026-12-31',
 };
 
+const H1_2027 = {
+  version: '2027-h1',
+  effectiveFrom: '2027-01-01',
+  effectiveTo: '2027-06-30',
+};
+
 test('시행일 당일부터 종료일 당일까지 해당 정책을 선택한다', () => {
   assert.deepEqual(
     [
@@ -39,17 +45,27 @@ test('시행일 당일부터 종료일 당일까지 해당 정책을 선택한�
       '2026-07-01',
       '2026-12-11',
       '2026-12-31',
+      '2027-01-01',
+      '2027-06-30',
     ].map(selectPolicy),
-    [H2_2025, H2_2025, H1_2026, H1_2026, H2_2026, H2_2026, H2_2026].map(
-      policy => ({ ...policy, isOutdated: false })
-    )
+    [
+      H2_2025,
+      H2_2025,
+      H1_2026,
+      H1_2026,
+      H2_2026,
+      H2_2026,
+      H2_2026,
+      H1_2027,
+      H1_2027,
+    ].map(policy => ({ ...policy, isOutdated: false }))
   );
 });
 
 test('마지막 정책이 끝난 뒤의 날짜는 최신 정책을 주고 미반영으로 알린다', () => {
-  assert.deepEqual(['2027-01-01', '2030-05-05'].map(selectPolicy), [
-    { ...H2_2026, isOutdated: true },
-    { ...H2_2026, isOutdated: true },
+  assert.deepEqual(['2027-07-01', '2030-05-05'].map(selectPolicy), [
+    { ...H1_2027, isOutdated: true },
+    { ...H1_2027, isOutdated: true },
   ]);
 });
 
@@ -74,6 +90,35 @@ test('getKstIsoDate는 UTC 시각을 한국 날짜(YYYY-MM-DD)로 변환한다',
   assert.equal(getKstIsoDate(new Date('2026-06-30T14:59:59Z')), '2026-06-30');
   assert.equal(getKstIsoDate(new Date('2026-06-30T15:00:00Z')), '2026-07-01');
   assert.equal(getKstIsoDate(new Date('2026-12-31T15:00:00Z')), '2027-01-01');
+});
+
+test('2027년 상반기에도 2026년 하반기와 같은 스트레스 금리를 적용한다', () => {
+  const appliedRates = policyVersion =>
+    [
+      { loanType: 'mortgage', regionType: 'capital' },
+      { loanType: 'mortgage', regionType: 'local' },
+      { loanType: 'credit', regionType: 'none', balance: 100_000_001 },
+    ].map(
+      loan =>
+        resolveDsrPolicy({
+          policyVersion,
+          lenderGroup: 'bank',
+          existingLoans: [],
+          newLoan: {
+            id: 'new-loan',
+            name: '신규 대출',
+            balance: 300_000_000,
+            annualRate: 4.2,
+            termMonths: 360,
+            repaymentMethod: 'equal-payment',
+            rateType: 'variable',
+            ...loan,
+          },
+        }).appliedStressRate
+    );
+
+  assert.deepEqual(appliedRates('2027-h1'), [3, 0.75, 1.5]);
+  assert.deepEqual(appliedRates('2026-h2'), appliedRates('2027-h1'));
 });
 
 test('2026년 하반기에도 수도권 3.0%와 지방 0.75% 스트레스 금리를 적용한다', () => {

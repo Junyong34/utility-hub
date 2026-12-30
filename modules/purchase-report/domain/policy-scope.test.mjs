@@ -22,8 +22,8 @@ test('policy registry separates explicit end dates from internal review dates an
   }
 });
 
-test('evaluatePolicyScope allows mortgage limit judgment on 2026-12-15 and 2026-12-31 for no-house buyer', () => {
-  for (const date of ['2026-12-15', '2026-12-31']) {
+test('evaluatePolicyScope allows mortgage limit judgment through 2027-06-30 for no-house buyer', () => {
+  for (const date of ['2026-12-15', '2026-12-31', '2027-01-01', '2027-06-30']) {
     const scope = evaluatePolicyScope({
       applicationDate: date,
       regionCode: '28185',
@@ -37,9 +37,9 @@ test('evaluatePolicyScope allows mortgage limit judgment on 2026-12-15 and 2026-
   }
 });
 
-test('evaluatePolicyScope withholds mortgage limit judgment on 2027-01-01 while keeping manual repayment available', () => {
+test('evaluatePolicyScope withholds mortgage limit judgment on 2027-07-01 while keeping manual repayment available', () => {
   const scope = evaluatePolicyScope({
-    applicationDate: '2027-01-01',
+    applicationDate: '2027-07-01',
     regionCode: '28185',
     ownedHouseCount: 0,
   });

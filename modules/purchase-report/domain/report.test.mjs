@@ -83,10 +83,10 @@ test('scenario presets apply non-cumulatively to original input and decompose mo
   );
 });
 
-test('withholds mortgage limit judgment and eligibility verdict on 2027-01-01 while allowing 2026-12-31 boundary and preserving manual loan repayment', () => {
+test('withholds mortgage limit judgment and eligibility verdict on 2027-07-01 while allowing 2027-06-30 boundary and preserving manual loan repayment', () => {
   const onBoundary = calculatePurchaseReport({
     ...SAMPLE_FEASIBILITY_INPUT,
-    applicationDate: '2026-12-31',
+    applicationDate: '2027-06-30',
   });
   assert.equal(onBoundary.policyScope.dsrStatus, 'verified');
   assert.equal(onBoundary.policyScope.canJudgeMortgageLimit, true);
@@ -95,7 +95,7 @@ test('withholds mortgage limit judgment and eligibility verdict on 2027-01-01 wh
   const afterBoundary = calculatePurchaseReport({
     ...SAMPLE_FEASIBILITY_INPUT,
     heldCashWon: 500_000_000,
-    applicationDate: '2027-01-01',
+    applicationDate: '2027-07-01',
   });
 
   assert.equal(afterBoundary.policyScope.dsrStatus, 'needs-verification');
@@ -348,7 +348,7 @@ test('compares desired loan vs valid limit while preserving over-limit input and
 
   const heldReport = calculatePurchaseReport({
     ...SAMPLE_FEASIBILITY_INPUT,
-    applicationDate: '2027-01-01',
+    applicationDate: '2027-07-01',
     desiredLoanWon: 500_000_000,
   });
 

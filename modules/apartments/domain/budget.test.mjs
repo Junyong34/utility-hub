@@ -99,7 +99,7 @@ test('cash_only_search_restores_the_entered_income_without_borrowing', () => {
   const result = solveApartmentBudget({
     budget,
     regionCode: GANGSEO,
-    asOfDate: '2027-01-01',
+    asOfDate: '2027-07-01',
   });
   assert.deepEqual(budget, saved);
   assert.deepEqual(result, solve({ ...NO_HOUSE, annualIncomeWon: 0 }));
@@ -117,8 +117,8 @@ test('budget_marks_loan_rules_as_outdated_after_the_checked_period', () => {
     solveApartmentBudget({ budget: NO_HOUSE, regionCode: GANGSEO, asOfDate })
       .loanRulesCheckedUntil;
 
-  assert.equal(at('2026-12-31'), null);
-  assert.equal(at('2027-01-01'), '2026-12-31');
+  assert.equal(at('2027-06-30'), null);
+  assert.equal(at('2027-07-01'), '2027-06-30');
 });
 
 test('unknown_region_has_no_budget_result', () => {
@@ -167,7 +167,7 @@ test('budget_explains_the_binding_limit_at_the_selected_price', () => {
   }
 });
 test('budget_withholds_unverified_loan_prices_but_keeps_cash_only_search', () => {
-  const asOfDate = '2027-01-01';
+  const asOfDate = '2027-07-01';
   const get = annualIncomeWon =>
     solveApartmentBudget({
       regionCode: GANGSEO,

@@ -389,10 +389,10 @@ test('senior_debt_reduces_ltv_limit_and_first_month_payment_matches_loan_calcula
 
 test('outdated_policy_date_sets_is_outdated_flag_and_invalid_region_throws', () => {
   const outdated = calculateMortgageLimit(
-    createInput({ asOfDate: '2027-01-01' })
+    createInput({ asOfDate: '2027-07-01' })
   );
   assert.equal(outdated.policySelection.isOutdated, true);
-  assert.equal(outdated.policySelection.preset.version, '2026-h2');
+  assert.equal(outdated.policySelection.preset.version, '2027-h1');
 
   assert.throws(
     () => calculateMortgageLimit(createInput({ regionCode: '99999' })),
