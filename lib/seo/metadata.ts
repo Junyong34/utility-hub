@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 import { BRAND_ASSET_VERSION } from '../../config/brand.ts';
 import { SITE_CONFIG } from '../../config/site.ts';
-import type { SEOMetadata, OpenGraphImage } from '../../types/seo.ts';
-import { buildCustomOgImagePath } from './og.ts';
+import type { SEOMetadata } from '../../types/seo.ts';
 import { resolveBlogPostOgImage } from './og-policy.ts';
 
 export { SITE_CONFIG } from '../../config/site.ts';
@@ -171,68 +170,4 @@ export function generateBlogPostMetadata(post: {
     tags: post.tags,
     keywords: post.tags,
   });
-}
-
-/**
- * 페이지네이션 메타데이터 생성
- */
-export function generatePaginationMetadata(
-  baseTitle: string,
-  baseDescription: string,
-  page: number,
-  totalPages: number,
-  basePath: string
-): Metadata {
-  const title = page > 1 ? `${baseTitle} - 페이지 ${page}` : baseTitle;
-  const url =
-    page > 1
-      ? `${SITE_CONFIG.url}${basePath}?page=${page}`
-      : `${SITE_CONFIG.url}${basePath}`;
-
-  const metadata = generateMetadata({
-    title,
-    description: baseDescription,
-    canonical: url,
-  });
-
-  // prev/next 링크 추가 (페이지네이션 SEO)
-  const paginationAlternates: Record<string, string> = {
-    canonical: url,
-  };
-
-  if (page > 1) {
-    const prevUrl =
-      page === 2
-        ? `${SITE_CONFIG.url}${basePath}`
-        : `${SITE_CONFIG.url}${basePath}?page=${page - 1}`;
-    paginationAlternates.prev = prevUrl;
-  }
-
-  if (page < totalPages) {
-    const nextUrl = `${SITE_CONFIG.url}${basePath}?page=${page + 1}`;
-    paginationAlternates.next = nextUrl;
-  }
-
-  return {
-    ...metadata,
-    alternates: paginationAlternates as any, // eslint-disable-line @typescript-eslint/no-explicit-any
-  };
-}
-
-/**
- * Open Graph 이미지 생성 (동적 OG 이미지용)
- */
-export function createOGImage(
-  title: string,
-  description?: string
-): OpenGraphImage {
-  return {
-    url: `${SITE_CONFIG.url}${buildCustomOgImagePath({
-      title,
-      description,
-    })}`,
-    width: 1200,
-    height: 630,
-    alt: title,
-  };
 }

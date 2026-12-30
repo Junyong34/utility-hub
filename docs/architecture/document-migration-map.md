@@ -33,10 +33,9 @@
 | `docs/app-page/tools-page-lotto-structure.md`  | [docs/implementation/tools-page-lotto-structure.md](../implementation/tools-page-lotto-structure.md)   |
 | `docs/app-page/tools-page-saving-structure.md` | [docs/implementation/tools-page-saving-structure.md](../implementation/tools-page-saving-structure.md) |
 
-### Testing
+## 2026-12-30 일회성 작업 문서 정리
 
-| 이전 경로 | Canonical 경로 |
-| --------- | -------------- |
+이삿짐 계산기 최초 구현의 작업 분담은 [전체 계획](../plans/2026-12-24-moving-truck-calculator-plan.md)과 [규격 근거](../specs/tools/moving-truck-data-sources.md)에서 이어서 확인한다. 아파트 리포트 판정 오류 세 건의 수정 내역과 검증 기록은 [변경 이력](../../rules/changelog.md)에 남겼다.
 
 ## 결론
 

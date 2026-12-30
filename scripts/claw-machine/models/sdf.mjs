@@ -69,7 +69,7 @@ export class Model {
     this.p.push([f, k, c]);
     return this;
   }
-  m(fn, k, c) {
+  m(fn) {
     fn(1);
     fn(-1);
     return this;

@@ -53,14 +53,6 @@ export function createDsrQueryParsers(date: string = getKstIsoDate()) {
 
 export const DSR_QUERY_PARSERS = createDsrQueryParsers();
 
-export interface DsrQueryState {
-  income: number | null;
-  policy: DsrPolicyVersion;
-  calculated: boolean;
-  newLoan: DsrLoanInput;
-  existingLoans: DsrLoanInput[];
-}
-
 export interface DsrShareUrlState {
   income: number;
   policy: DsrPolicyVersion;

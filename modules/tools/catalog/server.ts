@@ -10,11 +10,9 @@ import {
   buildToolsMainMetadata,
 } from './domain/metadata.ts';
 import {
-  buildToolApplicationSchema,
   buildToolStructuredData,
   buildToolSubPageStructuredData,
   buildToolsMainStructuredData,
-  type ToolApplicationSchema,
   type ToolStructuredData,
   type ToolStructuredDataItem,
   type ToolStructuredDataValidationResult,
@@ -64,16 +62,6 @@ function toStructuredDataArray({
 
 export function generateToolsMainMetadata(): Metadata {
   return buildToolsMainMetadata(CATALOG_SITE_CONTEXT);
-}
-
-export function getToolUrl(toolId: string): string {
-  return `${SITE_CONFIG.url}/tools/${toolId}`;
-}
-
-export function createToolApplicationSchema(
-  tool: ToolConfig
-): ToolApplicationSchema {
-  return buildToolApplicationSchema(SITE_CONFIG, tool);
 }
 
 export function createToolStructuredData(toolId: string): ToolStructuredData {

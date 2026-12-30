@@ -28,8 +28,6 @@ export const OG_COLORS = {
   'beige-deep': '#DFC99E',
 } as const;
 
-export type OgColorToken = keyof typeof OG_COLORS;
-
 /* ── Theme Preset ── */
 export interface OgThemePreset {
   name: string;
@@ -153,8 +151,4 @@ export function resolveThemePreset(presetName?: string): OgThemePreset {
 
 export function resolveBlogCategoryPresetName(categorySlug: string): string {
   return BLOG_CATEGORY_THEME_MAP[categorySlug] ?? DEFAULT_THEME_PRESET;
-}
-
-export function resolveBlogCategoryTheme(categorySlug: string): OgThemePreset {
-  return resolveThemePreset(resolveBlogCategoryPresetName(categorySlug));
 }

@@ -159,8 +159,7 @@ function trex() {
 function brachio() {
   const m = new Model();
   const CR = 1,
-    DK = 2,
-    MO = 3;
+    DK = 2;
   m.u(ell([0.25, 0.98, 0], [0.78, 0.5, 0.48]), 0.15);
   m.u(ell([-0.22, 1.06, 0], [0.46, 0.5, 0.45]), 0.2);
   m.chain(
@@ -270,7 +269,6 @@ function brachio() {
   m.paint = (x, y, z, n) => {
     const X = x + 0.76,
       Z = z - 0.14,
-      lx = X * fz - Z * fx,
       lz = X * fx + Z * fz;
     if (y > 2.35) {
       if (y < 2.62 && lz > 0.2 && n[1] < 0.55) return CR;
@@ -463,8 +461,7 @@ function tri() {
   ];
   m.paint = (x, y, z, n) => {
     const [u, v, w] = FR(x, y, z),
-      r = Math.hypot(u, v),
-      a = Math.atan2(v, Math.abs(u));
+      r = Math.hypot(u, v);
     if (fr(x, y, z) < 0.03 && z < 0.62 && r > 0.36) {
       if (n[1] * St * 1 + w * 0 > -9 && -n[1] * -St + n[2] * Ct > 0.2) {
         const c = [0.46, 0.42];

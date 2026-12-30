@@ -7,7 +7,6 @@ import {
 } from '../public.ts';
 
 /** 매매가 입력은 11자리(999억 원대)까지 받는다. */
-export const MAX_SALE_PRICE = 99_999_999_999;
 const SALE_PRICE_TEXT_PATTERN = /^\d{0,11}$/;
 
 /** 금액 입력칸에서 숫자만 남긴다. */

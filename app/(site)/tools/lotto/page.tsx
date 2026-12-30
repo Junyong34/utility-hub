@@ -28,10 +28,6 @@ import { PaperPageShell } from '@/shared/ui/paper-page-shell';
 assertToolStructuredData('lotto');
 const TOOL_NAVIGATION_ITEMS = listToolNavigationItems();
 
-/**
- * 로또 페이지 메타데이터
- * lib/tools에서 자동 생성
- */
 export const metadata: Metadata = generateToolMetadata('lotto');
 
 /**

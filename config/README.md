@@ -6,6 +6,9 @@
 
 - `site.ts`: 브라우저에 공개해도 되는 서비스 이름, URL, 사이트 검증 ID, 웹 분석 ID
 - `env/public.ts`: `NEXT_PUBLIC_*` 값의 기본값과 정규화
+- `brand.ts`: 브랜드 자산 버전
+- `env/public-data.server.ts`: 공공데이터와 주소 검색·좌표 변환 키
+- `runtime/verification.server.ts`: 개발·테스트용 시나리오와 샘플 자료 허용 범위
 - `env/ga4.server.ts`: GA4 서버 자격 증명의 지연 검증과 private key 정규화
 - `runtime/server.ts`: 개발, 번들 분석, Netlify/AWS 실행 환경 해석
 
@@ -17,7 +20,7 @@
 
 - `next.config.ts`: Next.js 이미지, 빌드, 보안 응답 헤더의 canonical owner
 - `netlify.toml`: Netlify 빌드 환경과 `/og-images/*` 정적 자산 캐시 정책만 소유
-- `playwright*.config.ts`: 테스트 서버와 테스트 종류별 실행 범위
+- `playwright.config.ts`: 테스트 서버와 테스트 종류별 실행 범위
 - `tsconfig.json`, `eslint.config.mjs`, `components.json`: 컴파일, 경계 규칙, shadcn 생성 경로
 
 같은 보안 헤더를 `next.config.ts`와 `netlify.toml`에 중복 선언하지 않습니다. Netlify Next.js adapter가 애플리케이션 응답 헤더를 전달하며, 배포 플랫폼에만 필요한 정적 파일 정책만 `netlify.toml`에 둡니다.

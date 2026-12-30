@@ -11,10 +11,8 @@ const postsDirectory = path.join(process.cwd(), 'content/posts');
 /**
  * 카테고리 슬러그를 한국어 이름으로 변환
  */
-const CATEGORY_NAMES: Record<string, string> = BLOG_CATEGORY_NAMES;
-
 export function getCategoryName(categorySlug: string): string {
-  return CATEGORY_NAMES[categorySlug] || categorySlug;
+  return BLOG_CATEGORY_NAMES[categorySlug] || categorySlug;
 }
 
 /**
@@ -232,30 +230,6 @@ export function getAllPostSlugs(): Array<{
 
     return [{ slug, categorySlug }];
   });
-}
-
-/**
- * 특정 태그를 가진 포스트들을 가져옵니다
- */
-export function getPostsByTag(tag: string): BlogPostSummary[] {
-  const allPosts = getAllPosts();
-  return allPosts.filter(post =>
-    post.tags.some(t => t.toLowerCase() === tag.toLowerCase())
-  );
-}
-
-/**
- * 모든 태그 목록을 가져옵니다 (중복 제거)
- */
-export function getAllTags(): string[] {
-  const allPosts = getAllPosts();
-  const tagsSet = new Set<string>();
-
-  allPosts.forEach(post => {
-    post.tags.forEach(tag => tagsSet.add(tag));
-  });
-
-  return Array.from(tagsSet).sort();
 }
 
 /**

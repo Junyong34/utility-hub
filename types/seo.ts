@@ -152,23 +152,6 @@ export interface SEOMetadata {
 }
 
 /**
- * Canonical URL 설정
- */
-export interface CanonicalConfig {
-  url: string;
-  trailingSlash?: boolean; // 기본값: false
-  removeQueryParams?: string[]; // 제거할 쿼리 파라미터 목록
-}
-
-/**
- * hreflang 설정
- */
-export interface AlternateLink {
-  hreflang: string; // 예: 'ko', 'en', 'x-default'
-  href: string;
-}
-
-/**
  * 사이트맵 URL 엔트리
  */
 export interface SitemapEntry {
@@ -196,53 +179,6 @@ export interface RobotRule {
   allow?: string | string[];
   disallow?: string | string[];
   crawlDelay?: number;
-}
-
-/**
- * Open Graph 이미지 설정
- */
-export interface OpenGraphImage {
-  url: string;
-  width?: number;
-  height?: number;
-  alt?: string;
-  type?: string;
-}
-
-/**
- * 페이지네이션 SEO 설정
- */
-export interface PaginationSEO {
-  currentPage: number;
-  totalPages: number;
-  baseUrl: string;
-  prevUrl?: string;
-  nextUrl?: string;
-}
-
-/**
- * 이미지 SEO 속성
- */
-export interface ImageSEO {
-  src: string;
-  alt: string;
-  title?: string;
-  width?: number;
-  height?: number;
-  loading?: 'lazy' | 'eager';
-}
-
-/**
- * RSS 피드 아이템
- */
-export interface RSSFeedItem {
-  title: string;
-  description: string;
-  link: string;
-  pubDate: string;
-  author?: string;
-  categories?: string[];
-  guid?: string;
 }
 
 /**

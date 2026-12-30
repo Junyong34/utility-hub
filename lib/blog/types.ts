@@ -1,4 +1,3 @@
-import type { HomeFeaturedMeta } from '@/types/home';
 import type { AgeBand, IndoorOutdoor, RegionSlug } from '@/types/place-source';
 
 export interface BlogPostMetadata {
@@ -14,7 +13,7 @@ export interface BlogPostMetadata {
   ogImage?: string;
   /** 목록 카드 전용 16:10 썸네일 경로 (공유 OG와 분리) */
   thumbnail?: string;
-  homeFeatured?: HomeFeaturedMeta;
+  homeFeatured?: { hotRank: number; badge?: string };
   /** 글이 다루는 장소 ID. 종료된 장소 주소의 리디렉션 계약에서 확인한다. */
   placeIds?: string[];
   /** 연관 수도권 지역 슬러그 */

@@ -1,6 +1,6 @@
 # 3D 이삿짐 톤수 계산기 개발 계획
 
-2026-12-24 · 기준 커밋 `02a2e8c` · 계획 단계 · [상세 스펙과 수용 테스트 T01~T15](../specs/tools/moving-truck-calculator.md)
+2026-12-24 · 기준 커밋 `02a2e8c` · 최초 구현 계획 · [상세 스펙과 수용 테스트 T01~T15](../specs/tools/moving-truck-calculator.md)
 
 ## 1. 첫 출시와 개발 순서
 
@@ -19,9 +19,9 @@
 
 실제 사양 수집은 합성 자료로 B~E를 진행하는 동안 계속할 수 있다. 통합 전까지 공개 카탈로그와 새 페이지를 따로 배포하지 않는다. 기간은 A에서 규격 확보량과 저사양 기기 성능을 확인한 뒤 산정한다.
 
-### 여러 AI가 나눠 진행할 때
+### 구현 후 참고할 문서
 
-[병렬 작업 안내](./2026-12-24-moving-truck-calculator/README.md)에 작업별 계획, 공통 타입, 파일 소유권을 분리했다. 공통 기반(00)을 먼저 끝내면 기준 데이터·입력 변환·적재 계산·화면·3D 장면·안내 문구(01~06)를 동시에 진행할 수 있다. 연결과 출시 검증(07)은 마지막에 한다. 위 표의 선행 조건은 순서대로 진행할 때의 기준이며, 병렬로 진행할 때는 안내 문서의 시작 조건을 따른다.
+공통 타입은 `modules/tools/moving-truck-calculator/domain/types.ts`에서 관리한다. 데이터 변경은 [차량·품목 규격과 출처](../specs/tools/moving-truck-data-sources.md), 화면 변경은 [화면 스펙](../specs/tools/moving-truck-calculator-screen.md), 새 모양 추가는 [에셋 목록](../specs/tools/moving-truck-asset-catalog.md)을 따른다. 아래 체크리스트는 최초 계획이며 현재 구현 상태는 코드와 테스트에서 확인한다.
 
 ## 2. 변경 위치와 경계
 

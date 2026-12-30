@@ -1,4 +1,4 @@
-# Utility Hub 문서 인덱스
+# Zento 문서 지도
 
 문서는 기술 종류가 아니라 사용 목적에 따라 찾고 저장합니다. 새 문서를 만들기 전에 아래 표에서 canonical 위치를 먼저 선택하고, 기존 문서를 인용할 때는 이 인덱스의 현재 경로를 사용합니다.
 
@@ -32,6 +32,7 @@
 ### 도구
 
 - [3D 이삿짐 톤수 계산기 상세 스펙](./specs/tools/moving-truck-calculator.md)
+  - [차량·품목 규격과 출처](./specs/tools/moving-truck-data-sources.md)
   - [이삿짐 3D 에셋 목록](./specs/tools/moving-truck-asset-catalog.md): 품목·박스의 3D 모양과 색상을 추가하거나 바꿀 때
   - [3D 이삿짐 톤수 계산기 화면 스펙](./specs/tools/moving-truck-calculator-screen.md): 화면을 고칠 때 볼 구조, 상태, 변경 위치
 - [계산기 간 입력값 공유와 전체 초기화](./specs/tools/calculator-input-sharing/README.md)
@@ -56,7 +57,6 @@
 - [아파트 검색 목록과 단지 상세 재배치 계획](./plans/2026-12-16-apartment-panel-layout-plan.md)
 - [서울·경기 아파트 지역 선택 UI 개선 계획](./plans/2026-12-16-apartment-region-picker-plan.md)
 - [아파트 탐색 경기도 확대 계획](./plans/2026-12-17-apartment-gyeonggi-expansion-plan.md)
-- [아파트 탐색·매수 자금 리포트 판정 오류 3건 수정 계획](./plans/2026-12-18-apartment-report-correctness-plan.md)
 - [아파트 매수 전 토지거래허가와 입주 일정 확인 계획](./plans/2026-12-18-land-permit-plan.md)
 - [Zento 검색 색인·검색 결과 점검과 구현 계획](./plans/2026-12-22-zento-seo-audit-and-implementation-plan.md)
 - [Zento Google 파비콘과 아파트 매매 계산기 검색 개선 계획](./plans/2026-12-23-zento-google-favicon-and-purchase-calculator-plan.md)
@@ -80,7 +80,6 @@
   - [적재 화면 레이아웃과 3D 렌더링 개선 계획](./plans/2026-12-24-moving-truck-workspace-and-rendering-plan.md)
   - [가구 모양 개선 계획](./plans/2026-12-24-moving-truck-furniture-shape-plan.md)
   - [트럭에 실은 짐 꺼내 보기와 다시 싣기 계획](./plans/2026-12-24-moving-truck-exploded-view-plan.md)
-  - [여러 AI가 나눠 진행하는 병렬 작업 안내](./plans/2026-12-24-moving-truck-calculator/README.md)
 
 ## Implementation
 
@@ -92,6 +91,7 @@
 
 ## Testing
 
+- [이삿짐 톤수 계산기 사용성 검증](./testing/tools/2026-12-24-moving-truck-usability.md)
 - [계산기 레이아웃 테스트](./testing/tools/2026-12-14-calculator-layout.md)
 
 테스트 코드 위치는 성격에 따라 나눕니다.
@@ -106,7 +106,6 @@
 
 - [은행·금융기관 기호 참고](./reference/bank-symbols.md)
 - [Breadcrumb·콘텐츠 유지보수 가이드](./breadcrumb-and-content-maintenance-guide.md)
-- [gstack 매뉴얼](./manuals/gstack/README.md)
 - [Last Digit Game 문서](./tools/game/Last-Digit-Game.md)
 - [로또 데이터 분석 스펙](./tools/lotto/algorithms/data-analysis-spec.md)
 - [로또 AI 통계 알고리즘](./tools/lotto/algorithms/ai-statistical-algorithm.md)

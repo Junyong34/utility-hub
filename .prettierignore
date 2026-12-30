@@ -4,6 +4,12 @@ out
 dist
 build
 coverage
+
+# 로컬 브라우저 검증과 디자인 리뷰가 생성한 결과
+/.playwright-mcp/
+/.impeccable/critique/
+/test-results/
+
 *.min.js
 pnpm-lock.yaml
 package-lock.json

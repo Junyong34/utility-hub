@@ -1,6 +1,3 @@
-export const LOTTO_PHASE1_MODES = ['random', 'stats', 'date', 'mbti'] as const;
-export type LottoPhase1Mode = (typeof LOTTO_PHASE1_MODES)[number];
-
 export const LOTTO_RECOMMEND_MODES = [
   'random',
   'stats',
@@ -45,9 +42,3 @@ export const LOTTO_RECOMMEND_DEFAULTS = {
   mode: 'stats' as LottoRecommendMode,
   count: 5 as LottoRecommendCount,
 } as const;
-
-export interface LottoRecommendQueryState {
-  mode: LottoRecommendMode;
-  count: LottoRecommendCount;
-  numbers: number[][] | null;
-}
