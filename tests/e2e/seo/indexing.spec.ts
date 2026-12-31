@@ -167,6 +167,23 @@ test('an unlisted tool does not inherit the homepage canonical or OG URL', async
   expect(html).not.toMatch(PAGE_URL_TAG);
 });
 
+test('인형뽑기 게임은 검색에 나올 수 있고 사이트맵에 주소가 있다', async ({
+  request,
+}) => {
+  const response = await request.get('/tools/claw-machine-game');
+  expect(response.ok()).toBe(true);
+  const html = await response.text();
+  const directives = robotsDirectives(html);
+  expect(directives).toContain('index');
+  expect(directives).not.toContain('noindex');
+  expect(html).toMatch(
+    /<link\b[^>]*\srel="canonical"[^>]*\/tools\/claw-machine-game"/
+  );
+
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  expect(sitemap.match(/\/tools\/claw-machine-game<\/loc>/g)).toHaveLength(1);
+});
+
 test('a missing blog post returns a 404 with an unambiguous noindex directive', async ({
   request,
 }) => {

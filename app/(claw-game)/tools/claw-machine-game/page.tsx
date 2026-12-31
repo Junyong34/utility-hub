@@ -6,17 +6,14 @@ import {
   createManifestStructuredDataArray,
 } from '@/modules/tools/catalog/server';
 import { ClawMachineGame } from '@/modules/tools/claw-machine-game/client';
-import { CLAW_MACHINE_GAME_MANIFEST } from '@/modules/tools/claw-machine-game/public';
+import {
+  CLAW_MACHINE_GAME_MANIFEST,
+  MACHINE_IDS,
+} from '@/modules/tools/claw-machine-game/public';
 
-// /tools에서 게임을 열 수 있지만 정식 공개 전까지 검색 색인은 막는다.
-export const metadata: Metadata = {
-  ...createManifestMetadata(CLAW_MACHINE_GAME_MANIFEST),
-  robots: {
-    index: false,
-    follow: false,
-    googleBot: { index: false, follow: false },
-  },
-};
+export const metadata: Metadata = createManifestMetadata(
+  CLAW_MACHINE_GAME_MANIFEST
+);
 
 const AIM_TIPS = [
   {
@@ -54,8 +51,8 @@ export default function ClawMachineGamePage() {
       </a>
       <h1 className="mt-6 text-4xl font-bold">{name}</h1>
       <p className="mt-3 text-lg">
-        골목에서 발견한 젠토뽑기 가게예요. 설치 없이 무료로, 기계 여섯 대 중에
-        골라 뽑아 보세요. 아직 만들고 있는 시제품입니다.
+        골목에서 발견한 젠토뽑기 가게예요. 설치 없이 무료로, 기계{' '}
+        {MACHINE_IDS.length}대 중에 골라 뽑아 보세요.
       </p>
       <ClawMachineGame />
 

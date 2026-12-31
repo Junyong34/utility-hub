@@ -27,6 +27,7 @@ import {
   ChangerCard,
   DollBasket,
   MachineCard,
+  MusicButton,
   ShelfCard,
   ShopMap,
   WelcomeCard,
@@ -54,9 +55,11 @@ export function ShopScreen({
   isCalm,
   wallet,
   basket,
+  isMuted,
   leftDolls,
   onPlay,
   onTopUp,
+  onToggleMusic,
   onUnavailable,
   onExit,
 }: {
@@ -71,10 +74,12 @@ export function ShopScreen({
   isCalm: boolean;
   wallet: CoinWallet;
   basket: readonly DollId[];
+  isMuted: boolean;
   /** 하다가 나온 기계에 남아 있는 인형 */
   leftDolls: Readonly<Partial<Record<MachineId, readonly DollPlacement[]>>>;
   onPlay: (machine: MachineId) => void;
   onTopUp: () => void;
+  onToggleMusic: () => void;
   onUnavailable: () => void;
   onExit: () => void;
 }) {
@@ -156,6 +161,7 @@ export function ShopScreen({
           />
           <span className="tabular-nums">동전 {wallet.coins}개</span>
         </p>
+        <MusicButton isMuted={isMuted} onToggle={onToggleMusic} />
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col [@media(orientation:landscape)_and_(max-height:520px)]:flex-row">

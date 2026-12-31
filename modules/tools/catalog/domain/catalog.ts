@@ -62,6 +62,7 @@ export const TOOL_MANIFESTS = [
   MOVING_TRUCK_CALCULATOR_MANIFEST,
   JEONSE_VS_PURCHASE_CALCULATOR_MANIFEST,
   MORTGAGE_REFINANCE_CALCULATOR_MANIFEST,
+  CLAW_MACHINE_GAME_MANIFEST,
 ] as const satisfies readonly ToolManifest[];
 
 export type ToolId = (typeof TOOL_MANIFESTS)[number]['id'];
@@ -103,6 +104,7 @@ export const TOOL_CONFIGS: Record<string, ToolManifest> = {
     JEONSE_VS_PURCHASE_CALCULATOR_MANIFEST,
   [MORTGAGE_REFINANCE_CALCULATOR_MANIFEST.id]:
     MORTGAGE_REFINANCE_CALCULATOR_MANIFEST,
+  [CLAW_MACHINE_GAME_MANIFEST.id]: CLAW_MACHINE_GAME_MANIFEST,
 };
 
 export type ToolSectionId = 'real-estate' | 'living';
@@ -219,6 +221,7 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
     toolIds: [
       'savings-calculator',
       'lotto',
+      'claw-machine-game',
       'last-digit-game',
     ],
   },
@@ -274,21 +277,4 @@ export function listToolsByGroup(): ToolGroupWithTools[] {
     ...group,
     tools: toolIds.flatMap(toolId => items.filter(item => item.id === toolId)),
   })).filter(group => group.tools.length > 0);
-}
-
-/** 정식 등록 전에는 /tools 목록과 목록 내 검색에서만 인형뽑기를 보여 준다. */
-export function listToolsPageGroups(): ToolGroupWithTools[] {
-  const groups = listToolsByGroup();
-  const living = groups.find(group => group.id === 'living');
-  if (living) {
-    const lottoIndex = living.tools.findIndex(
-      tool => tool.id === LOTTO_MANIFEST.id
-    );
-    living.tools.splice(lottoIndex + 1, 0, {
-      ...toToolListItem(CLAW_MACHINE_GAME_MANIFEST),
-      description: '집게를 옮기고 돌려서 원하는 인형을 뽑아 보세요.',
-      badge: '베타',
-    });
-  }
-  return groups;
 }

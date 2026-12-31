@@ -157,6 +157,8 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
     '680b9513feed8c160298e156375839132092f413f13ca3a54a36d8ca56d09590',
   'mortgage-refinance-calculator':
     '5d5f523c9e5f0a45edf6d5421db37220848db273acc7c888dd1938757948999b',
+  'claw-machine-game':
+    'ff81e4dd1775c3fabaf040ddd073d6efa18441dae3b0cd2049b9381dbc8ea801',
 };
 
 function listFiles(directory) {
@@ -797,6 +799,20 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
         'mortgage-limit-calculator',
         'dsr-calculator',
       ],
+    },
+    {
+      id: 'claw-machine-game',
+      href: '/tools/claw-machine-game',
+      name: '인형뽑기 게임',
+      publishedAt: '2026-12-29',
+      category: 'other',
+      ogImage: '/og-images/claw-machine-game-og-image.webp',
+      badge: '베타',
+      faqCount: 7,
+      howToCount: 7,
+      applicationCategory: 'GameApplication',
+      estimatedTime: 'PT1M',
+      relatedTools: ['lotto', 'last-digit-game'],
     },
   ]);
 
