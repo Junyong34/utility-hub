@@ -87,7 +87,7 @@ test('생활 도구에 속한 도구를 선택하면 생활 도구 그룹이 cur
   assert.equal(result.currentGroup?.groupId, 'living');
   assert.deepEqual(
     result.currentGroup?.items.map(item => item.id),
-    ['savings-calculator', 'lotto', 'last-digit-game']
+    ['savings-calculator', 'lotto', 'claw-machine-game', 'last-digit-game']
   );
   assert.deepEqual(
     result.otherGroups.map(group => group.groupId),

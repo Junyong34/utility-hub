@@ -15,7 +15,7 @@
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | 메타데이터와 JSON-LD | `modules/tools/catalog/server.ts`의 `generateToolMetadata`, `assertToolStructuredData`, `getToolStructuredDataArray`와 `JsonLdMultiple`        |
 | 경로와 도구 전환     | `modules/tools/catalog/public.ts`의 `getToolBreadcrumbItems`, `listToolNavigationItems` 결과를 `ToolPageHeader`와 `ToolCatalogProvider`에 전달 |
-| 목록과 검색          | `app/(site)/tools/page.tsx`에서 `listToolsPageGroups()`로 그룹을 구성한다. 홈과 목록 JSON-LD는 `listToolsByGroup()`을 쓴다.                    |
+| 목록과 검색          | `app/(site)/tools/page.tsx`에서 `listToolsByGroup()`으로 그룹을 구성한다. 홈과 목록 JSON-LD도 같은 함수를 쓴다.                                |
 | OG 이미지            | `app/api/og/tools/[toolId]/route.ts`와 `lib/seo/og-policy.ts`에서 등록 ID와 이미지 우선순위를 확인한다.                                        |
 | 사이트맵             | `lib/seo/sitemap.ts`의 `collectToolEntries()`가 정식 등록된 도구를 수집한다. 하위 페이지는 별도로 결정한다.                                    |
 
@@ -23,7 +23,7 @@
 
 ## 3. 노출 예외와 입력 보호
 
-- 미등록 인형뽑기 베타는 `listToolsPageGroups()`에만 추가한 사례다. `createManifestMetadata`와 `createManifestStructuredDataArray`는 등록 전 manifest를 직접 받는다. 베타 등록만으로 색인을 허용하지 않는다.
+- 독립 레이아웃을 쓰는 도구(인형뽑기 게임)도 카탈로그에 등록한다. 페이지에서는 `createManifestMetadata`와 `createManifestStructuredDataArray`에 manifest를 직접 넘긴다.
 - 일반 계산기의 개인 입력은 [세션 공유 스펙](../specs/tools/calculator-input-sharing/README.md)을 따른다. 공유 URL이 필요한 경우, 미리보기와 명시적 적용을 구분하고 초기화 뒤 값이 되살아나지 않는지 검사한다.
 - 글과 함께 공개한다면 [브레드크럼·콘텐츠 관리](../breadcrumb-and-content-maintenance-guide.md)도 확인한다.
 

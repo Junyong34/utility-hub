@@ -9,7 +9,6 @@ import {
   listToolItems,
   listToolNavigationItems,
   listToolsByGroup,
-  listToolsPageGroups,
   type ToolGroup,
   type ToolGroupId,
   type ToolGroupWithTools,
@@ -34,7 +33,6 @@ export {
   listToolItems,
   listToolNavigationItems,
   listToolsByGroup,
-  listToolsPageGroups,
 };
 export type {
   ToolGroup,

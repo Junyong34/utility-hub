@@ -4,10 +4,6 @@ import { MACHINES } from './machines.ts';
 const machines = Object.values(MACHINES);
 const dollCounts = machines.flatMap(machine => machine.dollCounts);
 
-/**
- * 정식 등록 전에는 /tools 생활 도구에만 표시한다.
- * 사이트맵과 도구 전환 메뉴는 공개 단계에서 함께 연다.
- */
 export const CLAW_MACHINE_GAME_MANIFEST = {
   id: 'claw-machine-game',
   name: '인형뽑기 게임',
@@ -15,7 +11,7 @@ export const CLAW_MACHINE_GAME_MANIFEST = {
   shortName: '인형뽑기',
   breadcrumbLabel: '인형뽑기 게임',
   publishedAt: '2026-12-29',
-  updatedAt: '2026-12-30',
+  updatedAt: '2026-12-31',
   description:
     '설치 없이 브라우저에서 바로 하는 무료 3D 인형뽑기 게임입니다. 집게를 옮기고 돌려 직접 조준하고, 놓치면 이유를 알려 주어 연습하기 좋습니다. 가입과 결제가 없습니다.',
   keywords: [
@@ -28,6 +24,7 @@ export const CLAW_MACHINE_GAME_MANIFEST = {
     '온라인 크레인 게임',
   ],
   category: 'other',
+  badge: '베타',
   icon: 'Gamepad2',
   ogImage: '/og-images/claw-machine-game-og-image.webp',
   features: [

@@ -51,6 +51,7 @@ const EXPECTED_TOOL_IDS = [
   'moving-truck-calculator',
   'jeonse-vs-purchase-calculator',
   'mortgage-refinance-calculator',
+  'claw-machine-game',
 ];
 
 const EXPECTED_MANIFEST_DIGESTS = {
@@ -105,6 +106,8 @@ const EXPECTED_MANIFEST_DIGESTS = {
     '680b9513feed8c160298e156375839132092f413f13ca3a54a36d8ca56d09590',
   'mortgage-refinance-calculator':
     '5d5f523c9e5f0a45edf6d5421db37220848db273acc7c888dd1938757948999b',
+  'claw-machine-game':
+    'ff81e4dd1775c3fabaf040ddd073d6efa18441dae3b0cd2049b9381dbc8ea801',
 };
 
 function sortSerializableValue(value) {
@@ -158,20 +161,19 @@ test('catalog 등록은 유일한 공개 route와 존재하는 related tool만 �
   assert.equal(idSet.size, ids.length);
 
   for (const manifest of TOOL_MANIFESTS) {
-    assert.equal(
+    const pages = ['(site)', '(claw-game)'].filter(group =>
       existsSync(
         path.join(
           REPOSITORY_ROOT,
           'app',
-          '(site)',
+          group,
           'tools',
           manifest.id,
           'page.tsx'
         )
-      ),
-      true,
-      `${manifest.id} 공개 route가 없습니다.`
+      )
     );
+    assert.equal(pages.length, 1, `${manifest.id} 공개 route가 없습니다.`);
 
     for (const relatedToolId of manifest.relatedTools ?? []) {
       assert.equal(
@@ -371,6 +373,13 @@ test('client navigation DTO는 전체 FAQ와 HowTo를 노출하지 않는다', (
       shortName: '주담대 갈아타기',
       category: 'calculator',
       href: '/tools/mortgage-refinance-calculator',
+    },
+    {
+      id: 'claw-machine-game',
+      name: '인형뽑기 게임',
+      shortName: '인형뽑기',
+      category: 'other',
+      href: '/tools/claw-machine-game',
     },
   ]);
 });

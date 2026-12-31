@@ -3,7 +3,7 @@ import { JsonLdMultiple } from '@/components/seo';
 import { ToolsPageClient } from '@/modules/tools/catalog/client';
 import {
   isValidToolId,
-  listToolsPageGroups,
+  listToolsByGroup,
 } from '@/modules/tools/catalog/public';
 import {
   generateToolsMainMetadata,
@@ -20,7 +20,7 @@ export const metadata: Metadata = generateToolsMainMetadata();
  * TOOL_GROUPS → ToolGroupWithTools 변환 (서버 사이드)
  * icon 컴포넌트(함수)는 Client 경계를 넘길 수 없으므로 iconName(문자열)만 전달
  */
-const TOOL_GROUPS_WITH_TOOLS = listToolsPageGroups();
+const TOOL_GROUPS_WITH_TOOLS = listToolsByGroup();
 const HAS_BROKERAGE_CALCULATOR = isValidToolId('brokerage-fee-calculator');
 
 /**
