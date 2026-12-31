@@ -583,7 +583,7 @@ export default function FaqPage() {
                 href="/home-buying"
                 className="text-primary-text hover:underline"
               >
-                매매 준비
+                매매 비용
               </Link>
               {/* 다중 루트 레이아웃 스크립트 격리를 위한 전체 문서 이동 */}
               <a

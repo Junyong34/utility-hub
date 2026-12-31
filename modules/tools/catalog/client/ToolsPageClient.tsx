@@ -43,7 +43,7 @@ const GROUP_HUB_LINKS: Partial<
 > = {
   'purchase-costs': {
     href: '/home-buying',
-    label: '매매 준비 허브 보기',
+    label: '매매 비용 보기',
   },
   'loans-rates': {
     href: '/mortgage-rates',

@@ -9,7 +9,7 @@
 - [DSR 정책표](../../modules/tools/dsr-calculator/domain/policies.ts)의 `DSR_POLICY_PRESETS`에는 기간을 양 끝 포함으로 넣는다. [담보 정책표](../../modules/tools/mortgage-limit-calculator/domain/policies.ts)의 `MORTGAGE_POLICY_PERIODS`는 새 시행일 순서로 추가한다. 앞선 항목은 다음 시행일 전날까지 적용한다. `reviewBy`는 내부 점검일이다.
 - [정책 점검 작업](../../.github/workflows/check-loan-policies.yml)은 평일 09:15 KST, 정책 관련 PR과 수동 실행 시 기간과 한도 테스트를 돌린다. [경고 스크립트](../../scripts/check-loan-review.mjs)는 14일 전부터 Actions 실행 내역에 경고를 기록한다. 직접 실행할 때는 `node --experimental-strip-types scripts/check-loan-review.mjs`를 쓴다. 자동으로 정책을 게시하거나 외부로 메시지를 보내지 않는다.
 - 등록한 다음 기간을 배포할 때는 시행일 직전과 직후, 기존 미등록 기간의 예시를 점검한다. FAQ와 공개 메타데이터가 바뀌면 값을 대조하고 `tests/contracts/{public-surface,tool-catalog}.test.mjs`의 해당 도구 계약을 갱신한다. 제도 변경으로 입력 항목이나 산식이 달라지면 정책표 외에 계산과 검증도 함께 수정한다.
-- 최초 설계에서 모바일은 첫 단지 카드가 보이는 것을 기준으로 정했다. 기존 375px 회귀 검사에서 요구하던 3개 대신 첫 카드를 확인한다. 검색 버튼의 문구는 기존 ‘살 수 있는 집 보기’를 유지했다. 아래 화면 예시는 기획 당시의 문안이다.
+- 최초 설계에서 모바일은 첫 단지 카드가 보이는 것을 기준으로 정했다. 기존 375px 회귀 검사에서 요구하던 3개 대신 첫 카드를 확인한다. 2026-12-31부터는 예산 입력을 접어 두고 제목을 누르면 펼친다. 검색 버튼의 문구는 기존 ‘살 수 있는 집 보기’를 유지했다. 아래 화면 예시는 기획 당시의 문안이다.
 
 **예산을 입력하기 전에 어떤 대출을 가정하는지 알리고, 계산한 뒤에는 어떤 조건 때문에 이 가격까지 검색하는지 보여준다.** 집값을 모르는 사람은 예산부터, 살 집을 정한 사람은 그 집의 대출과 필요 현금부터 확인할 수 있게 한다.
 

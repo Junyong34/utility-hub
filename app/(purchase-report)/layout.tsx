@@ -126,7 +126,7 @@ export default function PurchaseReportRootLayout({
                 href="/home-buying"
                 className="transition-colors hover:text-foreground"
               >
-                매매 준비
+                매매 비용
               </a>
             </nav>
           </div>

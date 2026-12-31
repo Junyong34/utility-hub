@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
-import Link from 'next/link';
 // 글자 범위별로 나뉜 폰트라 화면에 쓰인 조각만 받는다.
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '../globals.css';
@@ -24,6 +23,7 @@ import { createGoogleTagScript } from '@/shared/client/google-tag';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import { Providers } from '../providers';
 import { NAV_ITEMS } from '@/components/layout/nav-config';
+import { NavItemLink } from '@/components/layout/nav-item-link';
 
 const isDevelopment = isDevelopmentRuntime();
 const disableExternalScripts = isExternalScriptsDisabled();
@@ -162,9 +162,9 @@ export default function RootLayout({
             */}
             <nav aria-label="사이트 내비게이션 링크" className="sr-only">
               {NAV_ITEMS.map(item => (
-                <Link key={item.href} href={item.href}>
+                <NavItemLink key={item.href} item={item}>
                   {item.name}
-                </Link>
+                </NavItemLink>
               ))}
             </nav>
           </NuqsAdapter>

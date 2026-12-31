@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { ChevronDown } from 'lucide-react';
 import { LoanCriteria } from '@/modules/tools/mortgage-limit-calculator/ui';
 import { type MortgageLimitResult } from '@/modules/tools/mortgage-limit-calculator/public';
 import { DEFAULT_QUICK_CALC_CONDITIONS } from '../domain/quick-calculation.ts';
@@ -36,7 +37,7 @@ function buyerOf(budget: ApartmentBudget | null): Buyer {
   return budget?.reliefType ?? 'none';
 }
 
-/** 고른 지역에서 보유 현금과 연소득으로 살 수 있는 집값을 구하는 입력란 */
+/** 고른 지역에서 보유 현금과 연소득으로 살 수 있는 집값을 구하는 입력란. 처음에는 접어 둔다. */
 export function ApartmentBudgetForm({
   asOfDate,
   manualPrice,
@@ -143,7 +144,7 @@ export function ApartmentBudgetForm({
     <form
       aria-label="내 예산"
       data-testid="apartment-budget-form"
-      className="space-y-2.5 rounded-lg bg-surface px-3 py-2.5"
+      className="rounded-lg bg-surface px-3"
       onSubmit={event => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
@@ -157,89 +158,109 @@ export function ApartmentBudgetForm({
         setEditing(false);
       }}
     >
-      <p className="text-sm font-semibold break-keep">
-        {regionName}에서 내 예산에 맞는 단지 찾기
-      </p>
-      <div className="text-xs leading-relaxed text-muted-foreground break-keep">
-        <p>
-          소득과 기존 대출에 따라 살 수 있는 집값이 달라져요. 은행 주택담보대출
-          기준으로, 다른 대출이 없다고 가정해요.
-        </p>
-        <a
-          href="/tools/affordable-home-price-calculator"
-          onClick={event => {
-            if (
-              event.metaKey ||
-              event.ctrlKey ||
-              event.shiftKey ||
-              event.altKey
-            )
-              return;
-            const form = event.currentTarget.closest('form');
-            if (form) onDetail(new FormData(form));
-          }}
-          className="inline-block pt-1 font-semibold text-primary-text underline underline-offset-4"
-        >
-          기존 대출까지 넣고 계산하기
-        </a>
-        <LoanCriteria asOfDate={asOfDate} />
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        <div className="space-y-1">
-          <Label htmlFor="budget-cash" className="text-xs">
-            가진 현금 (원)
-          </Label>
-          <WonInput
-            id="budget-cash"
-            name="cash"
-            required
-            disabled={disabled}
-            min={1}
-            defaultValue={
-              budget ? formatNumberWithCommas(budget.heldCashWon) : ''
-            }
-            placeholder="300,000,000"
+      {/* 예산을 바꾸다가 접으면 앞서 계산한 결과로 돌아간다. */}
+      <details
+        open={editing}
+        onToggle={event => {
+          if (!event.currentTarget.open) setEditing(false);
+        }}
+        className="group/budget"
+      >
+        <summary className="-mx-3 flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 text-sm font-semibold break-keep [&::-webkit-details-marker]:hidden">
+          <span>{regionName}에서 내 예산에 맞는 단지 찾기</span>
+          <ChevronDown
+            aria-hidden="true"
+            className="size-4 shrink-0 text-muted-foreground group-open/budget:rotate-180"
           />
+        </summary>
+        <div className="space-y-2.5 pt-1 pb-2.5">
+          <div className="text-xs leading-relaxed text-muted-foreground break-keep">
+            <p>
+              소득과 기존 대출에 따라 살 수 있는 집값이 달라져요. 은행
+              주택담보대출 기준으로, 다른 대출이 없다고 가정해요.
+            </p>
+            <a
+              href="/tools/affordable-home-price-calculator"
+              onClick={event => {
+                if (
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey
+                )
+                  return;
+                const form = event.currentTarget.closest('form');
+                if (form) onDetail(new FormData(form));
+              }}
+              className="inline-block pt-1 font-semibold text-primary-text underline underline-offset-4"
+            >
+              기존 대출까지 넣고 계산하기
+            </a>
+            <LoanCriteria asOfDate={asOfDate} />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <Label htmlFor="budget-cash" className="text-xs">
+                가진 현금 (원)
+              </Label>
+              <WonInput
+                id="budget-cash"
+                name="cash"
+                required
+                disabled={disabled}
+                min={1}
+                defaultValue={
+                  budget ? formatNumberWithCommas(budget.heldCashWon) : ''
+                }
+                placeholder="300,000,000"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="budget-income" className="text-xs">
+                연소득 (세전, 원)
+              </Label>
+              <WonInput
+                id="budget-income"
+                name="income"
+                disabled={disabled}
+                defaultValue={
+                  budget ? formatNumberWithCommas(budget.annualIncomeWon) : ''
+                }
+                placeholder="비우면 대출 없이"
+              />
+            </div>
+          </div>
+          <div className="flex items-end gap-2">
+            <div className="min-w-0 flex-1 space-y-1">
+              <Label htmlFor="budget-buyer" className="text-xs">
+                지금 가진 집
+              </Label>
+              <select
+                id="budget-buyer"
+                name="buyer"
+                disabled={disabled}
+                defaultValue={buyerOf(budget)}
+                className="flex h-10 w-full rounded-md border border-input bg-canvas px-2 text-base md:text-sm"
+              >
+                <option value="none">없어요</option>
+                <option value="first-time">없고, 생애 첫 집이에요</option>
+                <option value="owner">1채 있어요</option>
+              </select>
+            </div>
+            <Button
+              type="submit"
+              size="sm"
+              disabled={disabled}
+              className="h-10"
+            >
+              살 수 있는 집 보기
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            입력한 금액은 이 탭에만 두고 서버로 보내지 않아요.
+          </p>
         </div>
-        <div className="space-y-1">
-          <Label htmlFor="budget-income" className="text-xs">
-            연소득 (세전, 원)
-          </Label>
-          <WonInput
-            id="budget-income"
-            name="income"
-            disabled={disabled}
-            defaultValue={
-              budget ? formatNumberWithCommas(budget.annualIncomeWon) : ''
-            }
-            placeholder="비우면 대출 없이"
-          />
-        </div>
-      </div>
-      <div className="flex items-end gap-2">
-        <div className="min-w-0 flex-1 space-y-1">
-          <Label htmlFor="budget-buyer" className="text-xs">
-            지금 가진 집
-          </Label>
-          <select
-            id="budget-buyer"
-            name="buyer"
-            disabled={disabled}
-            defaultValue={buyerOf(budget)}
-            className="flex h-10 w-full rounded-md border border-input bg-canvas px-2 text-base md:text-sm"
-          >
-            <option value="none">없어요</option>
-            <option value="first-time">없고, 생애 첫 집이에요</option>
-            <option value="owner">1채 있어요</option>
-          </select>
-        </div>
-        <Button type="submit" size="sm" disabled={disabled} className="h-10">
-          살 수 있는 집 보기
-        </Button>
-      </div>
-      <p className="text-xs text-muted-foreground">
-        입력한 금액은 이 탭에만 두고 서버로 보내지 않아요.
-      </p>
+      </details>
     </form>
   );
 }

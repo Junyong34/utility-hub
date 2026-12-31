@@ -1,19 +1,25 @@
 'use client';
 
+import { Fragment } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   hasOwnMobileHeader,
   hasCalculatorToolbar,
-  isNavRouteActive,
+  findActiveNavHref,
 } from '@/shared/domain/app-shell-routes';
 import { cn } from '@/shared/ui/class-names';
 import { Logo } from './logo';
 import { NAV_ITEMS } from './nav-config';
+import { NavItemLink } from './nav-item-link';
 import { NavLinkPending } from './nav-link-pending';
 
 export function DesktopNav() {
   const pathname = usePathname();
+  const activeHref = findActiveNavHref(
+    pathname,
+    NAV_ITEMS.map(item => item.href)
+  );
 
   return (
     <header
@@ -31,25 +37,31 @@ export function DesktopNav() {
 
         <nav className="hidden items-center gap-8 text-sm font-medium md:flex">
           {NAV_ITEMS.map(item => {
-            const isActive = isNavRouteActive(pathname, item.href);
+            const isActive = item.href === activeHref;
 
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                prefetch={item.prefetch}
-                aria-current={isActive ? 'page' : undefined}
-                className={cn(
-                  'relative flex h-16 items-center text-slate transition-colors hover:text-foreground',
-                  isActive && 'font-semibold text-foreground'
-                )}
-              >
-                {item.name}
-                {isActive ? (
-                  <span className="absolute right-0 bottom-3 left-0 h-0.5 rounded-full bg-primary" />
+              <Fragment key={item.href}>
+                {item.isSecondary ? (
+                  <span
+                    aria-hidden="true"
+                    className="h-5 w-px bg-hairline-strong"
+                  />
                 ) : null}
-                <NavLinkPending className="right-0 bottom-3 left-0 h-0.5 rounded-full bg-primary/50" />
-              </Link>
+                <NavItemLink
+                  item={item}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={cn(
+                    'relative flex h-16 items-center text-slate transition-colors hover:text-foreground',
+                    isActive && 'font-semibold text-foreground'
+                  )}
+                >
+                  {item.name}
+                  {isActive ? (
+                    <span className="absolute right-0 bottom-3 left-0 h-0.5 rounded-full bg-primary" />
+                  ) : null}
+                  <NavLinkPending className="right-0 bottom-3 left-0 h-0.5 rounded-full bg-primary/50" />
+                </NavItemLink>
+              </Fragment>
             );
           })}
         </nav>

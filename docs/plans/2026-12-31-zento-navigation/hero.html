@@ -1,0 +1,2251 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>젠토 홈 제안 · 매수 단계와 바로 계산</title>
+    <style>
+      :root {
+        --paper: #fffdf8;
+        --cream: #fff2cd;
+        --soft: #fff8e7;
+        --ink: #211712;
+        --muted: #695c4c;
+        --line: #dfc99e;
+        --accent: #b84300;
+        --button: #c94b00;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: linear-gradient(var(--soft), var(--paper) 65%);
+        color: var(--ink);
+        font:
+          16px/1.55 'Pretendard Variable',
+          Pretendard,
+          'Apple SD Gothic Neo',
+          system-ui,
+          sans-serif;
+        word-break: keep-all;
+        letter-spacing: -0.025em;
+        min-height: 100vh;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+      button:focus-visible,
+      a:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 3px;
+      }
+      main,
+      header,
+      footer {
+        width: min(1072px, 93%);
+        margin: auto;
+      }
+      header {
+        margin-top: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: var(--paper);
+        padding: 13px 26px;
+        border: 1px solid var(--line);
+        border-radius: 48px;
+      }
+      .logo {
+        font-weight: 850;
+        font-size: 23px;
+        letter-spacing: -0.03em;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .logo span {
+        font-size: 22px;
+        color: white;
+        background: #ff6a00;
+        border-radius: 8px;
+        line-height: 30px;
+        text-align: center;
+        width: 30px;
+        font-weight: 950;
+      }
+      header nav {
+        display: flex;
+        gap: 30px;
+        align-items: center;
+        font-size: 15px;
+        font-weight: 650;
+      }
+      header nav a:last-child {
+        font-weight: 500;
+        color: var(--muted);
+        border-left: 1px solid var(--line);
+        padding-left: 28px;
+      }
+      small,
+      .sub,
+      footer {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .lab {
+        color: var(--accent);
+        font-size: 13px;
+        font-weight: 700;
+      }
+      main {
+        padding: 54px 0 25px;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(28px, 3.6vw, 44px);
+        line-height: 1.2;
+        letter-spacing: -0.045em;
+      }
+      .lead {
+        margin-top: 12px;
+        color: var(--muted);
+        font-size: 17px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.7fr) minmax(310px, 1fr);
+        gap: 6%;
+        align-items: center;
+        margin-top: 24px;
+      }
+      .art svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .stroke-slate {
+        stroke: var(--muted);
+      }
+      .stroke-beige-deep {
+        stroke: var(--line);
+      }
+      .fill-cream {
+        fill: var(--cream);
+      }
+      [clip-path='url(#journey-highlight)'] {
+        fill: #ffc160;
+      }
+      .stages {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1.12fr 1.5fr 1fr 1fr;
+        gap: 4px;
+      }
+      .stages button {
+        padding: 0;
+        white-space: nowrap;
+        background: none;
+        border: none;
+        border-top: 3px solid var(--line);
+        height: 46px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+      .stages button[aria-current] {
+        color: var(--accent);
+        border-color: var(--button);
+        font-weight: 800;
+      }
+      .stages button:hover {
+        background: var(--cream);
+      }
+      .response {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 19px 0 14px;
+      }
+      h2 {
+        font-size: 22px;
+        line-height: 1.35;
+        letter-spacing: -0.035em;
+      }
+      .action {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 16px;
+        min-height: 48px;
+        border-radius: 10px;
+        background: var(--button);
+        color: var(--paper);
+        font-size: 15px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .links {
+        display: flex;
+        gap: 16px;
+        font-size: 14px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .links a {
+        font-weight: 650;
+        color: var(--accent);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      .links a:last-child {
+        margin-left: auto;
+        color: var(--muted);
+      }
+      aside {
+        background: var(--paper);
+        padding: 26px;
+        border-radius: 18px;
+        border: 1px solid var(--line);
+      }
+      aside h2 {
+        margin: 4px 0 6px;
+      }
+      aside p {
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .price {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border: 1px solid var(--muted);
+        border-radius: 9px;
+        padding: 12px;
+        margin: 15px 0 10px;
+        color: var(--muted);
+        gap: 8px;
+      }
+      .price b {
+        color: var(--ink);
+      }
+      .example {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+        font-size: 14px;
+      }
+      .example button {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--soft);
+        padding: 7px 12px;
+        font-weight: 600;
+      }
+      .example a {
+        color: var(--accent);
+        font-weight: 700;
+      }
+      aside section + section {
+        border-top: 1px solid var(--line);
+        padding-top: 22px;
+        margin-top: 22px;
+      }
+      .find {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 18px;
+        font-weight: 750;
+        margin-bottom: 3px;
+      }
+      #total {
+        margin-top: 12px;
+        background: var(--soft);
+        padding: 12px;
+        border-radius: 8px;
+        font-variant-numeric: tabular-nums;
+      }
+      #total strong {
+        display: block;
+        font-size: 19px;
+        margin-bottom: 5px;
+      }
+      .etc {
+        margin-top: 52px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        border-block: 1px solid var(--line);
+        padding: 22px 0;
+        font-weight: 650;
+        flex-wrap: wrap;
+      }
+      .etc strong {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      footer {
+        padding-bottom: 26px;
+        font-size: 13px;
+      }
+      footer a {
+        text-decoration: underline;
+      }
+      .mobile {
+        display: none;
+      }
+      @media (max-width: 930px) {
+        .grid {
+          grid-template-columns: 1fr;
+          gap: 24px;
+        }
+        .response {
+          margin-top: 8px;
+        }
+        main,
+        header,
+        footer {
+          max-width: 660px;
+        }
+        main {
+          padding-top: 30px;
+        }
+        header nav {
+          display: none;
+        }
+        header {
+          border: 0;
+          background: none;
+          padding: 0;
+          margin-top: 12px;
+        }
+        .mobile {
+          display: grid;
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          align-items: center;
+          text-align: center;
+          border: 1px solid var(--line);
+          border-radius: 34px;
+          background: var(--paper);
+          padding: 5px;
+          position: sticky;
+          bottom: 8px;
+          margin: 0 auto 10px;
+          width: min(94%, 460px);
+          box-shadow: 0 5px 25px #21171216;
+        }
+        .mobile a {
+          white-space: nowrap;
+          font-size: 13px;
+          font-weight: 650;
+          line-height: 44px;
+        }
+        .mobile a:first-child {
+          color: var(--accent);
+          background: var(--cream);
+          border-radius: 30px;
+        }
+        html {
+          scroll-padding-bottom: 80px;
+        }
+        .etc {
+          margin-top: 30px;
+        }
+        .etc strong {
+          width: 100%;
+        }
+      }
+      @media (max-width: 560px) {
+        main,
+        header,
+        footer {
+          width: calc(100% - 32px);
+        }
+        main {
+          padding-top: 22px;
+        }
+        h1 {
+          font-size: clamp(22px, 6.45vw, 30px);
+        }
+        .lead {
+          font-size: 14px;
+          margin-top: 6px;
+        }
+        .grid {
+          margin-top: 9px;
+          gap: 21px;
+        }
+        .response {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 10px;
+          margin: 10px 0 12px;
+        }
+        h2 {
+          font-size: 19px;
+        }
+        .stages {
+          grid-template-columns: repeat(6, auto);
+          gap: 3px;
+        }
+        .stages button {
+          font-size: 14px;
+        }
+        .links {
+          font-size: 13px;
+          gap: 9px;
+        }
+        .action {
+          font-size: 15px;
+        }
+        .art {
+          margin: 0 auto;
+          max-width: 395px;
+        }
+        aside {
+          padding: 16px;
+        }
+        aside h2 {
+          margin: 0 0 3px;
+        }
+        .price {
+          margin-top: 10px;
+          padding: 10px 12px;
+        }
+        aside section + section {
+          margin-top: 15px;
+          padding-top: 14px;
+        }
+        .etc {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          font-size: 14px;
+        }
+        .etc strong {
+          grid-column: span 2;
+        }
+        .logo {
+          font-size: 20px;
+        }
+        .logo span {
+          font-size: 20px;
+        }
+        .lab {
+          font-size: 12px;
+        }
+      }
+      @media (max-width: 355px) {
+        .stages button {
+          font-size: 12px;
+        }
+        .links {
+          font-size: 12px;
+        }
+        .mobile a {
+          font-size: 12px;
+        }
+        .grid {
+          gap: 14px;
+        }
+        .response {
+          margin-top: 4px;
+        }
+        .sub {
+          font-size: 13px;
+        }
+      }
+      @media (max-width: 355px), (max-height: 700px) and (max-width: 560px) {
+        .art {
+          max-width: 210px;
+        }
+        main {
+          padding-top: 12px;
+        }
+        h1 {
+          font-size: 21px;
+        }
+        .lead {
+          font-size: 12px;
+        }
+        .grid {
+          gap: 12px;
+        }
+        aside {
+          padding: 12px;
+        }
+        aside section + section {
+          margin-top: 9px;
+          padding-top: 8px;
+        }
+        aside p {
+          font-size: 13px;
+        }
+        .price {
+          margin: 6px 0;
+        }
+        .response {
+          margin: 0 0 8px;
+          gap: 6px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a href="http://localhost:3000/" class="logo"><span>Z</span>Zento</a>
+      <nav aria-label="주 메뉴">
+        <a href="http://localhost:3000/home-buying">매매 비용</a
+        ><a href="http://localhost:3000/home-buying/apartments">아파트 찾기</a
+        ><a href="http://localhost:3000/moving">입주·이사</a
+        ><a href="http://localhost:3000/tools">전체 도구</a
+        ><a href="http://localhost:3000/blog">블로그</a>
+      </nav>
+      <span class="lab">홈 시안 · 예시 전용</span>
+    </header>
+    <main>
+      <h1>집 살 때 드는 돈, 순서대로 계산하세요</h1>
+      <p class="lead">단계를 고르세요. 띠의 굵기는 지출 규모의 예시예요.</p>
+      <div class="grid">
+        <section aria-label="매수 과정">
+          <div class="art" aria-hidden="true">
+            <svg
+              viewBox="0 0 1072 330"
+              class="block h-auto w-full overflow-visible"
+              focusable="false"
+            >
+              <defs>
+                <clipPath id="journey-highlight">
+                  <rect
+                    x="505.2326283987916"
+                    width="242.90030211480362"
+                    y="0"
+                    height="330"
+                  ></rect>
+                </clipPath>
+                <marker
+                  id="journey-arrow"
+                  viewBox="0 0 10 10"
+                  refX="7"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto-start-reverse"
+                >
+                  <path
+                    d="M1 1L8 5L1 9"
+                    fill="none"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="stroke-slate"
+                  ></path>
+                </marker>
+              </defs>
+              <path
+                d="M0 188C40.5 188 40.5 188 81 188C162 188 162 186 243 186C329 186 329 169 415 169C521 169 521 108 627 108C728 108 728 165 829 165C910 165 910 182 991 182C1019.5 182 1019.5 182 1048 182L1048 171L1072 196L1048 221L1048 210C1019.5 210 1019.5 210 991 210C910 210 910 227 829 227C728 227 728 284 627 284C521 284 521 223 415 223C329 223 329 206 243 206C162 206 162 204 81 204C40.5 204 40.5 204 0 204Z"
+                class="fill-cream"
+              ></path>
+              <path
+                d="M0 188C40.5 188 40.5 188 81 188C162 188 162 186 243 186C329 186 329 169 415 169C521 169 521 108 627 108C728 108 728 165 829 165C910 165 910 182 991 182C1019.5 182 1019.5 182 1048 182L1048 171L1072 196L1048 221L1048 210C1019.5 210 1019.5 210 991 210C910 210 910 227 829 227C728 227 728 284 627 284C521 284 521 223 415 223C329 223 329 206 243 206C162 206 162 204 81 204C40.5 204 40.5 204 0 204Z"
+                clip-path="url(#journey-highlight)"
+                class="fill-sunshine-500/75 dark:fill-sunshine-800/80"
+              ></path>
+              <path
+                d="M0 188C40.5 188 40.5 188 81 188C162 188 162 186 243 186C329 186 329 169 415 169C521 169 521 108 627 108C728 108 728 165 829 165C910 165 910 182 991 182C1019.5 182 1019.5 182 1048 182L1048 171L1072 196L1048 221L1048 210C1019.5 210 1019.5 210 991 210C910 210 910 227 829 227C728 227 728 284 627 284C521 284 521 223 415 223C329 223 329 206 243 206C162 206 162 204 81 204C40.5 204 40.5 204 0 204Z"
+                fill="none"
+                stroke-width="1.4"
+                stroke-linejoin="round"
+                class="stroke-beige-deep"
+              ></path>
+              <path
+                d="M250.90030211480362 104C272.9003021148036 26 466.68277945619343 16 606.6827794561934 100"
+                fill="none"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-dasharray="3 6"
+                marker-end="url(#journey-arrow)"
+                class="stroke-slate"
+              ></path>
+              <path
+                d="M985.0332326283989 268C941.0332326283989 338 302.9003021148036 338 242.90030211480362 262"
+                fill="none"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-dasharray="3 6"
+                marker-end="url(#journey-arrow)"
+                class="stroke-slate"
+              ></path>
+              <g transform="translate(80.96676737160121 191) scale(1.12)">
+                <ellipse
+                  cy="4"
+                  rx="44"
+                  ry="18.48"
+                  fill="#695c4c"
+                  opacity="0.08"
+                ></ellipse>
+                <g transform="translate(0 22) scale(1)">
+                  <polygon
+                    points="0,0 -44,-22 -44,-28 0,-6"
+                    fill="#f3d997"
+                  ></polygon>
+                  <polygon
+                    points="0,0 44,-22 44,-28 0,-6"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-6 -44,-28 0,-50 44,-28"
+                    fill="#fff8e7"
+                  ></polygon>
+                </g>
+                <g transform="translate(0 14) scale(1)">
+                  <polygon
+                    points="0,0 -30,-15 -30,-24 0,-9"
+                    fill="#fff2cd"
+                  ></polygon>
+                  <polygon
+                    points="0,0 34,-17 34,-26 0,-9"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-9 -30,-24 4,-41 34,-26"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g transform="translate(-1 9) scale(1)">
+                  <polygon
+                    points="0,0 -27,-13.5 -27,-16.5 0,-3"
+                    fill="#695c4c"
+                  ></polygon>
+                  <polygon
+                    points="0,0 31,-15.5 31,-18.5 0,-3"
+                    fill="#695c4c"
+                  ></polygon>
+                  <polygon
+                    points="0,-3 -27,-16.5 4,-32 31,-18.5"
+                    fill="#695c4c"
+                  ></polygon>
+                </g>
+                <polygon
+                  points="-3,-4 -26,-15.5 -15,-21 8,-9.5"
+                  fill="#ffd58a"
+                ></polygon>
+                <g transform="translate(9 -2.5) scale(1)">
+                  <polygon
+                    points="0,0 -5,-2.5 1,-5.5 6,-3"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g transform="translate(1 -6.5) scale(1)">
+                  <polygon
+                    points="0,0 -5,-2.5 1,-5.5 6,-3"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g transform="translate(-7 -10.5) scale(1)">
+                  <polygon
+                    points="0,0 -5,-2.5 1,-5.5 6,-3"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g transform="translate(18 -7) scale(1)">
+                  <polygon
+                    points="0,0 -5,-2.5 1,-5.5 6,-3"
+                    fill="#ff6a00"
+                  ></polygon>
+                </g>
+                <g transform="translate(10 -11) scale(1)">
+                  <polygon
+                    points="0,0 -5,-2.5 1,-5.5 6,-3"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g transform="translate(2 -15) scale(1)">
+                  <polygon
+                    points="0,0 -5,-2.5 1,-5.5 6,-3"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+              </g>
+              <g transform="translate(242.90030211480362 190) scale(1.05)">
+                <ellipse
+                  cy="4"
+                  rx="46"
+                  ry="19.32"
+                  fill="#695c4c"
+                  opacity="0.08"
+                ></ellipse>
+                <g transform="translate(0 23) scale(1)">
+                  <polygon
+                    points="0,0 -46,-23 -46,-29 0,-6"
+                    fill="#f3d997"
+                  ></polygon>
+                  <polygon
+                    points="0,0 46,-23 46,-29 0,-6"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-6 -46,-29 0,-52 46,-29"
+                    fill="#fff8e7"
+                  ></polygon>
+                </g>
+                <g transform="translate(0 14) scale(1)">
+                  <polygon
+                    points="0,0 -39,-19.5 -39,-25.5 0,-6"
+                    fill="#fff2cd"
+                  ></polygon>
+                  <polygon
+                    points="0,0 29,-14.5 29,-20.5 0,-6"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-6 -39,-25.5 -10,-40 29,-20.5"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g transform="translate(4 6) scale(1)">
+                  <polygon
+                    points="0,0 -35,-17.5 -35,-48.5 0,-31"
+                    fill="#695c4c"
+                  ></polygon>
+                  <polygon
+                    points="0,0 24,-12 24,-43 0,-31"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-31 -35,-48.5 -11,-60.5 24,-43"
+                    fill="#fff2cd"
+                  ></polygon>
+                </g>
+                <g transform="translate(0 8) scale(1)">
+                  <polygon
+                    points="0,0 -5,-2.5 -5,-32.5 0,-30"
+                    fill="#fff2cd"
+                  ></polygon>
+                  <polygon
+                    points="0,0 5,-2.5 5,-32.5 0,-30"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-30 -5,-32.5 0,-35 5,-32.5"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g transform="translate(-10 3) scale(1)">
+                  <polygon
+                    points="0,0 -5,-2.5 -5,-32.5 0,-30"
+                    fill="#fff2cd"
+                  ></polygon>
+                  <polygon
+                    points="0,0 5,-2.5 5,-32.5 0,-30"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-30 -5,-32.5 0,-35 5,-32.5"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g transform="translate(-20 -2) scale(1)">
+                  <polygon
+                    points="0,0 -5,-2.5 -5,-32.5 0,-30"
+                    fill="#fff2cd"
+                  ></polygon>
+                  <polygon
+                    points="0,0 5,-2.5 5,-32.5 0,-30"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-30 -5,-32.5 0,-35 5,-32.5"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g transform="translate(-30 -7) scale(1)">
+                  <polygon
+                    points="0,0 -5,-2.5 -5,-32.5 0,-30"
+                    fill="#fff2cd"
+                  ></polygon>
+                  <polygon
+                    points="0,0 5,-2.5 5,-32.5 0,-30"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-30 -5,-32.5 0,-35 5,-32.5"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g transform="translate(0 -21) scale(1)">
+                  <polygon
+                    points="0,0 -39,-19.5 -39,-24.5 0,-5"
+                    fill="#fff2cd"
+                  ></polygon>
+                  <polygon
+                    points="0,0 30,-15 30,-20 0,-5"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-5 -39,-24.5 -9,-39.5 30,-20"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <polygon
+                  points="0,-26 -39,-45.5 -19.5,-51"
+                  fill="#ff6a00"
+                ></polygon>
+                <polygon
+                  points="-19.5,-51 10.5,-66 30,-41 0,-26"
+                  fill="#c94b00"
+                ></polygon>
+                <circle cx="-19" cy="-41" r="3.3" fill="#fffdf8"></circle>
+              </g>
+              <g transform="translate(373.5498489425982 184) scale(0.86)">
+                <ellipse
+                  cy="4"
+                  rx="46"
+                  ry="19.32"
+                  fill="#695c4c"
+                  opacity="0.08"
+                ></ellipse>
+                <g transform="translate(0 23) scale(1)">
+                  <polygon
+                    points="0,0 -46,-23 -46,-29 0,-6"
+                    fill="#f3d997"
+                  ></polygon>
+                  <polygon
+                    points="0,0 46,-23 46,-29 0,-6"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-6 -46,-29 0,-52 46,-29"
+                    fill="#fff8e7"
+                  ></polygon>
+                </g>
+                <g transform="translate(0 13) scale(1)">
+                  <polygon
+                    points="0,0 -32,-16 -32,-63 0,-47"
+                    fill="#fff2cd"
+                  ></polygon>
+                  <polygon
+                    points="0,0 24,-12 24,-59 0,-47"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-47 -32,-63 -8,-75 24,-59"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g>
+                  <g transform="translate(-6 4) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-16 -1) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#c94b00"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-26 -6) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(5 4) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(15 -1) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(0 9) scale(1)">
+                    <path
+                      d="M-32 -16L0 0L24 -12"
+                      fill="none"
+                      stroke="#fffdf8"
+                      stroke-width="1.7"
+                      stroke-linecap="round"
+                    ></path>
+                  </g>
+                </g>
+                <g>
+                  <g transform="translate(-6 -9) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-16 -14) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-26 -19) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(5 -9) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(15 -14) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(0 -4) scale(1)">
+                    <path
+                      d="M-32 -16L0 0L24 -12"
+                      fill="none"
+                      stroke="#fffdf8"
+                      stroke-width="1.7"
+                      stroke-linecap="round"
+                    ></path>
+                  </g>
+                </g>
+                <g>
+                  <g transform="translate(-6 -22) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-16 -27) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-26 -32) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(5 -22) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(15 -27) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(0 -17) scale(1)">
+                    <path
+                      d="M-32 -16L0 0L24 -12"
+                      fill="none"
+                      stroke="#fffdf8"
+                      stroke-width="1.7"
+                      stroke-linecap="round"
+                    ></path>
+                  </g>
+                </g>
+                <g transform="translate(0 -33) scale(1)">
+                  <polygon
+                    points="0,0 -34,-17 -34,-21 0,-4"
+                    fill="#dd5f0e"
+                  ></polygon>
+                  <polygon
+                    points="0,0 26,-13 26,-17 0,-4"
+                    fill="#c94b00"
+                  ></polygon>
+                  <polygon
+                    points="0,-4 -34,-21 -8,-34 26,-17"
+                    fill="#ff6a00"
+                  ></polygon>
+                </g>
+                <g transform="translate(-4 -44) scale(1)">
+                  <polygon
+                    points="0,0 -13,-6.5 -13,-11.5 0,-5"
+                    fill="#fff2cd"
+                  ></polygon>
+                  <polygon
+                    points="0,0 10,-5 10,-10 0,-5"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-5 -13,-11.5 -3,-16.5 10,-10"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g transform="translate(19 10) scale(0.8)">
+                  <path
+                    d="M0 0V-15"
+                    fill="none"
+                    stroke="#695c4c"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                  ></path>
+                  <ellipse cy="-16" rx="8" ry="12" fill="#ffb238"></ellipse>
+                  <path d="M0 -28a8 12 0 0 1 0 24Z" fill="#f47b20"></path>
+                </g>
+              </g>
+              <g transform="translate(454.5498489425982 204) scale(0.86)">
+                <ellipse
+                  cy="4"
+                  rx="46"
+                  ry="19.32"
+                  fill="#695c4c"
+                  opacity="0.08"
+                ></ellipse>
+                <g transform="translate(0 23) scale(1)">
+                  <polygon
+                    points="0,0 -46,-23 -46,-29 0,-6"
+                    fill="#f3d997"
+                  ></polygon>
+                  <polygon
+                    points="0,0 46,-23 46,-29 0,-6"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-6 -46,-29 0,-52 46,-29"
+                    fill="#fff8e7"
+                  ></polygon>
+                </g>
+                <g transform="translate(0 14) scale(1)">
+                  <polygon
+                    points="0,0 -38,-19 -38,-51 0,-32"
+                    fill="#fff2cd"
+                  ></polygon>
+                  <polygon
+                    points="0,0 31,-15.5 31,-47.5 0,-32"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-32 -38,-51 -7,-66.5 31,-47.5"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g transform="translate(-4 11) scale(1)">
+                  <polygon
+                    points="0,0 -14,-7 -14,-28 0,-21"
+                    fill="#695c4c"
+                  ></polygon>
+                  <polygon
+                    points="0,0 2,-1 2,-22 0,-21"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-21 -14,-28 -12,-29 2,-22"
+                    fill="#dfc99e"
+                  ></polygon>
+                </g>
+                <g transform="translate(-21 0) scale(1)">
+                  <polygon
+                    points="0,0 -13,-6.5 -13,-20.5 0,-14"
+                    fill="#695c4c"
+                  ></polygon>
+                  <polygon
+                    points="0,0 1,-0.5 1,-14.5 0,-14"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-14 -13,-20.5 -12,-21 1,-14.5"
+                    fill="#dfc99e"
+                  ></polygon>
+                </g>
+                <g transform="translate(0 -10) scale(1)">
+                  <polygon
+                    points="0,0 -6.5,-3.25 -6.5,-8.25 0,-5"
+                    fill="#c94b00"
+                  ></polygon>
+                  <polygon
+                    points="0,0 12,-6 12,-11 0,-5"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-5 -6.5,-8.25 5.5,-14.25 12,-11"
+                    fill="#ff6a00"
+                  ></polygon>
+                </g>
+                <g transform="translate(-6.5 -13.25) scale(1)">
+                  <polygon
+                    points="0,0 -6.5,-3.25 -6.5,-8.25 0,-5"
+                    fill="#fff2cd"
+                  ></polygon>
+                  <polygon
+                    points="0,0 12,-6 12,-11 0,-5"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-5 -6.5,-8.25 5.5,-14.25 12,-11"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g transform="translate(-13 -16.5) scale(1)">
+                  <polygon
+                    points="0,0 -6.5,-3.25 -6.5,-8.25 0,-5"
+                    fill="#c94b00"
+                  ></polygon>
+                  <polygon
+                    points="0,0 12,-6 12,-11 0,-5"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-5 -6.5,-8.25 5.5,-14.25 12,-11"
+                    fill="#ff6a00"
+                  ></polygon>
+                </g>
+                <g transform="translate(-19.5 -19.75) scale(1)">
+                  <polygon
+                    points="0,0 -6.5,-3.25 -6.5,-8.25 0,-5"
+                    fill="#fff2cd"
+                  ></polygon>
+                  <polygon
+                    points="0,0 12,-6 12,-11 0,-5"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-5 -6.5,-8.25 5.5,-14.25 12,-11"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g transform="translate(-26 -23) scale(1)">
+                  <polygon
+                    points="0,0 -6.5,-3.25 -6.5,-8.25 0,-5"
+                    fill="#c94b00"
+                  ></polygon>
+                  <polygon
+                    points="0,0 12,-6 12,-11 0,-5"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-5 -6.5,-8.25 5.5,-14.25 12,-11"
+                    fill="#ff6a00"
+                  ></polygon>
+                </g>
+                <g transform="translate(-32.5 -26.25) scale(1)">
+                  <polygon
+                    points="0,0 -6.5,-3.25 -6.5,-8.25 0,-5"
+                    fill="#fff2cd"
+                  ></polygon>
+                  <polygon
+                    points="0,0 12,-6 12,-11 0,-5"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-5 -6.5,-8.25 5.5,-14.25 12,-11"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g transform="translate(0 -18) scale(1)">
+                  <polygon
+                    points="0,0 -40,-20 -40,-24 0,-4"
+                    fill="#fff2cd"
+                  ></polygon>
+                  <polygon
+                    points="0,0 32,-16 32,-20 0,-4"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-4 -40,-24 -8,-40 32,-20"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g transform="translate(-6 -27) scale(1)">
+                  <polygon
+                    points="0,0 -26,-13 -26,-23 0,-10"
+                    fill="#c94b00"
+                  ></polygon>
+                  <polygon
+                    points="0,0 3,-1.5 3,-11.5 0,-10"
+                    fill="#c94b00"
+                  ></polygon>
+                  <polygon
+                    points="0,-10 -26,-23 -23,-24.5 3,-11.5"
+                    fill="#ff6a00"
+                  ></polygon>
+                </g>
+              </g>
+              <g transform="translate(558.6827794561934 182) scale(0.96)">
+                <ellipse
+                  cy="4"
+                  rx="46"
+                  ry="19.32"
+                  fill="#695c4c"
+                  opacity="0.08"
+                ></ellipse>
+                <g transform="translate(0 23) scale(1)">
+                  <polygon
+                    points="0,0 -46,-23 -46,-29 0,-6"
+                    fill="#f3d997"
+                  ></polygon>
+                  <polygon
+                    points="0,0 46,-23 46,-29 0,-6"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-6 -46,-29 0,-52 46,-29"
+                    fill="#fff8e7"
+                  ></polygon>
+                </g>
+                <g transform="translate(0 13) scale(1)">
+                  <polygon
+                    points="0,0 -32,-16 -32,-63 0,-47"
+                    fill="#fff2cd"
+                  ></polygon>
+                  <polygon
+                    points="0,0 24,-12 24,-59 0,-47"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-47 -32,-63 -8,-75 24,-59"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g>
+                  <g transform="translate(-6 4) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-16 -1) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#c94b00"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-26 -6) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(5 4) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(15 -1) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(0 9) scale(1)">
+                    <path
+                      d="M-32 -16L0 0L24 -12"
+                      fill="none"
+                      stroke="#fffdf8"
+                      stroke-width="1.7"
+                      stroke-linecap="round"
+                    ></path>
+                  </g>
+                </g>
+                <g>
+                  <g transform="translate(-6 -9) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-16 -14) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-26 -19) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(5 -9) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(15 -14) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(0 -4) scale(1)">
+                    <path
+                      d="M-32 -16L0 0L24 -12"
+                      fill="none"
+                      stroke="#fffdf8"
+                      stroke-width="1.7"
+                      stroke-linecap="round"
+                    ></path>
+                  </g>
+                </g>
+                <g>
+                  <g transform="translate(-6 -22) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-16 -27) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-26 -32) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(5 -22) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(15 -27) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(0 -17) scale(1)">
+                    <path
+                      d="M-32 -16L0 0L24 -12"
+                      fill="none"
+                      stroke="#fffdf8"
+                      stroke-width="1.7"
+                      stroke-linecap="round"
+                    ></path>
+                  </g>
+                </g>
+                <g transform="translate(0 -33) scale(1)">
+                  <polygon
+                    points="0,0 -34,-17 -34,-21 0,-4"
+                    fill="#dd5f0e"
+                  ></polygon>
+                  <polygon
+                    points="0,0 26,-13 26,-17 0,-4"
+                    fill="#c94b00"
+                  ></polygon>
+                  <polygon
+                    points="0,-4 -34,-21 -8,-34 26,-17"
+                    fill="#ff6a00"
+                  ></polygon>
+                </g>
+                <g transform="translate(-4 -44) scale(1)">
+                  <polygon
+                    points="0,0 -13,-6.5 -13,-11.5 0,-5"
+                    fill="#fff2cd"
+                  ></polygon>
+                  <polygon
+                    points="0,0 10,-5 10,-10 0,-5"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-5 -13,-11.5 -3,-16.5 10,-10"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g transform="translate(19 10) scale(0.8)">
+                  <path
+                    d="M0 0V-15"
+                    fill="none"
+                    stroke="#695c4c"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                  ></path>
+                  <ellipse cy="-16" rx="8" ry="12" fill="#ffb238"></ellipse>
+                  <path d="M0 -28a8 12 0 0 1 0 24Z" fill="#f47b20"></path>
+                </g>
+              </g>
+              <g transform="translate(690.6827794561934 174) scale(0.94)">
+                <ellipse
+                  cy="4"
+                  rx="46"
+                  ry="19.32"
+                  fill="#695c4c"
+                  opacity="0.08"
+                ></ellipse>
+                <g transform="translate(0 23) scale(1)">
+                  <polygon
+                    points="0,0 -46,-23 -46,-29 0,-6"
+                    fill="#f3d997"
+                  ></polygon>
+                  <polygon
+                    points="0,0 46,-23 46,-29 0,-6"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-6 -46,-29 0,-52 46,-29"
+                    fill="#fff8e7"
+                  ></polygon>
+                </g>
+                <ellipse
+                  cy="-14"
+                  rx="20"
+                  ry="25"
+                  transform="rotate(-15)"
+                  fill="#c94b00"
+                ></ellipse>
+                <ellipse
+                  cx="-6"
+                  cy="-15"
+                  rx="19"
+                  ry="25"
+                  transform="rotate(-15)"
+                  fill="#ffb238"
+                  stroke="#ffd58a"
+                  stroke-width="3"
+                ></ellipse>
+                <path
+                  d="M-15 -23L-10.5 -7L-6 -21L-1.5 -7L3 -23M-17.5 -17.5H5.5M-17.5 -12.5H5.5"
+                  fill="none"
+                  stroke="#b84300"
+                  stroke-width="2.8"
+                  stroke-linecap="round"
+                ></path>
+              </g>
+              <g transform="translate(634.6827794561934 232) scale(0.94)">
+                <ellipse
+                  cy="4"
+                  rx="46"
+                  ry="19.32"
+                  fill="#695c4c"
+                  opacity="0.08"
+                ></ellipse>
+                <g transform="translate(0 23) scale(1)">
+                  <polygon
+                    points="0,0 -46,-23 -46,-29 0,-6"
+                    fill="#f3d997"
+                  ></polygon>
+                  <polygon
+                    points="0,0 46,-23 46,-29 0,-6"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-6 -46,-29 0,-52 46,-29"
+                    fill="#fff8e7"
+                  ></polygon>
+                </g>
+                <g transform="translate(-3 14) scale(1)">
+                  <polygon
+                    points="0,0 -32,-16 -32,-25 0,-9"
+                    fill="#fff2cd"
+                  ></polygon>
+                  <polygon
+                    points="0,0 37,-18.5 37,-27.5 0,-9"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-9 -32,-25 5,-43.5 37,-27.5"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g transform="translate(0 -5) scale(1)">
+                  <g transform="translate(-4 14) scale(1)">
+                    <polygon
+                      points="0,0 -32,-16 -32,-20 0,-4"
+                      fill="#fff2cd"
+                    ></polygon>
+                    <polygon
+                      points="0,0 39,-19.5 39,-23.5 0,-4"
+                      fill="#dfc99e"
+                    ></polygon>
+                    <polygon
+                      points="0,-4 -32,-20 7,-39.5 39,-23.5"
+                      fill="#fffdf8"
+                    ></polygon>
+                  </g>
+                  <path
+                    d="M-5 1l20 -10"
+                    fill="none"
+                    stroke="#695c4c"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  ></path>
+                  <path
+                    d="M-11 -2l20 -10"
+                    fill="none"
+                    stroke="#695c4c"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  ></path>
+                  <path
+                    d="M-17 -5l20 -10"
+                    fill="none"
+                    stroke="#695c4c"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  ></path>
+                </g>
+                <g transform="translate(14 0) scale(1)">
+                  <g transform="translate(0 5) scale(1)">
+                    <polygon
+                      points="0,0 -13,-6.5 -13,-11.5 0,-5"
+                      fill="#c94b00"
+                    ></polygon>
+                    <polygon
+                      points="0,0 13,-6.5 13,-11.5 0,-5"
+                      fill="#c94b00"
+                    ></polygon>
+                    <polygon
+                      points="0,-5 -13,-11.5 0,-18 13,-11.5"
+                      fill="#ff6a00"
+                    ></polygon>
+                  </g>
+                  <path
+                    d="M0 -5V-17"
+                    fill="none"
+                    stroke="#c94b00"
+                    stroke-width="9"
+                    stroke-linecap="round"
+                  ></path>
+                  <circle cy="-19" r="7" fill="#ff6a00"></circle>
+                </g>
+              </g>
+              <g transform="translate(829.0996978851964 194) scale(1.02)">
+                <ellipse
+                  cy="4"
+                  rx="47"
+                  ry="19.74"
+                  fill="#695c4c"
+                  opacity="0.08"
+                ></ellipse>
+                <g transform="translate(0 23.5) scale(1)">
+                  <polygon
+                    points="0,0 -47,-23.5 -47,-29.5 0,-6"
+                    fill="#f3d997"
+                  ></polygon>
+                  <polygon
+                    points="0,0 47,-23.5 47,-29.5 0,-6"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-6 -47,-29.5 0,-53 47,-29.5"
+                    fill="#fff8e7"
+                  ></polygon>
+                </g>
+                <g transform="translate(6 9) scale(1)">
+                  <polygon
+                    points="0,0 -45,-22.5 -45,-47.5 0,-25"
+                    fill="#fff2cd"
+                  ></polygon>
+                  <polygon
+                    points="0,0 23,-11.5 23,-36.5 0,-25"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-25 -45,-47.5 -22,-59 23,-36.5"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g transform="translate(23 17) scale(1)">
+                  <polygon
+                    points="0,0 -17,-8.5 -17,-27.5 0,-19"
+                    fill="#f47b20"
+                  ></polygon>
+                  <polygon
+                    points="0,0 23,-11.5 23,-30.5 0,-19"
+                    fill="#c94b00"
+                  ></polygon>
+                  <polygon
+                    points="0,-19 -17,-27.5 6,-39 23,-30.5"
+                    fill="#ff6a00"
+                  ></polygon>
+                </g>
+                <polygon
+                  points="24,6 44,-4 44,-11 24,-1"
+                  fill="#695c4c"
+                ></polygon>
+                <polygon points="9,-9 20,-3 20,4 9,-2" fill="#695c4c"></polygon>
+                <g transform="translate(12 12) scale(1)">
+                  <ellipse rx="6" ry="7.5" fill="#211712"></ellipse>
+                  <circle r="3" fill="#dfc99e"></circle>
+                </g>
+                <g transform="translate(-26 -7) scale(1)">
+                  <ellipse rx="6" ry="7.5" fill="#211712"></ellipse>
+                  <circle r="3" fill="#dfc99e"></circle>
+                </g>
+                <path
+                  d="M-35 -28L2 -9"
+                  fill="none"
+                  stroke="#ff6a00"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                ></path>
+              </g>
+              <g transform="translate(985.0332326283989 190) scale(0.86)">
+                <ellipse
+                  cy="4"
+                  rx="73"
+                  ry="30.66"
+                  fill="#695c4c"
+                  opacity="0.08"
+                ></ellipse>
+                <g transform="translate(0 36.5) scale(1)">
+                  <polygon
+                    points="0,0 -73,-36.5 -73,-42.5 0,-6"
+                    fill="#f3d997"
+                  ></polygon>
+                  <polygon
+                    points="0,0 73,-36.5 73,-42.5 0,-6"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-6 -73,-42.5 0,-79 73,-42.5"
+                    fill="#fff8e7"
+                  ></polygon>
+                </g>
+                <g transform="translate(19 4) scale(1)">
+                  <polygon
+                    points="0,0 -32,-16 -32,-89 0,-73"
+                    fill="#fff2cd"
+                  ></polygon>
+                  <polygon
+                    points="0,0 24,-12 24,-85 0,-73"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-73 -32,-89 -8,-101 24,-85"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g>
+                  <g transform="translate(13 -5) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(3 -10) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#c94b00"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-7 -15) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(24 -5) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(34 -10) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(19 0) scale(1)">
+                    <path
+                      d="M-32 -16L0 0L24 -12"
+                      fill="none"
+                      stroke="#fffdf8"
+                      stroke-width="1.7"
+                      stroke-linecap="round"
+                    ></path>
+                  </g>
+                </g>
+                <g>
+                  <g transform="translate(13 -18) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(3 -23) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-7 -28) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(24 -18) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(34 -23) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(19 -13) scale(1)">
+                    <path
+                      d="M-32 -16L0 0L24 -12"
+                      fill="none"
+                      stroke="#fffdf8"
+                      stroke-width="1.7"
+                      stroke-linecap="round"
+                    ></path>
+                  </g>
+                </g>
+                <g>
+                  <g transform="translate(13 -31) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(3 -36) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-7 -41) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(24 -31) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(34 -36) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(19 -26) scale(1)">
+                    <path
+                      d="M-32 -16L0 0L24 -12"
+                      fill="none"
+                      stroke="#fffdf8"
+                      stroke-width="1.7"
+                      stroke-linecap="round"
+                    ></path>
+                  </g>
+                </g>
+                <g>
+                  <g transform="translate(13 -44) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(3 -49) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-7 -54) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(24 -44) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(34 -49) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(19 -39) scale(1)">
+                    <path
+                      d="M-32 -16L0 0L24 -12"
+                      fill="none"
+                      stroke="#fffdf8"
+                      stroke-width="1.7"
+                      stroke-linecap="round"
+                    ></path>
+                  </g>
+                </g>
+                <g>
+                  <g transform="translate(13 -57) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(3 -62) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-7 -67) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(24 -57) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(34 -62) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(19 -52) scale(1)">
+                    <path
+                      d="M-32 -16L0 0L24 -12"
+                      fill="none"
+                      stroke="#fffdf8"
+                      stroke-width="1.7"
+                      stroke-linecap="round"
+                    ></path>
+                  </g>
+                </g>
+                <g transform="translate(19 -68) scale(1)">
+                  <polygon
+                    points="0,0 -34,-17 -34,-21 0,-4"
+                    fill="#dd5f0e"
+                  ></polygon>
+                  <polygon
+                    points="0,0 26,-13 26,-17 0,-4"
+                    fill="#c94b00"
+                  ></polygon>
+                  <polygon
+                    points="0,-4 -34,-21 -8,-34 26,-17"
+                    fill="#ff6a00"
+                  ></polygon>
+                </g>
+                <g transform="translate(15 -79) scale(1)">
+                  <polygon
+                    points="0,0 -13,-6.5 -13,-11.5 0,-5"
+                    fill="#fff2cd"
+                  ></polygon>
+                  <polygon
+                    points="0,0 10,-5 10,-10 0,-5"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-5 -13,-11.5 -3,-16.5 10,-10"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g transform="translate(-17 12) scale(1)">
+                  <polygon
+                    points="0,0 -32,-16 -32,-63 0,-47"
+                    fill="#fff2cd"
+                  ></polygon>
+                  <polygon
+                    points="0,0 24,-12 24,-59 0,-47"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-47 -32,-63 -8,-75 24,-59"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g>
+                  <g transform="translate(-23 3) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-33 -2) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#c94b00"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-43 -7) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-12 3) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-2 -2) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-17 8) scale(1)">
+                    <path
+                      d="M-32 -16L0 0L24 -12"
+                      fill="none"
+                      stroke="#fffdf8"
+                      stroke-width="1.7"
+                      stroke-linecap="round"
+                    ></path>
+                  </g>
+                </g>
+                <g>
+                  <g transform="translate(-23 -10) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-33 -15) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-43 -20) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-12 -10) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-2 -15) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-17 -5) scale(1)">
+                    <path
+                      d="M-32 -16L0 0L24 -12"
+                      fill="none"
+                      stroke="#fffdf8"
+                      stroke-width="1.7"
+                      stroke-linecap="round"
+                    ></path>
+                  </g>
+                </g>
+                <g>
+                  <g transform="translate(-23 -23) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-33 -28) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-43 -33) scale(1)">
+                    <polygon
+                      points="0,0 -6,-3 -6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-12 -23) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-2 -28) scale(1)">
+                    <polygon
+                      points="0,0 6,-3 6,-10 0,-7"
+                      fill="#695c4c"
+                    ></polygon>
+                  </g>
+                  <g transform="translate(-17 -18) scale(1)">
+                    <path
+                      d="M-32 -16L0 0L24 -12"
+                      fill="none"
+                      stroke="#fffdf8"
+                      stroke-width="1.7"
+                      stroke-linecap="round"
+                    ></path>
+                  </g>
+                </g>
+                <g transform="translate(-17 -34) scale(1)">
+                  <polygon
+                    points="0,0 -34,-17 -34,-21 0,-4"
+                    fill="#dd5f0e"
+                  ></polygon>
+                  <polygon
+                    points="0,0 26,-13 26,-17 0,-4"
+                    fill="#c94b00"
+                  ></polygon>
+                  <polygon
+                    points="0,-4 -34,-21 -8,-34 26,-17"
+                    fill="#ff6a00"
+                  ></polygon>
+                </g>
+                <g transform="translate(-21 -45) scale(1)">
+                  <polygon
+                    points="0,0 -13,-6.5 -13,-11.5 0,-5"
+                    fill="#fff2cd"
+                  ></polygon>
+                  <polygon
+                    points="0,0 10,-5 10,-10 0,-5"
+                    fill="#dfc99e"
+                  ></polygon>
+                  <polygon
+                    points="0,-5 -13,-11.5 -3,-16.5 10,-10"
+                    fill="#fffdf8"
+                  ></polygon>
+                </g>
+                <g transform="translate(25 21) scale(1)">
+                  <path
+                    d="M0 0V-15"
+                    fill="none"
+                    stroke="#695c4c"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                  ></path>
+                  <ellipse cy="-16" rx="8" ry="12" fill="#ffb238"></ellipse>
+                  <path d="M0 -28a8 12 0 0 1 0 24Z" fill="#f47b20"></path>
+                </g>
+                <g transform="translate(42 12) scale(0.75)">
+                  <path
+                    d="M0 0V-15"
+                    fill="none"
+                    stroke="#695c4c"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                  ></path>
+                  <ellipse cy="-16" rx="8" ry="12" fill="#ffb238"></ellipse>
+                  <path d="M0 -28a8 12 0 0 1 0 24Z" fill="#f47b20"></path>
+                </g>
+                <g transform="translate(-45 8) scale(0.75)">
+                  <path
+                    d="M0 0V-15"
+                    fill="none"
+                    stroke="#695c4c"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                  ></path>
+                  <ellipse cy="-16" rx="8" ry="12" fill="#ffb238"></ellipse>
+                  <path d="M0 -28a8 12 0 0 1 0 24Z" fill="#f47b20"></path>
+                </g>
+              </g>
+            </svg>
+          </div>
+          <nav class="stages" aria-label="매수 단계"></nav>
+          <div aria-live="polite">
+            <div class="response">
+              <h2 id="question"></h2>
+              <a class="action" id="action"></a>
+            </div>
+            <div class="links" id="related"></div>
+          </div>
+        </section>
+        <aside aria-label="바로 계산과 단지 검색">
+          <section>
+            <h2>매매가로 부대비용 계산</h2>
+            <p>세금·중개보수·이사비·예비비를 더해요.</p>
+            <div class="price">
+              <span id="value">매매가를 입력하세요</span><b>원</b>
+            </div>
+            <div class="example">
+              <button id="sample" aria-expanded="false" aria-controls="total">
+                6억 예시 보기</button
+              ><a href="http://localhost:3000/home-buying#price"
+                >직접 계산하기 →</a
+              >
+            </div>
+            <div id="total" hidden>
+              <strong>예상 부대비용 13,477,590원</strong>
+              <p>
+                로컬 계산 예시 · 무주택 → 1주택, 85㎡ 이하, 감면 미적용, 소재지
+                미선택. 시안에서는 입력을 전달하지 않아요.
+              </p>
+              <a href="http://localhost:3000/tools/home-buying-funds-calculator"
+                >필요한 현금 전체 보기 →</a
+              >
+            </div>
+          </section>
+          <section>
+            <a class="find" href="http://localhost:3000/home-buying/apartments"
+              >아파트 찾기 <span>→</span></a
+            >
+            <p>
+              서울·경기 지원 지역에서 단지를 고르고 매수 비용을 확인하세요.
+              목록과 지도로 볼 수 있어요.
+            </p>
+          </section>
+        </aside>
+      </div>
+      <nav class="etc" aria-label="바로가기">
+        <strong>계산과 정보 바로가기</strong
+        ><a href="http://localhost:3000/tools/pyeong-calculator">평수 환산 ↗</a
+        ><a href="http://localhost:3000/tools/loan-calculator">월 상환액 ↗</a
+        ><a href="http://localhost:3000/mortgage-rates">은행별 공시 금리 ↗</a
+        ><a href="http://localhost:3000/moving">이사 준비 ↗</a>
+      </nav>
+    </main>
+    <footer>
+      배치 검토용 시안 · 단계 선택과 6억 예시만 이 파일에서 동작합니다. 링크는
+      현재 로컬 사이트로 연결됩니다.
+      <a href="http://localhost:3000/blog">블로그</a>
+    </footer>
+    <nav class="mobile" aria-label="하단 메뉴">
+      <a href="http://localhost:3000/" aria-current="page">홈</a
+      ><a href="http://localhost:3000/home-buying">매매비용</a
+      ><a href="http://localhost:3000/home-buying/apartments">아파트</a
+      ><a href="http://localhost:3000/moving">이사</a
+      ><a href="http://localhost:3000/tools">도구</a>
+    </nav>
+    <script>
+      const stages = [
+        {
+          name: '예산',
+          id: 'budget',
+          question: '내 예산으로 살 수 있는 집은?',
+          x: 0,
+          width: 161.93353474320242,
+          path: '/tools/affordable-home-price-calculator',
+          action: '살 수 있는 집값 계산하기',
+          links: [['필요한 현금', '/tools/home-buying-funds-calculator']],
+        },
+        {
+          name: '대출',
+          id: 'loan',
+          question: '은행에서 얼마나 빌릴 수 있을까요?',
+          x: 161.93353474320242,
+          width: 161.93353474320242,
+          path: '/tools/mortgage-limit-calculator',
+          action: '주담대 한도 계산하기',
+          links: [
+            ['월 상환액', '/tools/loan-calculator'],
+            ['은행별 공시 금리', '/mortgage-rates'],
+          ],
+        },
+        {
+          name: '계약',
+          id: 'contract',
+          question: '계약금 말고 뭘 더 준비하죠?',
+          x: 323.86706948640483,
+          width: 181.36555891238672,
+          path: '/tools/brokerage-fee-calculator',
+          action: '중개보수 계산하기',
+          links: [['계약금·잔금', '/tools/home-buying-funds-calculator']],
+        },
+        {
+          name: '잔금·등기',
+          id: 'closing',
+          question: '잔금을 치르고도 돈이 더 드나요?',
+          x: 505.2326283987916,
+          width: 242.90030211480362,
+          path: '/tools/home-buying-funds-calculator',
+          action: '필요한 현금 계산하기',
+          links: [['취득세', '/tools/acquisition-tax-calculator']],
+        },
+        {
+          name: '이사',
+          id: 'move',
+          question: '우리 집 짐은 몇 톤일까요?',
+          x: 748.1329305135952,
+          width: 161.93353474320242,
+          path: '/tools/moving-truck-calculator',
+          action: '이삿짐 톤수 계산하기',
+          links: [['이사 준비', '/moving']],
+        },
+        {
+          name: '보유·대환',
+          id: 'after',
+          question: '대출을 바꾸면 얼마나 아낄까요?',
+          x: 910.0664652567976,
+          width: 161.93353474320242,
+          path: '/tools/mortgage-refinance-calculator',
+          action: '갈아타기 비용 비교하기',
+          links: [['보유세', '/tools/holding-tax-calculator']],
+        },
+      ];
+      const nav = document.querySelector('.stages'),
+        mark = document.querySelector('#journey-highlight rect'),
+        root = 'http://localhost:3000';
+      function show(i) {
+        const s = stages[i];
+        for (const b of nav.children) b.removeAttribute('aria-current');
+        nav.children[i].setAttribute('aria-current', 'step');
+        mark.setAttribute('x', s.x);
+        mark.setAttribute('width', s.width);
+        document.querySelector('#question').textContent = s.question;
+        const main = document.querySelector('#action');
+        main.textContent = s.action + '  →';
+        main.href = root + s.path;
+        const related = document.querySelector('#related');
+        related.replaceChildren();
+        for (const [title, path] of [
+          ...s.links,
+          ['전체 과정 보기', '/home-buying/guide#' + s.id],
+        ]) {
+          const a = document.createElement('a');
+          a.href = root + path;
+          a.textContent = title;
+          related.append(a);
+        }
+      }
+      stages.forEach((s, i) => {
+        const b = document.createElement('button');
+        b.textContent = s.name;
+        b.onclick = () => show(i);
+        nav.append(b);
+      });
+      show(0);
+      document.querySelector('#sample').onclick = function () {
+        const total = document.querySelector('#total');
+        total.hidden = !total.hidden;
+        this.setAttribute('aria-expanded', String(!total.hidden));
+        this.textContent = total.hidden ? '6억 예시 보기' : '예시 지우기';
+        document.querySelector('#value').textContent = total.hidden
+          ? '매매가를 입력하세요'
+          : '600,000,000';
+      };
+    </script>
+  </body>
+</html>

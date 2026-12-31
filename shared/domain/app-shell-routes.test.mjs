@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  findActiveNavHref,
   hasOwnMobileHeader,
   hasOwnTabBar,
   isNavRouteActive,
@@ -46,5 +47,27 @@ test('section_nav_item_is_active_when_path_is_section_or_child_but_not_prefix_si
       pathname => isNavRouteActive(pathname, '/blog')
     ),
     [true, true, false, false, false]
+  );
+});
+
+test('only_the_most_specific_menu_item_is_active_when_menu_paths_are_nested', () => {
+  const hrefs = ['/home-buying', '/home-buying/apartments', '/moving'];
+  assert.deepEqual(
+    [
+      '/home-buying',
+      '/home-buying/apartments',
+      '/home-buying/apartments-old',
+      '/moving',
+      '/about',
+      null,
+    ].map(pathname => findActiveNavHref(pathname, hrefs)),
+    [
+      '/home-buying',
+      '/home-buying/apartments',
+      '/home-buying',
+      '/moving',
+      null,
+      null,
+    ]
   );
 });

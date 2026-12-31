@@ -4,6 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { FOOTER_ITEMS, NAV_ITEMS } from '../../components/layout/nav-config.ts';
 import { getAllToolConfigs } from '../../modules/tools/catalog/public.ts';
 import { collectSitemapEntries } from '../../lib/seo/sitemap.ts';
 
@@ -13,7 +14,7 @@ function readRepoFile(relativePath) {
   return readFileSync(path.join(REPOSITORY_ROOT, relativePath), 'utf8');
 }
 
-test('A01 신규 탐색·리포트 경로는 sitemap에 포함되고 nav, footer, tool catalog에 중복 등록되지 않는다', () => {
+test('A01 탐색·리포트 경로는 sitemap에 포함되고 주 메뉴에는 탐색만, footer와 tool catalog에는 둘 다 등록되지 않는다', () => {
   const newRoutes = [
     '/home-buying/apartments',
     '/home-buying/apartments/report',
@@ -23,15 +24,20 @@ test('A01 신규 탐색·리포트 경로는 sitemap에 포함되고 nav, footer
     entry => new URL(entry.url).pathname
   );
   const toolHrefs = getAllToolConfigs().map(tool => `/tools/${tool.id}`);
-  const navSource = readRepoFile('components/layout/nav-config.ts');
+  const navHrefs = NAV_ITEMS.map(item => item.href);
+  const footerHrefs = FOOTER_ITEMS.map(item => item.href);
   const footerSource = readRepoFile('components/layout/site-footer.tsx');
 
   for (const route of newRoutes) {
     assert.equal(sitemapPaths.includes(route), true);
     assert.equal(toolHrefs.includes(route), false);
-    assert.equal(navSource.includes(route), false);
+    assert.equal(footerHrefs.includes(route), false);
     assert.equal(footerSource.includes(route), false);
   }
+  assert.deepEqual(
+    newRoutes.filter(route => navHrefs.includes(route)),
+    ['/home-buying/apartments']
+  );
 });
 
 test('신규 탐색·리포트 독립 루트 레이아웃은 AdSense·GA4·지도 SDK를 격리한다', () => {

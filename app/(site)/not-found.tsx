@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Home } from 'lucide-react';
 import { NAV_ITEMS } from '@/components/layout/nav-config';
+import { NavItemLink } from '@/components/layout/nav-item-link';
 import { Button } from '@/shared/ui/button';
 
 /**
@@ -39,12 +40,12 @@ export default function NotFound() {
           <ul className="flex flex-wrap justify-center gap-x-4 gap-y-2">
             {NAV_ITEMS.map(item => (
               <li key={item.href}>
-                <Link
-                  href={item.href}
+                <NavItemLink
+                  item={item}
                   className="text-sm font-medium text-primary-text hover:underline"
                 >
                   {item.name}
-                </Link>
+                </NavItemLink>
               </li>
             ))}
           </ul>

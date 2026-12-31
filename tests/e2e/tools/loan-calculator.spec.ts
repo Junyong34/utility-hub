@@ -53,6 +53,25 @@ test.describe('/tools/loan-calculator', () => {
     await expect(page).toHaveURL(/\/tools$/);
   });
 
+  test('공시 금리를 보고 돌아와도 입력한 원금과 금리를 유지한다', async ({
+    page,
+  }) => {
+    await page.goto('/tools/loan-calculator');
+    await page.getByPlaceholder('대출 원금을 입력하세요').fill('100000000');
+    await page.getByPlaceholder('이자율을 입력하세요').fill('3.75');
+
+    await page.getByRole('link', { name: '은행별 공시 금리 보기' }).click();
+    await expect(page).toHaveURL(/\/mortgage-rates$/);
+    await page.goBack();
+
+    await expect(page.getByPlaceholder('대출 원금을 입력하세요')).toHaveValue(
+      '100,000,000'
+    );
+    await expect(page.getByPlaceholder('이자율을 입력하세요')).toHaveValue(
+      '3.75'
+    );
+  });
+
   test('대출을 계산하고 두 계산기 탭을 오가도 결과를 유지한다', async ({
     page,
   }) => {

@@ -1219,9 +1219,11 @@ export function ApartmentExploreWorkspace({
     <div
       className={
         mobileMap
-          ? 'relative flex h-[calc(100dvh-3.5rem)] w-full flex-col'
+          ? // 상단 헤더(3.5rem)와 하단 메뉴 자리(5.25rem)를 빼 지도 버튼과 저작권 표시가 가리지 않게 한다.
+            'relative flex h-[calc(100dvh-8.75rem-env(safe-area-inset-bottom))] w-full flex-col md:h-[calc(100dvh-3.5rem)]'
           : 'relative w-full lg:flex lg:h-full lg:overflow-hidden'
       }
+      data-apartment-detail={showMobileDetail || undefined}
       inert={restoring}
     >
       {restoring ? (
@@ -1288,7 +1290,7 @@ export function ApartmentExploreWorkspace({
             : 'flex flex-col lg:h-full lg:w-[380px] lg:shrink-0 lg:border-r lg:border-hairline-soft lg:bg-canvas'
         }
       >
-        <div className="space-y-2 border-b border-hairline-soft bg-canvas px-4 py-3 lg:max-h-[75dvh] lg:overflow-y-auto">
+        <div className="space-y-1.5 border-b border-hairline-soft bg-canvas px-4 py-2 lg:max-h-[75dvh] lg:space-y-2 lg:overflow-y-auto lg:py-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <h1 className="break-keep text-base font-bold tracking-tight text-foreground">
@@ -1463,34 +1465,6 @@ export function ApartmentExploreWorkspace({
               </Button>
             </div>
           ) : null}
-          {searchResponse.mode !== 'unavailable' ? (
-            <ApartmentBudgetForm
-              asOfDate={asOfDate}
-              manualPrice={manualPrice}
-              onDirectInput={handleEnterDirectInputMode}
-              onDetail={data => {
-                const buyer = data.get('buyer');
-                const cash = parseWonAmount(String(data.get('cash') ?? ''));
-                const income = parseWonAmount(String(data.get('income') ?? ''));
-                writeHandoff('zento:affordable-budget-handoff:v1', {
-                  regionCode: confirmedRegionCode,
-                  buyer:
-                    buyer === 'first-time' || buyer === 'owner'
-                      ? buyer
-                      : 'no-house',
-                  ...(cash ? { heldCashWon: cash } : {}),
-                  ...(income ? { annualIncomeWon: income } : {}),
-                });
-              }}
-              disabled={!hydrated}
-              regionName={region.search.regionLabel}
-              budget={budget}
-              result={budgetResult}
-              onApply={changeBudget}
-              onClear={() => changeBudget(null)}
-            />
-          ) : null}
-
           {/* 검색 폼 (고정 높이, 레이아웃 시프트 방지) */}
           <form
             onSubmit={event => {
@@ -1539,6 +1513,49 @@ export function ApartmentExploreWorkspace({
               ) : null}
             </div>
           </form>
+
+          {isLiveMode ? (
+            <p className="flex flex-wrap gap-x-1.5 text-xs leading-relaxed text-muted-foreground">
+              <span>
+                {tree.map(sido => sido.label).join('·')} 단지를 찾을 수 있어요.
+              </span>
+              {/* 다중 루트 레이아웃 스크립트 격리를 위한 전체 문서 이동 */}
+              <a
+                href="/home-buying#price"
+                className="font-semibold text-primary-text underline underline-offset-4"
+              >
+                다른 지역은 매매가로 계산
+              </a>
+            </p>
+          ) : null}
+
+          {searchResponse.mode !== 'unavailable' ? (
+            <ApartmentBudgetForm
+              asOfDate={asOfDate}
+              manualPrice={manualPrice}
+              onDirectInput={handleEnterDirectInputMode}
+              onDetail={data => {
+                const buyer = data.get('buyer');
+                const cash = parseWonAmount(String(data.get('cash') ?? ''));
+                const income = parseWonAmount(String(data.get('income') ?? ''));
+                writeHandoff('zento:affordable-budget-handoff:v1', {
+                  regionCode: confirmedRegionCode,
+                  buyer:
+                    buyer === 'first-time' || buyer === 'owner'
+                      ? buyer
+                      : 'no-house',
+                  ...(cash ? { heldCashWon: cash } : {}),
+                  ...(income ? { annualIncomeWon: income } : {}),
+                });
+              }}
+              disabled={!hydrated}
+              regionName={region.search.regionLabel}
+              budget={budget}
+              result={budgetResult}
+              onApply={changeBudget}
+              onClear={() => changeBudget(null)}
+            />
+          ) : null}
 
           <ApartmentFilterBar
             resetControl={

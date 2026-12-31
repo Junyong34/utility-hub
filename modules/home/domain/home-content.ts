@@ -321,7 +321,7 @@ export interface HomeStageToolGroup {
 }
 
 const GROUP_HUB_LINKS: Record<string, { href: string; label: string }> = {
-  'purchase-costs': { href: '/home-buying', label: '매매 준비 보기' },
+  'purchase-costs': { href: '/home-buying', label: '매매 비용 보기' },
   'loans-rates': { href: '/mortgage-rates', label: '금리 비교 보기' },
   renting: { href: '/moving', label: '이사 준비 보기' },
 };

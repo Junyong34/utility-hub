@@ -54,7 +54,7 @@ import { ShortcutCard } from '@/shared/ui/shortcut-card';
 export const revalidate = 3600;
 
 const PAGE_PATH = '/home-buying';
-const PAGE_TITLE = '매매 준비';
+const PAGE_TITLE = '매매 비용';
 const PAGE_DESCRIPTION =
   '단지를 찾아 매수 자금을 계산하거나, 알고 있는 매매가로 취득세·중개보수 부대비용과 필요한 현금, 월 대출 상환액, 평수 환산까지 순서대로 확인해 보세요.';
 
