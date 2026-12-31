@@ -43,14 +43,14 @@ test('노래를 고르지 않으면 기계 크기에 맞는 곡이, 고르면 �
       small: songFor('small', 'auto'),
       medium: songFor('medium', 'auto'),
       large: songFor('large', 'auto'),
-      chosen: songFor('large', 'sneak'),
+      chosen: songFor('large', 'waddle'),
     },
     {
       shop: 'bounce',
-      small: 'sneak',
+      small: 'waddle',
       medium: 'bounce',
       large: 'dash',
-      chosen: 'sneak',
+      chosen: 'waddle',
     }
   );
 });
