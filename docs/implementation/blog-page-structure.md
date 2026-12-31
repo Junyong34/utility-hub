@@ -17,7 +17,7 @@
 - `lib/blog/categories.ts`의 `BLOG_CATEGORY_NAMES`는 표시 이름, `PUBLISHED_BLOG_CATEGORY_SLUGS`는 공개 목록 주소의 기준이다. 실제 발행 폴더와 일치해야 한다. `category`와 `categorySlug`는 frontmatter를 우선하고 값이 없으면 경로로 보완한다.
 - `lib/blog/list-page.server.ts`가 페이지 번호를 검증한다. 기본 20개씩 표시하고 중복·비정규·범위 밖 번호는 404로 처리한다. `?page=1`은 `proxy.ts`와 `lib/blog/redirect-first-page.ts`에서 대표 주소로 영구 이동한다. 다른 쿼리 값은 보존한다. API의 페이지 보정과 구분한다.
 - `components/blog/BlogContent.tsx`, `CategoryFilter.tsx`, `PostList.tsx`, `PostCard.tsx`, `BlogPaginationNav.tsx`가 목록을 구성한다. 목록과 카테고리 JSON-LD의 `ItemList`가 화면의 글과 일치하는지 확인한다.
-- 홈은 `app/(site)/page.tsx`에서 글을 읽고 `modules/home/public.ts`의 `selectHomeGuides`와 `selectHomeStageOptions`로 노출할 글을 고른다. `homeFeatured`는 기존 글과 API 응답에 남아 있는 선택 필드다.
+- 홈은 `app/(site)/page.tsx`에서 글을 읽고 `modules/home/public.ts`의 `selectHomeGuides`로 노출할 글을 고른다. `homeFeatured`는 기존 글과 API 응답에 남아 있는 선택 필드다.
 
 ## 본문과 검색 노출
 

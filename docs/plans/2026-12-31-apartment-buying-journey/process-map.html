@@ -1,0 +1,1686 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Zento · 아파트 매수 과정 비교 시안</title>
+    <!-- 비교용 시안. 방사형의 그림·문구·배치는 기존 시안(journey.html)의 관계도 화면과 같다. -->
+    <style>
+      @font-face {
+        font-family: P;
+        font-weight: 45 920;
+        src:
+          local('Pretendard Variable'),
+          url('../../../node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2'),
+          url('https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/woff2/PretendardVariable.woff2');
+      }
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #211712;
+        --slate: #695c4c;
+        --line: #eee3cf;
+        --accent: #b84300;
+        --bg: #fffdf8;
+        --orange: #ff6a00;
+        --action: #c94b00;
+        --cols: 1fr 1fr 1.12fr 1.5fr 1fr 1fr;
+      }
+      body {
+        margin: 0;
+        font:
+          16px P,
+          'Apple SD Gothic Neo',
+          sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+        word-break: keep-all;
+        letter-spacing: -0.025em;
+      }
+      button,
+      a {
+        color: inherit;
+        font: inherit;
+        letter-spacing: inherit;
+        background: none;
+        border: 0;
+        text-decoration: none;
+        cursor: pointer;
+        padding: 0;
+      }
+      button:hover,
+      a:hover {
+        color: var(--accent);
+      }
+      :focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 3px;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      ul {
+        margin: 0;
+        padding: 0;
+      }
+      ul {
+        list-style: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .wrap {
+        width: min(1072px, 92%);
+        margin: auto;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+      }
+      header div,
+      .logo,
+      .switch,
+      .cap,
+      .primary,
+      .note {
+        display: flex;
+        align-items: center;
+      }
+      header div {
+        height: 72px;
+        justify-content: space-between;
+      }
+      .logo {
+        gap: 7px;
+        font-size: 23px;
+        font-weight: 830;
+        letter-spacing: 0;
+      }
+      .logo small {
+        font-size: 13px;
+        font-weight: 540;
+        color: var(--slate);
+        border-left: 1px solid #d6c2a0;
+        padding-left: 16px;
+        margin-left: 10px;
+        letter-spacing: -0.025em;
+      }
+      .switch {
+        gap: 26px;
+        font-weight: 640;
+        color: var(--slate);
+      }
+      .switch button {
+        height: 72px;
+        border-bottom: 3px solid transparent;
+        font-size: 15px;
+      }
+      .switch [aria-pressed='true'] {
+        color: var(--accent);
+        border-color: var(--orange);
+      }
+      main {
+        background: radial-gradient(
+            ellipse at 62% 40%,
+            #fff2cd88,
+            transparent 62%
+          )
+          fixed;
+      }
+      .pin {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 690;
+        font-size: 15px;
+        position: absolute;
+        transform: translate(-50%, -50%);
+        white-space: nowrap;
+        min-height: 44px;
+      }
+      .pin b {
+        padding: 5px 11px;
+        background: var(--bg);
+        border: 1px solid #dfc99e;
+        border-radius: 8px;
+        box-shadow: 0 2px 1px #695c4c11;
+      }
+      .pin.on b,
+      button.pin:hover b {
+        background: #fff2cd;
+        color: var(--accent);
+        border-color: var(--action);
+      }
+      .pin.me b {
+        color: #fffaf0;
+        background: #211712;
+        border-color: #211712;
+      }
+      .primary {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        background: var(--action);
+        color: #fffdf8;
+        padding: 0 20px;
+        min-height: 52px;
+        border-radius: 12px;
+        font-weight: 670;
+      }
+      .primary:hover {
+        background: #a83a08;
+        color: #fffdf8;
+      }
+      .primary:after,
+      .item:after {
+        content: '↗';
+        font-size: 19px;
+      }
+      .g {
+        transition: opacity 0.18s ease-out;
+      }
+
+      /* 가로형 */
+      #process {
+        padding: 34px 0 56px;
+        min-height: calc(100svh - 74px);
+      }
+      #process h1 {
+        font-size: 39px;
+        letter-spacing: -0.045em;
+      }
+      #process .lead {
+        font-size: 17px;
+        line-height: 1.55;
+        color: var(--slate);
+        margin-top: 7px;
+      }
+      .map {
+        position: relative;
+        margin-top: 14px;
+      }
+      .glow,
+      .heads,
+      .cols,
+      .costs {
+        display: grid;
+        grid-template-columns: var(--cols);
+      }
+      .glow {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+      }
+      .glow i {
+        background: linear-gradient(#fff2cd00, #fff2cdcc 120px);
+        border-radius: 0 0 14px 14px;
+        opacity: 0;
+        transition: opacity 0.18s ease-out;
+      }
+      .glow .on {
+        opacity: 1;
+      }
+      .map,
+      .river {
+        isolation: isolate;
+      }
+      .river {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1072/330;
+        cursor: pointer;
+      }
+      .river svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .river .pin {
+        pointer-events: none;
+        font-size: 14px;
+        min-height: 0;
+      }
+      .river .pin b {
+        padding: 4px 9px;
+      }
+      .seg {
+        opacity: 0;
+        transition: opacity 0.18s ease-out;
+      }
+      .seg.on {
+        opacity: 1;
+      }
+      .hint {
+        font-size: 14px;
+        font-weight: 600;
+        fill: #695c4c;
+        letter-spacing: -0.025em;
+      }
+      .heads {
+        gap: 0;
+        margin-top: 4px;
+      }
+      .heads button {
+        position: relative;
+        isolation: isolate;
+        height: 60px;
+        padding: 0 6px 0 26px;
+        text-align: left;
+        font-size: 17px;
+        font-weight: 730;
+        line-height: 1.25;
+      }
+      .heads button:first-child {
+        padding-left: 14px;
+      }
+      .heads button:before {
+        content: '';
+        position: absolute;
+        inset: 0 -9px 0 2px;
+        z-index: -1;
+        background: #f3d997;
+        clip-path: polygon(
+          0 0,
+          calc(100% - 14px) 0,
+          100% 50%,
+          calc(100% - 14px) 100%,
+          0 100%,
+          14px 50%
+        );
+        transition: background 0.18s ease;
+      }
+      .heads button:first-child:before {
+        left: 0;
+        clip-path: polygon(
+          0 0,
+          calc(100% - 14px) 0,
+          100% 50%,
+          calc(100% - 14px) 100%,
+          0 100%
+        );
+      }
+      .heads button:last-child:before {
+        right: 0;
+      }
+      .heads button:hover {
+        color: var(--ink);
+      }
+      .heads button:hover:before {
+        background: #ffd58a;
+      }
+      .heads small {
+        display: block;
+        font-size: 13px;
+        font-weight: 560;
+        color: #57493a;
+      }
+      .heads [aria-current='step'],
+      .heads [aria-current='step']:hover,
+      .heads [aria-current='step'] small {
+        color: #fffdf8;
+      }
+      .heads [aria-current='step']:before,
+      .heads [aria-current='step']:hover:before {
+        background: var(--action);
+      }
+      .cols > div,
+      .costs > div {
+        padding: 16px 13px;
+      }
+      .cols h2 {
+        font-size: 17px;
+        line-height: 1.36;
+        font-weight: 700;
+        letter-spacing: -0.035em;
+        min-height: 2.72em;
+      }
+      .cols .desc,
+      .cols .kicker,
+      .cols .more {
+        display: none;
+      }
+      .cols .links {
+        margin-top: 12px;
+      }
+      .cols .links a {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        min-height: 44px;
+        font-size: 15px;
+        font-weight: 620;
+        border-bottom: 1px solid #dfc99e;
+        line-height: 1.25;
+        padding: 5px 0;
+      }
+      .cols .links a:after {
+        content: '↗';
+        color: var(--slate);
+        font-size: 16px;
+      }
+      .cols .links small {
+        display: block;
+        font-size: 13px;
+        font-weight: 520;
+        color: var(--slate);
+      }
+      .cols .on .links a:first-child {
+        background: var(--action);
+        color: #fffdf8;
+        border: 0;
+        border-radius: 10px;
+        padding: 5px 11px;
+        margin-inline: -5px;
+      }
+      .cols .on .links a:first-child:hover {
+        background: #a83a08;
+      }
+      .cols .on .links a:first-child:after {
+        color: inherit;
+      }
+      .tellwrap {
+        border-block: 1px solid #dfc99e;
+        padding: 14px 13px;
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--slate);
+      }
+      .tellwrap b {
+        color: var(--accent);
+        font-weight: 700;
+        margin-right: 10px;
+      }
+      .costs h3 {
+        grid-column: 1/-1;
+        font-size: 17px;
+        font-weight: 720;
+        padding: 20px 13px 0;
+      }
+      .costs > div {
+        padding-top: 10px;
+        padding-bottom: 22px;
+      }
+      .costs li {
+        font-size: 15px;
+        line-height: 1.4;
+        padding: 4px 0;
+        font-weight: 560;
+      }
+      .costs li.big {
+        font-weight: 760;
+      }
+      .costs li small {
+        display: block;
+        font-size: 13px;
+        font-weight: 480;
+        color: var(--slate);
+      }
+      .costs li.none {
+        color: var(--slate);
+        font-weight: 480;
+      }
+      .foot {
+        font-size: 14px;
+        line-height: 1.55;
+        color: var(--slate);
+        margin-top: 16px;
+      }
+      .tabs {
+        display: none;
+      }
+
+      /* 방사형: 기존 시안의 값을 그대로 사용 */
+      #explore {
+        padding: 54px 0 62px;
+        min-height: calc(100svh - 74px);
+      }
+      #explore h1 {
+        font-size: 39px;
+        letter-spacing: -0.045em;
+      }
+      #explore p {
+        color: var(--slate);
+        line-height: 1.62;
+      }
+      #explore > p {
+        font-size: 17px;
+        margin: 9px 0 25px;
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: 62% 35%;
+        gap: 3%;
+        align-items: center;
+      }
+      .art {
+        width: 100%;
+        position: relative;
+        isolation: isolate;
+        aspect-ratio: 660/492;
+        background: radial-gradient(#dfc99e90 0.9px, transparent 1.2px)
+          center/18px 18px;
+        mask-image: linear-gradient(
+          transparent,
+          #000 6%,
+          #000 97%,
+          transparent
+        );
+      }
+      .art svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .cap {
+        font-weight: 680;
+        color: var(--accent);
+        gap: 10px;
+        font-size: 15px;
+      }
+      .cap:before {
+        content: '';
+        display: block;
+        width: 20px;
+        height: 3px;
+        background: var(--orange);
+      }
+      .note {
+        justify-content: center;
+        font-size: 16px;
+        gap: 10px;
+        font-weight: 640;
+        margin-top: 10px;
+        min-height: 30px;
+      }
+      .note i {
+        font-style: normal;
+        color: var(--accent);
+        font-weight: 650;
+      }
+      aside {
+        background: var(--bg);
+        border: 1px solid #dfc99e;
+        border-radius: 22px;
+        padding: 30px;
+        box-shadow: 0 7px 18px #695c4c0d;
+      }
+      aside h2 {
+        font-size: 29px;
+        letter-spacing: -0.04em;
+        margin-top: 11px;
+      }
+      aside p {
+        font-size: 16px;
+        margin: 12px 0 21px;
+      }
+      .item {
+        font-size: 16px;
+        display: flex;
+        justify-content: space-between;
+        padding: 15px 0;
+        border-bottom: 1px solid var(--line);
+        font-weight: 600;
+        gap: 5px;
+      }
+      .item:after {
+        color: var(--slate);
+      }
+      .secondary {
+        font-weight: 600;
+        margin-top: 22px;
+        font-size: 15px;
+        color: var(--accent);
+        padding: 5px 0;
+        border-bottom: 1px solid #dfc99e;
+      }
+      #explore .dim {
+        opacity: 0.77;
+      }
+
+      /* 좁은 화면: 그림은 가로로 밀고, 설명은 고른 단계 하나만 */
+      @media (max-width: 1023px) {
+        #process {
+          padding: 23px 0 40px;
+        }
+        #process h1 {
+          font-size: 28px;
+        }
+        #process .lead {
+          font-size: 15px;
+          margin-top: 6px;
+        }
+        .map {
+          margin-top: 8px;
+        }
+        .glow,
+        .heads,
+        .tellwrap,
+        .costs h3 {
+          display: none;
+        }
+        .scroller {
+          overflow-x: auto;
+          overscroll-behavior-x: contain;
+          margin-inline: calc((100vw - 100%) / -2);
+          padding-inline: 16px;
+          scrollbar-width: none;
+        }
+        .scroller::-webkit-scrollbar {
+          display: none;
+        }
+        .river {
+          width: 1072px;
+          height: 330px;
+          aspect-ratio: auto;
+        }
+        .tabs {
+          display: grid;
+          grid-template-columns: repeat(6, auto);
+          gap: 4px;
+          margin-top: 6px;
+        }
+        .tabs button {
+          border-top: 3px solid var(--line);
+          min-height: 44px;
+          white-space: nowrap;
+          color: var(--slate);
+          font-size: 14px;
+          font-weight: 580;
+        }
+        .tabs [aria-current='step'] {
+          border-color: var(--orange);
+          font-weight: 760;
+          color: var(--accent);
+        }
+        .cols,
+        .costs {
+          display: block;
+        }
+        .cols > div,
+        .costs > div {
+          display: none;
+          padding: 0;
+        }
+        .cols > .on,
+        .costs > .on {
+          display: block;
+        }
+        .cols > .on {
+          padding-top: 18px;
+        }
+        .cols .kicker {
+          display: flex;
+        }
+        .cols a:first-child .more {
+          display: inline;
+        }
+        .cols h2 {
+          font-size: 26px;
+          line-height: 1.25;
+          min-height: 0;
+          margin-top: 8px;
+        }
+        .cols .desc {
+          display: block;
+          font-size: 16px;
+          line-height: 1.6;
+          color: var(--slate);
+          margin-top: 9px;
+        }
+        .cols .links {
+          margin-top: 15px;
+        }
+        .cols .links a {
+          font-size: 16px;
+          min-height: 50px;
+        }
+        .cols .on .links a:first-child {
+          margin: 0;
+          padding: 5px 18px;
+          border-radius: 12px;
+          font-weight: 670;
+        }
+        .costs {
+          margin-top: 22px;
+          background: #fff2cd;
+          border-radius: 14px;
+          padding: 16px 18px;
+        }
+        .costs > .on:before {
+          content: '이때 나가는 돈';
+          display: block;
+          font-weight: 720;
+          font-size: 16px;
+          margin-bottom: 6px;
+        }
+        .costs li {
+          font-size: 15px;
+          padding: 5px 0;
+        }
+      }
+      @media (max-width: 850px) {
+        header div,
+        .switch button {
+          height: 56px;
+        }
+        .logo {
+          font-size: 19px;
+        }
+        .logo small {
+          display: none;
+        }
+        .switch {
+          gap: 16px;
+        }
+        .switch button {
+          font-size: 14px;
+        }
+        .pair {
+          display: block;
+        }
+        .art {
+          max-width: 510px;
+          margin: auto;
+        }
+        .art .pin {
+          font-size: 13px;
+        }
+        .art .pin b {
+          padding: 3px 6px;
+        }
+        .note {
+          font-size: 14px;
+          margin-top: 0;
+          min-height: 31px;
+        }
+        #explore {
+          padding: 23px 0;
+        }
+        #explore h1 {
+          font-size: 28px;
+        }
+        #explore > p {
+          font-size: 15px;
+          margin: 6px 0 11px;
+        }
+        .cap {
+          font-size: 14px;
+        }
+        aside {
+          margin-top: 13px;
+          padding: 18px;
+          border-radius: 16px;
+        }
+        aside h2 {
+          font-size: 23px;
+          margin-top: 6px;
+        }
+        aside p {
+          font-size: 15px;
+          margin: 7px 0 14px;
+        }
+        .item {
+          font-size: 15px;
+          padding: 12px 0;
+        }
+        aside .primary {
+          min-height: 48px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        :before {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <strong class="logo"
+          ><svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true">
+            <rect width="64" height="64" rx="15" fill="#ff6a00" />
+            <path
+              d="M32 10L52 22V29L28 44H52V53H12V45L36 30H12V22Z"
+              stroke="#fffaf0"
+              stroke-width="2"
+              fill="#fffaf0"
+            /></svg
+          >Zento <small>아파트 매수 안내 · 비교 시안</small></strong
+        >
+        <div class="switch">
+          <button id="sa">가로형</button><button id="sb">방사형</button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div class="wrap">
+        <section id="process">
+          <h1>아파트 매수 과정</h1>
+          <p class="lead">
+            띠가 굵을수록 그때 나가는 돈이 많아요. 지금 준비하는 단계를 눌러
+            보세요.
+          </p>
+          <div class="map">
+            <div class="glow" id="glow"></div>
+            <div class="scroller" id="scroller">
+              <div class="river" id="river"></div>
+            </div>
+            <div class="tabs" id="tabs"></div>
+            <div class="heads" id="heads"></div>
+            <div class="cols" id="cols"></div>
+            <p class="tellwrap" id="tell"></p>
+            <div class="costs" id="costs"></div>
+          </div>
+          <p class="foot">
+            띠의 굵기는 이해를 돕기 위한 예시예요. 실제 금액과 내는 날은 계약과
+            대출 조건에 따라 달라요.
+          </p>
+        </section>
+        <section id="explore" hidden>
+          <h1>아파트 매수 관계도</h1>
+          <p>그림에서 궁금한 항목을 눌러 계산기를 찾아보세요.</p>
+          <div class="pair">
+            <div>
+              <div id="atlas" class="art"></div>
+              <div id="relation" class="note"></div>
+            </div>
+            <aside id="focusPanel"></aside>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script>
+      const $ = id => document.getElementById(id);
+      const ink = '#695c4c',
+        milk = '#fffdf8',
+        butter = '#fff2cd',
+        sand = '#dfc99e',
+        orange = '#ff6a00',
+        rust = '#c94b00';
+      function poly(points, fill, s = 'none', sw = 0.8) {
+        return (
+          '<polygon points="' +
+          points +
+          '" stroke="' +
+          s +
+          '" stroke-width="' +
+          sw +
+          '" fill="' +
+          fill +
+          '" stroke-linejoin="round"/>'
+        );
+      }
+      function path(d, stroke, w, attr = '') {
+        return (
+          '<path d="' +
+          d +
+          '" fill="none" stroke="' +
+          stroke +
+          '" stroke-width="' +
+          w +
+          '" stroke-linecap="round" ' +
+          attr +
+          '/>'
+        );
+      }
+      function group(x, y, s, body) {
+        return (
+          '<g transform="translate(' +
+          x +
+          ' ' +
+          y +
+          ') scale(' +
+          s +
+          ')">' +
+          body +
+          '</g>'
+        );
+      }
+      function block(x, y, w, d, h, top = milk, left = butter, right = sand) {
+        const dx = w * 0.5,
+          dy = d * 0.5;
+        return group(
+          x,
+          y,
+          1,
+          poly(
+            [
+              [0, 0],
+              [-w, -dx],
+              [-w, -dx - h],
+              [0, -h],
+            ],
+            left
+          ) +
+            poly(
+              [
+                [0, 0],
+                [d, -dy],
+                [d, -dy - h],
+                [0, -h],
+              ],
+              right
+            ) +
+            poly(
+              [
+                [0, -h],
+                [-w, -dx - h],
+                [d - w, -dx - dy - h],
+                [d, -dy - h],
+              ],
+              top
+            )
+        );
+      }
+      function tree(x, y, r) {
+        return group(
+          x,
+          y,
+          r,
+          path('M0 0V-15', ink, 3) +
+            '<ellipse cy="-16" rx="8" ry="12" fill="#ffb238"/><path d="M0 -28a8 12 0 0 1 0 24Z" fill="#f47b20"/>'
+        );
+      }
+      function pad(w) {
+        return (
+          '<ellipse cy="4" rx="' +
+          w +
+          '" ry="' +
+          w * 0.42 +
+          '" fill="#695c4c" opacity=".08"/>' +
+          block(0, w * 0.5, w, w, 6, '#fff8e7', '#f3d997', sand)
+        );
+      }
+      function tower(x, y, f, w = 32) {
+        let t = block(x, y, w, 24, f * 13 + 8, milk, '#fff2cd', '#dfc99e');
+        for (let i = 0; i < f; i++) {
+          for (let j = 0; j < 3; j++)
+            t += group(
+              x - 6 - 10 * j,
+              y - 9 - 13 * i - j * 5,
+              1,
+              poly('0,0 -6,-3 -6,-10 0,-7', i === 0 && j === 1 ? rust : ink)
+            );
+          for (let j = 0; j < 2; j++)
+            t += group(
+              x + 5 + 10 * j,
+              y - 9 - 13 * i - j * 5,
+              1,
+              poly('0,0 6,-3 6,-10 0,-7', ink)
+            );
+          t += group(
+            x,
+            y - 4 - i * 13,
+            1,
+            path('M-32 -16L0 0L24 -12', milk, 1.7)
+          );
+        }
+        return (
+          t +
+          block(x, y - 13 * f - 7, w + 2, 26, 4, orange, '#dd5f0e', rust) +
+          block(x - 4, y - 13 * f - 18, 13, 10, 5)
+        );
+      }
+      function bank() {
+        let a =
+          block(0, 14, 39, 29, 6) + block(4, 6, 35, 24, 31, butter, ink, sand);
+        for (let j = 0; j < 4; j++) a += block(-j * 10, 8 - j * 5, 5, 5, 30);
+        return (
+          a +
+          block(0, -21, 39, 30, 5, milk, butter, sand) +
+          poly('0,-26 -39,-45.5 -19.5,-51', orange) +
+          poly('-19.5,-51 10.5,-66 30,-41 0,-26', rust) +
+          '<circle cx="-19" cy="-41" r="3.3" fill="#fffdf8"/>'
+        );
+      }
+      function truck() {
+        return (
+          block(6, 9, 45, 23, 25, milk, butter, sand) +
+          block(23, 17, 17, 23, 19, orange, '#f47b20', rust) +
+          poly('24,6 44,-4 44,-11 24,-1', ink) +
+          poly('9,-9 20,-3 20,4 9,-2', ink) +
+          [12, -26]
+            .map(x =>
+              group(
+                x,
+                x * 0.5 + 6,
+                1,
+                '<ellipse rx="6" ry="7.5" fill="#211712"/><circle r="3" fill="#dfc99e"/>'
+              )
+            )
+            .join('') +
+          path('M-35 -28L2 -9', orange, 3)
+        );
+      }
+      function shop() {
+        let a =
+          block(0, 14, 38, 31, 32, milk, butter, sand) +
+          block(-4, 11, 14, 2, 21, sand, ink, sand) +
+          block(-21, 0, 13, 1, 14, sand, ink, sand);
+        for (let j = 0; j < 6; j++)
+          a += block(
+            -j * 6.5,
+            -10 - j * 3.25,
+            6.5,
+            12,
+            5,
+            j % 2 ? milk : orange,
+            j % 2 ? butter : rust,
+            sand
+          );
+        return (
+          a +
+          block(0, -18, 40, 32, 4, milk, butter, sand) +
+          block(-6, -27, 26, 3, 10, orange, rust, rust)
+        );
+      }
+      function coin() {
+        return '<ellipse cy="-14" rx="20" ry="25" transform="rotate(-15)" fill="#c94b00"/><ellipse cx="-6" cy="-15" rx="19" ry="25" transform="rotate(-15)" fill="#ffb238" stroke="#ffd58a" stroke-width="3"/><text x="-23" y="-6" font-size="23" font-weight="800" fill="#b84300">₩</text>';
+      }
+      function papers() {
+        return (
+          block(-3, 14, 32, 37, 9, milk, butter, sand) +
+          group(
+            0,
+            -5,
+            1,
+            block(-4, 14, 32, 39, 4) +
+              [0, 1, 2]
+                .map(i =>
+                  path(
+                    'M' + (-5 - i * 6) + ' ' + (1 - i * 3) + 'l20 -10',
+                    ink,
+                    2
+                  )
+                )
+                .join('')
+          ) +
+          group(
+            14,
+            0,
+            1,
+            block(0, 5, 13, 13, 5, orange, rust, rust) +
+              path('M0 -5V-17', rust, 9) +
+              '<circle cy="-19" r="7" fill="#ff6a00"/>'
+          )
+        );
+      }
+
+      const sites = [
+        ['은행', 105, 144, bank(), 1.13],
+        ['매도인', 259, 88, tower(0, 13, 3) + tree(19, 10, 0.8), 1.01],
+        ['중개사', 555, 144, shop(), 1.15],
+        ['세금', 105, 359, coin(), 1.14],
+        ['등기', 330, 405, papers(), 1.13],
+        ['이사업체', 555, 359, truck(), 1.13],
+        [
+          '나 · 매수인',
+          330,
+          255,
+          tower(19, 4, 5) +
+            tower(-17, 12, 3) +
+            tree(25, 21, 1) +
+            tree(42, 12, 0.75) +
+            tree(-45, 8, 0.75),
+          1.32,
+        ],
+      ];
+      const lines = [
+        'M253 219L148 165',
+        'M266 215L241 202Q234 198 234 190V120',
+        'M406 219L512 165',
+        'M253 291L148 338',
+        'M330 304V370',
+        'M406 291L512 338',
+      ];
+      const tools = {
+        budget: ['살 수 있는 집값 계산하기', 'affordable-home-price'],
+        limit: ['주담대 한도 계산하기', 'mortgage-limit'],
+        monthly: ['월 상환액 계산하기', 'loan'],
+        dsr: ['DSR 계산하기', 'dsr'],
+        cash: ['필요한 현금 계산하기', 'home-buying-funds'],
+        fee: ['중개보수 계산하기', 'brokerage-fee'],
+        tax: ['취득세 계산하기', 'acquisition-tax'],
+        move: ['이삿짐 톤수 계산하기', 'moving-truck'],
+        hold: ['보유세 계산하기', 'holding-tax'],
+        refi: ['갈아타기 비용 비교하기', 'mortgage-refinance'],
+        gift: ['증여세 계산하기', 'gift-tax'],
+        sale: ['양도소득세 계산하기', 'capital-gains-tax'],
+      };
+      const chapters = [
+        [
+          '예산',
+          '집을 보기 전',
+          '내 예산으로<br>살 수 있는 집은?',
+          '보유 현금과 매달 갚을 수 있는 금액으로 매매가 범위를 먼저 좁혀 보세요.',
+          ['budget', 'cash'],
+          [],
+          '내 예산',
+          '보유 현금과 월 상환 여력',
+        ],
+        [
+          '대출',
+          '대출을 알아볼 때',
+          '은행에서 얼마나<br>빌릴 수 있을까요?',
+          '예상 한도와 매달 갚을 금액을 함께 보세요. 대출 심사 결과는 달라질 수 있어요.',
+          ['limit', 'monthly'],
+          [0],
+          '은행과 나',
+          '대출 한도와 월 상환액',
+        ],
+        [
+          '계약',
+          '계약을 앞두고',
+          '계약금 말고<br>뭘 더 준비하죠?',
+          '매도인에게 줄 계약금과 중개사에게 낼 중개보수를 구분해 보세요.',
+          ['fee', 'cash'],
+          [1, 2],
+          '매도인 · 중개사',
+          '계약금과 중개보수',
+        ],
+        [
+          '잔금·등기',
+          '잔금일을 앞두고',
+          '잔금을 치르고도<br>돈이 더 드나요?',
+          '매도인에게 줄 잔금 외에 취득세와 등기 관련 비용까지 넣어 필요한 현금을 확인하세요.',
+          ['cash', 'tax'],
+          [1, 3, 4],
+          '잔금 · 세금 · 등기',
+          '필요한 현금',
+        ],
+        [
+          '이사',
+          '입주를 준비할 때',
+          '우리 집 짐은<br>몇 톤일까요?',
+          '가구와 가전을 골라 필요한 차량 크기를 가늠하세요. 이사비 견적은 따로 받아 예산에 넣으세요.',
+          ['move', 'cash'],
+          [5],
+          '나와 이사업체',
+          '이삿짐과 차량 크기',
+        ],
+        [
+          '보유·대환',
+          '집을 산 뒤',
+          '대출을 바꾸면<br>얼마나 아낄까요?',
+          '기존 주담대가 있다면 갈아타는 비용을 언제 회수할지 비교하세요. 보유세는 따로 확인할 수 있어요.',
+          ['refi', 'hold'],
+          [0, 3],
+          '보유 중 선택',
+          '대출 갈아타기와 보유세',
+        ],
+      ];
+      const groups = [
+        [
+          1,
+          '대출과 상환',
+          '은행에서 얼마나 빌릴 수 있을지, 매달 갚을 금액은 얼마인지 확인하세요. 이미 주담대가 있다면 갈아타는 비용도 비교해 보세요.',
+          ['limit', 'monthly', 'dsr', 'refi'],
+          '은행 ↔ 나',
+          '대출금과 원리금',
+        ],
+        [
+          2,
+          '계약금과 잔금',
+          '먼저 낸 계약금과 앞으로 낼 잔금을 나눠 보세요. 기존 집을 파는 경우에만 양도소득세를 따로 확인하세요.',
+          ['cash', 'sale'],
+          '나 → 매도인',
+          '매매대금',
+        ],
+        [
+          2,
+          '중개보수',
+          '내가 부담할 중개보수를 확인하고 전체 매수 예산에 반영하세요.',
+          ['fee', 'cash'],
+          '나 → 중개사',
+          '중개보수',
+        ],
+        [
+          3,
+          '취득세와 관련 세금',
+          '취득세와 지방교육세 등을 함께 살펴보세요. 보유 중인 집이나 증여받은 자금에 관한 세금은 해당할 때만 확인하세요.',
+          ['tax', 'hold', 'gift'],
+          '매수와 보유',
+          '세금 확인',
+        ],
+        [
+          3,
+          '등기 관련 비용',
+          '법무사 보수와 등기신청 수수료, 국민주택채권 할인 비용을 주택 구입 비용 계산기에서 살펴보세요.',
+          ['cash'],
+          '소유권 이전',
+          '채권과 등기 비용',
+        ],
+        [
+          4,
+          '이삿짐과 입주 비용',
+          '먼저 차량 크기를 가늠하세요. 이사·청소·인테리어 견적은 주택 구입 비용에 반영할 수 있어요.',
+          ['move', 'cash'],
+          '나 → 이사업체',
+          '이사비',
+        ],
+        [
+          0,
+          '매수 예산',
+          '살 수 있는 집값과 실제 필요한 현금을 비교하세요.',
+          ['budget', 'cash'],
+          '내 예산',
+          '보유 현금과 월 상환 여력',
+        ],
+      ];
+      function link(key, cls) {
+        const [name, id] = tools[key];
+        return (
+          '<a class="' +
+          cls +
+          '" href="https://www.zento.kr/tools/' +
+          id +
+          '-calculator">' +
+          name +
+          '</a>'
+        );
+      }
+      function draw(id) {
+        const map = id === 'atlas',
+          tag = map ? 'button' : 'span';
+        $(id).innerHTML =
+          '<svg aria-hidden="true" viewBox="0 0 660 492">' +
+          lines
+            .map(
+              d =>
+                path(d, sand, 2.4, 'stroke-dasharray="4 6"') +
+                path(
+                  d,
+                  orange,
+                  4,
+                  'class="edge" pathLength="1" stroke-dasharray="1"'
+                )
+            )
+            .join('') +
+          sites
+            .map(
+              ([label, x, y, art, k], i) =>
+                '<g class="g">' +
+                group(x, y, k, pad(i === 6 ? 73 : 47) + art) +
+                '</g>'
+            )
+            .join('') +
+          '</svg>' +
+          sites
+            .map(
+              ([label, x, y], i) =>
+                '<' +
+                tag +
+                ' class="pin ' +
+                (i === 6 ? 'me' : '') +
+                '" style="left:' +
+                x / 6.6 +
+                '%;top:' +
+                (y + (i === 6 ? 40 : 35)) / 4.92 +
+                '%"><b>' +
+                label +
+                '</b></' +
+                tag +
+                '>'
+            )
+            .join('');
+        if (map)
+          $(id)
+            .querySelectorAll('.g')
+            .forEach((g, i) => {
+              g.style.cursor = 'pointer';
+              g.onclick = () => select(i);
+            });
+        if (map)
+          $(id)
+            .querySelectorAll('.pin')
+            .forEach((b, i) => (b.onclick = () => select(i)));
+      }
+      function light(id, ids) {
+        const map = id === 'atlas';
+        $(id)
+          .querySelectorAll('.g')
+          .forEach((g, i) =>
+            g.classList.toggle('dim', i !== 6 && !ids.includes(i))
+          );
+        $(id)
+          .querySelectorAll('.pin')
+          .forEach((b, i) => {
+            b.classList.toggle('on', ids.includes(i));
+            if (map) b.setAttribute('aria-pressed', ids.includes(i));
+          });
+      }
+      function note(d) {
+        return d[0] + '<i>·</i>' + d[1];
+      }
+      function select(i) {
+        let [step, title, desc, actions, who, what] = groups[i];
+        light('atlas', [i]);
+        $('atlas')
+          .querySelectorAll('.edge')
+          .forEach((g, j) => {
+            g.style.strokeDashoffset = i === j ? 0 : 1;
+          });
+        $('relation').innerHTML = note([who, what]);
+        $('focusPanel').innerHTML =
+          '<div class="cap">' +
+          sites[i][0] +
+          '</div><h2>' +
+          title +
+          '</h2><p>' +
+          desc +
+          '</p>' +
+          actions.map((key, j) => link(key, j ? 'item' : 'primary')).join('') +
+          '<button id="go" class="secondary">순서로 보기 · ' +
+          chapters[step][0] +
+          ' →</button>';
+        $('go').onclick = () => show(false, step);
+      }
+
+      /* ---------- 가로형 ---------- */
+      function calc() {
+        let a =
+          block(0, 14, 30, 34, 9, milk, butter, sand) +
+          block(-1, 9, 27, 31, 3, ink, ink, ink);
+        a += poly('-3,-4 -26,-15.5 -15,-21 8,-9.5', '#ffd58a');
+        for (let r = 0; r < 2; r++)
+          for (let c = 0; c < 3; c++)
+            a += group(
+              9 + r * 9 - c * 8,
+              -2.5 - r * 4.5 - c * 4,
+              1,
+              poly(
+                '0,0 -5,-2.5 1,-5.5 6,-3',
+                r === 1 && c === 0 ? orange : milk
+              )
+            );
+        return a;
+      }
+      const home = sites[6][3],
+        W = 1072,
+        fr = [1, 1, 1.12, 1.5, 1, 1],
+        sum = fr.reduce((a, b) => a + b);
+      const edges = fr.reduce((a, f) => [...a, a.at(-1) + (f / sum) * W], [0]);
+      const mid = i => (edges[i] + edges[i + 1]) / 2;
+      // 단계별 계산기: [도구, 해당할 때만 붙이는 설명]
+      const stages = [
+        {
+          tools: [['budget'], ['cash'], ['gift', '증여받은 돈이 있다면']],
+          costs: [['아직 없어요', '', 'none']],
+        },
+        {
+          tools: [['limit'], ['monthly'], ['dsr']],
+          costs: [['대출 약정 인지세', '대출받을 때만']],
+        },
+        {
+          tools: [['fee'], ['cash']],
+          costs: [
+            ['계약금', '', 'big'],
+            ['중개보수', '내는 날은 중개사와 협의'],
+            ['매매계약 인지세'],
+          ],
+        },
+        {
+          tools: [['cash'], ['tax'], ['sale', '기존 집을 판다면']],
+          costs: [
+            ['잔금', '대출금을 뺀 나머지', 'big'],
+            ['취득세 · 지방교육세'],
+            ['법무사 보수 · 등기 수수료'],
+            ['국민주택채권 할인 비용'],
+          ],
+        },
+        {
+          tools: [['move'], ['cash', '견적을 예산에 넣기']],
+          costs: [
+            ['이사 · 입주청소'],
+            ['도배 · 수리'],
+            ['관리비예치금'],
+            ['가전 · 가구', '별도 예산으로'],
+          ],
+        },
+        {
+          tools: [['refi'], ['hold']],
+          costs: [
+            ['매달 원리금', '', 'big'],
+            ['보유세'],
+            ['갈아타기 비용', '대출을 바꿀 때만'],
+          ],
+        },
+      ];
+      const cy = 196,
+        half = [8, 10, 27, 88, 31, 14];
+      // 띠 위에 놓는 그림: [단계, x 보정, 바닥 y, 크기, 그림, 이름표, 이름표 y, 받침 크기]
+      const props = [
+        [0, 0, cy - 5, 1.12, calc(), '내 예산', cy + 34, 44],
+        [1, 0, cy - 6, 1.05, bank(), '은행', cy + 34, 46],
+        [
+          2,
+          -41,
+          cy - 12,
+          0.86,
+          tower(0, 13, 3) + tree(19, 10, 0.8),
+          '매도인',
+          cy + 20,
+          46,
+        ],
+        [2, 40, cy + 8, 0.86, shop(), '중개사', cy + 42, 46],
+        [
+          3,
+          -68,
+          cy - 14,
+          0.96,
+          tower(0, 13, 3) + tree(19, 10, 0.8),
+          '매도인',
+          cy + 20,
+          46,
+        ],
+        [3, 64, cy - 22, 0.94, coin(), '세금', cy + 12, 46],
+        [3, 8, cy + 36, 0.94, papers(), '등기', cy + 70, 46],
+        [4, 0, cy - 2, 1.02, truck(), '이사업체', cy + 37, 47],
+        [5, -6, cy - 6, 0.86, home, '우리 집', cy + 38, 73],
+      ];
+      function band() {
+        const xs = [0, ...stages.map((_, i) => mid(i)), W - 24],
+          h = [half[0], ...half, half[5]];
+        const run = (s, rev) => {
+          let o = '',
+            ids = xs.map((_, i) => i);
+          if (rev) ids.reverse();
+          ids.forEach((i, k) => {
+            if (!k) {
+              o += (rev ? 'L' : 'M') + xs[i] + ' ' + (cy + s * h[i]);
+              return;
+            }
+            const p = ids[k - 1],
+              m = (xs[p] + xs[i]) / 2;
+            o +=
+              'C' +
+              m +
+              ' ' +
+              (cy + s * h[p]) +
+              ' ' +
+              m +
+              ' ' +
+              (cy + s * h[i]) +
+              ' ' +
+              xs[i] +
+              ' ' +
+              (cy + s * h[i]);
+          });
+          return o;
+        };
+        return (
+          run(-1) +
+          'L' +
+          (W - 24) +
+          ' ' +
+          (cy - 25) +
+          'L' +
+          W +
+          ' ' +
+          cy +
+          'L' +
+          (W - 24) +
+          ' ' +
+          (cy + 25) +
+          run(1, true) +
+          'Z'
+        );
+      }
+      function river() {
+        const b = band(),
+          b0 = mid(1),
+          b3 = mid(3);
+        $('river').innerHTML =
+          '<svg aria-hidden="true" viewBox="0 0 ' +
+          W +
+          ' 330"><defs><clipPath id="bandclip"><path d="' +
+          b +
+          '"/></clipPath><marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L8 5L1 9" fill="none" stroke="' +
+          ink +
+          '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>' +
+          '<path d="' +
+          b +
+          '" fill="#fff2cd"/><g clip-path="url(#bandclip)">' +
+          stages
+            .map(
+              (_, i) =>
+                '<rect class="seg" x="' +
+                edges[i] +
+                '" y="60" width="' +
+                (edges[i + 1] - edges[i]) +
+                '" height="270" fill="#ffc66b"/>'
+            )
+            .join('') +
+          '</g><path d="' +
+          b +
+          '" fill="none" stroke="#d6c2a0" stroke-width="1.6" stroke-linejoin="round"/>' +
+          path(
+            'M' +
+              (b0 + 8) +
+              ' 104C' +
+              (b0 + 30) +
+              ' 26 ' +
+              (b3 - 160) +
+              ' 16 ' +
+              (b3 - 20) +
+              ' 100',
+            ink,
+            1.8,
+            'stroke-dasharray="3 6" marker-end="url(#tip)"'
+          ) +
+          path(
+            'M' +
+              (mid(5) - 6) +
+              ' 268C' +
+              (mid(5) - 50) +
+              ' 338 ' +
+              (b0 + 60) +
+              ' 338 ' +
+              b0 +
+              ' 262',
+            ink,
+            1.8,
+            'stroke-dasharray="3 6" marker-end="url(#tip)"'
+          ) +
+          props
+            .map(
+              p =>
+                '<g class="g">' +
+                group(mid(p[0]) + p[1], p[2], p[3], pad(p[7]) + p[4]) +
+                '</g>'
+            )
+            .join('') +
+          '<text class="hint" x="' +
+          (mid(2) - 8) +
+          '" y="26" text-anchor="middle">대출금은 보통 잔금일에 나와요</text>' +
+          '<text class="hint" x="' +
+          (mid(4) + 4) +
+          '" y="284" text-anchor="middle">대출을 바꿀 땐 은행부터 다시</text></svg>' +
+          props
+            .map(
+              p =>
+                '<span class="pin' +
+                (p[5] === '우리 집' ? ' me' : '') +
+                '" style="left:' +
+                ((mid(p[0]) + p[1]) / W) * 100 +
+                '%;top:' +
+                p[6] / 3.3 +
+                '%"><b>' +
+                p[5] +
+                '</b></span>'
+            )
+            .join('');
+        $('river').onclick = e => {
+          const r = $('river').getBoundingClientRect(),
+            x = ((e.clientX - r.left) / r.width) * W;
+          pick(
+            Math.min(
+              5,
+              Math.max(
+                0,
+                edges.findLastIndex(v => v <= x)
+              )
+            ),
+            true
+          );
+        };
+      }
+      const plain = k =>
+        tools[k][0].replace(/ 계산하기$/, '').replace(/ 비교하기$/, '');
+      river();
+      $('glow').innerHTML = stages.map(() => '<i></i>').join('');
+      $('heads').innerHTML = chapters
+        .map(c => '<button>' + c[0] + '<small>' + c[1] + '</small></button>')
+        .join('');
+      $('tabs').innerHTML = chapters
+        .map(c => '<button>' + c[0] + '</button>')
+        .join('');
+      $('cols').innerHTML = stages
+        .map(
+          (s, i) =>
+            '<div><div class="cap kicker">' +
+            chapters[i][1] +
+            '</div><h2>' +
+            chapters[i][2] +
+            '</h2><p class="desc">' +
+            chapters[i][3] +
+            '</p><div class="links">' +
+            s.tools
+              .map(
+                ([k, n]) =>
+                  '<a href="https://www.zento.kr/tools/' +
+                  tools[k][1] +
+                  '-calculator"><span>' +
+                  plain(k) +
+                  '<span class="more">' +
+                  tools[k][0].slice(plain(k).length) +
+                  '</span>' +
+                  (n ? '<small>' + n + '</small>' : '') +
+                  '</span></a>'
+              )
+              .join('') +
+            '</div></div>'
+        )
+        .join('');
+      $('costs').innerHTML =
+        '<h3>이때 나가는 돈</h3>' +
+        stages
+          .map(
+            s =>
+              '<div><ul>' +
+              s.costs
+                .map(
+                  ([t, n, c]) =>
+                    '<li class="' +
+                    (c || '') +
+                    '">' +
+                    t +
+                    (n ? '<small>' + n + '</small>' : '') +
+                    '</li>'
+                )
+                .join('') +
+              '</ul></div>'
+          )
+          .join('');
+      let stage = 0,
+        site = 6,
+        aim = null,
+        timer;
+      const sc = $('scroller'),
+        slides = () => sc.scrollWidth > sc.clientWidth + 2;
+      function pick(i, move) {
+        stage = i;
+        site = [6, 0, 2, 3, 5, 0][i];
+        for (const id of ['glow', 'cols'])
+          [...$(id).children].forEach((el, j) =>
+            el.classList.toggle('on', i === j)
+          );
+        $('costs')
+          .querySelectorAll(':scope>div')
+          .forEach((el, j) => el.classList.toggle('on', i === j));
+        $('river')
+          .querySelectorAll('.seg')
+          .forEach((el, j) => el.classList.toggle('on', i === j));
+        $('river')
+          .querySelectorAll('.pin')
+          .forEach((el, j) => el.classList.toggle('on', props[j][0] === i));
+        for (const id of ['heads', 'tabs'])
+          [...$(id).children].forEach((el, j) =>
+            el.setAttribute('aria-current', i === j ? 'step' : 'false')
+          );
+        $('tell').innerHTML = '<b>' + chapters[i][0] + '</b>' + chapters[i][3];
+        if (move && slides()) {
+          const max = sc.scrollWidth - sc.clientWidth;
+          aim = i === 0 ? 0 : i === 5 ? max : (mid(i) / W) * max;
+          sc.scrollTo({
+            left: aim,
+            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+              ? 'auto'
+              : 'smooth',
+          });
+          clearTimeout(timer);
+          timer = setTimeout(() => (aim = null), 900);
+        }
+      }
+      // 그림을 밀면 화면이 가리키는 단계를 따라 고른다. 양 끝 단계도 닿도록 기준점을 진행률에 맞춰 옮긴다.
+      sc.addEventListener(
+        'scroll',
+        () => {
+          if (!slides()) return;
+          if (aim !== null) {
+            if (Math.abs(sc.scrollLeft - aim) < 2) aim = null;
+            return;
+          }
+          const x = (sc.scrollLeft / (sc.scrollWidth - sc.clientWidth)) * W,
+            i = Math.min(
+              5,
+              Math.max(
+                0,
+                edges.findLastIndex(v => v <= x)
+              )
+            );
+          if (i !== stage) pick(i);
+        },
+        { passive: true }
+      );
+      for (const id of ['heads', 'tabs'])
+        [...$(id).children].forEach(
+          (b, i) => (b.onclick = () => pick(i, true))
+        );
+
+      /* ---------- 방사형과 전환 ---------- */
+      draw('atlas');
+      function show(map, i) {
+        $('process').hidden = map;
+        $('explore').hidden = !map;
+        $('sa').setAttribute('aria-pressed', !map);
+        $('sb').setAttribute('aria-pressed', map);
+        scrollTo(0, 0);
+        if (map) select(i);
+        else pick(i, true);
+      }
+      // 방사형에서 다른 항목을 골랐으면 그 항목의 단계로, 그대로면 보던 단계로 돌아온다.
+      $('sa').onclick = () => {
+        const now = [...$('atlas').querySelectorAll('.pin')].findIndex(
+          b => b.getAttribute('aria-pressed') === 'true'
+        );
+        show(
+          false,
+          $('explore').hidden || now === site ? stage : groups[now][0]
+        );
+      };
+      $('sb').onclick = () => show(true, site);
+      show(location.hash === '#radial', location.hash === '#radial' ? 0 : 3);
+    </script>
+  </body>
+</html>

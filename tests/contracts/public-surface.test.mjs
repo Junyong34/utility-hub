@@ -60,6 +60,7 @@ const EXPECTED_PUBLIC_APP_ROUTES = [
   '/home-buying',
   '/home-buying/apartments',
   '/home-buying/apartments/report',
+  '/home-buying/guide',
   '/mortgage-rates',
   '/moving',
   '/robots.txt',

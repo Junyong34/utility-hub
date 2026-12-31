@@ -8,28 +8,24 @@ import {
   SITE_CONFIG,
 } from '@/lib/seo';
 import { createHomeMetadataInput } from '@/lib/seo/site-section-seo';
-import { ApartmentHeroMap } from '@/modules/apartments/client';
 import { getApartmentPilotSummary } from '@/modules/apartments/server';
 import {
-  HomeHeroCalculator,
-  HomeStageSelector,
+  HomeApartmentAndCostBridge,
   PlannerResumeCard,
+  PriceInputJumpButton,
 } from '@/modules/home/client';
 import {
+  HOME_CURATED_GUIDE_KEYS,
+  HOME_MORE_TOOL_IDS,
+  selectByIds,
   selectHomeGuides,
-  selectHomeStageOptions,
-  selectStageRepresentativeToolGroups,
 } from '@/modules/home/public';
-import {
-  ApartmentMapSchematicPreview,
-  HousingHomeScreen,
-} from '@/modules/home/ui';
+import { HousingHomeScreen } from '@/modules/home/ui';
 import { loadMortgageRateSummary } from '@/modules/mortgage-rates/server';
-import {
-  isValidToolId,
-  listToolsByGroup,
-} from '@/modules/tools/catalog/public';
-import { PaperPageShell } from '@/shared/ui/paper-page-shell';
+import { JourneyQuickStart } from '@/modules/purchase-journey/client';
+import { isValidToolId, listToolItems } from '@/modules/tools/catalog/public';
+import { HomeLoanPreviewCard } from '@/modules/tools/loan-calculator/client';
+import { HomeMovingTruckCard } from '@/modules/tools/moving-truck-calculator/client';
 
 // 금리 요약의 갱신 상태는 렌더링한 날 기준으로 계산하므로 주기적으로 다시 만든다.
 export const revalidate = 3600;
@@ -60,11 +56,15 @@ export default async function Page({ searchParams }: HomePageProps) {
     ),
   ]);
   const hasMortgageLimitCalculator = isValidToolId('mortgage-limit-calculator');
-  const stageToolGroups =
-    selectStageRepresentativeToolGroups(listToolsByGroup());
-  const posts = getAllPosts();
-  const stages = selectHomeStageOptions(posts, { hasMortgageLimitCalculator });
-  const guides = selectHomeGuides(posts);
+  const moreTools = selectByIds(listToolItems(), HOME_MORE_TOOL_IDS).map(
+    tool => ({
+      id: tool.id,
+      name: tool.name,
+      href: tool.href,
+      iconName: tool.iconName,
+    })
+  );
+  const guides = selectHomeGuides(getAllPosts(), HOME_CURATED_GUIDE_KEYS, 2);
   const webPageSchema = createWebPageSchema({
     name: HOME_METADATA_INPUT.title,
     path: '',
@@ -74,31 +74,30 @@ export default async function Page({ searchParams }: HomePageProps) {
   return (
     <>
       <JsonLdMultiple data={[webPageSchema]} />
-      <PaperPageShell>
-        <HousingHomeScreen
-          rateSummary={rateSummary}
-          stageToolGroups={stageToolGroups}
-          guides={guides}
-          plannerResume={<PlannerResumeCard />}
-          apartmentPilot={apartmentPilot}
-          heroMap={
-            apartmentPilot.mapComplexes.length ? (
-              <ApartmentHeroMap
-                complexes={apartmentPilot.mapComplexes}
-                fallbackPreview={
-                  <ApartmentMapSchematicPreview summary={apartmentPilot} />
-                }
+      <HousingHomeScreen
+        plannerResume={<PlannerResumeCard />}
+        journey={
+          <JourneyQuickStart
+            secondaryAction={
+              <PriceInputJumpButton
+                targetSectionId="home-section-cost"
+                inputId="home-hero-sale-price"
+                variant="hero-pill"
               />
-            ) : null
-          }
-          heroCalculator={
-            <HomeHeroCalculator
-              hasMortgageLimitCalculator={hasMortgageLimitCalculator}
-            />
-          }
-          stageSelector={<HomeStageSelector stages={stages} />}
-        />
-      </PaperPageShell>
+            }
+          />
+        }
+        apartmentsAndCost={
+          <HomeApartmentAndCostBridge
+            apartmentPilot={apartmentPilot}
+            hasMortgageLimitCalculator={hasMortgageLimitCalculator}
+          />
+        }
+        loanSection={<HomeLoanPreviewCard rateSummary={rateSummary} />}
+        movingSection={<HomeMovingTruckCard />}
+        moreTools={moreTools}
+        guides={guides}
+      />
     </>
   );
 }

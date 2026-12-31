@@ -23,6 +23,10 @@ import {
   type SharedFieldKey,
 } from '@/modules/calculator-session/public';
 import { stripSensitiveParamsFromCurrentUrl } from '@/shared/client/analytics';
+import {
+  consumeHandoff,
+  type LoanScheduleHandoffPayload,
+} from '@/shared/client/session-handoff';
 import { useCalculationCompleteEvent } from '@/shared/client/use-calculation-complete-event';
 import {
   formatCurrencyToKoreanUnits,
@@ -128,6 +132,8 @@ export function useLoanCalculator() {
   const [hasEdited, setHasEdited] = useState(false);
   const [isSharePreview, setIsSharePreview] = useState(false);
   const [previewState, setPreviewState] = useState<LoanFormState | null>(null);
+  const [pendingScheduleHandoff, setPendingScheduleHandoff] =
+    useState<LoanScheduleHandoffPayload | null>(null);
   const [suggestions, setSuggestions] = useState<LoanSuggestionsState>({});
   const [sessionGeneration, setSessionGeneration] = useState(0);
 
@@ -232,6 +238,7 @@ export function useLoanCalculator() {
         setSessionGeneration(nextSession.generation);
         setIsSharePreview(false);
         setPreviewState(null);
+        setPendingScheduleHandoff(null);
         setFormState(DEFAULT_LOAN_FORM_STATE);
         setShowResults(false);
         setSuggestions({});
@@ -311,6 +318,12 @@ export function useLoanCalculator() {
       }
 
       hydrateNormalSession();
+      if (!isPrepaymentTab) {
+        const handoff = consumeHandoff('zento:loan-schedule-handoff:v1');
+        if (handoff) {
+          setPendingScheduleHandoff(handoff);
+        }
+      }
     });
 
     return () => {
@@ -455,6 +468,7 @@ export function useLoanCalculator() {
   const resetCurrentTool = () => {
     setIsSharePreview(false);
     setPreviewState(null);
+    setPendingScheduleHandoff(null);
     setFormState(DEFAULT_LOAN_FORM_STATE);
     setShowResults(false);
     setSuggestions({});
@@ -482,9 +496,101 @@ export function useLoanCalculator() {
     setSessionGeneration(latestSession.generation);
     setIsSharePreview(false);
     setPreviewState(null);
+    setPendingScheduleHandoff(null);
     setFormState(DEFAULT_LOAN_FORM_STATE);
     setShowResults(false);
     setSuggestions({});
+  };
+
+  const applyScheduleHandoff = () => {
+    if (!pendingScheduleHandoff) return;
+    const exactYears = monthsToExactYears(pendingScheduleHandoff.termMonths);
+    const nextMode: TermUnit = exactYears !== null ? 'year' : 'month';
+    const nextTerm =
+      exactYears !== null ? exactYears : pendingScheduleHandoff.termMonths;
+    const nextState = clampLoanState({
+      principal: pendingScheduleHandoff.principal,
+      rate: pendingScheduleHandoff.annualRate,
+      term: nextTerm,
+      termExtraMonths: 0,
+      termMode: nextMode,
+      method: pendingScheduleHandoff.repaymentMethod,
+      hasCalculated: true,
+    });
+    const nextMonths = termToMonths(
+      { value: nextState.term, extraMonths: nextState.termExtraMonths },
+      nextState.termMode ?? 'month'
+    );
+    setHasEdited(true);
+    setFormState(nextState);
+    setPendingScheduleHandoff(null);
+    setSuggestions({});
+    setResultFocusRequest(request => request + 1);
+    updateCalculatorSession(current => {
+      let next = commitToolField(current, {
+        toolId: TOOL_ID,
+        mode: LOAN_MODE,
+        fieldName: 'principal',
+        value: nextState.principal,
+        sharedKey: 'loan.desiredAmountWon',
+        sharedValue: nextState.principal > 0 ? nextState.principal : undefined,
+      });
+      next = commitToolField(next, {
+        toolId: TOOL_ID,
+        mode: LOAN_MODE,
+        fieldName: 'rate',
+        value: nextState.rate,
+        sharedKey: 'loan.newMortgage.annualRate',
+        sharedValue: nextState.rate,
+      });
+      next = commitToolField(next, {
+        toolId: TOOL_ID,
+        mode: LOAN_MODE,
+        fieldName: 'termMode',
+        value: nextMode,
+      });
+      next = commitToolField(next, {
+        toolId: TOOL_ID,
+        mode: LOAN_MODE,
+        fieldName: 'term',
+        value: nextState.term,
+      });
+      next = commitToolField(next, {
+        toolId: TOOL_ID,
+        mode: LOAN_MODE,
+        fieldName: 'termExtraMonths',
+        value: 0,
+      });
+      if (nextMonths > 0) {
+        next = commitToolField(next, {
+          toolId: TOOL_ID,
+          mode: LOAN_MODE,
+          fieldName: 'termMonths',
+          value: nextMonths,
+          sharedKey: 'loan.newMortgage.termMonths',
+          sharedValue: nextMonths,
+        });
+      }
+      next = commitToolField(next, {
+        toolId: TOOL_ID,
+        mode: LOAN_MODE,
+        fieldName: 'method',
+        value: nextState.method,
+        sharedKey: 'loan.newMortgage.repaymentMethod',
+        sharedValue: nextState.method,
+      });
+      next = commitToolField(next, {
+        toolId: TOOL_ID,
+        mode: LOAN_MODE,
+        fieldName: 'hasCalculated',
+        value: true,
+      });
+      return next;
+    }, generationRef.current);
+  };
+
+  const dismissScheduleHandoff = () => {
+    setPendingScheduleHandoff(null);
   };
 
   const handlePrincipalChange = (value: string) => {
@@ -903,6 +1009,7 @@ export function useLoanCalculator() {
     canCalculate,
     result,
     isSharePreview,
+    pendingScheduleHandoff,
     suggestionItems,
     shareUrl,
     setAnnualRate: handleAnnualRateChange,
@@ -914,6 +1021,8 @@ export function useLoanCalculator() {
     resetAll,
     returnToMine,
     applySharePreview,
+    applyScheduleHandoff,
+    dismissScheduleHandoff,
     applyConditions,
     handlePrincipalChange,
     handleCalculate,

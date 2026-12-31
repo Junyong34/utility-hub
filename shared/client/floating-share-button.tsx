@@ -9,7 +9,7 @@ import { cn } from '@/shared/ui/class-names';
 import { copyTextToClipboard } from '@/shared/client/clipboard';
 import {
   hasOwnTabBar,
-  hasCalculatorToolbar,
+  hasInlineSiteControls,
 } from '@/shared/domain/app-shell-routes';
 
 interface FloatingShareButtonProps {
@@ -154,7 +154,7 @@ export function FloatingShareButton({
     setIsOpen(false);
   };
 
-  if (pathname === '/' || toolbar !== hasCalculatorToolbar(pathname)) {
+  if (pathname === '/' || toolbar !== hasInlineSiteControls(pathname)) {
     return null;
   }
 

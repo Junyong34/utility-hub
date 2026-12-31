@@ -6,6 +6,7 @@ import {
   CalendarCheck,
   Gauge,
   Percent,
+  Route,
   Ruler,
   Truck,
   Wallet,
@@ -191,6 +192,13 @@ export default async function HomeBuyingPage({
                 확인하세요.
               </p>
             </div>
+
+            <ShortcutCard
+              href="/home-buying/guide"
+              title="아파트 매수 과정 보기"
+              description="예산부터 잔금·이사까지, 언제 어떤 돈이 나가는지"
+              icon={<Route />}
+            />
 
             <div className="grid gap-4 md:grid-cols-2 lg:gap-5">
               <Card

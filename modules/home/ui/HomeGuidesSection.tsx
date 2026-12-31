@@ -16,19 +16,16 @@ export function HomeGuidesSection({ guides }: { guides: HomeGuideItem[] }) {
         <div className="space-y-1">
           <h2
             id="home-guides-title"
-            className="text-xl font-bold tracking-tight text-foreground"
+            className="text-xl font-bold tracking-tight text-foreground sm:text-2xl"
           >
             읽어볼 가이드
           </h2>
-          <p className="text-sm text-muted-foreground">
-            세금·부대비용·상환 구조를 숫자와 체크리스트로 정리했습니다.
-          </p>
         </div>
         <Link
           href="/blog"
           className="group inline-flex items-center gap-1 text-sm font-semibold text-primary-text hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
         >
-          블로그 보기
+          블로그
           <ArrowRightIcon
             aria-hidden="true"
             className="size-4 transition-transform group-hover:translate-x-0.5"
@@ -41,16 +38,22 @@ export function HomeGuidesSection({ guides }: { guides: HomeGuideItem[] }) {
           <li key={guide.href}>
             <Link
               href={guide.href}
-              className="group flex items-center gap-3.5 px-5 py-4 transition-colors hover:bg-surface/70 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="group flex items-center gap-3.5 px-4 py-4 transition-colors hover:bg-surface/70 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:px-5"
             >
-              <span
-                aria-hidden="true"
-                className="font-mono text-xs font-semibold text-muted-foreground/80 tabular-nums"
-              >
-                {String(index + 1).padStart(2, '0')}
-              </span>
+              {guide.label ? (
+                <span className="w-16 shrink-0 text-xs font-bold text-primary-text">
+                  {guide.label}
+                </span>
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="font-mono text-xs font-semibold text-muted-foreground/80 tabular-nums"
+                >
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+              )}
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="text-sm leading-snug font-semibold text-foreground transition-colors group-hover:text-primary-text">
+                <span className="text-sm leading-snug font-semibold text-foreground break-keep transition-colors group-hover:text-primary-text sm:text-[15px]">
                   {guide.title}
                 </span>
                 {guide.description ? (

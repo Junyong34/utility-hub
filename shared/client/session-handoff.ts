@@ -68,11 +68,20 @@ export interface FundsHandoffPayload {
   registrationDate?: string;
   salePrice?: number;
   regionCode?: string;
+  isOver85m2?: boolean;
   loanCommitment?: number;
   defenseFund?: number;
   hasDefenseFund?: boolean;
   ownedHouseCount?: number;
   isFirstTime?: boolean;
+}
+
+/** 홈 대출 미리보기에서 상세 상환표로 넘기는 조건 */
+export interface LoanScheduleHandoffPayload {
+  principal: number;
+  annualRate: number;
+  termMonths: number;
+  repaymentMethod: (typeof REPAYMENT_METHODS)[number];
 }
 
 export interface RentalYieldHandoffPayload {
@@ -119,6 +128,7 @@ export interface AffordableBudgetHandoff {
 export interface HandoffValues {
   'zento:affordable-budget-handoff:v1': AffordableBudgetHandoff;
   'zento:loan-handoff:v1': LoanHandoff;
+  'zento:loan-schedule-handoff:v1': LoanScheduleHandoffPayload;
   'zento:planner-handoff:v1': PlannerHandoffPayload;
   'zento:funds-handoff:v1': FundsHandoffPayload;
   'zento:rental-yield-handoff:v1': RentalYieldHandoffPayload;
@@ -141,6 +151,10 @@ const SCHEMAS: HandoffSchemas = {
     parse: parseAffordableBudget,
   },
   'zento:loan-handoff:v1': { version: 1, parse: parseLoanHandoff },
+  'zento:loan-schedule-handoff:v1': {
+    version: 1,
+    parse: parseLoanScheduleHandoff,
+  },
   'zento:planner-handoff:v1': { version: 1, parse: parsePlannerHandoff },
   'zento:funds-handoff:v1': { version: 1, parse: parseFundsHandoff },
   'zento:rental-yield-handoff:v1': {
@@ -379,6 +393,7 @@ function parseFundsHandoff(value: unknown): FundsHandoffPayload | null {
     registrationDate,
     salePrice,
     regionCode,
+    isOver85m2,
     loanCommitment,
     defenseFund,
     hasDefenseFund,
@@ -392,6 +407,7 @@ function parseFundsHandoff(value: unknown): FundsHandoffPayload | null {
     !isOptionalIsoDate(registrationDate) ||
     !isOptionalAmount(salePrice) ||
     !isOptionalNonEmptyString(regionCode) ||
+    !isOptionalBoolean(isOver85m2) ||
     !isOptionalAmount(loanCommitment) ||
     !isOptionalAmount(defenseFund) ||
     !isOptionalBoolean(hasDefenseFund) ||
@@ -407,6 +423,7 @@ function parseFundsHandoff(value: unknown): FundsHandoffPayload | null {
     ...(registrationDate !== undefined && { registrationDate }),
     ...(salePrice !== undefined && { salePrice }),
     ...(regionCode !== undefined && { regionCode }),
+    ...(isOver85m2 !== undefined && { isOver85m2 }),
     ...(loanCommitment !== undefined && { loanCommitment }),
     ...(defenseFund !== undefined && { defenseFund }),
     ...(hasDefenseFund !== undefined && { hasDefenseFund }),
@@ -414,6 +431,35 @@ function parseFundsHandoff(value: unknown): FundsHandoffPayload | null {
       ownedHouseCount: ownedHouseCount === 0 ? 0 : ownedHouseCount,
     }),
     ...(isFirstTime !== undefined && { isFirstTime }),
+  };
+}
+
+function parseLoanScheduleHandoff(
+  value: unknown
+): LoanScheduleHandoffPayload | null {
+  if (!isRecord(value)) return null;
+
+  const { principal, annualRate, termMonths, repaymentMethod } = value;
+  if (
+    !isAmount(principal) ||
+    principal === 0 ||
+    !Number.isSafeInteger(principal) ||
+    !isAmount(annualRate) ||
+    annualRate > 100 ||
+    !Number.isInteger(termMonths) ||
+    typeof termMonths !== 'number' ||
+    termMonths < 1 ||
+    termMonths > 600 ||
+    !isOneOf(repaymentMethod, REPAYMENT_METHODS)
+  ) {
+    return null;
+  }
+
+  return {
+    principal,
+    annualRate,
+    termMonths,
+    repaymentMethod,
   };
 }
 

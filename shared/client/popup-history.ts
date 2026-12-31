@@ -8,11 +8,24 @@ const entries: DismissOnBackController[] = [];
 let closing = false;
 let nextId = 0;
 
+// 주소에 앵커가 있으면 브라우저가 popstate 직후 포커스를 문서로 옮긴다.
+// 팝업을 닫으며 되돌린 포커스를 잃지 않게, 갈 곳을 잃었을 때만 다시 준다.
+function keepFocusAfterPop() {
+  const focused = document.activeElement;
+  if (!(focused instanceof HTMLElement) || focused === document.body) return;
+  setTimeout(() => {
+    if (document.activeElement === document.body && focused.isConnected) {
+      focused.focus({ preventScroll: true });
+    }
+  });
+}
+
 function handlePopState(event: PopStateEvent) {
   const entry = entries.at(-1);
   if (!entry?.onPopState()) return;
   // 같은 URL의 팝업 기록만 소비한다. 라우터와 목록의 페이지 복원은 실제 이동 때만 실행한다.
   event.stopImmediatePropagation();
+  keepFocusAfterPop();
   entries.pop();
   if (!closing) popups.pop()?.();
   closing = false;

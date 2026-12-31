@@ -7,11 +7,14 @@ export interface ApartmentMapPreviewComplex {
   name: string;
   legalDong: string;
   households?: number;
+  districtCode?: string;
+  roadAddress?: string;
 }
 
 export interface ApartmentMapPreviewSummary {
   mode: 'collected' | 'sample' | 'unavailable';
   regionLabel: string;
+  previewRegionLabel?: string;
   asOfDate: string;
   totalCount: number;
   featuredComplexes: ApartmentMapPreviewComplex[];

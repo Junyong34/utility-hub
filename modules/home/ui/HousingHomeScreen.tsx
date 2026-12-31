@@ -1,112 +1,159 @@
 import type { ReactNode } from 'react';
+import Link from 'next/link';
+import { ArrowRightIcon, ChevronRightIcon } from 'lucide-react';
+import { getToolIcon } from '@/modules/tools/catalog/ui';
 import { pageContainerClassName } from '@/shared/ui/page-container';
 
-import {
-  HOME_HERO_TRUST_SIGNALS,
-  type HomeGuideItem,
-  type HomeStageToolGroup,
-} from '../domain/home-content.ts';
-import type { ApartmentMapPreviewSummary } from './ApartmentMapPreviewCard.tsx';
+import type { HomeGuideItem } from '../domain/home-content.ts';
 import { HomeGuidesSection } from './HomeGuidesSection.tsx';
-import { HomeSearchAndCostSection } from './HomeSearchAndCostSection.tsx';
-import {
-  RateSummaryCard,
-  type RateSummaryCardProps,
-} from './RateSummaryCard.tsx';
-import { StageToolsSection } from './StageToolsSection.tsx';
 
-export interface HousingHomeScreenProps {
-  rateSummary: RateSummaryCardProps['summary'];
-  stageToolGroups: readonly HomeStageToolGroup[];
-  guides: HomeGuideItem[];
-  /** 매매가 한 칸 히어로 계산기 (client 컴포넌트) */
-  heroCalculator: ReactNode;
-  /** 단계 선택 (client 컴포넌트) */
-  stageSelector: ReactNode;
-  /** 브라우저 저장소를 읽는 한 줄 "이어서 하기" 요약 바 (client 컴포넌트) */
-  plannerResume?: ReactNode;
-  /** 아파트 단지 요약 */
-  apartmentPilot: ApartmentMapPreviewSummary;
-  /** 실제 지도 SDK 연결 여부 */
-  heroMap?: ReactNode;
-  mapReady?: boolean;
+export interface HomeMoreToolItem {
+  id: string;
+  name: string;
+  href: string;
+  iconName: string;
 }
 
-/** 주거·생활비 홈 */
+export interface HousingHomeScreenProps {
+  /** 브라우저 저장소를 읽는 한 줄 "이어서 하기" 요약 바 (client 컴포넌트) */
+  plannerResume?: ReactNode;
+  /** 매수 과정 여섯 단계 히어로 (client 컴포넌트) */
+  journey: ReactNode;
+  /** 아파트 찾기 ↔ 매매 비용 연동 영역 (client 컴포넌트) */
+  apartmentsAndCost: ReactNode;
+  /** 대출·공시 금리 미리보기 (client 컴포넌트) */
+  loanSection: ReactNode;
+  /** 입주·이사 짐 선택·3D 미리보기 (client 컴포넌트) */
+  movingSection: ReactNode;
+  /** 하단 "더 많은 계산기" 4종 */
+  moreTools: HomeMoreToolItem[];
+  /** 하단 "읽어볼 가이드" 2건 */
+  guides: HomeGuideItem[];
+}
+
+/** 젠토 메인 화면 — 매수 순서부터 이사까지 */
 export function HousingHomeScreen({
-  rateSummary,
-  stageToolGroups,
-  guides,
-  heroCalculator,
-  stageSelector,
   plannerResume,
-  apartmentPilot,
-  heroMap,
-  mapReady = false,
+  journey,
+  apartmentsAndCost,
+  loanSection,
+  movingSection,
+  moreTools,
+  guides,
 }: HousingHomeScreenProps) {
   return (
-    <div
-      className={pageContainerClassName(
-        'wide',
-        'space-y-10 pt-4 pb-28 sm:pt-6 md:pt-24 md:pb-24 lg:space-y-14 xl:pt-28'
-      )}
-    >
-      <div className="space-y-3 sm:space-y-4">
-        {plannerResume}
+    <div className="pb-24 md:pb-0">
+      {/* 1. 매수 순서 히어로 */}
+      <section className="relative overflow-x-clip bg-[linear-gradient(180deg,var(--cream-soft)_0%,var(--canvas)_100%)] pt-3 pb-8 sm:pt-5 sm:pb-12 md:pt-24 md:pb-14 xl:pt-28">
+        <div
+          className={pageContainerClassName('wide', 'space-y-3 sm:space-y-4')}
+        >
+          {plannerResume ? (
+            <div className="relative z-10">{plannerResume}</div>
+          ) : null}
 
-        <header className="space-y-1">
-          <h1
-            id="home-hero-title"
-            className="text-[1.45rem] leading-tight font-bold tracking-tight text-foreground break-keep sm:text-3xl lg:text-4xl"
-          >
-            집을 찾고 매매 비용을 확인하세요
-          </h1>
-          <p className="hidden max-w-[44rem] text-sm leading-relaxed text-muted-foreground break-keep sm:block sm:text-base">
-            단지를 찾아 실거래와 필요 자금을 보거나, 알고 있는 매매가를 넣어
-            취득세·중개보수 부대비용 합계부터 계산할 수 있습니다.
-          </p>
-        </header>
+          <header className="relative z-10 space-y-1.5 pt-1 text-center sm:space-y-2 sm:pt-2">
+            <h1
+              id="home-hero-title"
+              className="text-[1.6rem] leading-[1.2] font-bold tracking-tight text-foreground break-keep sm:text-4xl lg:text-[2.75rem]"
+            >
+              집 살 때 드는 돈,
+              <br className="sm:hidden" />{' '}
+              <span className="text-primary-text">순서대로</span> 계산하세요
+            </h1>
+            <p className="text-xs leading-relaxed text-muted-foreground break-keep sm:text-base">
+              지금 단계에 맞는 계산기를 찾아보세요.
+            </p>
+          </header>
 
-        <HomeSearchAndCostSection
-          apartmentPilot={apartmentPilot}
-          heroMap={heroMap}
-          mapReady={mapReady}
-          heroCalculator={heroCalculator}
-        />
-      </div>
-
-      <section
-        aria-label="주거·생활비 안내"
-        className="flex flex-col gap-2 rounded-xl border border-hairline-soft bg-surface/65 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5"
-      >
-        <div className="space-y-0.5">
-          <p className="text-xs font-semibold text-primary-text">주거·생활비</p>
-          <p className="text-sm text-foreground break-keep">
-            집을 찾는 단계부터 계약·대출·입주 이사까지 순서대로 계산하고
-            정리합니다.
-          </p>
+          {journey}
         </div>
-        <ul className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-          {HOME_HERO_TRUST_SIGNALS.map((signal, index) => (
-            <li key={signal} className="inline-flex items-center gap-2">
-              {index > 0 ? (
-                <span aria-hidden="true" className="text-hairline-strong">
-                  ·
-                </span>
-              ) : null}
-              <span>{signal}</span>
-            </li>
-          ))}
-        </ul>
       </section>
 
-      {stageSelector}
+      {/* 2. 아파트 찾기 & 3. 매매 비용 (불가 상태에서는 매매 비용이 먼저) */}
+      {apartmentsAndCost}
 
-      <RateSummaryCard summary={rateSummary} />
+      {/* 4. 대출과 금리 */}
+      <section
+        id="home-section-loan"
+        tabIndex={-1}
+        aria-labelledby="home-loan-title"
+        className="scroll-mt-20 bg-canvas py-12 outline-none sm:py-16 lg:py-20"
+      >
+        <div className={pageContainerClassName('wide')}>{loanSection}</div>
+      </section>
 
-      <StageToolsSection groups={stageToolGroups} />
+      {/* 5. 입주·이사 */}
+      <section
+        id="home-section-moving"
+        tabIndex={-1}
+        aria-labelledby="home-moving-title"
+        className="scroll-mt-20 bg-surface/75 py-12 outline-none sm:py-16 lg:py-20"
+      >
+        <div className={pageContainerClassName('wide')}>{movingSection}</div>
+      </section>
 
-      <HomeGuidesSection guides={guides} />
+      {/* 6. 더 많은 계산기와 가이드 */}
+      <div className="bg-canvas py-12 sm:py-16 lg:py-20">
+        <div
+          className={pageContainerClassName('wide', 'space-y-12 sm:space-y-14')}
+        >
+          {moreTools.length > 0 ? (
+            <section
+              id="home-section-tools"
+              tabIndex={-1}
+              aria-labelledby="home-more-tools-title"
+              className="scroll-mt-20 space-y-4 outline-none"
+            >
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <h2
+                  id="home-more-tools-title"
+                  className="text-xl font-bold tracking-tight text-foreground sm:text-2xl"
+                >
+                  더 많은 계산기
+                </h2>
+                <Link
+                  href="/tools"
+                  className="group inline-flex items-center gap-1 text-sm font-semibold text-primary-text hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                >
+                  전체 도구
+                  <ArrowRightIcon
+                    aria-hidden="true"
+                    className="size-4 transition-transform group-hover:translate-x-0.5"
+                  />
+                </Link>
+              </div>
+
+              <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+                {moreTools.map(tool => {
+                  const Icon = getToolIcon(tool.iconName);
+                  return (
+                    <li key={tool.id}>
+                      <Link
+                        href={tool.href}
+                        className="group flex min-h-14 items-center gap-2.5 rounded-2xl border border-hairline bg-card px-3.5 py-3 shadow-subtle transition-[border-color,background-color] duration-150 hover:border-primary/45 hover:bg-cream-soft/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:px-4"
+                      >
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-cream-soft text-primary-text dark:bg-cream/35">
+                          <Icon aria-hidden="true" className="size-4" />
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
+                          {tool.name}
+                        </span>
+                        <ChevronRightIcon
+                          aria-hidden="true"
+                          className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary-text"
+                        />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ) : null}
+
+          <HomeGuidesSection guides={guides} />
+        </div>
+      </div>
     </div>
   );
 }

@@ -53,16 +53,25 @@ export interface SearchApartmentsInput extends RepositoryOptions {
 export interface ApartmentPilotSummary {
   mode: ApartmentDataMode;
   regionLabel: string;
+  previewRegionLabel: string;
   asOfDate: string;
   totalCount: number;
   mapComplexes: Pick<
     ApartmentSummary,
-    'id' | 'name' | 'roadAddress' | 'coordinates'
+    | 'id'
+    | 'name'
+    | 'districtCode'
+    | 'legalDong'
+    | 'households'
+    | 'roadAddress'
+    | 'coordinates'
   >[];
   featuredComplexes: Array<{
     id: string;
     name: string;
+    districtCode: string;
     legalDong: string;
+    roadAddress: string;
     households?: number;
   }>;
 }
@@ -395,21 +404,37 @@ export async function getApartmentPilotSummary(
   return {
     mode: dataset.mode,
     ...coverage,
+    previewRegionLabel: dataset.regionLabel,
     mapComplexes:
       dataset.mode === 'collected'
         ? dataset.details
             .filter(c => c.coordinateStatus === 'verified' && c.coordinates)
-            .map(({ id, name, roadAddress, coordinates }) => ({
-              id,
-              name,
-              roadAddress,
-              coordinates,
-            }))
+            .map(
+              ({
+                id,
+                name,
+                districtCode,
+                legalDong,
+                households,
+                roadAddress,
+                coordinates,
+              }) => ({
+                id,
+                name,
+                districtCode,
+                legalDong,
+                ...(households !== undefined ? { households } : {}),
+                roadAddress,
+                coordinates,
+              })
+            )
         : [],
     featuredComplexes: featured.map(complex => ({
       id: complex.id,
       name: complex.name,
+      districtCode: complex.districtCode,
       legalDong: complex.legalDong,
+      roadAddress: complex.roadAddress,
       ...(complex.households !== undefined
         ? { households: complex.households }
         : {}),

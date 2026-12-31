@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-  FIRST_HOME_STEPS,
+  HOME_CURATED_GUIDE_KEYS,
   HOME_FALLBACK_GUIDES,
+  HOME_MORE_TOOL_IDS,
   selectByIds,
   selectHomeGuides,
-  selectHomeStageOptions,
   selectStageRepresentativeToolGroups,
 } from './home-content.ts';
 
@@ -51,6 +51,40 @@ test('home_guides_keep_only_curated_housing_posts_newest_first_within_limit', ()
   );
 });
 
+test('home_curated_guide_keys_attach_badge_labels_and_more_tool_ids_match_order', () => {
+  assert.deepEqual(HOME_MORE_TOOL_IDS, [
+    'pyeong-calculator',
+    'subscription-score-calculator',
+    'rent-conversion-calculator',
+    'acquisition-tax-calculator',
+  ]);
+  const guides = selectHomeGuides(
+    [
+      post(
+        'investment',
+        'apartment-purchase-extra-costs-checklist',
+        '2026-10-01'
+      ),
+      post('investment', 'loan-calculator-total-interest-guide', '2026-09-01'),
+    ],
+    HOME_CURATED_GUIDE_KEYS,
+    2
+  );
+  assert.deepEqual(
+    guides.map(item => ({ href: item.href, label: item.label })),
+    [
+      {
+        href: '/blog/investment/apartment-purchase-extra-costs-checklist',
+        label: '매매 비용',
+      },
+      {
+        href: '/blog/investment/loan-calculator-total-interest-guide',
+        label: '대출',
+      },
+    ]
+  );
+});
+
 test('home_guides_fall_back_to_area_and_moving_guides_when_no_housing_post_exists', () => {
   const posts = [post('parenting', 'baby-fever', '2026-12-01')];
 
@@ -66,45 +100,6 @@ test('featured_tools_follow_requested_order_and_skip_unregistered_ids', () => {
     { id: 'c' },
     { id: 'a' },
   ]);
-});
-
-test('home_stage_options_reuse_first_home_steps_and_expose_three_stage_labels', () => {
-  const posts = [
-    post(
-      'investment',
-      'apartment-purchase-extra-costs-checklist',
-      '2026-05-01'
-    ),
-    post('investment', 'loan-calculator-total-interest-guide', '2026-06-01'),
-  ];
-
-  const stages = selectHomeStageOptions(posts, {
-    hasMortgageLimitCalculator: true,
-  });
-
-  assert.deepEqual(
-    stages.map(stage => ({ id: stage.id, stageLabel: stage.stageLabel })),
-    [
-      { id: FIRST_HOME_STEPS[0].id, stageLabel: '집 보는 중' },
-      { id: FIRST_HOME_STEPS[1].id, stageLabel: '계약했어요' },
-      { id: FIRST_HOME_STEPS[2].id, stageLabel: '이사 앞둠' },
-    ]
-  );
-
-  assert.ok(
-    stages[0].links.some(
-      link => link.href === '/tools/mortgage-limit-calculator'
-    )
-  );
-  assert.equal(
-    stages[0].guides[0].href,
-    '/blog/investment/apartment-purchase-extra-costs-checklist'
-  );
-  assert.equal(
-    stages[1].guides[0].href,
-    '/blog/investment/loan-calculator-total-interest-guide'
-  );
-  assert.ok(stages[2].guides.length > 0);
 });
 
 test('stage_representative_tool_groups_pick_real_estate_groups_only_with_max_two_tools', () => {
