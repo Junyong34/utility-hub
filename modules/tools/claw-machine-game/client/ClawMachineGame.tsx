@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
   type ComponentType,
+  type MouseEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
@@ -63,6 +64,7 @@ import {
   ControlDeck,
   DollBasket,
   GripPowerMeter,
+  MusicButton,
   NextPlayDeck,
   PrizeDeck,
   ResultNotice,
@@ -77,6 +79,7 @@ import { PerformanceReadout } from './game/PerformanceReadout.tsx';
 import { useFullScreen } from './game/use-full-screen.ts';
 import { useKeyboardControls } from './game/use-keyboard-controls.ts';
 import type { ViewName } from './game/view.ts';
+import { useShopMusic } from './music/use-shop-music.ts';
 import type { ClawSceneProps } from './scene/ClawScene.tsx';
 import type { DollModels } from './scene/doll-models.ts';
 import type { ShopSceneProps } from './scene/ShopScene.tsx';
@@ -225,6 +228,7 @@ function GameScreen({
   basket,
   records,
   layoutVersion,
+  music,
   onSettings,
   onRestock,
   onCoinAmount,
@@ -257,6 +261,7 @@ function GameScreen({
   basket: readonly DollId[];
   records: readonly PlayRecord[];
   layoutVersion: number;
+  music: ReturnType<typeof useShopMusic>;
   onSettings: (settings: PlaySettings) => void;
   onRestock: () => void;
   onCoinAmount: (amount: number) => void;
@@ -298,6 +303,11 @@ function GameScreen({
   useDismissOnBack(true, onExit);
   const showView = (name: ViewName) =>
     session.showView(name, prefersReducedMotion());
+
+  /** 마우스로 버튼을 누른 뒤 스페이스로 바로 내릴 수 있게 게임 화면으로 초점을 돌린다. */
+  const returnFocusAfterMouse = (event: MouseEvent) => {
+    if (event.detail > 0) screenRef.current?.focus({ preventScroll: true });
+  };
 
   useFullScreen(screenRef, phase);
 
@@ -341,7 +351,9 @@ function GameScreen({
           <SettingsDialog
             settings={settings}
             disabled={phase !== 'READY' || isBusy}
+            song={music.choice}
             onChange={onSettings}
+            onSong={music.setChoice}
           />
         </div>
       </header>
@@ -359,6 +371,14 @@ function GameScreen({
             />
           </SceneErrorBoundary>
           {showsPerformance ? <PerformanceReadout session={session} /> : null}
+          <MusicButton
+            isMuted={music.isMuted}
+            onToggle={event => {
+              music.toggle();
+              returnFocusAfterMouse(event);
+            }}
+            className="absolute right-2 top-2 sm:right-4 sm:top-4"
+          />
           <StartBanner isShown={phase === 'STARTING'} />
           <ResultNotice
             result={result}
@@ -443,10 +463,7 @@ function GameScreen({
                       aria-pressed={isSelected}
                       onClick={event => {
                         showView(name);
-                        // 마우스로 시점을 고른 뒤 스페이스로 바로 내릴 수 있게 게임 화면으로 초점을 돌린다.
-                        if (event.detail > 0) {
-                          screenRef.current?.focus({ preventScroll: true });
-                        }
+                        returnFocusAfterMouse(event);
                       }}
                       className={`h-9 flex-1 touch-manipulation rounded-full text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#211712] sm:h-11 sm:text-base ${
                         isSelected
@@ -504,6 +521,11 @@ export function ClawMachineGame() {
   const [isTaking, setIsTaking] = useState(false);
   const [basket, setBasket] = useState<DollId[]>([]);
   const [records, setRecords] = useState<PlayRecord[]>([]);
+  const music = useShopMusic({
+    isInside: shop !== null,
+    machine: session ? settings.machine : null,
+    secondsLeft,
+  });
   const latest = useRef({
     settings,
     secondsLeft: AIM_SECONDS,
@@ -559,6 +581,7 @@ export function ClawMachineGame() {
   }, [session]);
 
   const enterShop = async () => {
+    music.prepare();
     setStatus('loading');
     try {
       const [rapier, models, { ClawScene }, { ShopScene }] = await Promise.all([
@@ -820,6 +843,7 @@ export function ClawMachineGame() {
           basket={basket}
           records={records}
           layoutVersion={layoutVersion}
+          music={music}
           onSettings={changeSettings}
           onRestock={() => layDolls(settings)}
           onCoinAmount={setCoinAmount}
@@ -842,11 +866,13 @@ export function ClawMachineGame() {
             isCalm={prefersReducedMotion()}
             wallet={wallet}
             basket={basket}
+            isMuted={music.isMuted}
             leftDolls={Object.fromEntries(
               Object.entries(leftPiles).map(([id, { dolls }]) => [id, dolls])
             )}
             onPlay={openMachine}
             onTopUp={topUp}
+            onToggleMusic={music.toggle}
             onUnavailable={handleUnavailable}
             onExit={() => leaveShop('exit')}
           />
