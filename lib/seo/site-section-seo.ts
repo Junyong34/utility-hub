@@ -338,6 +338,22 @@ export function createHomeBuyingMetadataInput(baseUrl: string): MetadataInput {
   };
 }
 
+/** 시범 공개 중이라 검색에서 제외한다. 정식 공개 때 `robots`를 지우고 사이트맵에 넣는다. */
+export function createPurchaseGuideMetadataInput(
+  baseUrl: string
+): MetadataInput {
+  const siteUrl = normalizeBaseUrl(baseUrl);
+
+  return {
+    title: '아파트 매수 과정 – 단계별 비용과 계산기',
+    description:
+      '예산부터 대출, 계약, 잔금·등기, 이사, 보유까지 아파트를 살 때 언제 어떤 돈이 나가는지 보고 단계에 맞는 계산기를 찾아보세요.',
+    canonical: `${siteUrl}/home-buying/guide`,
+    ogImage: SECTION_OG_IMAGES.homeBuying,
+    robots: { index: false, follow: false },
+  };
+}
+
 export function createApartmentsExploreMetadataInput(
   baseUrl: string
 ): MetadataInput {

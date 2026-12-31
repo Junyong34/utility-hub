@@ -3,6 +3,8 @@
 @import 'shadcn/tailwind.css';
 /*---break---*/
 @custom-variant dark (&:is(.dark *));
+/* 노트북처럼 높이가 낮은 넓은 화면. 첫 화면에 주요 버튼이 들어오게 여백을 줄일 때 쓴다. */
+@custom-variant short-desktop (@media (width >= 64rem) and (height < 50rem));
 
 @theme inline {
   --color-background: var(--background);

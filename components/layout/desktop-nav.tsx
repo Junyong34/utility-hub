@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   hasOwnMobileHeader,
-  hasCalculatorToolbar,
+  hasInlineSiteControls,
   findActiveNavHref,
 } from '@/shared/domain/app-shell-routes';
 import { cn } from '@/shared/ui/class-names';
@@ -25,7 +25,7 @@ export function DesktopNav() {
     <header
       className={cn(
         'inset-x-0 top-0 z-50 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] md:fixed md:top-4 md:pt-0',
-        hasCalculatorToolbar(pathname) ? 'relative' : 'sticky',
+        hasInlineSiteControls(pathname) ? 'relative' : 'sticky',
         // 플래너처럼 자체 헤더가 있는 경로에서는 모바일 로고 헤더를 숨긴다.
         hasOwnMobileHeader(pathname) && 'hidden md:block'
       )}

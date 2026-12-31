@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import {
   findActiveNavHref,
+  hasInlineSiteControls,
   hasOwnMobileHeader,
   hasOwnTabBar,
   isNavRouteActive,
@@ -32,6 +33,21 @@ test('site_mobile_header_is_replaced_only_when_path_is_planner_or_child', () => 
   );
 });
 
+test('site_controls_stay_in_page_flow_when_path_is_calculator_or_purchase_guide', () => {
+  assert.deepEqual(
+    [
+      '/tools/dsr-calculator',
+      '/home-buying/guide',
+      '/home-buying/guide/',
+      '/home-buying',
+      '/home-buying/guide-old',
+      '/tools',
+      null,
+    ].map(hasInlineSiteControls),
+    [true, true, true, false, false, false, false]
+  );
+});
+
 test('home_nav_item_is_active_only_when_path_is_exactly_root', () => {
   assert.deepEqual(
     ['/', '/blog', '/home-buying', '/tools/pyeong-calculator'].map(pathname =>
@@ -55,6 +71,7 @@ test('only_the_most_specific_menu_item_is_active_when_menu_paths_are_nested', ()
   assert.deepEqual(
     [
       '/home-buying',
+      '/home-buying/guide',
       '/home-buying/apartments',
       '/home-buying/apartments-old',
       '/moving',
@@ -62,6 +79,7 @@ test('only_the_most_specific_menu_item_is_active_when_menu_paths_are_nested', ()
       null,
     ].map(pathname => findActiveNavHref(pathname, hrefs)),
     [
+      '/home-buying',
       '/home-buying',
       '/home-buying/apartments',
       '/home-buying',

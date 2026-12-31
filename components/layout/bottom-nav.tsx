@@ -6,7 +6,7 @@ import { NavItemLink } from './nav-item-link';
 import { NavLinkPending } from './nav-link-pending';
 import {
   findActiveNavHref,
-  hasCalculatorToolbar,
+  hasInlineSiteControls,
   hasOwnTabBar,
 } from '@/shared/domain/app-shell-routes';
 import { cn } from '@/shared/ui/class-names';
@@ -16,7 +16,7 @@ import { cn } from '@/shared/ui/class-names';
  * 플래너 탭바(`PlannerTabBar`)와 같은 플로팅 필 구조에 맞추되,
  * 밝은 `canvas` 표면 + 오렌지 틴트 활성 캡슐(`bg-primary/12`)로 사이트 탐색 모드를 구분한다.
  *
- * 계산 화면에서는 입력칸과 금액 버튼을 가리지 않도록 띄우지 않고 푸터 끝에 둔다.
+ * 계산 화면과 매수 과정에서는 입력칸과 계산기 버튼을 가리지 않도록 띄우지 않고 푸터 끝에 둔다.
  * 아파트 탐색의 단지 상세에서는 계산 막대와 겹치지 않도록 숨긴다(`globals.css`의 `data-apartment-detail`).
  */
 export function BottomNav() {
@@ -38,7 +38,7 @@ export function BottomNav() {
       data-site-bottom-nav
       className={cn(
         'pointer-events-none px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden print:hidden',
-        hasCalculatorToolbar(pathname)
+        hasInlineSiteControls(pathname)
           ? // 푸터가 메뉴 자리로 비워 둔 아래 여백에 겹쳐 놓는다.
             'relative -mt-[calc(4.75rem+env(safe-area-inset-bottom))]'
           : 'fixed inset-x-0 bottom-0 z-50'

@@ -50,14 +50,24 @@ export function findActiveNavHref(
     >((best, href) => (best && best.length >= href.length ? best : href), null);
 }
 
-/**
- * 계산 화면은 도구 전환 옆에 공유 메뉴를, 푸터 끝에 사이트 하단 메뉴를 두어
- * 금액과 입력란을 가리지 않는다.
- */
+/** 도구 전환과 공유 메뉴를 본문 위쪽에 함께 두는 계산 화면인지 판단한다. */
 export function hasCalculatorToolbar(
   pathname: string | null | undefined
 ): boolean {
   return /^\/tools\/[^/]+-(calculator|eligibility|checker)\/?$/.test(
     pathname ?? ''
+  );
+}
+
+/**
+ * 공유 메뉴를 본문 위쪽에, 사이트 하단 메뉴를 푸터 끝에 두는 화면인지 판단한다.
+ * 화면 아래쪽에 입력칸이나 계산기 버튼이 오는 곳에서 떠 있는 버튼이 가리지 않게 한다.
+ */
+export function hasInlineSiteControls(
+  pathname: string | null | undefined
+): boolean {
+  return (
+    hasCalculatorToolbar(pathname) ||
+    /^\/home-buying\/guide\/?$/.test(pathname ?? '')
   );
 }
