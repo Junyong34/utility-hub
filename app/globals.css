@@ -363,6 +363,12 @@
       scroll-padding-block: 6rem 1rem;
     }
   }
+  /* 화면 아래에 고정된 모바일 주 메뉴(4.75rem)와 포커스 테두리만큼 비워, 키보드로 옮긴 항목이 메뉴 뒤에 숨지 않게 한다. */
+  html:has([data-site-bottom-nav].fixed) {
+    @media (width < 48rem) {
+      scroll-padding-bottom: calc(5.25rem + env(safe-area-inset-bottom));
+    }
+  }
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-ui);
@@ -382,6 +388,11 @@
 /* 계산기 폼의 한 열에는 원 단위 금액과 날짜를 온전히 표시할 공간을 둔다. */
 @utility calculator-fields {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+/* 단지 상세에는 계산 막대가 화면 아래에 고정되므로 하단 메뉴를 겹쳐 두지 않는다. */
+body:has([data-apartment-detail]) [data-site-bottom-nav] {
+  display: none;
 }
 
 /* 계산기 전체 보기에서도 편집 창과 선택 메뉴는 body 포털에서 열린다. */

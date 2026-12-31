@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '../globals.css';
+import { BottomNav } from '@/components/layout/bottom-nav';
 import { Logo } from '@/components/layout/logo';
 import { JsonLdMultiple } from '@/components/seo';
 import { SITE_CONFIG, SITE_VERIFICATION_CONFIG } from '@/config/site';
@@ -26,7 +27,7 @@ export const viewport: Viewport = {
 
 /**
  * 아파트 탐색 전용 루트 레이아웃.
- * AdSense 광고 스크립트와 기존 사이트 전역 플로팅 버튼을 주입하지 않는다.
+ * 모바일 하단 메뉴만 공유하고, AdSense 광고 스크립트와 기존 사이트 전역 플로팅 버튼은 주입하지 않는다.
  */
 export default function ApartmentsExploreRootLayout({
   children,
@@ -122,7 +123,7 @@ export default function ApartmentsExploreRootLayout({
                   href="/home-buying"
                   className="transition-colors hover:text-foreground"
                 >
-                  매매 준비
+                  매매 비용
                 </a>
                 <a
                   href="/tools"
@@ -133,9 +134,11 @@ export default function ApartmentsExploreRootLayout({
               </nav>
             </div>
           </header>
-          <main className="lg:h-[calc(100dvh-3.5rem)] lg:overflow-hidden">
+          {/* 모바일은 하단 메뉴(4.75rem)와 간격만큼 비운다. 지도 화면도 같은 값을 뺀다. */}
+          <main className="pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-0 lg:h-[calc(100dvh-3.5rem)] lg:overflow-hidden">
             {children}
           </main>
+          <BottomNav />
         </Providers>
       </body>
     </html>

@@ -126,7 +126,7 @@ const QUICK_LINKS: Array<{
   href: string;
   externalDocument?: boolean;
 }> = [
-  { label: '매매 준비', href: '/home-buying' },
+  { label: '매매 비용', href: '/home-buying' },
   {
     label: '아파트 단지 탐색',
     href: '/home-buying/apartments',
@@ -293,7 +293,7 @@ export default function AboutPage() {
                     href="/home-buying"
                     className="inline-flex items-center"
                   >
-                    매매 준비 시작하기
+                    매매 비용 계산하기
                     <ArrowRightIcon className="ml-2 h-4 w-4" />
                   </Link>
                 </Button>

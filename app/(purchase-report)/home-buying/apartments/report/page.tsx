@@ -20,7 +20,7 @@ export default function PurchaseReportPage() {
     description: REPORT_METADATA.description,
     breadcrumbs: [
       { name: '홈', url: '/' },
-      { name: '매매 준비', url: '/home-buying' },
+      { name: '매매 비용', url: '/home-buying' },
       { name: '아파트 단지 탐색', url: '/home-buying/apartments' },
       { name: '매수 자금 리포트' },
     ],

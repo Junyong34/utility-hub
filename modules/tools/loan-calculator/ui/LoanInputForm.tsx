@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import { MORTGAGE_RATES_PATH } from '@/modules/mortgage-rates/public';
 import {
   Card,
   CardContent,
@@ -162,6 +164,13 @@ export function LoanInputForm({
                 />
                 <QuickActionButton label="+1%" onClick={() => addToRate(1)} />
               </div>
+              <Link
+                href={MORTGAGE_RATES_PATH}
+                className="inline-flex min-h-8 items-center gap-1 text-sm font-medium text-primary-text underline underline-offset-4"
+              >
+                은행별 공시 금리 보기
+                <ChevronRight aria-hidden="true" className="size-3.5" />
+              </Link>
             </FormFieldGroup>
           </FormSectionGroup>
 

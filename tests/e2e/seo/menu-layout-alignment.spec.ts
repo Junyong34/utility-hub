@@ -16,7 +16,7 @@ const JSONLD_PATH_EXPECTATIONS: Array<{
   path: string;
   expectedVisibleNames: string[];
 }> = [
-  { path: '/home-buying', expectedVisibleNames: ['홈', '매매 준비'] },
+  { path: '/home-buying', expectedVisibleNames: ['홈', '매매 비용'] },
   { path: '/mortgage-rates', expectedVisibleNames: ['홈', '금리'] },
   { path: '/moving', expectedVisibleNames: ['홈', '입주·이사 준비'] },
   { path: '/tools', expectedVisibleNames: ['홈', '도구'] },

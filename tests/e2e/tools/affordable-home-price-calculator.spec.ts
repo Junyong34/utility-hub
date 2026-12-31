@@ -131,6 +131,7 @@ test('지도에서 입력한 예산을 적용하기 전에는 상세 계산기�
   await page.goto(PATH);
   await fillHousehold(page, '서울특별시 강서구');
   await page.goto('/home-buying/apartments');
+  await page.getByText('내 예산에 맞는 단지 찾기').click();
   await page.getByLabel('가진 현금 (원)').fill('300000000');
   await page.getByLabel('연소득 (세전, 원)').fill('60000000');
   await page.getByRole('link', { name: '기존 대출까지 넣고 계산하기' }).click();

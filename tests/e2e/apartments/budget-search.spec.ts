@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { openMoreInputs } from './report-sections';
 import { mockApartmentLiveData } from './live-data';
 
@@ -8,6 +8,14 @@ test.beforeEach(async ({ page }) => {
 
 const RESULT = 'apartment-budget-result';
 
+/** 처음에는 접혀 있는 예산 입력을 펼친다. */
+async function openBudgetForm(page: Page) {
+  const form = page.getByTestId('apartment-budget-form');
+  await form.getByText('내 예산에 맞는 단지 찾기').click();
+  await expect(page.getByLabel('가진 현금 (원)')).toBeEnabled();
+  return form;
+}
+
 for (const width of [390, 1280]) {
   test(`지역을 고르고 예산을 넣으면 살 수 있는 단지만 남고 리포트까지 이어진다 (${width}px)`, async ({
     page,
@@ -16,9 +24,8 @@ for (const width of [390, 1280]) {
     await mockApartmentLiveData(page);
     await page.goto('/home-buying/apartments');
 
-    const cash = page.getByLabel('가진 현금 (원)');
-    await expect(cash).toBeEnabled();
-    await cash.fill('900000000');
+    await openBudgetForm(page);
+    await page.getByLabel('가진 현금 (원)').fill('900000000');
     await page.getByLabel('연소득 (세전, 원)').fill('120000000');
     await page.getByRole('button', { name: '살 수 있는 집 보기' }).click();
 
@@ -60,7 +67,7 @@ test('지역을 바꾸면 예산으로 살 수 있는 집값을 다시 구한다
 }) => {
   await mockApartmentLiveData(page);
   await page.goto('/home-buying/apartments');
-  await expect(page.getByLabel('가진 현금 (원)')).toBeEnabled();
+  await openBudgetForm(page);
   await page.getByLabel('가진 현금 (원)').fill('300000000');
   await page.getByLabel('연소득 (세전, 원)').fill('80000000');
   await page.getByRole('button', { name: '살 수 있는 집 보기' }).click();
@@ -89,9 +96,8 @@ test('일부 달의 실거래가가 빠져도 받은 거래로 단지를 보여�
 }) => {
   await mockApartmentLiveData(page, { partialSalesResponses: 1 });
   await page.goto('/home-buying/apartments');
-  const cash = page.getByLabel('가진 현금 (원)');
-  await expect(cash).toBeEnabled();
-  await cash.fill('900000000');
+  await openBudgetForm(page);
+  await page.getByLabel('가진 현금 (원)').fill('900000000');
   await page.getByLabel('연소득 (세전, 원)').fill('120000000');
   await page.getByRole('button', { name: '살 수 있는 집 보기' }).click();
 
@@ -111,9 +117,8 @@ test('고른 동에 예산에 맞는 단지가 없으면 지역 전체 결과로
 }) => {
   await mockApartmentLiveData(page);
   await page.goto('/home-buying/apartments');
-  const cash = page.getByLabel('가진 현금 (원)');
-  await expect(cash).toBeEnabled();
-  await cash.fill('900000000');
+  await openBudgetForm(page);
+  await page.getByLabel('가진 현금 (원)').fill('900000000');
   await page.getByLabel('연소득 (세전, 원)').fill('120000000');
   await page.getByRole('button', { name: '살 수 있는 집 보기' }).click();
   await expect(page.locator('[data-complex-id]').first()).toBeVisible();
@@ -130,7 +135,7 @@ test('예산을 넣기 전에 가정을 읽고 계산한 뒤 담보 한도를 �
 }) => {
   await mockApartmentLiveData(page);
   await page.goto('/home-buying/apartments');
-  const form = page.getByTestId('apartment-budget-form');
+  const form = await openBudgetForm(page);
   await expect(form).toContainText('다른 대출이 없다고 가정');
   await form.getByText('대출 종류별 한도 기준').click();
   await expect(form).toContainText('2,400만');
@@ -160,4 +165,43 @@ test('새 리포트의 기본 신청일은 현재 한국 날짜다', async ({ pa
   await expect(page.locator('#report-application-date')).toHaveValue(
     '2026-12-25'
   );
+});
+
+test('예산을 바꾸다가 접으면 앞서 넣은 예산 결과로 돌아간다', async ({
+  page,
+}) => {
+  await mockApartmentLiveData(page);
+  await page.goto('/home-buying/apartments');
+  await openBudgetForm(page);
+  await page.getByLabel('가진 현금 (원)').fill('300000000');
+  await page.getByRole('button', { name: '살 수 있는 집 보기' }).click();
+  const result = page.getByTestId(RESULT);
+  const before = await result.innerText();
+
+  await result.getByRole('button', { name: '예산 바꾸기' }).click();
+  await expect(page.getByLabel('가진 현금 (원)')).toBeVisible();
+  await page.getByText('내 예산에 맞는 단지 찾기').click();
+  await expect(result).toHaveText(before, { useInnerText: true });
+});
+
+test('단지명을 알면 접힌 예산 입력을 펼치지 않고 검색창에서 단지를 고른다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockApartmentLiveData(page);
+  await page.goto('/home-buying/apartments');
+
+  const search = page.getByRole('searchbox');
+  const budgetForm = page.getByTestId('apartment-budget-form');
+  await expect(search).toBeEnabled();
+  await expect(page.getByLabel('가진 현금 (원)')).toBeHidden();
+  const searchBox = (await search.boundingBox())!;
+  const budgetBox = (await budgetForm.boundingBox())!;
+  expect(searchBox.y + searchBox.height).toBeLessThan(budgetBox.y);
+
+  await search.fill('마곡엠밸리6단지');
+  await page.locator('[data-complex-id="kapt-A15721006"]').click();
+  await expect(
+    page.getByRole('heading', { name: /마곡엠밸리6단지/ }).first()
+  ).toBeVisible();
 });

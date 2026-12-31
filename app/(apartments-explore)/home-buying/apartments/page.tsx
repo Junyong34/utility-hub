@@ -53,7 +53,7 @@ export default async function ApartmentsExplorePage({
     description: APARTMENTS_METADATA.description,
     breadcrumbs: [
       { name: '홈', url: '/' },
-      { name: '매매 준비', url: '/home-buying' },
+      { name: '매매 비용', url: '/home-buying' },
       { name: '아파트 단지 탐색' },
     ],
   });

@@ -1,13 +1,13 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { NAV_ITEMS } from './nav-config';
+import { NavItemLink } from './nav-item-link';
 import { NavLinkPending } from './nav-link-pending';
 import {
+  findActiveNavHref,
   hasCalculatorToolbar,
   hasOwnTabBar,
-  isNavRouteActive,
 } from '@/shared/domain/app-shell-routes';
 import { cn } from '@/shared/ui/class-names';
 
@@ -17,9 +17,17 @@ import { cn } from '@/shared/ui/class-names';
  * 밝은 `canvas` 표면 + 오렌지 틴트 활성 캡슐(`bg-primary/12`)로 사이트 탐색 모드를 구분한다.
  *
  * 계산 화면에서는 입력칸과 금액 버튼을 가리지 않도록 띄우지 않고 푸터 끝에 둔다.
+ * 아파트 탐색의 단지 상세에서는 계산 막대와 겹치지 않도록 숨긴다(`globals.css`의 `data-apartment-detail`).
  */
 export function BottomNav() {
   const pathname = usePathname();
+  const activeHref = findActiveNavHref(
+    pathname,
+    NAV_ITEMS.map(item => item.href)
+  );
+  const isStandaloneLayout = NAV_ITEMS.some(
+    item => item.hasStandaloneLayout && item.href === activeHref
+  );
 
   // 플래너처럼 자체 탭바를 그리는 경로에서는 사이트 하단 메뉴를 숨긴다.
   if (hasOwnTabBar(pathname)) return null;
@@ -39,13 +47,13 @@ export function BottomNav() {
       <ul className="pointer-events-auto mx-auto grid max-w-md grid-cols-5 items-center rounded-full border border-beige-deep/60 bg-canvas/90 p-1.5 shadow-[0_14px_34px_-14px_rgba(33,23,18,0.22),0_2px_8px_-2px_rgba(33,23,18,0.08)] backdrop-blur-xl supports-backdrop-filter:bg-canvas/82 dark:border-hairline dark:bg-card/90">
         {NAV_ITEMS.map(item => {
           const Icon = item.icon!;
-          const isActive = isNavRouteActive(pathname, item.href);
+          const isActive = item.href === activeHref;
 
           return (
             <li key={item.href}>
-              <Link
-                href={item.href}
-                prefetch={item.prefetch}
+              <NavItemLink
+                item={item}
+                fromStandaloneLayout={isStandaloneLayout}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
                   'relative flex h-[50px] touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-full text-[0.6875rem] leading-none transition-[color,background-color,transform] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 motion-safe:active:scale-[0.96]',
@@ -62,8 +70,10 @@ export function BottomNav() {
                     isActive && 'text-primary-text stroke-[2.2]'
                   )}
                 />
-                <span className="relative z-10">{item.name}</span>
-              </Link>
+                <span className="relative z-10">
+                  {item.shortName ?? item.name}
+                </span>
+              </NavItemLink>
             </li>
           );
         })}

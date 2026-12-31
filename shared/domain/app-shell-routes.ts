@@ -36,6 +36,21 @@ export function isNavRouteActive(
 }
 
 /**
+ * 메뉴 주소가 겹칠 때 현재 경로와 가장 가까운 항목 하나만 고른다.
+ * 예: `/home-buying/apartments`에서는 `/home-buying`을 켜지 않는다.
+ */
+export function findActiveNavHref(
+  pathname: string | null | undefined,
+  hrefs: readonly string[]
+): string | null {
+  return hrefs
+    .filter(href => isNavRouteActive(pathname, href))
+    .reduce<
+      string | null
+    >((best, href) => (best && best.length >= href.length ? best : href), null);
+}
+
+/**
  * 계산 화면은 도구 전환 옆에 공유 메뉴를, 푸터 끝에 사이트 하단 메뉴를 두어
  * 금액과 입력란을 가리지 않는다.
  */
