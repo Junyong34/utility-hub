@@ -228,3 +228,13 @@ export function findStageIndexByHash(hash: string): number | null {
   const index = JOURNEY_STAGES.findIndex(stage => `#${stage.id}` === hash);
   return index === -1 ? null : index;
 }
+
+/** 현재 단계에서 `delta`만큼 이동한 순환 인덱스를 반환한다. */
+export function stepJourneyStageIndex(
+  currentIndex: number,
+  delta: number,
+  total: number = JOURNEY_STAGES.length
+): number {
+  if (total <= 0) return 0;
+  return (((currentIndex + delta) % total) + total) % total;
+}
