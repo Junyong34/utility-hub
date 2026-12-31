@@ -32,7 +32,7 @@ export function PurchaseJourney({ breadcrumb }: { breadcrumb: ReactNode }) {
   );
   const { hash, selectedIndex } = useJourneyStage(DEFAULT_STAGE_INDEX);
 
-  // 좁은 화면은 고른 단계만 그려 브라우저가 앵커를 찾지 못한다. 주소로 들어왔을 때만 직접 옮긴다.
+  // 단계 해시로 직접 진입해도 브라우저의 기본 앵커 스크롤 대신 제목과 전체 지도가 보이게 상단에 맞춘다.
   useEffect(() => {
     if (isPickedHere.current) {
       isPickedHere.current = false;
@@ -40,9 +40,10 @@ export function PurchaseJourney({ breadcrumb }: { breadcrumb: ReactNode }) {
     }
     const index = findStageIndexByHash(hash);
     if (index === null) return;
-    const section = document.getElementById(JOURNEY_STAGES[index].id);
-    const top = section?.getBoundingClientRect().top ?? 0;
-    if (top < 0 || top > window.innerHeight / 2) section?.scrollIntoView();
+    const frame = requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
   }, [hash]);
 
   const selectStage = (index: number) => {

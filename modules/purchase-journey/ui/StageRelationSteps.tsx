@@ -20,8 +20,23 @@ export function StageRelationSteps({
   const { before, core, after, sequence } = relation;
 
   return [before, [core], after].map((items, groupIndex) => (
-    <section key={relation.groups[groupIndex]}>
-      <h3 className="mb-2 text-sm font-semibold text-muted-foreground">
+    <section
+      key={relation.groups[groupIndex]}
+      className={groupIndex > 0 ? 'mt-4' : undefined}
+    >
+      <h3
+        className={cn(
+          'mb-2 flex items-center gap-1.5 text-xs font-semibold',
+          groupIndex === 1 ? 'text-primary-text' : 'text-muted-foreground'
+        )}
+      >
+        <span
+          aria-hidden="true"
+          className={cn(
+            'size-1.5 rounded-full',
+            groupIndex === 1 ? 'bg-primary' : 'bg-beige-deep'
+          )}
+        />
         {relation.groups[groupIndex]}
       </h3>
       <ol>
@@ -35,7 +50,7 @@ export function StageRelationSteps({
               <span
                 aria-hidden="true"
                 className={cn(
-                  'absolute start-1.75 w-0.5 bg-beige-deep',
+                  'absolute start-1.75 w-0.5 bg-hairline-strong/80',
                   isFirst ? 'top-8' : 'top-0',
                   isLast ? 'h-8' : 'bottom-0'
                 )}
@@ -45,54 +60,56 @@ export function StageRelationSteps({
                 className={cn(
                   'absolute start-0.75 top-7 size-2.5 rounded-full border-2',
                   isCore
-                    ? 'border-primary-text bg-primary-text'
-                    : 'border-slate bg-background'
+                    ? 'border-primary bg-primary'
+                    : isExpanded
+                      ? 'border-primary-deep bg-cream'
+                      : 'border-beige-deep bg-canvas'
                 )}
               />
-              <button
-                type="button"
-                aria-expanded={isExpanded}
-                onClick={() => onToggle(item.id)}
+              <div
                 className={cn(
-                  'flex min-h-16 w-full cursor-pointer touch-manipulation items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-start break-keep outline-none focus-visible:ring-3 focus-visible:ring-ring/60',
+                  'overflow-hidden rounded-xl border transition-colors',
                   isCore
-                    ? 'border-foreground bg-foreground text-background'
-                    : 'border-beige-deep bg-background text-foreground',
-                  isExpanded && !isCore && 'border-primary-text bg-cream'
+                    ? 'border-primary/60 bg-cream shadow-subtle'
+                    : isExpanded
+                      ? 'border-primary-deep bg-cream-soft shadow-subtle'
+                      : 'border-hairline bg-canvas shadow-2xs'
                 )}
               >
-                <span>
-                  <span className="block text-[1.0625rem] leading-snug font-bold">
-                    {item.name}
+                <button
+                  type="button"
+                  aria-expanded={isExpanded}
+                  onClick={() => onToggle(item.id)}
+                  className="flex min-h-16 w-full cursor-pointer touch-manipulation items-center justify-between gap-2 px-3.5 py-2.5 text-start break-keep text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/60"
+                >
+                  <span>
+                    <span className="block text-[0.95rem] leading-snug font-bold">
+                      {item.name}
+                    </span>
+                    <span className="mt-0.5 block text-[0.8125rem] leading-snug text-muted-foreground">
+                      {'link' in item ? `${item.link} · ` : null}
+                      {item.summary}
+                    </span>
                   </span>
-                  <span
+                  <ChevronDown
+                    aria-hidden="true"
                     className={cn(
-                      'block text-sm leading-snug',
-                      !isCore && 'text-muted-foreground'
+                      'size-4.5 shrink-0 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none',
+                      isExpanded && 'rotate-180 text-primary-text'
                     )}
-                  >
-                    {'link' in item ? `${item.link} · ` : null}
-                    {item.summary}
-                  </span>
-                </span>
-                <ChevronDown
-                  aria-hidden="true"
-                  className={cn(
-                    'size-5 shrink-0 transition-transform duration-150 motion-reduce:transition-none',
-                    isExpanded && 'rotate-180'
-                  )}
-                />
-              </button>
-              {isExpanded ? (
-                <div className="px-3.5 pt-3">
-                  <StageRelationDetail
-                    item={item}
-                    onStageSelect={onStageSelect}
                   />
-                </div>
-              ) : null}
+                </button>
+                {isExpanded ? (
+                  <div className="border-t border-hairline-soft bg-surface/60 px-3.5 py-3">
+                    <StageRelationDetail
+                      item={item}
+                      onStageSelect={onStageSelect}
+                    />
+                  </div>
+                ) : null}
+              </div>
               {item.id === sequence?.fromId ? (
-                <p className="pt-2.5 text-sm font-semibold text-primary-text">
+                <p className="pt-2.5 text-xs font-semibold text-primary-text">
                   {sequence.label}
                 </p>
               ) : null}
