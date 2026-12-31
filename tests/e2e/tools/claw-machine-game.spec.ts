@@ -349,3 +349,18 @@ test('3D를 쓸 수 없으면 이유를 알리고 다시 시도할 수 있다', 
   );
   await expect(page.getByRole('button', { name: '다시 시도' })).toBeEnabled();
 });
+
+test('노래를 끄면 기계 앞에서도, 페이지를 다시 열어도 꺼져 있다', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const shop = await enterShop(page, { isCalm: true });
+  await shop.getByRole('button', { name: '노래 끄기' }).click();
+  await page.getByRole('button', { name: '이 기계로 하기' }).click();
+  const game = page.getByTestId('claw-game');
+  await expect(game.getByRole('button', { name: '노래 켜기' })).toBeVisible();
+
+  await enterShop(page, { isCalm: true });
+  await shop.getByRole('button', { name: '노래 켜기' }).click();
+  await expect(shop.getByRole('button', { name: '노래 끄기' })).toBeVisible();
+});

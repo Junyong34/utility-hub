@@ -4,6 +4,7 @@ export { CoinOfferDeck } from './ui/CoinOfferDeck.tsx';
 export { SweepDeck } from './ui/Sweep.tsx';
 export { ControlDeck } from './ui/ControlDeck.tsx';
 export { GripPowerMeter } from './ui/GripPowerMeter.tsx';
+export { MusicButton } from './ui/MusicButton.tsx';
 export { NextPlayDeck } from './ui/NextPlayDeck.tsx';
 export { PrizeDeck } from './ui/PrizeDeck.tsx';
 export { ResultNotice, type PlayResult } from './ui/ResultNotice.tsx';

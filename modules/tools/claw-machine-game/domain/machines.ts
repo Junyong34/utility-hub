@@ -372,6 +372,13 @@ export const MEDIUM_MACHINE = MACHINES.medium;
 /** 동전을 넣은 뒤 조준할 수 있는 시간. 지나면 그 자리에서 집게가 내려간다. */
 export const AIM_SECONDS = 20;
 
+const HURRY_SECONDS = 5;
+
+/** 조준할 시간이 얼마 안 남았는지. 숫자가 빨개지고 노래가 빨라진다. */
+export function isHurrying(secondsLeft: number | null): boolean {
+  return secondsLeft !== null && secondsLeft <= HURRY_SECONDS;
+}
+
 export const DEFAULT_GRIP_POWER = 80;
 export const GRIP_POWER_BONUS = 10;
 /** 연속으로 이만큼 놓치면 힘을 더할지 묻는다. */
