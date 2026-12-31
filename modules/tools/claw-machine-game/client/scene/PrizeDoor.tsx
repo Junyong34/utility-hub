@@ -8,7 +8,6 @@ import type { DollId } from '../../domain/dolls.ts';
 import type { ClawSession } from '../game/claw-session.ts';
 import { TRIM, cabinetFrame } from './cabinet-geometry.ts';
 import { createPlushMaterial, type DollModels } from './doll-models.ts';
-import { THEMES } from './machine-themes.ts';
 
 const DOOR_WIDTH = 2.3;
 const DOOR_HEIGHT = 1.5;
@@ -150,7 +149,7 @@ export function PrizeDoor({
         <mesh position={[0, -DOOR_HEIGHT + 0.08, 0.02]} renderOrder={5}>
           <boxGeometry args={[DOOR_WIDTH, 0.16, 0.1]} />
           <meshStandardMaterial
-            color={THEMES[session.machine.id].body}
+            color={session.machine.theme.body}
             roughness={0.4}
           />
         </mesh>

@@ -21,7 +21,6 @@ import {
   FINGER_PROFILE,
   ROPE_TOP_GAP,
 } from '../simulation/claw-simulation.ts';
-import { THEMES } from './machine-themes.ts';
 import { applyPose } from './pose.ts';
 import { useReflection } from './reflection.ts';
 
@@ -110,7 +109,7 @@ export function Claw({ session }: { session: MachineLook }) {
           <mesh position={[0, 0.18, 0]} castShadow>
             <cylinderGeometry args={[0.32, 0.4, 0.5, 28]} />
             <meshStandardMaterial
-              color={THEMES[session.machine.id].body}
+              color={session.machine.theme.body}
               roughness={0.3}
             />
           </mesh>

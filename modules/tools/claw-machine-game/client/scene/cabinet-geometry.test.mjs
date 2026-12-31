@@ -5,7 +5,6 @@ import { Color, Mesh, Raycaster, Vector3 } from 'three';
 
 import { MACHINES } from '../../domain/machines.ts';
 import { cabinetGeometry } from './cabinet-geometry.ts';
-import { THEMES } from './machine-themes.ts';
 
 /** 시선이 처음 닿는 삼각형의 세 꼭짓점 색을 확인한다. */
 function assertSurfaceColor(geometry, origin, direction, expected, label) {
@@ -68,9 +67,8 @@ test('모든 기계의 뒷벽과 바닥, 지붕에 각 부위의 테마 색이 �
   const down = new Vector3(0, -1, 0);
   const back = new Vector3(0, 0, -1);
   for (const machine of Object.values(MACHINES)) {
-    const { id, height } = machine;
+    const { id, height, theme } = machine;
     const { body, roof } = cabinetGeometry(machine);
-    const theme = THEMES[id];
     const inside = new Vector3(0, height / 2, 0);
     const above = new Vector3(0, height + 5, 0);
     assertSurfaceColor(body, inside, back, theme.body, `${id} 뒷벽`);

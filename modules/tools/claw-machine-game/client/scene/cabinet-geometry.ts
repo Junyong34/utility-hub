@@ -14,7 +14,6 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 import type { MachineSpec } from '../../domain/machines.ts';
 import { floorSlabs } from '../simulation/claw-simulation.ts';
-import { THEMES } from './machine-themes.ts';
 
 type Triple = readonly [number, number, number];
 
@@ -322,7 +321,7 @@ function shapesOf(size: CabinetSize) {
 export function cabinetGeometry(machine: MachineSpec): CabinetGeometry {
   const made = cabinets.get(machine);
   if (made) return made;
-  const theme = THEMES[machine.id];
+  const { theme } = machine;
   const colorOf = (color: string) => (isPaint(color) ? theme[color] : color);
   const { body, roof } = shapesOf(machine);
   const cabinet = {

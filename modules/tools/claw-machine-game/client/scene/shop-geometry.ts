@@ -7,6 +7,7 @@ import {
   type CanvasTexture,
 } from 'three';
 
+import { MACHINES } from '../../domain/machines.ts';
 import { isMachine } from '../../domain/shop.ts';
 import {
   BACK_WALL_Z,
@@ -18,7 +19,7 @@ import {
   STOP_PLACES,
 } from '../game/shop-layout.ts';
 import { INK, Parts, TRIM } from './cabinet-geometry.ts';
-import { THEMES, paint } from './machine-themes.ts';
+import { paint } from './machine-themes.ts';
 
 type Triple = readonly [number, number, number];
 
@@ -82,7 +83,7 @@ export function createRoomGeometry(): BufferGeometry {
   for (const { stop, x, width: stand } of STOP_PLACES)
     parts.add(
       createArchGeometry(stand / 2 + 0.35, CEILING_Y - 2.6 - FLOOR_Y),
-      isMachine(stop) ? THEMES[stop].wall[0] : PANEL,
+      isMachine(stop) ? MACHINES[stop].theme.wall[0] : PANEL,
       [x, FLOOR_Y, BACK_WALL_Z]
     );
   parts.box([width, 0.5, 0.16], TRIM, [
