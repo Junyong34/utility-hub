@@ -7,8 +7,8 @@ import {
   type HomeStageToolGroup,
 } from '../domain/home-content.ts';
 import type { ApartmentMapPreviewSummary } from './ApartmentMapPreviewCard.tsx';
+import { ApartmentSearchLink } from './ApartmentSearchLink.tsx';
 import { HomeGuidesSection } from './HomeGuidesSection.tsx';
-import { HomeSearchAndCostSection } from './HomeSearchAndCostSection.tsx';
 import {
   RateSummaryCard,
   type RateSummaryCardProps,
@@ -21,15 +21,12 @@ export interface HousingHomeScreenProps {
   guides: HomeGuideItem[];
   /** 매매가 한 칸 히어로 계산기 (client 컴포넌트) */
   heroCalculator: ReactNode;
-  /** 단계 선택 (client 컴포넌트) */
-  stageSelector: ReactNode;
+  /** 매수 과정 여섯 단계 축약판 (client 컴포넌트) */
+  journey: ReactNode;
   /** 브라우저 저장소를 읽는 한 줄 "이어서 하기" 요약 바 (client 컴포넌트) */
   plannerResume?: ReactNode;
   /** 아파트 단지 요약 */
   apartmentPilot: ApartmentMapPreviewSummary;
-  /** 실제 지도 SDK 연결 여부 */
-  heroMap?: ReactNode;
-  mapReady?: boolean;
 }
 
 /** 주거·생활비 홈 */
@@ -38,12 +35,12 @@ export function HousingHomeScreen({
   stageToolGroups,
   guides,
   heroCalculator,
-  stageSelector,
+  journey,
   plannerResume,
   apartmentPilot,
-  heroMap,
-  mapReady = false,
 }: HousingHomeScreenProps) {
+  const isSearchReady = apartmentPilot.mode !== 'unavailable';
+
   return (
     <div
       className={pageContainerClassName(
@@ -59,20 +56,25 @@ export function HousingHomeScreen({
             id="home-hero-title"
             className="text-[1.45rem] leading-tight font-bold tracking-tight text-foreground break-keep sm:text-3xl lg:text-4xl"
           >
-            집을 찾고 매매 비용을 확인하세요
+            집 살 때 드는 돈, 순서대로 계산하세요
           </h1>
-          <p className="hidden max-w-[44rem] text-sm leading-relaxed text-muted-foreground break-keep sm:block sm:text-base">
-            단지를 찾아 실거래와 필요 자금을 보거나, 알고 있는 매매가를 넣어
-            취득세·중개보수 부대비용 합계부터 계산할 수 있습니다.
+          <p className="text-sm leading-relaxed text-muted-foreground break-keep sm:text-base">
+            지금 단계를 고르세요. 띠의 굵기는 지출 규모의 예시예요.
           </p>
         </header>
 
-        <HomeSearchAndCostSection
-          apartmentPilot={apartmentPilot}
-          heroMap={heroMap}
-          mapReady={mapReady}
-          heroCalculator={heroCalculator}
-        />
+        <div className="grid gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start lg:gap-10">
+          {journey}
+          <div className="space-y-3">
+            {isSearchReady ? (
+              <ApartmentSearchLink summary={apartmentPilot} />
+            ) : null}
+            {heroCalculator}
+            {isSearchReady ? null : (
+              <ApartmentSearchLink summary={apartmentPilot} />
+            )}
+          </div>
+        </div>
       </div>
 
       <section
@@ -99,8 +101,6 @@ export function HousingHomeScreen({
           ))}
         </ul>
       </section>
-
-      {stageSelector}
 
       <RateSummaryCard summary={rateSummary} />
 

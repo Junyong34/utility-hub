@@ -1,0 +1,2737 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Zento · 단계별 관계도 시안</title>
+    <!-- 설계 시안. 서비스 코드와 연결되지 않는다. 지도 그림은 /home-buying/guide의 렌더링 결과를 옮긴 것이다. -->
+    <style>
+      @font-face {
+        font-family: P;
+        font-weight: 45 920;
+        src:
+          local('Pretendard Variable'),
+          url('../../../node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2');
+      }
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #211712;
+        --slate: #695c4c;
+        --line: #eee3cf;
+        --line2: #dfc99e;
+        --bg: #fffdf8;
+        --cream: #fff2cd;
+        --action: #c94b00;
+        --accent: #b84300;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        font:
+          16px/1.5 P,
+          'Apple SD Gothic Neo',
+          sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+        word-break: keep-all;
+        letter-spacing: -0.02em;
+      }
+      button,
+      a {
+        font: inherit;
+        letter-spacing: inherit;
+        color: inherit;
+        touch-action: manipulation;
+      }
+      button {
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        text-align: start;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      ol,
+      ul {
+        margin: 0;
+        padding: 0;
+      }
+      ol,
+      ul {
+        list-style: none;
+      }
+      :focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .wrap {
+        width: min(1072px, 92%);
+        margin: auto;
+        padding: 28px 0 64px;
+      }
+      .tag {
+        font-size: 14px;
+        color: var(--slate);
+      }
+      h1 {
+        font-size: clamp(24px, 7.6vw, 40px);
+        line-height: 1.2;
+        letter-spacing: -0.04em;
+        margin: 8px 0;
+      }
+      .lead {
+        color: var(--slate);
+      }
+      .map {
+        position: relative;
+        margin-top: 18px;
+      }
+      .map svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+      }
+      .fill-cream {
+        fill: #fff2cd;
+      }
+      .fill-hot {
+        fill: #ffc45c;
+        opacity: 0.75;
+      }
+      .stroke-beige-deep {
+        stroke: #dfc99e;
+      }
+      .stroke-slate {
+        stroke: var(--slate);
+      }
+      .map > span {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        padding: 3px 9px;
+        border: 1px solid var(--line2);
+        border-radius: 6px;
+        background: var(--bg);
+        line-height: 1.25;
+        pointer-events: none;
+      }
+      .map > span.on {
+        background: var(--cream);
+        color: var(--accent);
+        border-color: var(--action);
+      }
+      .map > span.arc {
+        border: 0;
+        background: none;
+        color: var(--slate);
+        font-weight: 500;
+      }
+      .hit {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        cursor: pointer;
+      }
+      .stage {
+        margin-top: 20px;
+        border-top: 3px solid #ff6a00;
+        padding-top: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+      }
+      .stage h2 {
+        font-size: 22px;
+        line-height: 1.3;
+        letter-spacing: -0.035em;
+      }
+      .stage p {
+        color: var(--slate);
+        margin-top: 4px;
+      }
+      .cta {
+        flex: none;
+        min-height: 52px;
+        padding: 0 22px;
+        border-radius: 12px;
+        background: var(--action);
+        color: #fffdf8;
+        font-weight: 650;
+      }
+      .cta:hover {
+        background: #a83a08;
+      }
+
+      dialog {
+        border: 0;
+        padding: 0;
+        color: inherit;
+        background: var(--bg);
+        overflow: hidden;
+      }
+      dialog::backdrop {
+        background: #21171280;
+      }
+      .panel {
+        display: flex;
+        flex-direction: column;
+        max-height: inherit;
+      }
+      .top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 24px 28px 0;
+      }
+      .top h2 {
+        font-size: 26px;
+        line-height: 1.25;
+        letter-spacing: -0.04em;
+      }
+      .top h2:focus {
+        outline: 0;
+      }
+      .top p {
+        color: var(--slate);
+        margin-top: 4px;
+      }
+      .x {
+        flex: none;
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        border-radius: 10px;
+        margin: -6px -10px 0 0;
+      }
+      .x:hover {
+        background: var(--cream);
+      }
+      .body {
+        overflow: auto;
+        overscroll-behavior: contain;
+        padding: 18px 28px 28px;
+      }
+      .node {
+        border: 1px solid var(--line2);
+        border-radius: 12px;
+        background: var(--bg);
+        display: block;
+      }
+      .node b {
+        display: block;
+        font-size: 17px;
+        line-height: 1.3;
+        font-weight: 700;
+      }
+      .node small {
+        display: block;
+        font-size: 14px;
+        line-height: 1.35;
+        color: var(--slate);
+      }
+      .node:hover {
+        border-color: var(--action);
+      }
+      .node[aria-pressed='true'],
+      .node[aria-expanded='true'] {
+        background: var(--cream);
+        border-color: var(--action);
+        box-shadow: inset 0 0 0 1px var(--action);
+      }
+      .detail h3 {
+        font-size: 18px;
+        letter-spacing: -0.03em;
+      }
+      .detail p {
+        margin-top: 4px;
+      }
+      .detail .why {
+        color: var(--slate);
+      }
+      .detail a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        font-weight: 650;
+        color: var(--accent);
+        text-underline-offset: 4px;
+        margin-inline-end: 20px;
+      }
+
+      .stages {
+        display: grid;
+        grid-template-columns: 15.1fr 15.1fr 16.92fr 22.66fr 15.1fr 15.11fr;
+        gap: 8px;
+        margin-top: 20px;
+      }
+      .stages button {
+        min-height: 64px;
+        padding: 10px 14px;
+        border: 1px solid var(--line2);
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 17px;
+        line-height: 1.3;
+      }
+      .stages small {
+        display: block;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--slate);
+      }
+      .stages button:hover {
+        background: var(--cream);
+        border-color: var(--action);
+      }
+      .foot {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-top: 1px solid var(--line);
+        padding: 8px 28px;
+      }
+      .foot button {
+        min-height: 44px;
+        padding: 0 10px;
+        margin: 0 -10px;
+        font-weight: 650;
+        border-radius: 8px;
+      }
+      .foot button:hover {
+        background: var(--cream);
+      }
+      .foot button:disabled {
+        visibility: hidden;
+      }
+      .foot span {
+        font-size: 14px;
+        color: var(--slate);
+      }
+      .body {
+        min-height: 0;
+      }
+      .detail .go {
+        min-height: 44px;
+        font-weight: 650;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      /* 데스크톱 팝업 */
+      @media (min-width: 768px) {
+        dialog {
+          width: min(980px, 94vw);
+          max-height: 92vh;
+          border-radius: 20px;
+          box-shadow: 0 24px 64px #21171240;
+        }
+        dialog[open] {
+          animation: pop 0.18s ease-out;
+        }
+        @keyframes pop {
+          from {
+            opacity: 0;
+            transform: translateY(8px);
+          }
+        }
+        .grab,
+        .flow {
+          display: none;
+        }
+        .heads {
+          display: grid;
+          grid-template-columns: 23% 23% 23%;
+          justify-content: space-between;
+          font-size: 14px;
+          font-weight: 650;
+          color: var(--slate);
+          margin-bottom: 10px;
+        }
+        .graph {
+          position: relative;
+          height: 342px;
+        }
+        .graph svg {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          overflow: visible;
+        }
+        .graph .e {
+          fill: none;
+          stroke: #b9a27a;
+          stroke-width: 1.8;
+          vector-effect: non-scaling-stroke;
+        }
+        .graph .e.on {
+          stroke: var(--action);
+          stroke-width: 2.6;
+        }
+        .graph .node {
+          position: absolute;
+          width: 23%;
+          height: 78px;
+          padding: 0 16px;
+        }
+        .graph .lab {
+          position: absolute;
+          transform: translate(-50%, -50%);
+          background: var(--bg);
+          padding: 1px 6px;
+          font-size: 14px;
+          line-height: 1.3;
+          color: var(--slate);
+          text-align: center;
+          white-space: nowrap;
+        }
+        .graph .lab.on {
+          color: var(--accent);
+          font-weight: 650;
+        }
+        .graph .arrow {
+          fill: #b9a27a;
+        }
+        .graph .arrow.on {
+          fill: var(--action);
+        }
+        .graph .node.core {
+          background: var(--ink);
+          border-color: var(--ink);
+          color: #fffdf8;
+          height: 104px;
+        }
+        .graph .node.core small {
+          color: #eee3cf;
+        }
+        .graph .node.core[aria-pressed='true'] {
+          box-shadow:
+            0 0 0 3px var(--bg),
+            0 0 0 5px var(--action);
+        }
+        .detail {
+          margin-top: 20px;
+          padding-top: 18px;
+          border-top: 1px solid var(--line);
+          min-height: 134px;
+        }
+      }
+      /* 모바일 바텀시트 */
+      @media (max-width: 767px) {
+        .stages {
+          grid-template-columns: 1fr 1fr;
+        }
+        .foot {
+          padding: 6px 20px calc(6px + env(safe-area-inset-bottom));
+        }
+        .map > span {
+          display: none;
+        }
+        dialog {
+          width: 100%;
+          max-width: none;
+          margin: auto 0 0;
+          max-height: 88dvh;
+          border-radius: 20px 20px 0 0;
+        }
+        dialog[open] {
+          animation: up 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        @keyframes up {
+          from {
+            transform: translateY(100%);
+          }
+        }
+        .handle {
+          touch-action: none;
+        }
+        .grab {
+          display: block;
+          width: 40px;
+          height: 4px;
+          border-radius: 2px;
+          background: var(--line2);
+          margin: 10px auto 0;
+        }
+        .top {
+          padding: 12px 20px 12px;
+          border-bottom: 1px solid var(--line);
+        }
+        .top h2 {
+          font-size: 22px;
+        }
+        .top p {
+          font-size: 15px;
+        }
+        .body {
+          padding: 16px 20px calc(24px + env(safe-area-inset-bottom));
+        }
+        .heads,
+        .graph,
+        .body > .detail {
+          display: none;
+        }
+        .flow h3.g {
+          font-size: 14px;
+          font-weight: 650;
+          color: var(--slate);
+          margin-bottom: 8px;
+        }
+        .flow li {
+          position: relative;
+          padding-inline-start: 26px;
+          padding-bottom: 10px;
+        }
+        .flow li:before {
+          content: '';
+          position: absolute;
+          inset-inline-start: 7px;
+          top: 0;
+          bottom: 0;
+          width: 2px;
+          background: var(--line2);
+        }
+        .flow li:after {
+          content: '';
+          position: absolute;
+          inset-inline-start: 3px;
+          top: 28px;
+          width: 10px;
+          height: 10px;
+          border-radius: 50%;
+          background: var(--bg);
+          border: 2px solid #b9a27a;
+        }
+        .flow li.core:after {
+          background: var(--action);
+          border-color: var(--action);
+        }
+        .flow li.first:before {
+          top: 28px;
+        }
+        .flow li.last:before {
+          bottom: auto;
+          height: 28px;
+        }
+        .flow .node {
+          width: 100%;
+          min-height: 64px;
+          padding: 10px 40px 10px 14px;
+          position: relative;
+        }
+        .flow .node:after {
+          content: '';
+          position: absolute;
+          inset-inline-end: 16px;
+          top: 26px;
+          width: 8px;
+          height: 8px;
+          border: solid var(--slate);
+          border-width: 0 2px 2px 0;
+          transform: rotate(45deg);
+        }
+        .flow .node[aria-expanded='true']:after {
+          transform: translateY(4px) rotate(225deg);
+        }
+        .flow .core .node {
+          background: var(--ink);
+          color: #fffdf8;
+          border-color: var(--ink);
+        }
+        .flow .core .node small {
+          color: #eee3cf;
+        }
+        .flow .core .node:after {
+          border-color: #fffdf8;
+        }
+        .flow .detail {
+          padding: 12px 14px 4px;
+        }
+        .flow .detail h3 {
+          display: none;
+        }
+        .flow .link {
+          font-size: 14px;
+          color: var(--accent);
+          font-weight: 600;
+          padding: 0 0 10px 26px;
+          position: relative;
+        }
+        .flow li.link:after {
+          display: none;
+        }
+        .flow .link:before {
+          content: '';
+          position: absolute;
+          inset-inline-start: 7px;
+          top: 0;
+          bottom: 0;
+          width: 2px;
+          background: var(--line2);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        dialog[open] {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <p class="tag">설계 시안 · 여섯 단계를 모두 눌러볼 수 있어요</p>
+      <h1>큰돈은 보통 잔금일에 나가요</h1>
+      <p class="lead">
+        그림이나 아래 단계를 누르면 무엇이 이어지는지 볼 수 있어요.
+      </p>
+      <div class="map">
+        <svg viewBox="0 0 1072 330" aria-hidden="true" focusable="false">
+          <defs>
+            <clipPath id="journey-highlight">
+              <rect
+                x="505.2326283987916"
+                width="242.90030211480362"
+                y="0"
+                height="330"
+              ></rect>
+            </clipPath>
+            <marker
+              id="journey-arrow"
+              viewBox="0 0 10 10"
+              refX="7"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto-start-reverse"
+            >
+              <path
+                d="M1 1L8 5L1 9"
+                fill="none"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="stroke-slate"
+              ></path>
+            </marker>
+          </defs>
+          <path
+            d="M0 188C40.5 188 40.5 188 81 188C162 188 162 186 243 186C329 186 329 169 415 169C521 169 521 108 627 108C728 108 728 165 829 165C910 165 910 182 991 182C1019.5 182 1019.5 182 1048 182L1048 171L1072 196L1048 221L1048 210C1019.5 210 1019.5 210 991 210C910 210 910 227 829 227C728 227 728 284 627 284C521 284 521 223 415 223C329 223 329 206 243 206C162 206 162 204 81 204C40.5 204 40.5 204 0 204Z"
+            class="fill-cream"
+          ></path>
+          <path
+            d="M0 188C40.5 188 40.5 188 81 188C162 188 162 186 243 186C329 186 329 169 415 169C521 169 521 108 627 108C728 108 728 165 829 165C910 165 910 182 991 182C1019.5 182 1019.5 182 1048 182L1048 171L1072 196L1048 221L1048 210C1019.5 210 1019.5 210 991 210C910 210 910 227 829 227C728 227 728 284 627 284C521 284 521 223 415 223C329 223 329 206 243 206C162 206 162 204 81 204C40.5 204 40.5 204 0 204Z"
+            clip-path="url(#journey-highlight)"
+            class="fill-hot"
+          ></path>
+          <path
+            d="M0 188C40.5 188 40.5 188 81 188C162 188 162 186 243 186C329 186 329 169 415 169C521 169 521 108 627 108C728 108 728 165 829 165C910 165 910 182 991 182C1019.5 182 1019.5 182 1048 182L1048 171L1072 196L1048 221L1048 210C1019.5 210 1019.5 210 991 210C910 210 910 227 829 227C728 227 728 284 627 284C521 284 521 223 415 223C329 223 329 206 243 206C162 206 162 204 81 204C40.5 204 40.5 204 0 204Z"
+            fill="none"
+            stroke-width="1.4"
+            stroke-linejoin="round"
+            class="stroke-beige-deep"
+          ></path>
+          <path
+            d="M250.90030211480362 104C272.9003021148036 26 466.68277945619343 16 606.6827794561934 100"
+            fill="none"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-dasharray="3 6"
+            marker-end="url(#journey-arrow)"
+            class="stroke-slate"
+          ></path>
+          <path
+            d="M985.0332326283989 268C941.0332326283989 338 302.9003021148036 338 242.90030211480362 262"
+            fill="none"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-dasharray="3 6"
+            marker-end="url(#journey-arrow)"
+            class="stroke-slate"
+          ></path>
+          <g transform="translate(80.96676737160121 191) scale(1.12)">
+            <ellipse
+              cy="4"
+              rx="44"
+              ry="18.48"
+              fill="#695c4c"
+              opacity="0.08"
+            ></ellipse>
+            <g transform="translate(0 22) scale(1)">
+              <polygon
+                points="0,0 -44,-22 -44,-28 0,-6"
+                fill="#f3d997"
+              ></polygon>
+              <polygon points="0,0 44,-22 44,-28 0,-6" fill="#dfc99e"></polygon>
+              <polygon
+                points="0,-6 -44,-28 0,-50 44,-28"
+                fill="#fff8e7"
+              ></polygon>
+            </g>
+            <g transform="translate(0 14) scale(1)">
+              <polygon
+                points="0,0 -30,-15 -30,-24 0,-9"
+                fill="#fff2cd"
+              ></polygon>
+              <polygon points="0,0 34,-17 34,-26 0,-9" fill="#dfc99e"></polygon>
+              <polygon
+                points="0,-9 -30,-24 4,-41 34,-26"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g transform="translate(-1 9) scale(1)">
+              <polygon
+                points="0,0 -27,-13.5 -27,-16.5 0,-3"
+                fill="#695c4c"
+              ></polygon>
+              <polygon
+                points="0,0 31,-15.5 31,-18.5 0,-3"
+                fill="#695c4c"
+              ></polygon>
+              <polygon
+                points="0,-3 -27,-16.5 4,-32 31,-18.5"
+                fill="#695c4c"
+              ></polygon>
+            </g>
+            <polygon
+              points="-3,-4 -26,-15.5 -15,-21 8,-9.5"
+              fill="#ffd58a"
+            ></polygon>
+            <g transform="translate(9 -2.5) scale(1)">
+              <polygon
+                points="0,0 -5,-2.5 1,-5.5 6,-3"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g transform="translate(1 -6.5) scale(1)">
+              <polygon
+                points="0,0 -5,-2.5 1,-5.5 6,-3"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g transform="translate(-7 -10.5) scale(1)">
+              <polygon
+                points="0,0 -5,-2.5 1,-5.5 6,-3"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g transform="translate(18 -7) scale(1)">
+              <polygon
+                points="0,0 -5,-2.5 1,-5.5 6,-3"
+                fill="#ff6a00"
+              ></polygon>
+            </g>
+            <g transform="translate(10 -11) scale(1)">
+              <polygon
+                points="0,0 -5,-2.5 1,-5.5 6,-3"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g transform="translate(2 -15) scale(1)">
+              <polygon
+                points="0,0 -5,-2.5 1,-5.5 6,-3"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+          </g>
+          <g transform="translate(242.90030211480362 190) scale(1.05)">
+            <ellipse
+              cy="4"
+              rx="46"
+              ry="19.32"
+              fill="#695c4c"
+              opacity="0.08"
+            ></ellipse>
+            <g transform="translate(0 23) scale(1)">
+              <polygon
+                points="0,0 -46,-23 -46,-29 0,-6"
+                fill="#f3d997"
+              ></polygon>
+              <polygon points="0,0 46,-23 46,-29 0,-6" fill="#dfc99e"></polygon>
+              <polygon
+                points="0,-6 -46,-29 0,-52 46,-29"
+                fill="#fff8e7"
+              ></polygon>
+            </g>
+            <g transform="translate(0 14) scale(1)">
+              <polygon
+                points="0,0 -39,-19.5 -39,-25.5 0,-6"
+                fill="#fff2cd"
+              ></polygon>
+              <polygon
+                points="0,0 29,-14.5 29,-20.5 0,-6"
+                fill="#dfc99e"
+              ></polygon>
+              <polygon
+                points="0,-6 -39,-25.5 -10,-40 29,-20.5"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g transform="translate(4 6) scale(1)">
+              <polygon
+                points="0,0 -35,-17.5 -35,-48.5 0,-31"
+                fill="#695c4c"
+              ></polygon>
+              <polygon
+                points="0,0 24,-12 24,-43 0,-31"
+                fill="#dfc99e"
+              ></polygon>
+              <polygon
+                points="0,-31 -35,-48.5 -11,-60.5 24,-43"
+                fill="#fff2cd"
+              ></polygon>
+            </g>
+            <g transform="translate(0 8) scale(1)">
+              <polygon
+                points="0,0 -5,-2.5 -5,-32.5 0,-30"
+                fill="#fff2cd"
+              ></polygon>
+              <polygon
+                points="0,0 5,-2.5 5,-32.5 0,-30"
+                fill="#dfc99e"
+              ></polygon>
+              <polygon
+                points="0,-30 -5,-32.5 0,-35 5,-32.5"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g transform="translate(-10 3) scale(1)">
+              <polygon
+                points="0,0 -5,-2.5 -5,-32.5 0,-30"
+                fill="#fff2cd"
+              ></polygon>
+              <polygon
+                points="0,0 5,-2.5 5,-32.5 0,-30"
+                fill="#dfc99e"
+              ></polygon>
+              <polygon
+                points="0,-30 -5,-32.5 0,-35 5,-32.5"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g transform="translate(-20 -2) scale(1)">
+              <polygon
+                points="0,0 -5,-2.5 -5,-32.5 0,-30"
+                fill="#fff2cd"
+              ></polygon>
+              <polygon
+                points="0,0 5,-2.5 5,-32.5 0,-30"
+                fill="#dfc99e"
+              ></polygon>
+              <polygon
+                points="0,-30 -5,-32.5 0,-35 5,-32.5"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g transform="translate(-30 -7) scale(1)">
+              <polygon
+                points="0,0 -5,-2.5 -5,-32.5 0,-30"
+                fill="#fff2cd"
+              ></polygon>
+              <polygon
+                points="0,0 5,-2.5 5,-32.5 0,-30"
+                fill="#dfc99e"
+              ></polygon>
+              <polygon
+                points="0,-30 -5,-32.5 0,-35 5,-32.5"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g transform="translate(0 -21) scale(1)">
+              <polygon
+                points="0,0 -39,-19.5 -39,-24.5 0,-5"
+                fill="#fff2cd"
+              ></polygon>
+              <polygon points="0,0 30,-15 30,-20 0,-5" fill="#dfc99e"></polygon>
+              <polygon
+                points="0,-5 -39,-24.5 -9,-39.5 30,-20"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <polygon
+              points="0,-26 -39,-45.5 -19.5,-51"
+              fill="#ff6a00"
+            ></polygon>
+            <polygon
+              points="-19.5,-51 10.5,-66 30,-41 0,-26"
+              fill="#c94b00"
+            ></polygon>
+            <circle cx="-19" cy="-41" r="3.3" fill="#fffdf8"></circle>
+          </g>
+          <g transform="translate(373.5498489425982 184) scale(0.86)">
+            <ellipse
+              cy="4"
+              rx="46"
+              ry="19.32"
+              fill="#695c4c"
+              opacity="0.08"
+            ></ellipse>
+            <g transform="translate(0 23) scale(1)">
+              <polygon
+                points="0,0 -46,-23 -46,-29 0,-6"
+                fill="#f3d997"
+              ></polygon>
+              <polygon points="0,0 46,-23 46,-29 0,-6" fill="#dfc99e"></polygon>
+              <polygon
+                points="0,-6 -46,-29 0,-52 46,-29"
+                fill="#fff8e7"
+              ></polygon>
+            </g>
+            <g transform="translate(0 13) scale(1)">
+              <polygon
+                points="0,0 -32,-16 -32,-63 0,-47"
+                fill="#fff2cd"
+              ></polygon>
+              <polygon
+                points="0,0 24,-12 24,-59 0,-47"
+                fill="#dfc99e"
+              ></polygon>
+              <polygon
+                points="0,-47 -32,-63 -8,-75 24,-59"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g>
+              <g transform="translate(-6 4) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(-16 -1) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#c94b00"
+                ></polygon>
+              </g>
+              <g transform="translate(-26 -6) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(5 4) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(15 -1) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(0 9) scale(1)">
+                <path
+                  d="M-32 -16L0 0L24 -12"
+                  fill="none"
+                  stroke="#fffdf8"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                ></path>
+              </g>
+            </g>
+            <g>
+              <g transform="translate(-6 -9) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(-16 -14) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(-26 -19) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(5 -9) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(15 -14) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(0 -4) scale(1)">
+                <path
+                  d="M-32 -16L0 0L24 -12"
+                  fill="none"
+                  stroke="#fffdf8"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                ></path>
+              </g>
+            </g>
+            <g>
+              <g transform="translate(-6 -22) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(-16 -27) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(-26 -32) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(5 -22) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(15 -27) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(0 -17) scale(1)">
+                <path
+                  d="M-32 -16L0 0L24 -12"
+                  fill="none"
+                  stroke="#fffdf8"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                ></path>
+              </g>
+            </g>
+            <g transform="translate(0 -33) scale(1)">
+              <polygon
+                points="0,0 -34,-17 -34,-21 0,-4"
+                fill="#dd5f0e"
+              ></polygon>
+              <polygon points="0,0 26,-13 26,-17 0,-4" fill="#c94b00"></polygon>
+              <polygon
+                points="0,-4 -34,-21 -8,-34 26,-17"
+                fill="#ff6a00"
+              ></polygon>
+            </g>
+            <g transform="translate(-4 -44) scale(1)">
+              <polygon
+                points="0,0 -13,-6.5 -13,-11.5 0,-5"
+                fill="#fff2cd"
+              ></polygon>
+              <polygon points="0,0 10,-5 10,-10 0,-5" fill="#dfc99e"></polygon>
+              <polygon
+                points="0,-5 -13,-11.5 -3,-16.5 10,-10"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g transform="translate(19 10) scale(0.8)">
+              <path
+                d="M0 0V-15"
+                fill="none"
+                stroke="#695c4c"
+                stroke-width="3"
+                stroke-linecap="round"
+              ></path>
+              <ellipse cy="-16" rx="8" ry="12" fill="#ffb238"></ellipse>
+              <path d="M0 -28a8 12 0 0 1 0 24Z" fill="#f47b20"></path>
+            </g>
+          </g>
+          <g transform="translate(454.5498489425982 204) scale(0.86)">
+            <ellipse
+              cy="4"
+              rx="46"
+              ry="19.32"
+              fill="#695c4c"
+              opacity="0.08"
+            ></ellipse>
+            <g transform="translate(0 23) scale(1)">
+              <polygon
+                points="0,0 -46,-23 -46,-29 0,-6"
+                fill="#f3d997"
+              ></polygon>
+              <polygon points="0,0 46,-23 46,-29 0,-6" fill="#dfc99e"></polygon>
+              <polygon
+                points="0,-6 -46,-29 0,-52 46,-29"
+                fill="#fff8e7"
+              ></polygon>
+            </g>
+            <g transform="translate(0 14) scale(1)">
+              <polygon
+                points="0,0 -38,-19 -38,-51 0,-32"
+                fill="#fff2cd"
+              ></polygon>
+              <polygon
+                points="0,0 31,-15.5 31,-47.5 0,-32"
+                fill="#dfc99e"
+              ></polygon>
+              <polygon
+                points="0,-32 -38,-51 -7,-66.5 31,-47.5"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g transform="translate(-4 11) scale(1)">
+              <polygon
+                points="0,0 -14,-7 -14,-28 0,-21"
+                fill="#695c4c"
+              ></polygon>
+              <polygon points="0,0 2,-1 2,-22 0,-21" fill="#dfc99e"></polygon>
+              <polygon
+                points="0,-21 -14,-28 -12,-29 2,-22"
+                fill="#dfc99e"
+              ></polygon>
+            </g>
+            <g transform="translate(-21 0) scale(1)">
+              <polygon
+                points="0,0 -13,-6.5 -13,-20.5 0,-14"
+                fill="#695c4c"
+              ></polygon>
+              <polygon
+                points="0,0 1,-0.5 1,-14.5 0,-14"
+                fill="#dfc99e"
+              ></polygon>
+              <polygon
+                points="0,-14 -13,-20.5 -12,-21 1,-14.5"
+                fill="#dfc99e"
+              ></polygon>
+            </g>
+            <g transform="translate(0 -10) scale(1)">
+              <polygon
+                points="0,0 -6.5,-3.25 -6.5,-8.25 0,-5"
+                fill="#c94b00"
+              ></polygon>
+              <polygon points="0,0 12,-6 12,-11 0,-5" fill="#dfc99e"></polygon>
+              <polygon
+                points="0,-5 -6.5,-8.25 5.5,-14.25 12,-11"
+                fill="#ff6a00"
+              ></polygon>
+            </g>
+            <g transform="translate(-6.5 -13.25) scale(1)">
+              <polygon
+                points="0,0 -6.5,-3.25 -6.5,-8.25 0,-5"
+                fill="#fff2cd"
+              ></polygon>
+              <polygon points="0,0 12,-6 12,-11 0,-5" fill="#dfc99e"></polygon>
+              <polygon
+                points="0,-5 -6.5,-8.25 5.5,-14.25 12,-11"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g transform="translate(-13 -16.5) scale(1)">
+              <polygon
+                points="0,0 -6.5,-3.25 -6.5,-8.25 0,-5"
+                fill="#c94b00"
+              ></polygon>
+              <polygon points="0,0 12,-6 12,-11 0,-5" fill="#dfc99e"></polygon>
+              <polygon
+                points="0,-5 -6.5,-8.25 5.5,-14.25 12,-11"
+                fill="#ff6a00"
+              ></polygon>
+            </g>
+            <g transform="translate(-19.5 -19.75) scale(1)">
+              <polygon
+                points="0,0 -6.5,-3.25 -6.5,-8.25 0,-5"
+                fill="#fff2cd"
+              ></polygon>
+              <polygon points="0,0 12,-6 12,-11 0,-5" fill="#dfc99e"></polygon>
+              <polygon
+                points="0,-5 -6.5,-8.25 5.5,-14.25 12,-11"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g transform="translate(-26 -23) scale(1)">
+              <polygon
+                points="0,0 -6.5,-3.25 -6.5,-8.25 0,-5"
+                fill="#c94b00"
+              ></polygon>
+              <polygon points="0,0 12,-6 12,-11 0,-5" fill="#dfc99e"></polygon>
+              <polygon
+                points="0,-5 -6.5,-8.25 5.5,-14.25 12,-11"
+                fill="#ff6a00"
+              ></polygon>
+            </g>
+            <g transform="translate(-32.5 -26.25) scale(1)">
+              <polygon
+                points="0,0 -6.5,-3.25 -6.5,-8.25 0,-5"
+                fill="#fff2cd"
+              ></polygon>
+              <polygon points="0,0 12,-6 12,-11 0,-5" fill="#dfc99e"></polygon>
+              <polygon
+                points="0,-5 -6.5,-8.25 5.5,-14.25 12,-11"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g transform="translate(0 -18) scale(1)">
+              <polygon
+                points="0,0 -40,-20 -40,-24 0,-4"
+                fill="#fff2cd"
+              ></polygon>
+              <polygon points="0,0 32,-16 32,-20 0,-4" fill="#dfc99e"></polygon>
+              <polygon
+                points="0,-4 -40,-24 -8,-40 32,-20"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g transform="translate(-6 -27) scale(1)">
+              <polygon
+                points="0,0 -26,-13 -26,-23 0,-10"
+                fill="#c94b00"
+              ></polygon>
+              <polygon
+                points="0,0 3,-1.5 3,-11.5 0,-10"
+                fill="#c94b00"
+              ></polygon>
+              <polygon
+                points="0,-10 -26,-23 -23,-24.5 3,-11.5"
+                fill="#ff6a00"
+              ></polygon>
+            </g>
+          </g>
+          <g transform="translate(558.6827794561934 182) scale(0.96)">
+            <ellipse
+              cy="4"
+              rx="46"
+              ry="19.32"
+              fill="#695c4c"
+              opacity="0.08"
+            ></ellipse>
+            <g transform="translate(0 23) scale(1)">
+              <polygon
+                points="0,0 -46,-23 -46,-29 0,-6"
+                fill="#f3d997"
+              ></polygon>
+              <polygon points="0,0 46,-23 46,-29 0,-6" fill="#dfc99e"></polygon>
+              <polygon
+                points="0,-6 -46,-29 0,-52 46,-29"
+                fill="#fff8e7"
+              ></polygon>
+            </g>
+            <g transform="translate(0 13) scale(1)">
+              <polygon
+                points="0,0 -32,-16 -32,-63 0,-47"
+                fill="#fff2cd"
+              ></polygon>
+              <polygon
+                points="0,0 24,-12 24,-59 0,-47"
+                fill="#dfc99e"
+              ></polygon>
+              <polygon
+                points="0,-47 -32,-63 -8,-75 24,-59"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g>
+              <g transform="translate(-6 4) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(-16 -1) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#c94b00"
+                ></polygon>
+              </g>
+              <g transform="translate(-26 -6) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(5 4) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(15 -1) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(0 9) scale(1)">
+                <path
+                  d="M-32 -16L0 0L24 -12"
+                  fill="none"
+                  stroke="#fffdf8"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                ></path>
+              </g>
+            </g>
+            <g>
+              <g transform="translate(-6 -9) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(-16 -14) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(-26 -19) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(5 -9) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(15 -14) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(0 -4) scale(1)">
+                <path
+                  d="M-32 -16L0 0L24 -12"
+                  fill="none"
+                  stroke="#fffdf8"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                ></path>
+              </g>
+            </g>
+            <g>
+              <g transform="translate(-6 -22) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(-16 -27) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(-26 -32) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(5 -22) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(15 -27) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(0 -17) scale(1)">
+                <path
+                  d="M-32 -16L0 0L24 -12"
+                  fill="none"
+                  stroke="#fffdf8"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                ></path>
+              </g>
+            </g>
+            <g transform="translate(0 -33) scale(1)">
+              <polygon
+                points="0,0 -34,-17 -34,-21 0,-4"
+                fill="#dd5f0e"
+              ></polygon>
+              <polygon points="0,0 26,-13 26,-17 0,-4" fill="#c94b00"></polygon>
+              <polygon
+                points="0,-4 -34,-21 -8,-34 26,-17"
+                fill="#ff6a00"
+              ></polygon>
+            </g>
+            <g transform="translate(-4 -44) scale(1)">
+              <polygon
+                points="0,0 -13,-6.5 -13,-11.5 0,-5"
+                fill="#fff2cd"
+              ></polygon>
+              <polygon points="0,0 10,-5 10,-10 0,-5" fill="#dfc99e"></polygon>
+              <polygon
+                points="0,-5 -13,-11.5 -3,-16.5 10,-10"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g transform="translate(19 10) scale(0.8)">
+              <path
+                d="M0 0V-15"
+                fill="none"
+                stroke="#695c4c"
+                stroke-width="3"
+                stroke-linecap="round"
+              ></path>
+              <ellipse cy="-16" rx="8" ry="12" fill="#ffb238"></ellipse>
+              <path d="M0 -28a8 12 0 0 1 0 24Z" fill="#f47b20"></path>
+            </g>
+          </g>
+          <g transform="translate(690.6827794561934 174) scale(0.94)">
+            <ellipse
+              cy="4"
+              rx="46"
+              ry="19.32"
+              fill="#695c4c"
+              opacity="0.08"
+            ></ellipse>
+            <g transform="translate(0 23) scale(1)">
+              <polygon
+                points="0,0 -46,-23 -46,-29 0,-6"
+                fill="#f3d997"
+              ></polygon>
+              <polygon points="0,0 46,-23 46,-29 0,-6" fill="#dfc99e"></polygon>
+              <polygon
+                points="0,-6 -46,-29 0,-52 46,-29"
+                fill="#fff8e7"
+              ></polygon>
+            </g>
+            <ellipse
+              cy="-14"
+              rx="20"
+              ry="25"
+              transform="rotate(-15)"
+              fill="#c94b00"
+            ></ellipse>
+            <ellipse
+              cx="-6"
+              cy="-15"
+              rx="19"
+              ry="25"
+              transform="rotate(-15)"
+              fill="#ffb238"
+              stroke="#ffd58a"
+              stroke-width="3"
+            ></ellipse>
+            <path
+              d="M-15 -23L-10.5 -7L-6 -21L-1.5 -7L3 -23M-17.5 -17.5H5.5M-17.5 -12.5H5.5"
+              fill="none"
+              stroke="#b84300"
+              stroke-width="2.8"
+              stroke-linecap="round"
+            ></path>
+          </g>
+          <g transform="translate(634.6827794561934 232) scale(0.94)">
+            <ellipse
+              cy="4"
+              rx="46"
+              ry="19.32"
+              fill="#695c4c"
+              opacity="0.08"
+            ></ellipse>
+            <g transform="translate(0 23) scale(1)">
+              <polygon
+                points="0,0 -46,-23 -46,-29 0,-6"
+                fill="#f3d997"
+              ></polygon>
+              <polygon points="0,0 46,-23 46,-29 0,-6" fill="#dfc99e"></polygon>
+              <polygon
+                points="0,-6 -46,-29 0,-52 46,-29"
+                fill="#fff8e7"
+              ></polygon>
+            </g>
+            <g transform="translate(-3 14) scale(1)">
+              <polygon
+                points="0,0 -32,-16 -32,-25 0,-9"
+                fill="#fff2cd"
+              ></polygon>
+              <polygon
+                points="0,0 37,-18.5 37,-27.5 0,-9"
+                fill="#dfc99e"
+              ></polygon>
+              <polygon
+                points="0,-9 -32,-25 5,-43.5 37,-27.5"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g transform="translate(0 -5) scale(1)">
+              <g transform="translate(-4 14) scale(1)">
+                <polygon
+                  points="0,0 -32,-16 -32,-20 0,-4"
+                  fill="#fff2cd"
+                ></polygon>
+                <polygon
+                  points="0,0 39,-19.5 39,-23.5 0,-4"
+                  fill="#dfc99e"
+                ></polygon>
+                <polygon
+                  points="0,-4 -32,-20 7,-39.5 39,-23.5"
+                  fill="#fffdf8"
+                ></polygon>
+              </g>
+              <path
+                d="M-5 1l20 -10"
+                fill="none"
+                stroke="#695c4c"
+                stroke-width="2"
+                stroke-linecap="round"
+              ></path>
+              <path
+                d="M-11 -2l20 -10"
+                fill="none"
+                stroke="#695c4c"
+                stroke-width="2"
+                stroke-linecap="round"
+              ></path>
+              <path
+                d="M-17 -5l20 -10"
+                fill="none"
+                stroke="#695c4c"
+                stroke-width="2"
+                stroke-linecap="round"
+              ></path>
+            </g>
+            <g transform="translate(14 0) scale(1)">
+              <g transform="translate(0 5) scale(1)">
+                <polygon
+                  points="0,0 -13,-6.5 -13,-11.5 0,-5"
+                  fill="#c94b00"
+                ></polygon>
+                <polygon
+                  points="0,0 13,-6.5 13,-11.5 0,-5"
+                  fill="#c94b00"
+                ></polygon>
+                <polygon
+                  points="0,-5 -13,-11.5 0,-18 13,-11.5"
+                  fill="#ff6a00"
+                ></polygon>
+              </g>
+              <path
+                d="M0 -5V-17"
+                fill="none"
+                stroke="#c94b00"
+                stroke-width="9"
+                stroke-linecap="round"
+              ></path>
+              <circle cy="-19" r="7" fill="#ff6a00"></circle>
+            </g>
+          </g>
+          <g transform="translate(829.0996978851964 194) scale(1.02)">
+            <ellipse
+              cy="4"
+              rx="47"
+              ry="19.74"
+              fill="#695c4c"
+              opacity="0.08"
+            ></ellipse>
+            <g transform="translate(0 23.5) scale(1)">
+              <polygon
+                points="0,0 -47,-23.5 -47,-29.5 0,-6"
+                fill="#f3d997"
+              ></polygon>
+              <polygon
+                points="0,0 47,-23.5 47,-29.5 0,-6"
+                fill="#dfc99e"
+              ></polygon>
+              <polygon
+                points="0,-6 -47,-29.5 0,-53 47,-29.5"
+                fill="#fff8e7"
+              ></polygon>
+            </g>
+            <g transform="translate(6 9) scale(1)">
+              <polygon
+                points="0,0 -45,-22.5 -45,-47.5 0,-25"
+                fill="#fff2cd"
+              ></polygon>
+              <polygon
+                points="0,0 23,-11.5 23,-36.5 0,-25"
+                fill="#dfc99e"
+              ></polygon>
+              <polygon
+                points="0,-25 -45,-47.5 -22,-59 23,-36.5"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g transform="translate(23 17) scale(1)">
+              <polygon
+                points="0,0 -17,-8.5 -17,-27.5 0,-19"
+                fill="#f47b20"
+              ></polygon>
+              <polygon
+                points="0,0 23,-11.5 23,-30.5 0,-19"
+                fill="#c94b00"
+              ></polygon>
+              <polygon
+                points="0,-19 -17,-27.5 6,-39 23,-30.5"
+                fill="#ff6a00"
+              ></polygon>
+            </g>
+            <polygon points="24,6 44,-4 44,-11 24,-1" fill="#695c4c"></polygon>
+            <polygon points="9,-9 20,-3 20,4 9,-2" fill="#695c4c"></polygon>
+            <g transform="translate(12 12) scale(1)">
+              <ellipse rx="6" ry="7.5" fill="#211712"></ellipse>
+              <circle r="3" fill="#dfc99e"></circle>
+            </g>
+            <g transform="translate(-26 -7) scale(1)">
+              <ellipse rx="6" ry="7.5" fill="#211712"></ellipse>
+              <circle r="3" fill="#dfc99e"></circle>
+            </g>
+            <path
+              d="M-35 -28L2 -9"
+              fill="none"
+              stroke="#ff6a00"
+              stroke-width="3"
+              stroke-linecap="round"
+            ></path>
+          </g>
+          <g transform="translate(985.0332326283989 190) scale(0.86)">
+            <ellipse
+              cy="4"
+              rx="73"
+              ry="30.66"
+              fill="#695c4c"
+              opacity="0.08"
+            ></ellipse>
+            <g transform="translate(0 36.5) scale(1)">
+              <polygon
+                points="0,0 -73,-36.5 -73,-42.5 0,-6"
+                fill="#f3d997"
+              ></polygon>
+              <polygon
+                points="0,0 73,-36.5 73,-42.5 0,-6"
+                fill="#dfc99e"
+              ></polygon>
+              <polygon
+                points="0,-6 -73,-42.5 0,-79 73,-42.5"
+                fill="#fff8e7"
+              ></polygon>
+            </g>
+            <g transform="translate(19 4) scale(1)">
+              <polygon
+                points="0,0 -32,-16 -32,-89 0,-73"
+                fill="#fff2cd"
+              ></polygon>
+              <polygon
+                points="0,0 24,-12 24,-85 0,-73"
+                fill="#dfc99e"
+              ></polygon>
+              <polygon
+                points="0,-73 -32,-89 -8,-101 24,-85"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g>
+              <g transform="translate(13 -5) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(3 -10) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#c94b00"
+                ></polygon>
+              </g>
+              <g transform="translate(-7 -15) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(24 -5) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(34 -10) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(19 0) scale(1)">
+                <path
+                  d="M-32 -16L0 0L24 -12"
+                  fill="none"
+                  stroke="#fffdf8"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                ></path>
+              </g>
+            </g>
+            <g>
+              <g transform="translate(13 -18) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(3 -23) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(-7 -28) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(24 -18) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(34 -23) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(19 -13) scale(1)">
+                <path
+                  d="M-32 -16L0 0L24 -12"
+                  fill="none"
+                  stroke="#fffdf8"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                ></path>
+              </g>
+            </g>
+            <g>
+              <g transform="translate(13 -31) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(3 -36) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(-7 -41) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(24 -31) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(34 -36) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(19 -26) scale(1)">
+                <path
+                  d="M-32 -16L0 0L24 -12"
+                  fill="none"
+                  stroke="#fffdf8"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                ></path>
+              </g>
+            </g>
+            <g>
+              <g transform="translate(13 -44) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(3 -49) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(-7 -54) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(24 -44) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(34 -49) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(19 -39) scale(1)">
+                <path
+                  d="M-32 -16L0 0L24 -12"
+                  fill="none"
+                  stroke="#fffdf8"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                ></path>
+              </g>
+            </g>
+            <g>
+              <g transform="translate(13 -57) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(3 -62) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(-7 -67) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(24 -57) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(34 -62) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(19 -52) scale(1)">
+                <path
+                  d="M-32 -16L0 0L24 -12"
+                  fill="none"
+                  stroke="#fffdf8"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                ></path>
+              </g>
+            </g>
+            <g transform="translate(19 -68) scale(1)">
+              <polygon
+                points="0,0 -34,-17 -34,-21 0,-4"
+                fill="#dd5f0e"
+              ></polygon>
+              <polygon points="0,0 26,-13 26,-17 0,-4" fill="#c94b00"></polygon>
+              <polygon
+                points="0,-4 -34,-21 -8,-34 26,-17"
+                fill="#ff6a00"
+              ></polygon>
+            </g>
+            <g transform="translate(15 -79) scale(1)">
+              <polygon
+                points="0,0 -13,-6.5 -13,-11.5 0,-5"
+                fill="#fff2cd"
+              ></polygon>
+              <polygon points="0,0 10,-5 10,-10 0,-5" fill="#dfc99e"></polygon>
+              <polygon
+                points="0,-5 -13,-11.5 -3,-16.5 10,-10"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g transform="translate(-17 12) scale(1)">
+              <polygon
+                points="0,0 -32,-16 -32,-63 0,-47"
+                fill="#fff2cd"
+              ></polygon>
+              <polygon
+                points="0,0 24,-12 24,-59 0,-47"
+                fill="#dfc99e"
+              ></polygon>
+              <polygon
+                points="0,-47 -32,-63 -8,-75 24,-59"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g>
+              <g transform="translate(-23 3) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(-33 -2) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#c94b00"
+                ></polygon>
+              </g>
+              <g transform="translate(-43 -7) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(-12 3) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(-2 -2) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(-17 8) scale(1)">
+                <path
+                  d="M-32 -16L0 0L24 -12"
+                  fill="none"
+                  stroke="#fffdf8"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                ></path>
+              </g>
+            </g>
+            <g>
+              <g transform="translate(-23 -10) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(-33 -15) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(-43 -20) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(-12 -10) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(-2 -15) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(-17 -5) scale(1)">
+                <path
+                  d="M-32 -16L0 0L24 -12"
+                  fill="none"
+                  stroke="#fffdf8"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                ></path>
+              </g>
+            </g>
+            <g>
+              <g transform="translate(-23 -23) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(-33 -28) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(-43 -33) scale(1)">
+                <polygon
+                  points="0,0 -6,-3 -6,-10 0,-7"
+                  fill="#695c4c"
+                ></polygon>
+              </g>
+              <g transform="translate(-12 -23) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(-2 -28) scale(1)">
+                <polygon points="0,0 6,-3 6,-10 0,-7" fill="#695c4c"></polygon>
+              </g>
+              <g transform="translate(-17 -18) scale(1)">
+                <path
+                  d="M-32 -16L0 0L24 -12"
+                  fill="none"
+                  stroke="#fffdf8"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                ></path>
+              </g>
+            </g>
+            <g transform="translate(-17 -34) scale(1)">
+              <polygon
+                points="0,0 -34,-17 -34,-21 0,-4"
+                fill="#dd5f0e"
+              ></polygon>
+              <polygon points="0,0 26,-13 26,-17 0,-4" fill="#c94b00"></polygon>
+              <polygon
+                points="0,-4 -34,-21 -8,-34 26,-17"
+                fill="#ff6a00"
+              ></polygon>
+            </g>
+            <g transform="translate(-21 -45) scale(1)">
+              <polygon
+                points="0,0 -13,-6.5 -13,-11.5 0,-5"
+                fill="#fff2cd"
+              ></polygon>
+              <polygon points="0,0 10,-5 10,-10 0,-5" fill="#dfc99e"></polygon>
+              <polygon
+                points="0,-5 -13,-11.5 -3,-16.5 10,-10"
+                fill="#fffdf8"
+              ></polygon>
+            </g>
+            <g transform="translate(25 21) scale(1)">
+              <path
+                d="M0 0V-15"
+                fill="none"
+                stroke="#695c4c"
+                stroke-width="3"
+                stroke-linecap="round"
+              ></path>
+              <ellipse cy="-16" rx="8" ry="12" fill="#ffb238"></ellipse>
+              <path d="M0 -28a8 12 0 0 1 0 24Z" fill="#f47b20"></path>
+            </g>
+            <g transform="translate(42 12) scale(0.75)">
+              <path
+                d="M0 0V-15"
+                fill="none"
+                stroke="#695c4c"
+                stroke-width="3"
+                stroke-linecap="round"
+              ></path>
+              <ellipse cy="-16" rx="8" ry="12" fill="#ffb238"></ellipse>
+              <path d="M0 -28a8 12 0 0 1 0 24Z" fill="#f47b20"></path>
+            </g>
+            <g transform="translate(-45 8) scale(0.75)">
+              <path
+                d="M0 0V-15"
+                fill="none"
+                stroke="#695c4c"
+                stroke-width="3"
+                stroke-linecap="round"
+              ></path>
+              <ellipse cy="-16" rx="8" ry="12" fill="#ffb238"></ellipse>
+              <path d="M0 -28a8 12 0 0 1 0 24Z" fill="#f47b20"></path>
+            </g>
+          </g>
+        </svg>
+        <span
+          class=""
+          data-s="0"
+          aria-hidden="true"
+          style="left: 7.55%; top: 69.7%"
+          >내 예산</span
+        ><span
+          class=""
+          data-s="1"
+          aria-hidden="true"
+          style="left: 22.66%; top: 69.7%"
+          >은행</span
+        ><span
+          class=""
+          data-s="2"
+          aria-hidden="true"
+          style="left: 34.85%; top: 65.45%"
+          >매도인</span
+        ><span
+          class=""
+          data-s="2"
+          aria-hidden="true"
+          style="left: 42.4%; top: 72.1%"
+          >중개사</span
+        ><span
+          class="on"
+          data-s="3"
+          aria-hidden="true"
+          style="left: 52.1%; top: 65.45%"
+          >매도인</span
+        ><span
+          class="on"
+          data-s="3"
+          aria-hidden="true"
+          style="left: 64.4%; top: 63%"
+          >세금</span
+        ><span
+          class="on"
+          data-s="3"
+          aria-hidden="true"
+          style="left: 59.2%; top: 80.6%"
+          >등기</span
+        ><span
+          class=""
+          data-s="4"
+          aria-hidden="true"
+          style="left: 77.3%; top: 70.6%"
+          >이사업체</span
+        ><span
+          class=""
+          data-s="5"
+          aria-hidden="true"
+          style="left: 91.9%; top: 70.9%"
+          >우리 집</span
+        ><span class="arc" aria-hidden="true" style="left: 37.9%; top: 6%"
+          >대출금은 보통 잔금일에 나와요</span
+        ><span class="arc" aria-hidden="true" style="left: 77.7%; top: 85.2%"
+          >대출을 바꿀 땐 은행부터 다시</span
+        >
+      </div>
+      <nav class="stages" aria-label="매수 단계"></nav>
+    </main>
+
+    <dialog aria-labelledby="t">
+      <div class="panel">
+        <div class="handle">
+          <span class="grab" aria-hidden="true"></span>
+          <div class="top">
+            <div>
+              <h2 id="t" tabindex="-1">잔금일에 맞물리는 일</h2>
+              <p>항목을 누르면 왜 이어지는지 볼 수 있어요.</p>
+            </div>
+            <button class="x" type="button" aria-label="닫기">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 4l12 12M16 4L4 16"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="body">
+          <div class="heads" aria-hidden="true">
+            <span>잔금일 전에 맞출 것</span><span>잔금일</span
+            ><span>잔금 뒤에 할 일</span>
+          </div>
+          <div class="graph"></div>
+          <div class="detail" aria-live="polite"></div>
+          <div class="flow"></div>
+        </div>
+        <div class="foot">
+          <button type="button" class="prev"></button><span class="pos"></span
+          ><button type="button" class="next"></button>
+        </div>
+      </div>
+    </dialog>
+
+    <script>
+      const T = 'https://www.zento.kr/tools/';
+      const $ = s => document.querySelector(s),
+        dlg = $('dialog'),
+        graph = $('.graph'),
+        flow = $('.flow'),
+        det = $('.body>.detail');
+      let sel = 'core';
+      const F = ['home-buying-funds-calculator', '필요한 현금 계산하기'];
+      // 각 단계: b 먼저 맞출 것 3개, c 지금 하는 일, a 다음으로 이어지는 일 3개
+      // 항목: [이름, 짧은 설명, 연결선 문구, 설명, 이유, 계산기, 이어지는 단계]
+      const ST = [
+        {
+          id: 'budget',
+          name: '예산',
+          title: '예산을 정할 때 맞물리는 일',
+          g: ['예산 전에 볼 것', '지금', '예산을 정한 뒤'],
+          b: [
+            [
+              '보유 현금',
+              '예금, 보증금, 집 판 돈',
+              '쓸 날짜 확인',
+              '지금 가진 돈과 잔금일까지 들어올 돈을 나눠 적으세요.',
+              '보증금이나 집 판 돈은 잔금일보다 늦게 들어오면 쓸 수 없어요.',
+              [F],
+            ],
+            [
+              '소득과 기존 대출',
+              '매달 갚을 수 있는 돈',
+              '한도가 정해지고',
+              '소득과 이미 있는 대출의 상환액을 함께 확인하세요.',
+              '기존 대출이 많으면 새로 빌릴 수 있는 금액이 줄 수 있어요.',
+              [['dsr-calculator', 'DSR 계산하기']],
+              'loan',
+            ],
+            [
+              '가족에게 받는 돈',
+              '받는다면 세금부터',
+              '세금 빼고 더하기',
+              '증여받은 달의 말일부터 3개월 안에 증여세를 신고해요.',
+              '세금을 낼 돈을 빼고 남는 금액만 예산에 넣어야 나중에 모자라지 않아요.',
+              [['gift-tax-calculator', '증여세 계산하기']],
+            ],
+          ],
+          c: [
+            '매매가 범위 정하기',
+            '현금과 대출을 더해서',
+            '현금과 예상 대출로 살 수 있는 가장 높은 집값을 정해요.',
+            '이 금액이 정해져야 볼 집과 필요한 대출이 좁혀져요.',
+            [['affordable-home-price-calculator', '살 수 있는 집값 계산하기']],
+          ],
+          a: [
+            [
+              '집 알아보기',
+              '범위 안에서 비교',
+              '상한 안에서',
+              '정한 범위 안에서 지역과 단지를 비교하세요.',
+              '마음에 드는 집을 먼저 고르면 예산을 무리하게 늘리기 쉬워요.',
+              [],
+              'contract',
+            ],
+            [
+              '대출 상담',
+              '은행에 한도 묻기',
+              '예상 한도 들고',
+              '예상 한도를 들고 은행에서 실제로 빌릴 수 있는 금액을 확인하세요.',
+              '은행 답변이 예상보다 적으면 매매가 범위도 다시 낮춰야 해요.',
+              [['mortgage-limit-calculator', '주담대 한도 계산하기']],
+              'loan',
+            ],
+            [
+              '세금, 이사비',
+              '집값과 따로 남기기',
+              '먼저 떼어 두기',
+              '취득세, 중개보수, 이사비는 집값과 따로 떼어 두세요.',
+              '현금을 모두 집값에 넣으면 잔금일에 세금 낼 돈이 모자랄 수 있어요.',
+              [F],
+              'closing',
+            ],
+          ],
+        },
+        {
+          id: 'loan',
+          name: '대출',
+          title: '대출에 맞물리는 일',
+          g: ['대출 전에 볼 것', '지금', '한도를 확인한 뒤'],
+          b: [
+            [
+              '내 소득',
+              '소득 서류 준비',
+              '갚을 능력 보고',
+              '은행은 소득으로 매달 갚을 능력을 확인해요. 필요한 서류는 은행에 물어보세요.',
+              '소득에 견줘 갚을 돈이 많으면 한도가 줄어요.',
+              [['dsr-calculator', 'DSR 계산하기']],
+            ],
+            [
+              '살 집',
+              '집값과 지역',
+              '한도가 달라지고',
+              '집값과 지역에 따라 빌릴 수 있는 금액이 달라요.',
+              '같은 소득이라도 집이 바뀌면 한도를 다시 확인해야 해요.',
+              [['mortgage-limit-calculator', '주담대 한도 계산하기']],
+            ],
+            [
+              '기존 대출',
+              '신용대출, 자동차 할부',
+              '한도를 줄이고',
+              '이미 갚고 있는 대출을 빠짐없이 적으세요.',
+              '기존 대출의 원리금도 갚을 능력을 따질 때 들어가요.',
+              [['dsr-calculator', 'DSR 계산하기']],
+            ],
+          ],
+          c: [
+            '한도 확인',
+            '은행 한도와 월 상환액',
+            '빌릴 수 있는 금액과 매달 갚을 금액을 함께 확인해요.',
+            '한도가 나와도 매달 갚기 어렵다면 예산을 낮추는 편이 안전해요.',
+            [
+              ['mortgage-limit-calculator', '주담대 한도 계산하기'],
+              ['loan-calculator', '월 상환액 계산하기'],
+            ],
+          ],
+          a: [
+            [
+              '매매계약',
+              '모자란 돈 확인 뒤',
+              '한도 보고 계약',
+              '예상 한도로 잔금까지 낼 수 있는지 본 뒤 계약하세요.',
+              '계약 뒤에 한도가 줄면 모자란 돈을 현금으로 채워야 해요.',
+              [F],
+              'contract',
+            ],
+            [
+              '대출 실행',
+              '보통 잔금일에',
+              '날짜 맞추기',
+              '대출금은 보통 잔금일에 나와요. 은행에 잔금일을 미리 알리세요.',
+              '실행일이 잔금일보다 늦으면 잔금을 제때 내기 어려워요.',
+              [],
+              'closing',
+            ],
+            [
+              '매달 상환',
+              '원금과 이자',
+              '실행한 뒤부터',
+              '대출이 실행되면 약정한 날부터 원금과 이자를 갚아요.',
+              '관리비와 보유세까지 더해 매달 나갈 돈을 확인하세요.',
+              [['loan-calculator', '월 상환액 계산하기']],
+              'after',
+            ],
+          ],
+          v: ['a', 0, '계약서로 정식 신청'],
+        },
+        {
+          id: 'contract',
+          name: '계약',
+          title: '계약에 맞물리는 일',
+          g: ['계약 전에 볼 것', '지금', '계약한 뒤'],
+          b: [
+            [
+              '등기부 확인',
+              '소유자와 남은 빚',
+              '계약 상대 확인',
+              '등기부에서 소유자와 근저당을 확인하세요.',
+              '소유자가 다르거나 빚이 남아 있으면 계약 조건부터 정해야 해요.',
+              [],
+            ],
+            [
+              '토지거래허가',
+              '대상 지역만',
+              '허가 먼저',
+              '허가 대상이라면 매도인과 함께 신청해 허가를 받은 뒤 계약해요.',
+              '허가 뒤 취득 기한과 실거주 조건이 있어 잔금일과 이사 일정에도 영향을 줘요.',
+              [],
+            ],
+            [
+              '예상 대출 한도',
+              '잔금까지 낼 수 있나',
+              '모자라지 않게',
+              '계약금뿐 아니라 잔금까지 낼 수 있는지 확인하세요.',
+              '계약한 뒤에 돈이 모자라면 계약금을 잃을 수 있어요.',
+              [['mortgage-limit-calculator', '주담대 한도 계산하기']],
+              'loan',
+            ],
+          ],
+          c: [
+            '계약서 쓰고 계약금 내기',
+            '잔금일도 이때 정하기',
+            '매매가, 잔금일, 특약을 정하고 매도인에게 계약금을 내요.',
+            '따로 정한 약속이 없으면, 매도인이 이행을 시작하기 전까지는 계약금을 포기하고 계약을 취소할 수 있어요.',
+            [F],
+          ],
+          a: [
+            [
+              '거래신고',
+              '중개사가 하거나 함께',
+              '30일 안에',
+              '계약한 날부터 30일 안에 신고해요. 중개사가 계약서를 썼다면 중개사가 신고해요.',
+              '집에 따라 자금조달계획서도 내야 하니 돈의 출처를 미리 정리하세요.',
+              [],
+            ],
+            [
+              '대출 정식 신청',
+              '은행에 계약서 내기',
+              '계약서 들고',
+              '매매계약서를 준비해 은행에 대출을 신청하세요.',
+              '심사에 시간이 걸리므로 잔금일까지 여유를 두세요.',
+              [],
+              'loan',
+            ],
+            [
+              '중개보수',
+              '중개사에게 내는 돈',
+              '정한 날에',
+              '내는 날은 중개사와 정해요. 정하지 않았다면 매매대금을 다 낸 날이 기준이에요.',
+              '잔금일에 함께 낸다면 그날 필요한 현금에 더하세요.',
+              [['brokerage-fee-calculator', '중개보수 계산하기']],
+              'closing',
+            ],
+          ],
+        },
+        {
+          id: 'closing',
+          name: '잔금·등기',
+          title: '잔금일에 맞물리는 일',
+          g: ['잔금일 전에 맞출 것', '잔금일', '잔금 뒤에 할 일'],
+          b: [
+            [
+              '대출 실행',
+              '은행과 날짜 맞추기',
+              '같은 날 받기',
+              '주택담보대출은 보통 잔금일에 나와요. 은행에 잔금일을 알리고 실행일을 맞추세요.',
+              '실행일이 잔금일보다 늦으면 그만큼 현금이 더 필요해요.',
+              [['mortgage-limit-calculator', '주담대 한도 계산하기']],
+              'loan',
+            ],
+            [
+              '내 현금',
+              '보증금, 집 판 돈',
+              '먼저 들어오기',
+              '전세 보증금이나 기존 집을 판 돈으로 잔금을 낸다면, 그 돈이 들어오는 날부터 확인하세요.',
+              '잔금보다 늦게 들어오면 며칠이라도 돈이 비어요.',
+              [F],
+            ],
+            [
+              '매도인 서류',
+              '이전등기, 근저당 말소',
+              '서로 맞바꾸기',
+              '집에 근저당이 남아 있다면 이전등기 서류와 근저당 말소 서류를 함께 받기로 정하세요.',
+              '판례는 특별한 사정이 없으면 이 서류와 잔금을 동시에 주고받는 관계로 봐요.',
+              [],
+            ],
+          ],
+          c: [
+            '잔금 지급',
+            '대출금과 내 현금으로',
+            '계약금과 중도금을 뺀 나머지 매매대금을 매도인에게 내요.',
+            '이날을 기준으로 앞의 세 가지가 모이고, 뒤의 기한이 시작돼요.',
+            [F],
+          ],
+          a: [
+            [
+              '취득세',
+              '신고하고 내기',
+              '60일 안에',
+              '취득일(보통 잔금일)부터 60일 안에 신고하고 내요.',
+              '그 전에 등기를 신청하면 접수일까지 내야 해요. 그래서 잔금일에 함께 준비하는 편이 안전해요.',
+              [['acquisition-tax-calculator', '취득세 계산하기']],
+            ],
+            [
+              '소유권 이전등기',
+              '내 이름으로 바꾸기',
+              '60일 안에',
+              '매도인과 매수인이 서로 할 일을 모두 마친 날부터 60일 안에 신청해요.',
+              '잔금을 냈다고 소유자가 바로 바뀌지는 않아요. 등기를 마쳐야 내 집이 돼요.',
+              [F],
+              'after',
+            ],
+            [
+              '입주, 전입신고',
+              '이사 단계로 이어져요',
+              '집을 넘겨받고',
+              '집을 넘겨받은 뒤 이사하고, 전입한 날부터 14일 안에 전입신고를 해요.',
+              '잔금이 밀리면 이삿날도 밀릴 수 있어요. 이사업체를 예약하기 전에 잔금일을 확정하세요.',
+              [],
+              'move',
+            ],
+          ],
+          v: ['a', 0, '등기 신청일까지 먼저 내기'],
+          both: 2,
+        },
+        {
+          id: 'move',
+          name: '이사',
+          title: '이사에 맞물리는 일',
+          g: ['이삿날 전에 맞출 것', '이삿날', '이사한 뒤'],
+          b: [
+            [
+              '잔금일',
+              '집을 넘겨받는 날',
+              '날짜 맞추기',
+              '새집을 넘겨받는 날부터 확인하고 이삿날을 정하세요.',
+              '잔금이 끝나지 않으면 짐을 들이지 못할 수 있어요.',
+              [F],
+              'closing',
+            ],
+            [
+              '수리, 입주청소',
+              '짐이 들어오기 전에',
+              '이사 전에 끝내기',
+              '도배, 수리, 청소는 짐이 없을 때 하는 편이 수월해요.',
+              '공사할 날이 필요하면 잔금일과 이삿날 사이를 띄워야 하고, 그동안 지낼 곳도 필요해요.',
+              [F],
+            ],
+            [
+              '짐의 양',
+              '필요한 차량 크기',
+              '견적 받고 예약',
+              '가구와 가전을 적어 필요한 차량 크기를 가늠하고 견적을 받으세요.',
+              '짐의 양이 다르면 당일에 비용이 늘 수 있어요.',
+              [['moving-truck-calculator', '이삿짐 톤수 계산하기']],
+            ],
+          ],
+          c: [
+            '이사',
+            '짐 옮기고 입주하기',
+            '살던 집에서 짐을 빼고 새집으로 옮겨요.',
+            '살던 집 보증금으로 잔금을 낸다면 이사, 보증금, 잔금이 하루에 겹칠 수 있어요.',
+            [['moving-truck-calculator', '이삿짐 톤수 계산하기']],
+          ],
+          a: [
+            [
+              '전입신고',
+              '주민센터, 정부24',
+              '14일 안에',
+              '새집에 전입한 날부터 14일 안에 신고해요.',
+              '기한을 넘기면 과태료가 나올 수 있어요. 대출에 전입 조건이 있다면 은행 기한도 확인하세요.',
+              [],
+            ],
+            [
+              '관리비 정리',
+              '살던 집과 새집',
+              '이삿날 기준으로',
+              '살던 집 관리비를 정산하고, 새집에서는 관리비예치금이 있는지 확인하세요.',
+              '이삿날에 바로 낼 수 있어 현금을 조금 남겨 두는 편이 좋아요.',
+              [F],
+            ],
+            [
+              '가전, 가구',
+              '별도 예산으로',
+              '치수 재고 사기',
+              '급하지 않은 물건은 새집 치수를 잰 뒤 사세요.',
+              '잔금과 이사비가 나간 뒤라 한꺼번에 사면 현금이 모자라기 쉬워요.',
+              [],
+            ],
+          ],
+          v: ['b', 0, '집을 받은 뒤 시작'],
+        },
+        {
+          id: 'after',
+          name: '보유·대환',
+          title: '집을 산 뒤 맞물리는 일',
+          g: ['여기까지 온 과정', '지금', '앞으로 나갈 돈'],
+          b: [
+            [
+              '소유권 이전등기',
+              '내 이름으로 바꾼 집',
+              '소유자가 되고',
+              '등기를 마치면 소유자로서 세금과 관리 책임이 이어져요.',
+              '나중에 집을 팔 때를 위해 계약서와 세금, 수리비 영수증을 보관하세요.',
+              [],
+              'closing',
+            ],
+            [
+              '6월 1일',
+              '보유세 기준일',
+              '소유자가 내고',
+              '재산세와 종합부동산세는 6월 1일에 집을 가진 사람을 기준으로 매겨요.',
+              '잔금일이 6월 1일 앞뒤라면 그해 보유세를 누가 내는지 달라져요.',
+              [['holding-tax-calculator', '보유세 계산하기']],
+              'closing',
+            ],
+            [
+              '대출 실행',
+              '잔금일에 받은 돈',
+              '상환이 시작되고',
+              '잔금일에 받은 대출을 약정한 날마다 갚아요.',
+              '실행일은 나중에 갈아탈 때 수수료 기간을 세는 기준이 돼요.',
+              [],
+              'loan',
+            ],
+          ],
+          c: [
+            '내 집 보유',
+            '매달, 해마다 드는 돈',
+            '매달 갚는 원리금과 해마다 내는 보유세를 함께 챙겨요.',
+            '살 때 드는 돈은 끝났지만 집을 가진 동안 드는 돈은 계속돼요.',
+            [['holding-tax-calculator', '보유세 계산하기']],
+          ],
+          a: [
+            [
+              '보유세',
+              '재산세, 종합부동산세',
+              '해마다',
+              '재산세는 해마다 내고, 종합부동산세는 대상일 때만 내요.',
+              '한꺼번에 나가는 돈이라 매달 조금씩 모아 두면 부담이 덜해요.',
+              [['holding-tax-calculator', '보유세 계산하기']],
+            ],
+            [
+              '매달 원리금',
+              '대출이 있을 때만',
+              '매달',
+              '약정한 날마다 원금과 이자를 갚아요.',
+              '변동금리라면 금리가 바뀔 때 월 상환액도 달라져요.',
+              [['loan-calculator', '월 상환액 계산하기']],
+            ],
+            [
+              '대출 갈아타기',
+              '더 낮은 금리로',
+              '금리가 내리면',
+              '새 대출의 이자와 갈아타는 비용을 비교하세요.',
+              '대출받은 지 3년이 안 됐다면 중도상환수수료가 있을 수 있어요. 갈아탈 때는 은행 심사를 다시 받아요.',
+              [['mortgage-refinance-calculator', '갈아타기 비용 비교하기']],
+              'loan',
+            ],
+          ],
+          v: ['a', 1, '3년 전엔 수수료 확인'],
+        },
+      ];
+      const COL = [
+        [0, 15.1],
+        [15.1, 15.1],
+        [30.2, 16.92],
+        [47.13, 22.66],
+        [69.79, 15.1],
+        [84.89, 15.11],
+      ];
+      let cur = 3,
+        N = [];
+      function load(i) {
+        cur = i;
+        const s = ST[i],
+          m = (l, col) =>
+            l.map((n, k) => ({
+              id: (col ? 'a' : 'b') + k,
+              col,
+              y: k * 132,
+              name: n[0],
+              sub: n[1],
+              link: n[2],
+              text: n[3],
+              why: n[4],
+              tools: n[5],
+              go: n[6],
+              both: !col && s.both === k,
+            }));
+        const c = s.c;
+        N = [
+          ...m(s.b, 0),
+          {
+            id: 'core',
+            col: 1,
+            y: 119,
+            name: c[0],
+            sub: c[1],
+            text: c[2],
+            why: c[3],
+            tools: c[4],
+          },
+          ...m(s.a, 2),
+        ];
+        $('#t').textContent = s.title;
+        document
+          .querySelectorAll('.heads span')
+          .forEach((e, k) => (e.textContent = s.g[k]));
+        $('.prev').disabled = !i;
+        $('.next').disabled = i === 5;
+        $('.prev').textContent = i ? '← ' + ST[i - 1].name : '← 이전';
+        $('.next').textContent = i < 5 ? ST[i + 1].name + ' →' : '다음 →';
+        $('.pos').textContent = `${i + 1} / 6`;
+        light(i);
+        sel = 'core';
+        innerWidth < 768 ? draw0() : draw();
+        $('.body').scrollTop = 0;
+      }
+      function light(i) {
+        const r = document.querySelector('#journey-highlight rect');
+        r.setAttribute('x', COL[i][0] * 10.72);
+        r.setAttribute('width', COL[i][1] * 10.72);
+        document
+          .querySelectorAll('.map>span[data-s]')
+          .forEach(e => e.classList.toggle('on', +e.dataset.s === i));
+      }
+
+      const X = [0, 38.5, 77];
+      const info = n =>
+        `<h3>${n.name}</h3><p>${n.text}</p><p class="why">${n.why}</p>` +
+        n.tools
+          .map(
+            t =>
+              `<a href="${T + t[0]}" target="_blank" rel="noopener">${t[1]}</a>`
+          )
+          .join('') +
+        (n.go
+          ? `<button type="button" class="go" data-go="${n.go}">${ST.find(s => s.id === n.go).name} 단계 보기</button>`
+          : '');
+      function draw() {
+        let e = '',
+          labs = '';
+        const V = ST[cur].v,
+          vi = V ? [V[0] + V[1], V[0] + (V[1] + 1)] : [],
+          von = vi.includes(sel) ? ' on' : '';
+        N.filter(n => n.col !== 1).forEach(n => {
+          const y = n.y + 39,
+            on = sel === n.id || sel === 'core' ? ' on' : '',
+            cy = y < 171 ? 151 : y > 171 ? 191 : 171;
+          const a = n.col ? [615, cy] : [230, y],
+            b = n.col ? [770, y] : [385, cy],
+            m = (a[0] + b[0]) / 2;
+          e += `<path class="e${on}" d="M${a}C${m} ${a[1]} ${m} ${b[1]} ${b}"/>`;
+          e +=
+            `<path class="arrow${on}" d="M${b[0]} ${b[1]}l-9 -5v10z"/>` +
+            (n.both
+              ? `<path class="arrow${on}" d="M${a[0]} ${a[1]}l9 -5v10z"/>`
+              : '');
+          labs += `<span class="lab${on}" style="left:${m / 10}%;top:${(a[1] + b[1]) / 2}px">${n.link}</span>`;
+        });
+        if (V) {
+          const x = V[0] === 'a' ? 885 : 115,
+            y = V[1] * 132 + 78;
+          e += `<path class="e${von}" d="M${x} ${y}v54"/><path class="arrow${von}" d="M${x} ${y + 54}l-5 -9h10z"/>`;
+          labs += `<span class="lab${von}" style="left:${x / 10}%;top:${y + 25}px">${V[2]}</span>`;
+        }
+        graph.innerHTML =
+          `<svg viewBox="0 0 1000 342" preserveAspectRatio="none" aria-hidden="true">${e}</svg>${labs}` +
+          N.map(
+            n =>
+              `<button type="button" class="node${n.col === 1 ? ' core' : ''}" data-id="${n.id}" aria-pressed="${sel === n.id}" style="left:${X[n.col]}%;top:${n.y}px"><b>${n.name}</b><small>${n.sub}</small></button>`
+          ).join('');
+        det.innerHTML = info(N.find(n => n.id === sel));
+        flow.innerHTML = ST[cur].g
+          .map(
+            (g, c) =>
+              `<h3 class="g">${g}</h3><ol>` +
+              N.filter(n => n.col === c)
+                .map((n, i, l) => {
+                  const o = sel === n.id;
+                  return `<li class="${c === 1 ? 'core' : ''}${c === 0 && !i ? ' first' : ''}${c === 2 && i === l.length - 1 ? ' last' : ''}"><button type="button" class="node" data-id="${n.id}" aria-expanded="${o}"><b>${n.name}</b><small>${n.link ? n.link + ' · ' : ''}${n.sub}</small></button>${o ? `<div class="detail">${info(n)}</div>` : ''}</li>${n.id === vi[0] ? `<li class="link">${V[2]}</li>` : ''}`;
+                })
+                .join('') +
+              '</ol>'
+          )
+          .join('');
+      }
+      dlg.addEventListener('click', ev => {
+        if (ev.target === dlg) return dlg.close();
+        const g = ev.target.closest('.go');
+        if (g) return go(ST.findIndex(s => s.id === g.dataset.go));
+        const b = ev.target.closest('.node');
+        if (!b) return;
+        const inFlow = flow.contains(b);
+        sel = inFlow && sel === b.dataset.id ? '' : b.dataset.id;
+        if (!sel) {
+          draw0();
+        } else draw();
+        (inFlow ? flow : graph)
+          .querySelector(`[data-id=${b.dataset.id}]`)
+          .focus({ preventScroll: true });
+      });
+      function draw0() {
+        sel = 'core';
+        draw();
+        flow.querySelectorAll('.detail').forEach(d => d.remove());
+        flow
+          .querySelectorAll('.node')
+          .forEach(n => n.setAttribute('aria-expanded', false));
+        sel = '';
+      }
+      const go = i => {
+        load(i);
+        $('#t').focus({ preventScroll: true });
+      };
+      const open = i => {
+        dlg.style.transform = '';
+        dlg.showModal();
+        go(i);
+        document.documentElement.style.overflow = 'hidden';
+      };
+      $('.stages').innerHTML = ST.map(
+        (s, i) =>
+          `<button type="button" aria-haspopup="dialog" data-i="${i}">${s.name}<small>관계 보기</small></button>`
+      ).join('');
+      $('.stages').onclick = e => {
+        const b = e.target.closest('button');
+        if (b) open(+b.dataset.i);
+      };
+      $('.map').insertAdjacentHTML(
+        'beforeend',
+        COL.map(
+          (c, i) =>
+            `<div class="hit" aria-hidden="true" data-i="${i}" style="left:${c[0]}%;width:${c[1]}%"></div>`
+        ).join('')
+      );
+      document.querySelectorAll('.hit').forEach(h => {
+        h.onclick = () => open(+h.dataset.i);
+        h.onpointerenter = e => {
+          if (e.pointerType === 'mouse' && !dlg.open) light(+h.dataset.i);
+        };
+      });
+      $('.prev').onclick = () => go(cur - 1);
+      $('.next').onclick = () => go(cur + 1);
+      $('.x').onclick = () => dlg.close();
+      dlg.addEventListener('close', () => {
+        document.documentElement.style.overflow = '';
+        $(`.stages [data-i="${cur}"]`).focus({ preventScroll: true });
+      });
+      matchMedia('(min-width:768px)').addEventListener('change', () => {
+        sel = sel || 'core';
+        if (N.length) draw();
+      });
+      // 바텀시트 손잡이를 아래로 끌면 닫힌다.
+      const h = $('.handle');
+      let y0 = null;
+      h.addEventListener('pointerdown', e => {
+        if (innerWidth < 768 && !e.target.closest('button')) {
+          y0 = e.clientY;
+          h.setPointerCapture(e.pointerId);
+        }
+      });
+      h.addEventListener('pointermove', e => {
+        if (y0 !== null)
+          dlg.style.transform = `translateY(${Math.max(0, e.clientY - y0)}px)`;
+      });
+      const end = e => {
+        if (y0 === null) return;
+        const d = e.clientY - y0;
+        y0 = null;
+        dlg.style.transform = '';
+        if (e.type === 'pointerup' && d > 90) dlg.close();
+      };
+      h.addEventListener('pointerup', end);
+      h.addEventListener('pointercancel', end);
+      const hi = ST.findIndex(s => '#' + s.id === location.hash);
+      if (hi >= 0) open(hi);
+    </script>
+  </body>
+</html>

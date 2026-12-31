@@ -112,7 +112,7 @@ for (const mode of ['차단', '인증 실패', '지연 인증 실패'])
     await expect(input).toHaveValue('700,000,000');
   });
 
-test('홈 동의 후 공용 동의가 유지되고 화면을 벗어난 핀을 제거하고 다시 들어온 핀만 표시한다', async ({
+test('매매 화면에서 동의한 뒤 공용 동의가 유지되고 화면을 벗어난 핀을 제거하고 다시 들어온 핀만 표시한다', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -128,7 +128,7 @@ test('홈 동의 후 공용 동의가 유지되고 화면을 벗어난 핀을 �
   const move = async (lng: number) =>
     page.evaluate(value => Reflect.get(window, 'moveMap')(value), lng);
 
-  await page.goto('/');
+  await page.goto('/home-buying');
   expect(requests).toBe(0);
   await expect(
     page.getByTestId('home-apartment-map-preview-card')
@@ -401,7 +401,7 @@ test('지역을 바꾸면 지도를 다시 불러오지 않고 그 지역으로 
   expect(liveRequests).toEqual([]);
 });
 
-test('모바일(375x812) 홈 히어로에서 동의 후 실제 네이버 지도와 마커를 표시한다', async ({
+test('모바일(375x812) 매매 화면에서 동의 후 실제 네이버 지도와 마커를 표시한다', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
@@ -414,7 +414,7 @@ test('모바일(375x812) 홈 히어로에서 동의 후 실제 네이버 지도�
     });
   });
 
-  await page.goto('/');
+  await page.goto('/home-buying');
   expect(requests).toBe(0);
   await expect(page.getByTestId('home-live-map')).toHaveCount(0);
 

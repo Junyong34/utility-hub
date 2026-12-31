@@ -102,46 +102,66 @@ test.describe('주거·생활비 홈', () => {
     );
   });
 
-  test('H2 단계 선택 버튼이 단계별 도구와 가이드를 전환한다', async ({
+  test('H2 매수 단계를 고르면 질문과 대표 계산기가 바뀌고 전체 과정도 같은 단계로 열린다', async ({
     page,
   }) => {
     await page.goto('/');
+    const journey = page.getByRole('region', { name: '아파트 매수 과정' });
+    const stages = journey.getByRole('navigation', { name: '매수 단계' });
 
-    const beforeBtn = page.getByRole('button', { name: '집 보는 중' });
-    const contractBtn = page.getByRole('button', { name: '계약했어요' });
-    const movingBtn = page.getByRole('button', { name: '이사 앞둠' });
-    const panel = page.getByTestId('home-stage-panel');
+    await expect(stages.getByRole('button')).toHaveText([
+      '예산',
+      '대출',
+      '계약',
+      '잔금·등기',
+      '이사',
+      '보유·대환',
+    ]);
+    await expect(stages.getByRole('button', { name: '예산' })).toHaveAttribute(
+      'aria-current',
+      'step'
+    );
+    await expect(
+      journey.getByRole('heading', { name: '내 예산으로 살 수 있는 집은?' })
+    ).toBeVisible();
+    await expect(
+      journey.getByRole('link', { name: '살 수 있는 집값 계산하기' })
+    ).toHaveAttribute('href', '/tools/affordable-home-price-calculator');
 
-    await expect(beforeBtn).toHaveAttribute('aria-pressed', 'true');
+    await stages.getByRole('button', { name: '대출' }).click();
     await expect(
-      panel.getByRole('link', { name: '필요한 현금', exact: true })
+      journey.getByRole('link', { name: '주담대 한도 계산하기' })
     ).toBeVisible();
     await expect(
-      panel.getByRole('link', { name: '면적 확인', exact: true })
-    ).toBeVisible();
+      journey.getByRole('link', { name: '은행별 공시 금리' })
+    ).toHaveAttribute('href', '/mortgage-rates');
 
-    await contractBtn.click();
-    await expect(contractBtn).toHaveAttribute('aria-pressed', 'true');
+    await journey.getByRole('link', { name: '전체 과정 보기' }).click();
+    await expect(page).toHaveURL('/home-buying/guide#loan');
     await expect(
-      panel.getByRole('link', { name: '월 상환액', exact: true })
-    ).toBeVisible();
-    await expect(
-      panel.getByRole('link', { name: '잔금 계산', exact: true })
-    ).toBeVisible();
-    await expect(panel.getByRole('link', { name: /총이자/ })).toBeVisible();
+      page
+        .getByRole('navigation', { name: '매수 단계' })
+        .getByRole('button', { name: /^대출/ })
+    ).toHaveAttribute('aria-current', 'step');
+  });
 
-    await movingBtn.click();
-    await expect(movingBtn).toHaveAttribute('aria-pressed', 'true');
+  test('H2 계산기에 다녀와도 홈에서 고른 매수 단계가 그대로다', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const journey = page.getByRole('region', { name: '아파트 매수 과정' });
+    await journey.getByRole('button', { name: '이사' }).click();
+    await journey.getByRole('link', { name: '이삿짐 톤수 계산하기' }).click();
+    await expect(page).toHaveURL('/tools/moving-truck-calculator');
+
+    await page.goBack();
+
+    await expect(journey.getByRole('button', { name: '이사' })).toHaveAttribute(
+      'aria-current',
+      'step'
+    );
     await expect(
-      panel.getByRole('link', { name: '일정 정리', exact: true })
-    ).toBeVisible();
-    await expect(
-      panel.getByRole('link', { name: '할 일', exact: true })
-    ).toBeVisible();
-    await expect(
-      panel.getByRole('link', {
-        name: '계약 이후 이사 전후까지, 단계별로 할 일',
-      })
+      journey.getByRole('link', { name: '이삿짐 톤수 계산하기' })
     ).toBeVisible();
   });
 
@@ -310,6 +330,9 @@ test.describe('주거·생활비 홈', () => {
       await page.goto(path);
       if (path === '/') {
         await expect(page.getByTestId('planner-resume-card')).toBeVisible();
+        await expect(
+          page.getByRole('link', { name: '살 수 있는 집값 계산하기' })
+        ).toBeInViewport({ ratio: 1 });
       }
       await expect(
         page.getByTestId('home-apartment-map-preview-card')
@@ -325,17 +348,24 @@ test.describe('주거·생활비 홈', () => {
           '[data-testid="home-apartment-map-search-link"]'
         );
         const inputEl = document.querySelector('#home-hero-sale-price');
-        if (!searchEl || !inputEl) return null;
+        const bottomNav = document.querySelector('[data-site-bottom-nav]');
+        if (!searchEl || !inputEl || !bottomNav) return null;
         return {
           scrollY: window.scrollY,
+          visibleBottom: bottomNav.getBoundingClientRect().top,
           searchBottom: searchEl.getBoundingClientRect().bottom,
           inputBottom: inputEl.getBoundingClientRect().bottom,
         };
       });
       expect(foldMetrics).not.toBeNull();
       expect(foldMetrics!.scrollY).toBe(0);
-      expect(foldMetrics!.searchBottom).toBeLessThanOrEqual(812);
-      expect(foldMetrics!.inputBottom).toBeLessThanOrEqual(812);
+      // 하단 메뉴에 가린 자리는 보이는 것으로 치지 않는다.
+      expect(foldMetrics!.searchBottom).toBeLessThanOrEqual(
+        foldMetrics!.visibleBottom
+      );
+      expect(foldMetrics!.inputBottom).toBeLessThanOrEqual(
+        foldMetrics!.visibleBottom
+      );
     }
   });
 
@@ -344,10 +374,17 @@ test.describe('주거·생활비 홈', () => {
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    // 1) collected 홈 도식 표시(동의 전) -> 동의 후 지도 전환
+    // 1) collected 홈은 지도 없이 검색 링크만, 매매는 도식 표시(동의 전) -> 동의 후 지도 전환
     await page.goto('/');
-    const homeSearch = page.getByTestId('home-apartment-map-search-link');
-    await expect(homeSearch).toContainText('아파트 단지 검색');
+    const apartmentSearch = page.getByTestId('home-apartment-map-search-link');
+    await expect(apartmentSearch).toContainText(/단지 [\d,]+곳/);
+    await expect(page.getByTestId('home-apartment-map-preview')).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: '동의하고 지도 보기' })
+    ).toHaveCount(0);
+
+    await page.goto('/home-buying');
+    await expect(apartmentSearch).toContainText('아파트 단지 검색');
     await expect(page.getByTestId('home-apartment-map-preview')).toContainText(
       '살고 싶은 지역을 고르고 예산에 맞는 아파트 찾기'
     );
@@ -359,20 +396,20 @@ test.describe('주거·생활비 홈', () => {
     await page.getByRole('button', { name: '동의하고 지도 보기' }).click();
     await expect(page.getByTestId('home-live-map')).toBeVisible();
 
-    // 매매 페이지도 같은 동의로 도식 대신 실제 지도를 보여준다
-    await page.goto('/home-buying');
+    // 다시 열어도 같은 동의로 도식 대신 실제 지도를 보여준다
+    await page.reload();
     await expect(page.getByTestId('home-live-map')).toBeVisible();
     await expect(
       page.getByTestId('home-apartment-map-preview-card')
     ).toHaveCount(0);
 
     // 2) sample 모드: 예시 구분 표시
-    for (const path of ['/?dataset=sample', '/home-buying?dataset=sample']) {
-      await page.goto(path);
-      await expect(
-        page.getByTestId('home-apartment-map-preview')
-      ).toContainText(/예시 데이터/);
-    }
+    await page.goto('/?dataset=sample');
+    await expect(apartmentSearch).toContainText('예시 데이터');
+    await page.goto('/home-buying?dataset=sample');
+    await expect(page.getByTestId('home-apartment-map-preview')).toContainText(
+      '예시 데이터'
+    );
 
     // 3) unavailable 모드: 빈 검색 대신 계산기가 먼저 배치됨
     for (const path of [
@@ -382,13 +419,14 @@ test.describe('주거·생활비 홈', () => {
       await page.goto(path);
       const calcFirst = await page.evaluate(() => {
         const calc = document.querySelector('#home-hero-sale-price');
-        const preview = document.querySelector(
-          '[data-testid="home-apartment-map-preview"]'
-        );
-        if (!calc) return false;
-        if (!preview) return true;
+        const manualEntry = [
+          ...document.querySelectorAll(
+            'main a[href="/home-buying/apartments"]'
+          ),
+        ].find(link => link.textContent?.includes('직접 입력하기'));
+        if (!calc || !manualEntry) return false;
         return Boolean(
-          calc.compareDocumentPosition(preview) &
+          calc.compareDocumentPosition(manualEntry) &
           Node.DOCUMENT_POSITION_FOLLOWING
         );
       });

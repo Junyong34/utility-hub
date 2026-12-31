@@ -8,23 +8,15 @@ import {
   SITE_CONFIG,
 } from '@/lib/seo';
 import { createHomeMetadataInput } from '@/lib/seo/site-section-seo';
-import { ApartmentHeroMap } from '@/modules/apartments/client';
 import { getApartmentPilotSummary } from '@/modules/apartments/server';
-import {
-  HomeHeroCalculator,
-  HomeStageSelector,
-  PlannerResumeCard,
-} from '@/modules/home/client';
+import { HomeHeroCalculator, PlannerResumeCard } from '@/modules/home/client';
 import {
   selectHomeGuides,
-  selectHomeStageOptions,
   selectStageRepresentativeToolGroups,
 } from '@/modules/home/public';
-import {
-  ApartmentMapSchematicPreview,
-  HousingHomeScreen,
-} from '@/modules/home/ui';
+import { HousingHomeScreen } from '@/modules/home/ui';
 import { loadMortgageRateSummary } from '@/modules/mortgage-rates/server';
+import { JourneyQuickStart } from '@/modules/purchase-journey/client';
 import {
   isValidToolId,
   listToolsByGroup,
@@ -62,9 +54,7 @@ export default async function Page({ searchParams }: HomePageProps) {
   const hasMortgageLimitCalculator = isValidToolId('mortgage-limit-calculator');
   const stageToolGroups =
     selectStageRepresentativeToolGroups(listToolsByGroup());
-  const posts = getAllPosts();
-  const stages = selectHomeStageOptions(posts, { hasMortgageLimitCalculator });
-  const guides = selectHomeGuides(posts);
+  const guides = selectHomeGuides(getAllPosts());
   const webPageSchema = createWebPageSchema({
     name: HOME_METADATA_INPUT.title,
     path: '',
@@ -81,22 +71,12 @@ export default async function Page({ searchParams }: HomePageProps) {
           guides={guides}
           plannerResume={<PlannerResumeCard />}
           apartmentPilot={apartmentPilot}
-          heroMap={
-            apartmentPilot.mapComplexes.length ? (
-              <ApartmentHeroMap
-                complexes={apartmentPilot.mapComplexes}
-                fallbackPreview={
-                  <ApartmentMapSchematicPreview summary={apartmentPilot} />
-                }
-              />
-            ) : null
-          }
           heroCalculator={
             <HomeHeroCalculator
               hasMortgageLimitCalculator={hasMortgageLimitCalculator}
             />
           }
-          stageSelector={<HomeStageSelector stages={stages} />}
+          journey={<JourneyQuickStart />}
         />
       </PaperPageShell>
     </>

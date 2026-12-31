@@ -9,7 +9,6 @@ export type {
   HomeHeroRegionSummary,
 } from './domain/hero-estimate.ts';
 export {
-  FIRST_HOME_STEPS,
   HOME_FALLBACK_GUIDES,
   HOME_FEATURED_TOOL_HINTS,
   HOME_FEATURED_TOOL_IDS,
@@ -19,17 +18,13 @@ export {
   HOME_SHORTCUTS,
   selectByIds,
   selectHomeGuides,
-  selectHomeStageOptions,
   selectStageRepresentativeToolGroups,
 } from './domain/home-content.ts';
 export type {
-  FirstHomeStep,
   HomeGuideItem,
   HomeGuidePostSource,
-  HomeLink,
   HomeShortcut,
   HomeShortcutId,
-  HomeStageOption,
   HomeStageToolGroup,
   HomeStageToolGroupInput,
   HomeStageToolItem,

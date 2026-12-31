@@ -22,8 +22,8 @@ function attachZeroExternalRequestGuard(page: Page): string[] {
   return externalRequests;
 }
 
-test.describe('A02 마곡나루역 주변 실데이터 탐색 및 홈 지도 장애 시 검색', () => {
-  test('홈(/) 지도 장애 시 검색 클릭 → 마곡권 검색·단지 선택 → 리포트 → 뒤로가기 복원', async ({
+test.describe('A02 마곡나루역 주변 실데이터 탐색 및 매매 화면 지도 장애 시 검색', () => {
+  test('매매 화면 지도 장애 시 검색 클릭 → 마곡권 검색·단지 선택 → 리포트 → 뒤로가기 복원', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -31,7 +31,7 @@ test.describe('A02 마곡나루역 주변 실데이터 탐색 및 홈 지도 장
     const liveRequests = await mockApartmentLiveData(page);
     const { total } = await readDistrictCounts('11500');
 
-    await page.goto('/');
+    await page.goto('/home-buying');
 
     const previewSection = page.getByTestId('home-apartment-map-preview');
     await expect(previewSection).toBeVisible();

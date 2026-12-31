@@ -10,8 +10,9 @@
 
 ## 화면과 코드 위치
 
-- `app/(site)`는 일반 화면의 루트다. `layout.tsx`가 메타데이터·네비게이션·GA·AdSense·Providers·NuqsAdapter를 연결하고 `app/providers.tsx`가 React Query 기본값을 정한다. 홈은 `modules/home`, 매매·이사 허브는 `app/(site)/home-buying`과 `app/(site)/moving`에서 조합한다.
+- `app/(site)`는 일반 화면의 루트다. `layout.tsx`가 메타데이터·네비게이션·GA·AdSense·Providers·NuqsAdapter를 연결하고 `app/providers.tsx`가 React Query 기본값을 정한다. 홈은 `modules/home`에 `modules/purchase-journey`의 매수 단계 축약판을 조합하고, 매매·이사 허브는 `app/(site)/home-buying`과 `app/(site)/moving`에서 조합한다.
 - 아파트 지도와 매수 자금 리포트는 각각 `app/(apartments-explore)`와 `app/(purchase-report)`의 독립 레이아웃을 쓴다. 주 메뉴에는 지도만 등록하고 모바일 하단 메뉴를 함께 쓴다. 단지 상세에서는 계산 막대와 겹치지 않게 메뉴를 숨긴다. [제품 스펙](docs/specs/2026-12-15-apartment-search-and-report-spec.md)과 [실행 계획](docs/plans/2026-12-15-apartment-search-and-report-plan.md)을 확인한다. 지도는 `modules/apartments`, 리포트는 `modules/purchase-report`, 소재지 판정은 `modules/housing-region`이 맡는다.
+- `/home-buying/guide`는 `modules/purchase-journey`가 맡는 아파트 매수 과정이다. 시범 공개 중이라 `noindex, nofollow`를 유지하고 사이트맵에서 제외한다. 비용 구분은 주택 구입 비용 계산기의 단계 기준을 따른다. [매수 과정 계획](docs/plans/2026-12-31-apartment-buying-journey-plan.md)을 확인한다.
 - `/mortgage-rates`는 `modules/mortgage-rates`에서 공시·시장 금리를 읽는다. 주 메뉴에는 없고 대출 계산기, 매매 비용, 전체 도구에서 연결한다. 현재 `noindex, nofollow`이며 사이트맵에서 제외한다. [금리 수집 계획](docs/plans/2026-12-10-mortgage-rate-data-pipeline.md)을 참조한다.
 - `/tools/home-check`와 `/tools/move-in-planner` 및 하위 화면은 `modules/tools/move-in-planner`가 맡는다. 정식 공개 전에는 `noindex, nofollow`를 유지하고 카탈로그와 사이트맵에 넣지 않는다. `/tools/og-image-studio`는 내부 제작용이다.
 - `/tools/claw-machine-game`은 `app/(claw-game)`의 독립 레이아웃을 쓴다. 2026-12-31에 카탈로그에 정식 등록해 검색과 사이트맵에 공개했다. 생활 도구에서 로또 다음에 베타 표시로 나온다. 공략 글 초안은 `published: false`를 유지한다. [게임](docs/plans/2026-12-29-claw-machine-game-plan.md), [가게](docs/plans/2026-12-30-zento-claw-shop-plan.md), [검색 공개 조건](docs/plans/2026-12-29-claw-machine-game-seo-plan.md)을 확인한다.

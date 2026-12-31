@@ -531,9 +531,9 @@ export function HomeHeroCalculator({
   return (
     <Card
       aria-label="매매가 부대비용 간편 계산"
-      className="border-hairline bg-card shadow-subtle"
+      className="border-hairline bg-card py-0 shadow-subtle"
     >
-      <CardContent className="space-y-5 p-5 sm:p-6">
+      <CardContent className="space-y-5 p-4 sm:p-6">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <span className="block text-xs font-bold text-foreground sm:text-sm">

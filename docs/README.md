@@ -43,6 +43,7 @@
 ## Plans
 
 - [젠토 메뉴와 홈 히어로 재설계 리포트](./plans/2026-12-31-zento-navigation-review.md) — 매수 과정 중심 홈 시안, 매매 비용과 단지 검색의 역할, 금리 메뉴 대안과 검증 근거
+- [아파트 매수 순서와 비용 관계도 설계](./plans/2026-12-31-apartment-buying-journey-plan.md) — `/home-buying/guide`에 구현한 가로형 지도와 단계별 계산기, 관계도 보조안, 홈 축약판과 공개 조건
 - [입주 준비 대시보드 계획](./plans/2026-12-08-move-in-preparation-dashboard.md)
 - [내집마련 SEO 계획](./plans/2026-12-10-home-buying-seo-plan.md)
 - [주택담보대출 금리 데이터 파이프라인](./plans/2026-12-10-mortgage-rate-data-pipeline.md)

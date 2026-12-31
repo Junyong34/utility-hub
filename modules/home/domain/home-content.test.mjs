@@ -2,11 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-  FIRST_HOME_STEPS,
   HOME_FALLBACK_GUIDES,
   selectByIds,
   selectHomeGuides,
-  selectHomeStageOptions,
   selectStageRepresentativeToolGroups,
 } from './home-content.ts';
 
@@ -66,45 +64,6 @@ test('featured_tools_follow_requested_order_and_skip_unregistered_ids', () => {
     { id: 'c' },
     { id: 'a' },
   ]);
-});
-
-test('home_stage_options_reuse_first_home_steps_and_expose_three_stage_labels', () => {
-  const posts = [
-    post(
-      'investment',
-      'apartment-purchase-extra-costs-checklist',
-      '2026-05-01'
-    ),
-    post('investment', 'loan-calculator-total-interest-guide', '2026-06-01'),
-  ];
-
-  const stages = selectHomeStageOptions(posts, {
-    hasMortgageLimitCalculator: true,
-  });
-
-  assert.deepEqual(
-    stages.map(stage => ({ id: stage.id, stageLabel: stage.stageLabel })),
-    [
-      { id: FIRST_HOME_STEPS[0].id, stageLabel: '집 보는 중' },
-      { id: FIRST_HOME_STEPS[1].id, stageLabel: '계약했어요' },
-      { id: FIRST_HOME_STEPS[2].id, stageLabel: '이사 앞둠' },
-    ]
-  );
-
-  assert.ok(
-    stages[0].links.some(
-      link => link.href === '/tools/mortgage-limit-calculator'
-    )
-  );
-  assert.equal(
-    stages[0].guides[0].href,
-    '/blog/investment/apartment-purchase-extra-costs-checklist'
-  );
-  assert.equal(
-    stages[1].guides[0].href,
-    '/blog/investment/loan-calculator-total-interest-guide'
-  );
-  assert.ok(stages[2].guides.length > 0);
 });
 
 test('stage_representative_tool_groups_pick_real_estate_groups_only_with_max_two_tools', () => {
