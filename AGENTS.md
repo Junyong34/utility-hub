@@ -10,7 +10,7 @@
 
 ## 화면과 코드 위치
 
-- `app/(site)`는 일반 화면의 루트다. `layout.tsx`가 메타데이터·네비게이션·GA·AdSense·Providers·NuqsAdapter를 연결하고 `app/providers.tsx`가 React Query 기본값을 정한다. 홈은 `modules/home`에 `modules/purchase-journey`의 매수 단계 축약판을 조합하고, 매매·이사 허브는 `app/(site)/home-buying`과 `app/(site)/moving`에서 조합한다.
+- `app/(site)`는 일반 화면의 루트다. `layout.tsx`가 메타데이터·네비게이션·GA·AdSense·Providers·NuqsAdapter를 연결하고 `app/providers.tsx`가 React Query 기본값을 정한다. 홈은 `modules/home`을 중심으로 `modules/purchase-journey`(여섯 단계 히어로), `modules/apartments`(지연 지도·온디맨드 실거래), `modules/tools/loan-calculator`(공시 금리·지연 차트), `modules/tools/moving-truck-calculator`(실제 규격 5종·지연 Worker·3D) 공개 컴포넌트를 조합한다. 매매·이사 허브는 `app/(site)/home-buying`과 `app/(site)/moving`에서 조합한다.
 - 아파트 지도와 매수 자금 리포트는 각각 `app/(apartments-explore)`와 `app/(purchase-report)`의 독립 레이아웃을 쓴다. 주 메뉴에는 지도만 등록하고 모바일 하단 메뉴를 함께 쓴다. 단지 상세에서는 계산 막대와 겹치지 않게 메뉴를 숨긴다. [제품 스펙](docs/specs/2026-12-15-apartment-search-and-report-spec.md)과 [실행 계획](docs/plans/2026-12-15-apartment-search-and-report-plan.md)을 확인한다. 지도는 `modules/apartments`, 리포트는 `modules/purchase-report`, 소재지 판정은 `modules/housing-region`이 맡는다.
 - `/home-buying/guide`는 `modules/purchase-journey`가 맡는 아파트 매수 과정이다. 시범 공개 중이라 `noindex, nofollow`를 유지하고 사이트맵에서 제외한다. 비용 구분은 주택 구입 비용 계산기의 단계 기준을 따른다. [매수 과정 계획](docs/plans/2026-12-31-apartment-buying-journey-plan.md)을 확인한다.
 - `/mortgage-rates`는 `modules/mortgage-rates`에서 공시·시장 금리를 읽는다. 주 메뉴에는 없고 대출 계산기, 매매 비용, 전체 도구에서 연결한다. 현재 `noindex, nofollow`이며 사이트맵에서 제외한다. [금리 수집 계획](docs/plans/2026-12-10-mortgage-rate-data-pipeline.md)을 참조한다.

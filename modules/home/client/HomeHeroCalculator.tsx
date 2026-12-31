@@ -96,16 +96,48 @@ function formatRegionLabel(regionCode: string): string {
   return regionCode;
 }
 
+export interface HomeApartmentSaleHandoff {
+  complexId: string;
+  complexName: string;
+  districtCode: string;
+  salePriceWon: number;
+  exclusiveAreaM2: number;
+  contractDate: string;
+  floor: number;
+  sourceLabel: string;
+  asOfDate: string;
+}
+
 export interface HomeHeroCalculatorProps {
   hasMortgageLimitCalculator: boolean;
+  variant?: 'default' | 'home-compact';
+  pendingApartmentSale?: HomeApartmentSaleHandoff | null;
+  onClearPendingSale?: () => void;
 }
 
 export function HomeHeroCalculator({
   hasMortgageLimitCalculator,
+  variant = 'default',
+  pendingApartmentSale = null,
+  onClearPendingSale,
 }: HomeHeroCalculatorProps) {
+  const isCompact = variant === 'home-compact';
   const [salePrice, setSalePrice] = useState<number>(0);
   const [selectedSidoCode, setSelectedSidoCode] = useState<string>('');
   const [regionCode, setRegionCode] = useState<string>('');
+  const [exclusiveAreaM2, setExclusiveAreaM2] = useState<number | null>(null);
+  const [isOver85m2Choice, setIsOver85m2Choice] = useState<boolean | null>(
+    null
+  );
+  const [appliedSaleMeta, setAppliedSaleMeta] = useState<{
+    complexName: string;
+    contractDate: string;
+    exclusiveAreaM2: number;
+    floor: number;
+    modified: boolean;
+  } | null>(null);
+  const [pendingConflictSale, setPendingConflictSale] =
+    useState<HomeApartmentSaleHandoff | null>(null);
   const [priceAutoSource, setPriceAutoSource] =
     useState<CalculatorToolId | null>(null);
   const [regionAutoSource, setRegionAutoSource] =
@@ -119,6 +151,14 @@ export function HomeHeroCalculator({
   const hasTrackedCalculateRef = useRef(false);
   const didHydrateRef = useRef(false);
   const generationRef = useRef(0);
+  const salePriceRef = useRef(0);
+  const regionCodeRef = useRef('');
+  const handledPendingRef = useRef<HomeApartmentSaleHandoff | null>(null);
+
+  useEffect(() => {
+    salePriceRef.current = salePrice;
+    regionCodeRef.current = regionCode;
+  }, [salePrice, regionCode]);
 
   useEffect(() => {
     const unsubscribe = subscribeCalculatorSession(nextState => {
@@ -233,9 +273,17 @@ export function HomeHeroCalculator({
     [regionCode]
   );
 
+  const isAreaConfirmed = exclusiveAreaM2 !== null || isOver85m2Choice !== null;
+  const resolvedIsOver85m2 =
+    exclusiveAreaM2 !== null ? exclusiveAreaM2 > 85 : isOver85m2Choice === true;
+
   const estimate = useMemo(
-    () => calculateHomeHeroExtraCosts(salePrice, regionCode),
-    [salePrice, regionCode]
+    () =>
+      calculateHomeHeroExtraCosts(salePrice, regionCode, {
+        exclusiveAreaM2,
+        isOver85m2: isOver85m2Choice,
+      }),
+    [salePrice, regionCode, exclusiveAreaM2, isOver85m2Choice]
   );
 
   const trackFirstCalculation = (nextSalePrice: number, nextRegion: string) => {
@@ -305,6 +353,72 @@ export function HomeHeroCalculator({
     }
   }, []);
 
+  const commitIsOver85m2 = useCallback((nextValue: boolean) => {
+    updateCalculatorSession(
+      state =>
+        commitToolField(state, {
+          toolId: TOOL_ID,
+          fieldName: 'isOver85m2',
+          value: nextValue,
+          sharedKey: 'purchase.isOver85m2',
+          sharedValue: nextValue,
+        }),
+      generationRef.current
+    );
+  }, []);
+
+  const applyApartmentSale = useCallback(
+    (sale: HomeApartmentSaleHandoff) => {
+      const nextPrice = Math.floor(sale.salePriceWon);
+      const nextRegion = resolveHousingRegion(sale.districtCode)
+        ? sale.districtCode
+        : '';
+      const over85 = sale.exclusiveAreaM2 > 85;
+      setSalePrice(nextPrice);
+      setRegionCode(nextRegion);
+      setSelectedSidoCode(findSidoCodeForRegion(nextRegion));
+      setExclusiveAreaM2(sale.exclusiveAreaM2);
+      setIsOver85m2Choice(over85);
+      setPriceAutoSource(null);
+      setRegionAutoSource(null);
+      setPriceSuggestion(null);
+      setRegionSuggestion(null);
+      setAppliedSaleMeta({
+        complexName: sale.complexName,
+        contractDate: sale.contractDate,
+        exclusiveAreaM2: sale.exclusiveAreaM2,
+        floor: sale.floor,
+        modified: false,
+      });
+      setPendingConflictSale(null);
+      commitSalePrice(nextPrice);
+      commitRegionCode(nextRegion);
+      commitIsOver85m2(over85);
+      onClearPendingSale?.();
+    },
+    [commitIsOver85m2, commitRegionCode, commitSalePrice, onClearPendingSale]
+  );
+
+  useEffect(() => {
+    if (!pendingApartmentSale) {
+      handledPendingRef.current = null;
+      return;
+    }
+    if (handledPendingRef.current === pendingApartmentSale) return;
+    handledPendingRef.current = pendingApartmentSale;
+
+    const frame = requestAnimationFrame(() => {
+      const hasExistingInput =
+        salePriceRef.current > 0 || regionCodeRef.current !== '';
+      if (hasExistingInput) {
+        setPendingConflictSale(pendingApartmentSale);
+      } else {
+        applyApartmentSale(pendingApartmentSale);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [applyApartmentSale, pendingApartmentSale]);
+
   const handleSalePriceInputChange = (raw: string) => {
     const digits = raw.replace(/[^\d]/g, '');
     const nextPrice = digits === '' ? 0 : Number.parseInt(digits, 10);
@@ -312,6 +426,7 @@ export function HomeHeroCalculator({
     setSalePrice(safePrice);
     setPriceAutoSource(null);
     setPriceSuggestion(null);
+    setAppliedSaleMeta(prev => (prev ? { ...prev, modified: true } : null));
     commitSalePrice(safePrice);
     trackFirstCalculation(safePrice, regionCode);
   };
@@ -321,6 +436,7 @@ export function HomeHeroCalculator({
     setSalePrice(nextPrice);
     setPriceAutoSource(null);
     setPriceSuggestion(null);
+    setAppliedSaleMeta(prev => (prev ? { ...prev, modified: true } : null));
     commitSalePrice(nextPrice);
     trackFirstCalculation(nextPrice, regionCode);
   };
@@ -329,6 +445,7 @@ export function HomeHeroCalculator({
     setSalePrice(0);
     setPriceAutoSource(null);
     setPriceSuggestion(null);
+    setAppliedSaleMeta(null);
     commitSalePrice(0);
   };
 
@@ -339,6 +456,10 @@ export function HomeHeroCalculator({
     setRegionCode(firstDistrictCode);
     setRegionAutoSource(null);
     setRegionSuggestion(null);
+    // 다른 지역으로 바꾸면 기존 단지·전용면적 연결을 해제한다.
+    setExclusiveAreaM2(null);
+    setIsOver85m2Choice(null);
+    setAppliedSaleMeta(null);
     commitRegionCode(firstDistrictCode);
   };
 
@@ -346,13 +467,30 @@ export function HomeHeroCalculator({
     setRegionCode(nextDistrictCode);
     setRegionAutoSource(null);
     setRegionSuggestion(null);
+    if (nextDistrictCode !== regionCode) {
+      setExclusiveAreaM2(null);
+      setIsOver85m2Choice(null);
+      setAppliedSaleMeta(null);
+    }
     commitRegionCode(nextDistrictCode);
+  };
+
+  const handleAreaChoiceChange = (nextIsOver85m2: boolean) => {
+    setExclusiveAreaM2(null);
+    setIsOver85m2Choice(nextIsOver85m2);
+    setAppliedSaleMeta(prev => (prev ? { ...prev, modified: true } : null));
+    commitIsOver85m2(nextIsOver85m2);
   };
 
   const handleResetCurrent = () => {
     setSalePrice(0);
     setSelectedSidoCode('');
     setRegionCode('');
+    setExclusiveAreaM2(null);
+    setIsOver85m2Choice(null);
+    setAppliedSaleMeta(null);
+    setPendingConflictSale(null);
+    onClearPendingSale?.();
     setPriceAutoSource(null);
     setRegionAutoSource(null);
     clearHandoff('zento:funds-handoff:v1');
@@ -382,6 +520,11 @@ export function HomeHeroCalculator({
     setSalePrice(0);
     setSelectedSidoCode('');
     setRegionCode('');
+    setExclusiveAreaM2(null);
+    setIsOver85m2Choice(null);
+    setAppliedSaleMeta(null);
+    setPendingConflictSale(null);
+    onClearPendingSale?.();
     setPriceAutoSource(null);
     setRegionAutoSource(null);
     setPriceSuggestion(null);
@@ -525,6 +668,7 @@ export function HomeHeroCalculator({
     writeHandoff('zento:funds-handoff:v1', {
       salePrice,
       ...(validRegionCode ? { regionCode: validRegionCode } : {}),
+      ...(isAreaConfirmed ? { isOver85m2: resolvedIsOver85m2 } : {}),
     });
   };
 
@@ -551,6 +695,65 @@ export function HomeHeroCalculator({
         </div>
 
         <SharedSuggestionBanner items={suggestionItems} />
+
+        {pendingConflictSale ? (
+          <div
+            role="region"
+            aria-label="선택한 실거래 적용 확인"
+            data-testid="home-hero-sale-conflict"
+            className="space-y-2.5 rounded-xl border border-beige-deep bg-cream-soft p-3.5 text-xs"
+          >
+            <div className="space-y-0.5">
+              <p className="font-bold text-foreground">
+                선택한 거래를 적용할까요?
+              </p>
+              <p className="text-muted-foreground tabular-nums">
+                {pendingConflictSale.complexName} ·{' '}
+                {formatCurrencyToKoreanUnits(pendingConflictSale.salePriceWon)}{' '}
+                · 전용 {pendingConflictSale.exclusiveAreaM2}㎡ (
+                {pendingConflictSale.contractDate})
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="xs"
+                onClick={() => applyApartmentSale(pendingConflictSale)}
+              >
+                선택한 거래 적용
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() => {
+                  setPendingConflictSale(null);
+                  onClearPendingSale?.();
+                }}
+              >
+                기존 입력 유지
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {appliedSaleMeta ? (
+          <div
+            data-testid="home-hero-sale-source"
+            className="flex flex-wrap items-center gap-1.5 rounded-lg bg-surface px-3 py-2 text-xs text-muted-foreground"
+          >
+            <Badge variant={appliedSaleMeta.modified ? 'outline' : 'cream'}>
+              {appliedSaleMeta.modified ? '직접 수정한 가격' : '실거래 적용'}
+            </Badge>
+            <span className="truncate font-medium text-foreground">
+              {appliedSaleMeta.complexName}
+            </span>
+            <span className="tabular-nums">
+              · {appliedSaleMeta.contractDate} · 전용{' '}
+              {appliedSaleMeta.exclusiveAreaM2}㎡
+            </span>
+          </div>
+        ) : null}
 
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
@@ -733,64 +936,215 @@ export function HomeHeroCalculator({
           ) : null}
         </div>
 
+        {isCompact ? (
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="text-sm font-bold text-foreground">
+                전용면적
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {exclusiveAreaM2 !== null
+                  ? `실거래 전용 ${Number(exclusiveAreaM2.toFixed(2))}㎡ 기준`
+                  : isOver85m2Choice !== null
+                    ? '직접 선택한 면적 기준'
+                    : '미확인 시 85㎡ 이하 가정'}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant={!resolvedIsOver85m2 ? 'secondary' : 'outline'}
+                aria-pressed={!resolvedIsOver85m2}
+                onClick={() => handleAreaChoiceChange(false)}
+                className="w-full"
+              >
+                85㎡ 이하
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={resolvedIsOver85m2 ? 'secondary' : 'outline'}
+                aria-pressed={resolvedIsOver85m2}
+                onClick={() => handleAreaChoiceChange(true)}
+                className="w-full"
+              >
+                85㎡ 초과
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
         {estimate ? (
           <div
             data-testid="home-hero-result"
             className="space-y-4 rounded-xl border border-beige-deep/80 bg-cream-soft/75 p-4 dark:border-hairline dark:bg-cream/25"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-primary-text">
-                예상 부대비용 계산 결과
-              </span>
-              <span className="rounded-full border border-hairline bg-card px-2.5 py-0.5 text-xs font-semibold text-foreground">
-                {estimate.assumptionLabel}
-              </span>
-            </div>
+            {isCompact ? (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-primary-text">
+                    예상 부대비용 합계
+                  </span>
+                  <span className="rounded-full border border-hairline bg-card px-2.5 py-0.5 text-[11px] font-semibold text-foreground">
+                    {estimate.assumptionLabel}
+                  </span>
+                </div>
 
-            <dl className="space-y-2.5 text-sm">
-              <div className="flex items-baseline justify-between gap-3">
-                <dt className="space-y-0.5">
-                  <span className="block font-medium text-foreground">
-                    취득세·지방교육세 등 세금
-                  </span>
-                  <span className="block text-caption text-muted-foreground">
-                    {formatCostItems(estimate.taxItems)}
-                  </span>
-                </dt>
-                <dd className="shrink-0 font-semibold text-foreground tabular-nums">
-                  {estimate.taxesTotal.toLocaleString('ko-KR')}원
-                </dd>
-              </div>
-
-              <div className="flex items-baseline justify-between gap-3">
-                <dt className="space-y-0.5">
-                  <span className="block font-medium text-foreground">
-                    중개보수·채권 등 기타 부대비용
-                  </span>
-                  <span className="block text-caption text-muted-foreground">
-                    {formatCostItems(estimate.otherItems)}
-                  </span>
-                </dt>
-                <dd className="shrink-0 font-semibold text-foreground tabular-nums">
-                  {estimate.otherCostsTotal.toLocaleString('ko-KR')}원
-                </dd>
-              </div>
-
-              <div className="flex items-baseline justify-between gap-3 border-t border-hairline pt-2.5">
-                <dt className="font-bold text-foreground">
-                  예상 부대비용 합계
-                </dt>
-                <dd className="shrink-0 text-lg font-bold text-primary-text tabular-nums">
+                <p className="text-2xl font-bold tracking-tight text-foreground tabular-nums sm:text-3xl">
                   {estimate.totalExtraCosts.toLocaleString('ko-KR')}원
-                </dd>
-              </div>
-            </dl>
+                </p>
 
-            <p className="text-caption leading-relaxed text-muted-foreground">
-              * 시가표준액은 매매가의 70% 가정, 중개보수(부가세 10%
-              포함)·법무사(보수기준 상한)·기본 이사비(100만원)·예비비(5%)를
-              포함한 추정치입니다.
-            </p>
+                {/* 3항목 비중 막대 (취득세 등 세금 / 중개보수 / 등기·이사비 등) */}
+                {(() => {
+                  const total = Math.max(1, estimate.totalExtraCosts);
+                  const taxPct = (estimate.taxesTotal / total) * 100;
+                  const brokerPct = (estimate.brokerageFee / total) * 100;
+                  const etcPct =
+                    (estimate.nonBrokerageOtherCostsTotal / total) * 100;
+                  return (
+                    <div className="space-y-2.5">
+                      <div
+                        aria-hidden="true"
+                        className="flex h-3 w-full overflow-hidden rounded-full bg-hairline-soft"
+                      >
+                        <span
+                          className="h-full bg-primary"
+                          style={{ width: `${taxPct}%` }}
+                        />
+                        <span
+                          className="h-full bg-sunshine-500"
+                          style={{ width: `${brokerPct}%` }}
+                        />
+                        <span
+                          className="h-full bg-cream-deeper"
+                          style={{ width: `${etcPct}%` }}
+                        />
+                      </div>
+
+                      <dl className="space-y-1.5 text-sm">
+                        <div className="flex items-center justify-between gap-2">
+                          <dt className="flex items-center gap-2 text-foreground">
+                            <span
+                              aria-hidden="true"
+                              className="size-2.5 rounded-full bg-primary"
+                            />
+                            취득세 등 세금
+                          </dt>
+                          <dd className="font-semibold text-foreground tabular-nums">
+                            {estimate.taxesTotal.toLocaleString('ko-KR')}원
+                          </dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <dt className="flex items-center gap-2 text-foreground">
+                            <span
+                              aria-hidden="true"
+                              className="size-2.5 rounded-full bg-sunshine-500"
+                            />
+                            중개보수
+                          </dt>
+                          <dd className="font-semibold text-foreground tabular-nums">
+                            {estimate.brokerageFee.toLocaleString('ko-KR')}원
+                          </dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <dt className="flex items-center gap-2 text-foreground">
+                            <span
+                              aria-hidden="true"
+                              className="size-2.5 rounded-full bg-cream-deeper"
+                            />
+                            등기·이사비 등
+                          </dt>
+                          <dd className="font-semibold text-foreground tabular-nums">
+                            {estimate.nonBrokerageOtherCostsTotal.toLocaleString(
+                              'ko-KR'
+                            )}
+                            원
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
+                  );
+                })()}
+
+                <details className="rounded-lg border border-hairline bg-canvas/80 px-3 py-2 text-xs">
+                  <summary className="cursor-pointer font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/60">
+                    세부 항목과 계산 가정 보기
+                  </summary>
+                  <div className="mt-2.5 space-y-2 border-t border-hairline-soft pt-2.5 text-muted-foreground">
+                    <p>
+                      <strong className="text-foreground">세금:</strong>{' '}
+                      {formatCostItems(estimate.taxItems)}
+                    </p>
+                    <p>
+                      <strong className="text-foreground">중개보수 외:</strong>{' '}
+                      {formatCostItems(estimate.nonBrokerageOtherItems)}
+                    </p>
+                    <p className="leading-relaxed">
+                      * 시가표준액은 매매가의 70% 가정, 중개보수(부가세 10%
+                      포함)·법무사(보수기준 상한)·기본
+                      이사비(100만원)·예비비(5%)를 포함한 추정치입니다.
+                    </p>
+                  </div>
+                </details>
+              </>
+            ) : (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-primary-text">
+                    예상 부대비용 계산 결과
+                  </span>
+                  <span className="rounded-full border border-hairline bg-card px-2.5 py-0.5 text-xs font-semibold text-foreground">
+                    {estimate.assumptionLabel}
+                  </span>
+                </div>
+
+                <dl className="space-y-2.5 text-sm">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <dt className="space-y-0.5">
+                      <span className="block font-medium text-foreground">
+                        취득세·지방교육세 등 세금
+                      </span>
+                      <span className="block text-caption text-muted-foreground">
+                        {formatCostItems(estimate.taxItems)}
+                      </span>
+                    </dt>
+                    <dd className="shrink-0 font-semibold text-foreground tabular-nums">
+                      {estimate.taxesTotal.toLocaleString('ko-KR')}원
+                    </dd>
+                  </div>
+
+                  <div className="flex items-baseline justify-between gap-3">
+                    <dt className="space-y-0.5">
+                      <span className="block font-medium text-foreground">
+                        중개보수·채권 등 기타 부대비용
+                      </span>
+                      <span className="block text-caption text-muted-foreground">
+                        {formatCostItems(estimate.otherItems)}
+                      </span>
+                    </dt>
+                    <dd className="shrink-0 font-semibold text-foreground tabular-nums">
+                      {estimate.otherCostsTotal.toLocaleString('ko-KR')}원
+                    </dd>
+                  </div>
+
+                  <div className="flex items-baseline justify-between gap-3 border-t border-hairline pt-2.5">
+                    <dt className="font-bold text-foreground">
+                      예상 부대비용 합계
+                    </dt>
+                    <dd className="shrink-0 text-lg font-bold text-primary-text tabular-nums">
+                      {estimate.totalExtraCosts.toLocaleString('ko-KR')}원
+                    </dd>
+                  </div>
+                </dl>
+
+                <p className="text-caption leading-relaxed text-muted-foreground">
+                  * 시가표준액은 매매가의 70% 가정, 중개보수(부가세 10%
+                  포함)·법무사(보수기준 상한)·기본 이사비(100만원)·예비비(5%)를
+                  포함한 추정치입니다.
+                </p>
+              </>
+            )}
 
             <div className="space-y-2 pt-0.5">
               <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">

@@ -21,6 +21,7 @@ import { cn } from '@/shared/ui/class-names';
  */
 export function BottomNav() {
   const pathname = usePathname();
+  const isHome = pathname === '/';
   const activeHref = findActiveNavHref(
     pathname,
     NAV_ITEMS.map(item => item.href)
@@ -36,6 +37,7 @@ export function BottomNav() {
     <nav
       aria-label="주 메뉴"
       data-site-bottom-nav
+      data-home-nav={isHome ? 'true' : undefined}
       className={cn(
         'pointer-events-none px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden print:hidden',
         hasInlineSiteControls(pathname)

@@ -81,6 +81,14 @@ export function selectByIds<T extends { id: string }>(
   });
 }
 
+/** 홈 하단 "더 많은 계산기"에 노출할 도구 ID와 순서 */
+export const HOME_MORE_TOOL_IDS = [
+  'pyeong-calculator',
+  'subscription-score-calculator',
+  'rent-conversion-calculator',
+  'acquisition-tax-calculator',
+] as const;
+
 /** 주거비 주제와 맞는 블로그 글 (categorySlug/slug) */
 export const HOME_GUIDE_POST_KEYS = [
   'investment/apartment-purchase-extra-costs-checklist',
@@ -89,7 +97,27 @@ export const HOME_GUIDE_POST_KEYS = [
   'investment/loan-calculator-total-interest-guide',
 ] as const;
 
+/** 홈 하단 "읽어볼 가이드" 큐레이션 글 (최대 2건) */
+export const HOME_CURATED_GUIDE_KEYS = [
+  'investment/apartment-purchase-extra-costs-checklist',
+  'investment/loan-calculator-total-interest-guide',
+] as const;
+
 export const HOME_GUIDE_LIMIT = 4;
+
+const HOME_GUIDE_BADGE_LABELS: Record<string, string> = {
+  'investment/apartment-purchase-extra-costs-checklist': '매매 비용',
+  'investment/loan-calculator-total-interest-guide': '대출',
+  'investment/first-time-buyer-acquisition-tax-guide': '세금',
+  'investment/national-housing-bond-cost-guide': '매매 비용',
+};
+
+export function resolveHomeGuideLabel(
+  categorySlug: string,
+  slug: string
+): string | undefined {
+  return HOME_GUIDE_BADGE_LABELS[`${categorySlug}/${slug}`];
+}
 
 export interface HomeGuidePostSource {
   slug: string;
@@ -103,6 +131,7 @@ export interface HomeGuideItem {
   href: string;
   title: string;
   description?: string;
+  label?: string;
 }
 
 /** 주제 글이 하나도 없을 때 대신 보여줄 안내 */
@@ -131,11 +160,15 @@ export function selectHomeGuides(
     .filter(post => wanted.has(`${post.categorySlug}/${post.slug}`))
     .sort((left, right) => right.date.localeCompare(left.date))
     .slice(0, limit)
-    .map(post => ({
-      href: `/blog/${post.categorySlug}/${post.slug}`,
-      title: post.title,
-      description: post.excerpt,
-    }));
+    .map(post => {
+      const label = resolveHomeGuideLabel(post.categorySlug, post.slug);
+      return {
+        href: `/blog/${post.categorySlug}/${post.slug}`,
+        title: post.title,
+        description: post.excerpt,
+        ...(label ? { label } : {}),
+      };
+    });
 
   return guides.length > 0 ? guides : [...HOME_FALLBACK_GUIDES];
 }

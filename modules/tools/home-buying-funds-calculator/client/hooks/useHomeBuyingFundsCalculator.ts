@@ -841,6 +841,12 @@ export function useHomeBuyingFundsCalculator() {
         if (!hasExplicitIsFirstTime && fundsHandoff.isFirstTime !== undefined) {
           urlPatch.isFirstTime = fundsHandoff.isFirstTime;
         }
+        if (
+          !searchParams.has('isOver85m2') &&
+          fundsHandoff.isOver85m2 !== undefined
+        ) {
+          urlPatch.isOver85m2 = fundsHandoff.isOver85m2;
+        }
         if (!hasExplicitDefenseFund) {
           if (fundsHandoff.hasDefenseFund !== undefined) {
             urlPatch.hasDefenseFund = fundsHandoff.hasDefenseFund;
@@ -885,14 +891,16 @@ export function useHomeBuyingFundsCalculator() {
               sharedValue: fundsHandoff.regionCode,
             });
           }
-          if (urlNonSensitivePatch.isOver85m2 !== undefined) {
+          const resolvedIsOver85m2 =
+            urlPatch.isOver85m2 ?? urlNonSensitivePatch.isOver85m2;
+          if (resolvedIsOver85m2 !== undefined) {
             next = commitToolField(next, {
               toolId: TOOL_ID,
               mode: 'resale',
               fieldName: 'isOver85m2',
-              value: urlNonSensitivePatch.isOver85m2,
+              value: resolvedIsOver85m2 as boolean,
               sharedKey: 'purchase.isOver85m2',
-              sharedValue: urlNonSensitivePatch.isOver85m2,
+              sharedValue: resolvedIsOver85m2 as boolean,
             });
           }
           if (!fundsHandoff.paidBeforeLandPermit) {

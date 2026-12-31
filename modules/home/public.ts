@@ -6,16 +6,20 @@ export {
 } from './domain/hero-estimate.ts';
 export type {
   HomeHeroEstimate,
+  HomeHeroEstimateOptions,
   HomeHeroRegionSummary,
 } from './domain/hero-estimate.ts';
 export {
+  HOME_CURATED_GUIDE_KEYS,
   HOME_FALLBACK_GUIDES,
   HOME_FEATURED_TOOL_HINTS,
   HOME_FEATURED_TOOL_IDS,
   HOME_GUIDE_LIMIT,
   HOME_GUIDE_POST_KEYS,
   HOME_HERO_TRUST_SIGNALS,
+  HOME_MORE_TOOL_IDS,
   HOME_SHORTCUTS,
+  resolveHomeGuideLabel,
   selectByIds,
   selectHomeGuides,
   selectStageRepresentativeToolGroups,

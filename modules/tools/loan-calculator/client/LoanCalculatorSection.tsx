@@ -7,6 +7,8 @@ import {
   SharedSuggestionBanner,
 } from '@/modules/calculator-session/client';
 import { BottomSheet } from '@/shared/client/bottom-sheet';
+import { formatCurrencyToKoreanUnits } from '@/shared/domain/money-formatting';
+import { Button } from '@/shared/ui/button';
 import { TooltipProvider } from '@/shared/ui/tooltip';
 import { LoanInputForm, LoanResultCard } from '../ui.ts';
 import { LoanScenarioSection } from './LoanScenarioSection.tsx';
@@ -30,6 +32,7 @@ export function LoanCalculatorSection() {
     canCalculate,
     result,
     isSharePreview,
+    pendingScheduleHandoff,
     suggestionItems,
     shareUrl,
     setAnnualRate,
@@ -41,6 +44,8 @@ export function LoanCalculatorSection() {
     resetAll,
     returnToMine,
     applySharePreview,
+    applyScheduleHandoff,
+    dismissScheduleHandoff,
     applyConditions,
     handlePrincipalChange,
     handleCalculate,
@@ -72,6 +77,47 @@ export function LoanCalculatorSection() {
             onReturnToMine={returnToMine}
             onApplyShared={applySharePreview}
           />
+        ) : null}
+
+        {!isSharePreview && pendingScheduleHandoff ? (
+          <div
+            role="region"
+            aria-label="홈에서 계산한 조건 적용"
+            data-testid="loan-schedule-handoff-banner"
+            className="flex flex-col gap-3 rounded-xl border border-beige-deep bg-cream-soft p-4 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="space-y-1 text-sm">
+              <p className="font-bold text-foreground">
+                홈에서 계산한 조건이 있어요
+              </p>
+              <p className="text-muted-foreground tabular-nums">
+                {formatCurrencyToKoreanUnits(pendingScheduleHandoff.principal)}{' '}
+                · 연 {pendingScheduleHandoff.annualRate}% ·{' '}
+                {pendingScheduleHandoff.termMonths % 12 === 0
+                  ? `${pendingScheduleHandoff.termMonths / 12}년`
+                  : `${pendingScheduleHandoff.termMonths}개월`}{' '}
+                ·{' '}
+                {pendingScheduleHandoff.repaymentMethod === 'equal-principal'
+                  ? '원금균등'
+                  : pendingScheduleHandoff.repaymentMethod === 'lump-sum'
+                    ? '만기일시'
+                    : '원리금균등'}
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <Button type="button" size="sm" onClick={applyScheduleHandoff}>
+                조건 적용
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={dismissScheduleHandoff}
+              >
+                기존 입력 유지
+              </Button>
+            </div>
+          </div>
         ) : null}
 
         {!isSharePreview && suggestionItems.length > 0 ? (

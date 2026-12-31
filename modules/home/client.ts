@@ -2,8 +2,13 @@
 
 export {
   HomeHeroCalculator,
+  type HomeApartmentSaleHandoff,
   type HomeHeroCalculatorProps,
 } from './client/HomeHeroCalculator.tsx';
+export {
+  HomeApartmentAndCostBridge,
+  type HomeApartmentAndCostBridgeProps,
+} from './client/HomeJourneyBridge.tsx';
 export { PlannerResumeCard } from './client/PlannerResumeCard.tsx';
 export {
   PriceInputJumpButton,

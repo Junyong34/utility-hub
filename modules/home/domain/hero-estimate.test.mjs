@@ -79,6 +79,50 @@ test('matches home-buying-funds-calculator breakdown and applies isMetro by regi
     .filter(item => item.id !== 'down-payment' && item.id !== 'balance')
     .reduce((sum, item) => sum + item.amount, 0);
   assert.equal(seoulEstimate.totalExtraCosts, directExtraCosts);
+  assert.equal(
+    seoulEstimate.taxesTotal +
+      seoulEstimate.brokerageFee +
+      seoulEstimate.nonBrokerageOtherCostsTotal,
+    seoulEstimate.totalExtraCosts
+  );
+  assert.equal(
+    seoulEstimate.brokerageFee + seoulEstimate.nonBrokerageOtherCostsTotal,
+    seoulEstimate.otherCostsTotal
+  );
+});
+
+test('distinguishes exclusiveAreaM2 <= 85 vs > 85 and updates assumptionLabel and taxes', () => {
+  const under85 = calculateHomeHeroExtraCosts(700_000_000, '11680', {
+    exclusiveAreaM2: 84.99,
+  });
+  const over85 = calculateHomeHeroExtraCosts(700_000_000, '11680', {
+    exclusiveAreaM2: 85.01,
+  });
+  const explicitOver = calculateHomeHeroExtraCosts(700_000_000, '11680', {
+    isOver85m2: true,
+  });
+
+  assert.ok(under85 && over85 && explicitOver);
+  assert.equal(
+    under85.assumptionLabel,
+    '무주택→1주택, 전용 84.99㎡(85㎡ 이하), 감면 미적용'
+  );
+  assert.equal(
+    over85.assumptionLabel,
+    '무주택→1주택, 전용 85.01㎡(85㎡ 초과), 감면 미적용'
+  );
+  assert.equal(
+    explicitOver.assumptionLabel,
+    '무주택→1주택, 85㎡ 초과, 감면 미적용'
+  );
+  assert.ok(over85.taxesTotal > under85.taxesTotal);
+  assert.equal(over85.taxesTotal, explicitOver.taxesTotal);
+  assert.equal(
+    over85.taxesTotal +
+      over85.brokerageFee +
+      over85.nonBrokerageOtherCostsTotal,
+    over85.totalExtraCosts
+  );
 });
 
 test('builds cost and mortgage-limit handoff hrefs with valid regionCode only and without salePrice', () => {

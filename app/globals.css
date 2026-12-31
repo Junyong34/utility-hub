@@ -1254,3 +1254,11 @@ main:has([data-calculator-header]) {
     break-after: avoid;
   }
 }
+
+/* 높이가 낮은 가로형·확대 화면에서 홈 하단 메뉴가 본문을 가리지 않도록 흐름 안에 둔다. */
+@media (max-width: 767px) and (max-height: 480px) {
+  [data-site-bottom-nav][data-home-nav='true'] {
+    position: relative;
+    margin-top: calc(-4.75rem - env(safe-area-inset-bottom));
+  }
+}

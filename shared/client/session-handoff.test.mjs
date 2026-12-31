@@ -353,6 +353,7 @@ for (const [label, value] of [
 const FUNDS_FULL = {
   salePrice: 600_000_000,
   regionCode: '11680',
+  isOver85m2: true,
   loanCommitment: 360_000_000,
   defenseFund: 55_000_000,
   hasDefenseFund: true,
@@ -402,6 +403,7 @@ for (const [label, value] of [
   ['defenseFund is null', { ...FUNDS_FULL, defenseFund: null }],
   ['regionCode is empty', { ...FUNDS_FULL, regionCode: '   ' }],
   ['regionCode is not a string', { ...FUNDS_FULL, regionCode: 11680 }],
+  ['isOver85m2 is not a boolean', { ...FUNDS_FULL, isOver85m2: 'true' }],
   [
     'hasDefenseFund is not a boolean',
     { ...FUNDS_FULL, hasDefenseFund: 'true' },
@@ -602,4 +604,38 @@ test('아파트 예산은 같은 탭에서 한 번만 읽으며 부채 유무를
   assert.deepEqual(consumeHandoff(key), value);
   assert.equal(consumeHandoff(key), null);
   assert.equal(writeHandoff(key, { ...value, annualIncomeWon: -1 }), false);
+});
+
+test('loan schedule handoff allows 0% rate, rejects invalid values, expires, and consumes once', t => {
+  const storage = setupBrowser(t);
+  const key = 'zento:loan-schedule-handoff:v1';
+  const zeroRate = {
+    principal: 300_000_000,
+    annualRate: 0,
+    termMonths: 360,
+    repaymentMethod: 'equal-payment',
+  };
+
+  assert.equal(writeHandoff(key, { ...zeroRate, extra: 'x' }), true);
+  assert.deepEqual(consumeHandoff(key), zeroRate);
+  assert.equal(consumeHandoff(key), null);
+
+  for (const invalid of [
+    { ...zeroRate, principal: 0 },
+    { ...zeroRate, principal: 100.5 },
+    { ...zeroRate, annualRate: -0.1 },
+    { ...zeroRate, annualRate: 100.1 },
+    { ...zeroRate, termMonths: 0 },
+    { ...zeroRate, termMonths: 601 },
+    { ...zeroRate, termMonths: 12.5 },
+    { ...zeroRate, repaymentMethod: 'invalid' },
+  ]) {
+    assert.equal(writeHandoff(key, invalid), false);
+    assert.equal(storage.getItem(key), null);
+  }
+
+  assert.equal(writeHandoff(key, zeroRate), true);
+  t.mock.timers.setTime(NOW + THIRTY_MINUTES);
+  assert.equal(consumeHandoff(key), null);
+  assert.equal(storage.getItem(key), null);
 });

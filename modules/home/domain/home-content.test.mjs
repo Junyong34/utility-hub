@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  HOME_CURATED_GUIDE_KEYS,
   HOME_FALLBACK_GUIDES,
+  HOME_MORE_TOOL_IDS,
   selectByIds,
   selectHomeGuides,
   selectStageRepresentativeToolGroups,
@@ -44,6 +46,40 @@ test('home_guides_keep_only_curated_housing_posts_newest_first_within_limit', ()
         href: '/blog/investment/mid-housing',
         title: 'mid-housing 제목',
         description: 'mid-housing 요약',
+      },
+    ]
+  );
+});
+
+test('home_curated_guide_keys_attach_badge_labels_and_more_tool_ids_match_order', () => {
+  assert.deepEqual(HOME_MORE_TOOL_IDS, [
+    'pyeong-calculator',
+    'subscription-score-calculator',
+    'rent-conversion-calculator',
+    'acquisition-tax-calculator',
+  ]);
+  const guides = selectHomeGuides(
+    [
+      post(
+        'investment',
+        'apartment-purchase-extra-costs-checklist',
+        '2026-10-01'
+      ),
+      post('investment', 'loan-calculator-total-interest-guide', '2026-09-01'),
+    ],
+    HOME_CURATED_GUIDE_KEYS,
+    2
+  );
+  assert.deepEqual(
+    guides.map(item => ({ href: item.href, label: item.label })),
+    [
+      {
+        href: '/blog/investment/apartment-purchase-extra-costs-checklist',
+        label: '매매 비용',
+      },
+      {
+        href: '/blog/investment/loan-calculator-total-interest-guide',
+        label: '대출',
       },
     ]
   );
