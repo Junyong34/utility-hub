@@ -32,31 +32,45 @@ export interface ClawSpec {
   aimMargin: number;
 }
 
-/** 가게에 놓인 순서 */
-export const MACHINE_IDS = [
-  'small-dino',
-  'small',
-  'small-alphabet',
-  'medium-hangul',
-  'medium-beans',
-  'medium',
-  'medium-snack',
-  'medium-vehicle',
-  'medium-forest',
-  'large',
-  'large-dino',
-] as const;
+/** 안쪽 벽에 옅게 깔리는 그림. 그리는 코드는 machine-themes.ts에 있다. */
+export type WallArt =
+  | 'dots'
+  | 'hills'
+  | 'letters'
+  | 'syllables'
+  | 'bubbles'
+  | 'houses'
+  | 'icing'
+  | 'clouds'
+  | 'trees'
+  | 'stars'
+  | 'night';
 
-export type MachineId = (typeof MACHINE_IDS)[number];
+export interface MachineTheme {
+  /** 몸통 색과 버튼에 쓰는 조금 진한 색 */
+  body: string;
+  deep: string;
+  /** 간판 글자색 */
+  sign: string;
+  /** 테두리를 따라 켜지는 불빛 */
+  light: string;
+  /** 안쪽 벽의 위아래 색, 그 위 그림의 색과 종류 */
+  wall: readonly [string, string];
+  accent: string;
+  art: WallArt;
+  floor: string;
+}
 
-export interface MachineSpec {
-  id: MachineId;
+interface MachineDefinition {
   /** 간판에 적는 이름 */
   name: string;
   /** 고르기 전에 무엇이 다른지 알려 주는 말 */
   summary: string;
+  theme: MachineTheme;
   /** 이 기계에 들어가는 인형 */
   dollIds: readonly DollId[];
+  /** 인형을 쌓아 둘 때 쏟는 자리를 정한다. */
+  size: 'small' | 'medium' | 'large';
   /** 중형 기계의 인형을 1로 본 인형 크기 */
   dollScale: number;
   /** 넣을 수 있는 인형 수. 개수마다 미리 쌓아 둔 배치가 있다. */
@@ -69,13 +83,14 @@ export interface MachineSpec {
   claw: ClawSpec;
 }
 
-const PLUSHIES: readonly DollId[] = [...DINOS, ...FOREST_FRIENDS];
+/** 크기가 같은 기계가 함께 쓰는 값. 기계마다 따로 정할 것은 넣지 않는다. */
+type MachineBase = Omit<
+  MachineDefinition,
+  'name' | 'summary' | 'theme' | 'dollIds'
+>;
 
-export const SMALL_MACHINE: MachineSpec = {
-  id: 'small',
-  name: '꼬마뽑기',
-  summary: '작은 인형이 많고 집게도 작아요',
-  dollIds: PLUSHIES,
+const SMALL: MachineBase = {
+  size: 'small',
   dollScale: 0.75,
   dollCounts: [12, 18, 24],
   defaultDollCount: 18,
@@ -92,11 +107,8 @@ export const SMALL_MACHINE: MachineSpec = {
   },
 };
 
-export const MEDIUM_MACHINE: MachineSpec = {
-  id: 'medium',
-  name: '인형뽑기',
-  summary: '집게와 인형이 보통 크기예요',
-  dollIds: PLUSHIES,
+const MEDIUM: MachineBase = {
+  size: 'medium',
   dollScale: 1,
   dollCounts: [6, 12, 18, 24],
   defaultDollCount: 18,
@@ -113,11 +125,8 @@ export const MEDIUM_MACHINE: MachineSpec = {
   },
 };
 
-export const LARGE_MACHINE: MachineSpec = {
-  id: 'large',
-  name: '대왕뽑기',
-  summary: '인형은 큰데 집게는 작아서 가운데를 잘 맞춰야 해요',
-  dollIds: PLUSHIES,
+const LARGE: MachineBase = {
+  size: 'large',
   dollScale: 1.4,
   dollCounts: [4, 6, 8],
   defaultDollCount: 6,
@@ -135,48 +144,87 @@ export const LARGE_MACHINE: MachineSpec = {
   },
 };
 
-export const MACHINES: Readonly<Record<MachineId, MachineSpec>> = {
+const PLUSHIES: readonly DollId[] = [...DINOS, ...FOREST_FRIENDS];
+const WHITE = '#ffffff';
+
+/**
+ * 가게의 모든 기계. 적은 순서대로 왼쪽부터 놓인다.
+ * 기계를 더하려면 여기에 적고 settle-claw-piles로 인형을 쌓은 뒤
+ * render-machine-pictures.mjs로 그림을 찍는다.
+ */
+const DEFINITIONS = {
   'small-dino': {
-    ...SMALL_MACHINE,
-    id: 'small-dino',
+    ...SMALL,
     name: '꼬마공룡',
     summary: '작은 공룡만 모았어요',
     dollIds: DINOS,
     dollCounts: [12, 18],
+    theme: {
+      body: '#7dbb35',
+      deep: '#5c9420',
+      sign: WHITE,
+      light: '#f2ffd0',
+      wall: ['#e6f7d2', '#fdf6d8'],
+      accent: '#b9dd8c',
+      art: 'hills',
+      floor: '#e9dcae',
+    },
   },
-  small: SMALL_MACHINE,
-  medium: MEDIUM_MACHINE,
-  large: LARGE_MACHINE,
-  'medium-forest': {
-    ...MEDIUM_MACHINE,
-    id: 'medium-forest',
-    name: '숲속친구',
-    summary: '여우와 수달 같은 동물 친구만 모았어요',
-    dollIds: FOREST_FRIENDS,
-    dollCounts: [12, 18],
+  small: {
+    ...SMALL,
+    name: '꼬마뽑기',
+    summary: '작은 인형이 많고 집게도 작아요',
+    dollIds: PLUSHIES,
+    theme: {
+      body: '#22aace',
+      deep: '#15839f',
+      sign: WHITE,
+      light: '#dcfaff',
+      wall: ['#d3f3fa', '#f0fbfd'],
+      accent: '#a5e2ef',
+      art: 'dots',
+      floor: '#c9ecf3',
+    },
   },
   'small-alphabet': {
-    ...SMALL_MACHINE,
-    id: 'small-alphabet',
+    ...SMALL,
     name: '알파벳뽑기',
     summary: 'A부터 Z까지 한 글자씩 들어 있어요',
     dollIds: LETTERS,
     dollCounts: [13, 26],
     defaultDollCount: 26,
+    theme: {
+      body: '#6370ea',
+      deep: '#4550c4',
+      sign: WHITE,
+      light: '#e6e8ff',
+      wall: ['#e2e5ff', '#f6f3ff'],
+      accent: '#c5cbfb',
+      art: 'letters',
+      floor: '#dcdff8',
+    },
   },
   'medium-hangul': {
-    ...MEDIUM_MACHINE,
-    id: 'medium-hangul',
+    ...MEDIUM,
     name: '가나다뽑기',
     summary: '가부터 하까지 한 글자씩 들어 있어요',
     dollIds: SYLLABLES,
     dollScale: 0.85,
     dollCounts: [7, 14],
     defaultDollCount: 14,
+    theme: {
+      body: '#fbbd22',
+      deep: '#e79c00',
+      sign: '#4a2f00',
+      light: '#fff6cf',
+      wall: ['#fff3c4', '#fffbea'],
+      accent: '#fbdf87',
+      art: 'syllables',
+      floor: '#ffe9a9',
+    },
   },
   'medium-beans': {
-    ...MEDIUM_MACHINE,
-    id: 'medium-beans',
+    ...MEDIUM,
     name: '말랑가득',
     summary: '동글동글한 말랑콩이 가득 쌓여 있어요',
     dollIds: BEANS,
@@ -185,37 +233,141 @@ export const MACHINES: Readonly<Record<MachineId, MachineSpec>> = {
     defaultDollCount: 60,
     height: 9.4,
     // 가득 쌓인 인형이 저절로 넘어오지 않게 출구 벽을 높인다.
-    chute: { ...MEDIUM_MACHINE.chute, rimHeight: 2.4 },
+    chute: { ...MEDIUM.chute, rimHeight: 2.4 },
     // 옆 인형에 끼어 있어 빼내려면 힘이 더 든다.
-    claw: { ...MEDIUM_MACHINE.claw, travelHeight: 6.8, gripRatio: 1.6 },
+    claw: { ...MEDIUM.claw, travelHeight: 6.8, gripRatio: 1.6 },
+    theme: {
+      body: '#f4749c',
+      deep: '#d64a78',
+      sign: WHITE,
+      light: '#ffe8ef',
+      wall: ['#ffdfe8', '#fff3f4'],
+      accent: '#ffc9d7',
+      art: 'bubbles',
+      floor: '#ffe6ea',
+    },
+  },
+  medium: {
+    ...MEDIUM,
+    name: '인형뽑기',
+    summary: '집게와 인형이 보통 크기예요',
+    dollIds: PLUSHIES,
+    theme: {
+      body: '#fb6a26',
+      deep: '#d94c0c',
+      sign: WHITE,
+      light: '#ffeed8',
+      wall: ['#ffe6c9', '#fff6e8'],
+      accent: '#ffcf9e',
+      art: 'houses',
+      floor: '#ffdcb0',
+    },
   },
   'medium-snack': {
-    ...MEDIUM_MACHINE,
-    id: 'medium-snack',
+    ...MEDIUM,
     name: '달콤간식',
     summary: '도넛과 아이스크림 같은 간식 인형이에요',
     dollIds: SNACKS,
     dollCounts: [12, 18],
+    theme: {
+      body: '#3fbfa5',
+      deep: '#279680',
+      sign: WHITE,
+      light: '#dcfff6',
+      wall: ['#ffe9ee', '#fff8ee'],
+      accent: '#ffabc3',
+      art: 'icing',
+      floor: '#fbe3cf',
+    },
   },
   'medium-vehicle': {
-    ...MEDIUM_MACHINE,
-    id: 'medium-vehicle',
+    ...MEDIUM,
     name: '부릉부릉',
     summary: '소방차와 포크레인 같은 탈것을 모았어요',
     dollIds: VEHICLES,
     dollCounts: [10, 15, 20],
     defaultDollCount: 20,
-    claw: { ...MEDIUM_MACHINE.claw, scale: 0.95 },
+    claw: { ...MEDIUM.claw, scale: 0.95 },
+    theme: {
+      body: '#2c6fe4',
+      deep: '#1b51b4',
+      sign: WHITE,
+      light: '#dfeeff',
+      wall: ['#bfe3ff', '#eaf7ff'],
+      accent: WHITE,
+      art: 'clouds',
+      floor: '#cfd8e2',
+    },
+  },
+  'medium-forest': {
+    ...MEDIUM,
+    name: '숲속친구',
+    summary: '여우와 수달 같은 동물 친구만 모았어요',
+    dollIds: FOREST_FRIENDS,
+    dollCounts: [12, 18],
+    theme: {
+      body: '#33935a',
+      deep: '#217043',
+      sign: WHITE,
+      light: '#e3ffe6',
+      wall: ['#d9f1dc', '#f3f9e6'],
+      accent: '#a5d6ad',
+      art: 'trees',
+      floor: '#dfe6bd',
+    },
+  },
+  large: {
+    ...LARGE,
+    name: '대왕뽑기',
+    summary: '인형은 큰데 집게는 작아서 가운데를 잘 맞춰야 해요',
+    dollIds: PLUSHIES,
+    theme: {
+      body: '#e6407d',
+      deep: '#bb2660',
+      sign: WHITE,
+      light: '#ffe0ec',
+      wall: ['#ffd9e6', '#fff1e9'],
+      accent: '#ffb3cb',
+      art: 'stars',
+      floor: '#ffdfe2',
+    },
   },
   'large-dino': {
-    ...LARGE_MACHINE,
-    id: 'large-dino',
+    ...LARGE,
     name: '공룡대왕',
     summary: '커다란 공룡의 가운데를 노려야 들려요',
     dollIds: DINOS,
     dollCounts: [4, 6],
+    theme: {
+      body: '#5a45ad',
+      deep: '#402f86',
+      sign: WHITE,
+      light: '#e8e0ff',
+      wall: ['#a99ae6', '#f3c9d8'],
+      accent: '#7f6cca',
+      art: 'night',
+      floor: '#d9cdf0',
+    },
   },
-};
+} satisfies Record<string, MachineDefinition>;
+
+export type MachineId = keyof typeof DEFINITIONS;
+
+export interface MachineSpec extends MachineDefinition {
+  id: MachineId;
+}
+
+/** 가게에 놓인 순서 */
+export const MACHINE_IDS = Object.keys(DEFINITIONS) as readonly MachineId[];
+
+export const MACHINES = Object.fromEntries(
+  MACHINE_IDS.map((id): [MachineId, MachineSpec] => [
+    id,
+    { id, ...DEFINITIONS[id] },
+  ])
+) as Readonly<Record<MachineId, MachineSpec>>;
+
+export const MEDIUM_MACHINE = MACHINES.medium;
 
 /** 동전을 넣은 뒤 조준할 수 있는 시간. 지나면 그 자리에서 집게가 내려간다. */
 export const AIM_SECONDS = 20;

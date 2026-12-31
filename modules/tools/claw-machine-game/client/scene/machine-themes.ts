@@ -1,150 +1,8 @@
 import { CanvasTexture, SRGBColorSpace } from 'three';
 
-import type { MachineId } from '../../domain/machines.ts';
-
-type Art =
-  | 'dots'
-  | 'hills'
-  | 'letters'
-  | 'syllables'
-  | 'bubbles'
-  | 'houses'
-  | 'icing'
-  | 'clouds'
-  | 'trees'
-  | 'stars'
-  | 'night';
-
-export interface MachineTheme {
-  /** 몸통 색과 버튼에 쓰는 조금 진한 색 */
-  body: string;
-  deep: string;
-  /** 간판 글자색 */
-  sign: string;
-  /** 테두리를 따라 켜지는 불빛 */
-  light: string;
-  /** 안쪽 벽의 위아래 색, 그 위 그림의 색과 종류 */
-  wall: readonly [string, string];
-  accent: string;
-  art: Art;
-  floor: string;
-}
+import type { MachineTheme, WallArt } from '../../domain/machines.ts';
 
 const WHITE = '#ffffff';
-
-/** 기계마다 다른 색과 안쪽 벽 그림 */
-export const THEMES: Readonly<Record<MachineId, MachineTheme>> = {
-  'small-dino': {
-    body: '#7dbb35',
-    deep: '#5c9420',
-    sign: WHITE,
-    light: '#f2ffd0',
-    wall: ['#e6f7d2', '#fdf6d8'],
-    accent: '#b9dd8c',
-    art: 'hills',
-    floor: '#e9dcae',
-  },
-  small: {
-    body: '#22aace',
-    deep: '#15839f',
-    sign: WHITE,
-    light: '#dcfaff',
-    wall: ['#d3f3fa', '#f0fbfd'],
-    accent: '#a5e2ef',
-    art: 'dots',
-    floor: '#c9ecf3',
-  },
-  'small-alphabet': {
-    body: '#6370ea',
-    deep: '#4550c4',
-    sign: WHITE,
-    light: '#e6e8ff',
-    wall: ['#e2e5ff', '#f6f3ff'],
-    accent: '#c5cbfb',
-    art: 'letters',
-    floor: '#dcdff8',
-  },
-  'medium-hangul': {
-    body: '#fbbd22',
-    deep: '#e79c00',
-    sign: '#4a2f00',
-    light: '#fff6cf',
-    wall: ['#fff3c4', '#fffbea'],
-    accent: '#fbdf87',
-    art: 'syllables',
-    floor: '#ffe9a9',
-  },
-  'medium-beans': {
-    body: '#f4749c',
-    deep: '#d64a78',
-    sign: WHITE,
-    light: '#ffe8ef',
-    wall: ['#ffdfe8', '#fff3f4'],
-    accent: '#ffc9d7',
-    art: 'bubbles',
-    floor: '#ffe6ea',
-  },
-  medium: {
-    body: '#fb6a26',
-    deep: '#d94c0c',
-    sign: WHITE,
-    light: '#ffeed8',
-    wall: ['#ffe6c9', '#fff6e8'],
-    accent: '#ffcf9e',
-    art: 'houses',
-    floor: '#ffdcb0',
-  },
-  'medium-snack': {
-    body: '#3fbfa5',
-    deep: '#279680',
-    sign: WHITE,
-    light: '#dcfff6',
-    wall: ['#ffe9ee', '#fff8ee'],
-    accent: '#ffabc3',
-    art: 'icing',
-    floor: '#fbe3cf',
-  },
-  'medium-vehicle': {
-    body: '#2c6fe4',
-    deep: '#1b51b4',
-    sign: WHITE,
-    light: '#dfeeff',
-    wall: ['#bfe3ff', '#eaf7ff'],
-    accent: '#ffffff',
-    art: 'clouds',
-    floor: '#cfd8e2',
-  },
-  'medium-forest': {
-    body: '#33935a',
-    deep: '#217043',
-    sign: WHITE,
-    light: '#e3ffe6',
-    wall: ['#d9f1dc', '#f3f9e6'],
-    accent: '#a5d6ad',
-    art: 'trees',
-    floor: '#dfe6bd',
-  },
-  large: {
-    body: '#e6407d',
-    deep: '#bb2660',
-    sign: WHITE,
-    light: '#ffe0ec',
-    wall: ['#ffd9e6', '#fff1e9'],
-    accent: '#ffb3cb',
-    art: 'stars',
-    floor: '#ffdfe2',
-  },
-  'large-dino': {
-    body: '#5a45ad',
-    deep: '#402f86',
-    sign: WHITE,
-    light: '#e8e0ff',
-    wall: ['#a99ae6', '#f3c9d8'],
-    accent: '#7f6cca',
-    art: 'night',
-    floor: '#d9cdf0',
-  },
-};
 
 export function paint(
   width: number,
@@ -247,7 +105,7 @@ function writeAll(
 }
 
 const DRAW: Readonly<
-  Record<Art, (context: CanvasRenderingContext2D, family: string) => void>
+  Record<WallArt, (context: CanvasRenderingContext2D, family: string) => void>
 > = {
   dots(context) {
     for (const { index, x, y } of scatter(6, 7))

@@ -1,4 +1,8 @@
 import type { ToolManifest } from '../../../../shared/contracts/tool-manifest.ts';
+import { MACHINES } from './machines.ts';
+
+const machines = Object.values(MACHINES);
+const dollCounts = machines.flatMap(machine => machine.dollCounts);
 
 /**
  * 정식 등록 전에는 /tools 생활 도구에만 표시한다.
@@ -29,8 +33,8 @@ export const CLAW_MACHINE_GAME_MANIFEST = {
   features: [
     '설치와 가입 없이 브라우저에서 바로 시작',
     '확률 대신 물리 계산으로 정해지는 결과',
-    '알파벳, 가나다, 간식, 탈것처럼 테마가 다른 뽑기 기계 열한 대를 가게에서 골라 하기',
-    '인형 개수 4개부터 60개, 난이도 세 가지 설정',
+    `알파벳, 가나다, 간식, 탈것처럼 테마가 다른 뽑기 기계 ${machines.length}대를 가게에서 골라 하기`,
+    `인형 개수 ${Math.min(...dollCounts)}개부터 ${Math.max(...dollCounts)}개, 난이도 세 가지 설정`,
     '뽑은 인형 69종을 채우는 진열장',
     '앞, 옆, 위로 시점을 바꿔 가며 조준',
     '놓친 이유와 다음에 바꿀 점 안내',
@@ -38,7 +42,7 @@ export const CLAW_MACHINE_GAME_MANIFEST = {
   howTo: [
     {
       name: '기계 고르기',
-      text: '문을 열고 가게에 들어가면 테마가 다른 기계 열한 대가 있습니다. 옆으로 밀어 둘러보고 마음에 드는 기계를 누릅니다. 하다가 가게로 돌아와도 기계에 남은 인형은 그대로입니다. 인형 개수와 난이도는 설정에서 바꿉니다. 난이도가 높을수록 집게가 많이 흔들리니 처음이라면 쉬움부터 해 보세요.',
+      text: `문을 열고 가게에 들어가면 테마가 다른 기계 ${machines.length}대가 있습니다. 옆으로 밀어 둘러보고 마음에 드는 기계를 누릅니다. 하다가 가게로 돌아와도 기계에 남은 인형은 그대로입니다. 인형 개수와 난이도는 설정에서 바꿉니다. 난이도가 높을수록 집게가 많이 흔들리니 처음이라면 쉬움부터 해 보세요.`,
     },
     {
       name: '동전 넣기',

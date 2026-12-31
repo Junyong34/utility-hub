@@ -41,7 +41,7 @@ import { Cabinet } from './Cabinet.tsx';
 import { Claw } from './Claw.tsx';
 import { createLogoShape } from './CoinSlot.tsx';
 import { createPlushMaterial, type DollModels } from './doll-models.ts';
-import { THEMES, createSignTexture } from './machine-themes.ts';
+import { createSignTexture } from './machine-themes.ts';
 import {
   CEILING_LIGHTS,
   CHANGER,
@@ -264,7 +264,7 @@ function Machine({
         <planeGeometry args={[width * 1.25, 7]} />
         <meshBasicMaterial
           map={glow}
-          color={THEMES[display.machine.id].body}
+          color={display.machine.theme.body}
           transparent
           opacity={0.3}
           depthWrite={false}

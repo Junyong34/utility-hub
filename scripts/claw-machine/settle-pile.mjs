@@ -1,9 +1,9 @@
 /**
- * 인형을 떨어뜨려 가라앉힌 배치를 만들어 파일로 저장한다.
+ * 인형을 떨어뜨려 가라앉힌 배치를 만들어 파일로 저장하고, 배치 목록(piles.ts)을 다시 쓴다.
  *
  *   pnpm settle-claw-piles -- --machine=small
  */
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 
 import { format, resolveConfig } from 'prettier';
 
@@ -12,28 +12,31 @@ import { loadRapier } from '../../modules/tools/claw-machine-game/client/simulat
 import {
   DEFAULT_GRIP_POWER,
   MACHINES,
+  MACHINE_IDS,
 } from '../../modules/tools/claw-machine-game/public.ts';
 import { createRandom } from './play.mjs';
 
 const id = process.argv.at(-1).split('--machine=')[1] ?? 'medium';
 const MACHINE = MACHINES[id];
-const OUTPUT = new URL(
-  `../../modules/tools/claw-machine-game/client/simulation/piles/${id}.ts`,
+if (!MACHINE) throw new Error(`${id}: machines.ts에 없는 기계`);
+const SIMULATION = new URL(
+  '../../modules/tools/claw-machine-game/client/simulation/',
   import.meta.url
 );
-/** 크기가 같은 기계끼리 쏟는 자리를 함께 쓴다. */
-const SIZE = id.split('-')[0];
+const pileFile = machine => new URL(`piles/${machine}.ts`, SIMULATION);
+const pileName = machine =>
+  `${machine.replaceAll('-', '_').toUpperCase()}_PILES`;
 const SETTLE_STEPS = 900;
 const LAYOUTS_PER_COUNT = 3;
 /** 쏟다가 출구로 굴러떨어지는 몫만큼 더 넣는다. */
-const SPARE_FROM = { small: 18, medium: 18, large: 6 }[SIZE];
+const SPARE_FROM = { small: 18, medium: 18, large: 6 }[MACHINE.size];
 /** 글자는 한 개씩만 넣는다. 더 넣었다 빼면 빠지는 글자가 생긴다. */
 const IS_ONE_EACH = MACHINE.dollIds.length === MACHINE.defaultDollCount;
 const SPARE = IS_ONE_EACH ? 0 : 3;
 /** 가득 채운 기계의 인형은 작고 둥글어서 더 촘촘히 떨어뜨린다. */
 const IS_FULL = MACHINE.defaultDollCount > 30;
 const { chute, dollScale } = MACHINE;
-/** 인형을 떨어뜨릴 칸 */
+/** 인형을 떨어뜨릴 칸. 크기가 같은 기계끼리 함께 쓴다. */
 const { columns: COLUMNS, rows: ROWS } = {
   small: {
     columns: [-3, -1.8, -0.6, 0.6, 1.8, 3],
@@ -45,7 +48,7 @@ const { columns: COLUMNS, rows: ROWS } = {
     columns: [-3.6, -2.15, -0.7, 0.75, 2.2, 3.6],
     rows: [-2.1, -0.7, 0.7, 2.1],
   },
-}[IS_FULL ? 'full' : SIZE];
+}[IS_FULL ? 'full' : MACHINE.size];
 const LAYER_HEIGHTS = (
   IS_FULL ? [0.1, 1.9, 3.7, 5.5, 7.3] : [0.1, 2.7, 5, 7.2]
 ).map(y => y * dollScale);
@@ -174,17 +177,43 @@ const source = `// pnpm settle-claw-piles로 만든 파일. 직접 고치지 않
 import type { DollPlacement } from '../claw-simulation.ts';
 
 /** 인형 수마다 물리로 가라앉혀 둔 인형 배치 */
-export const ${id.replaceAll('-', '_').toUpperCase()}_PILES: Readonly<
+export const ${pileName(id)}: Readonly<
   Record<number, readonly (readonly DollPlacement[])[]>
 > = {${body}};
 `;
-writeFileSync(
-  OUTPUT,
-  await format(source, {
-    ...(await resolveConfig(OUTPUT)),
-    filepath: OUTPUT.pathname,
-  })
+
+/** 배치 파일이 있는 기계만 적는다. 빠진 기계는 타입 검사가 알려 준다. */
+const settled = MACHINE_IDS.filter(
+  machine => machine === id || existsSync(pileFile(machine))
 );
+const index = `// pnpm settle-claw-piles로 만든 파일. 직접 고치지 않는다.
+import type { MachineId } from '../../domain/machines.ts';
+import type { DollPlacement } from './claw-simulation.ts';
+${settled
+  .map(
+    machine => `import { ${pileName(machine)} } from './piles/${machine}.ts';`
+  )
+  .join('\n')}
+
+/** 기계와 인형 수마다 물리로 가라앉혀 둔 배치 */
+export const PILES: Readonly<
+  Record<
+    MachineId,
+    Readonly<Record<number, readonly (readonly DollPlacement[])[]>>
+  >
+> = {${settled.map(machine => `'${machine}': ${pileName(machine)}`).join(',')}};
+`;
+
+async function save(file, text) {
+  const options = await resolveConfig(file);
+  writeFileSync(
+    file,
+    await format(text, { ...options, filepath: file.pathname })
+  );
+}
+
+await save(pileFile(id), source);
+await save(new URL('piles.ts', SIMULATION), index);
 for (const [count, layouts] of piles) {
   console.log(`인형 ${count}개: 배치 ${layouts.length}개`);
 }

@@ -1,26 +1,22 @@
 // 다음 기계 안내와 가게 앞에 쓸 그림을 실제 게임 화면에서 찍는다. 먼저 pnpm build와 pnpm start를 한다.
-//   node scripts/claw-machine/render-machine-pictures.mjs http://localhost:3000
+//   node --experimental-strip-types scripts/claw-machine/render-machine-pictures.mjs http://localhost:3000
+// 뒤에 기계 id를 적으면 그 기계만 찍는다.
+//   node --experimental-strip-types scripts/claw-machine/render-machine-pictures.mjs http://localhost:3000 small
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 import { chromium } from '@playwright/test';
 
+import {
+  MACHINES,
+  MACHINE_IDS,
+} from '../../modules/tools/claw-machine-game/public.ts';
+
 const IMAGES = 'public/images/claw-machine-game';
 const OUTPUT = `${IMAGES}/machines`;
 const HEIGHT = 400;
-const NAMES = {
-  small: '꼬마뽑기',
-  medium: '인형뽑기',
-  large: '대왕뽑기',
-  'small-dino': '꼬마공룡',
-  'medium-forest': '숲속친구',
-  'large-dino': '공룡대왕',
-  'small-alphabet': '알파벳뽑기',
-  'medium-hangul': '가나다뽑기',
-  'medium-beans': '말랑가득',
-  'medium-snack': '달콤간식',
-  'medium-vehicle': '부릉부릉',
-};
-const [origin = 'http://localhost:3000'] = process.argv.slice(2);
+const [origin = 'http://localhost:3000', only] = process.argv.slice(2);
+if (only && !MACHINES[only])
+  throw new Error(`${only}: machines.ts에 없는 기계`);
 
 /** 투명한 가장자리를 잘라 내고 높이를 맞춘다. 브라우저 안에서 돈다. */
 async function trimPicture({ source, height }) {
@@ -60,8 +56,8 @@ async function toWebp(source) {
 }
 
 const browser = await chromium.launch({ channel: 'chromium' });
-try {
-  mkdirSync(OUTPUT, { recursive: true });
+
+async function shootShopFront() {
   // 가게 앞 그림은 문을 열고 들어가는 장면의 첫 화면이다. 화면 시계를 멈춰 두고 찍는다.
   const street = await browser.newPage({
     viewport: { width: 700, height: 1100 },
@@ -89,7 +85,13 @@ try {
     )
   );
   await street.close();
-  for (const [id, name] of Object.entries(NAMES)) {
+}
+
+try {
+  mkdirSync(OUTPUT, { recursive: true });
+  if (!only) await shootShopFront();
+  for (const id of only ? [only] : MACHINE_IDS) {
+    const { name } = MACHINES[id];
     const page = await browser.newPage({
       viewport: { width: 700, height: 1100 },
     });

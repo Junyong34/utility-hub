@@ -1,24 +1,14 @@
 import type { CoinGrant } from './coin-wallet.ts';
-import { MACHINES, type MachineId } from './machines.ts';
+import { MACHINES, MACHINE_IDS, type MachineId } from './machines.ts';
 
 export const SWEEP_COINS = 3;
 /** 이만큼 이하로 남으면 싹쓸이가 가깝다고 알린다. */
 export const ALMOST_SWEPT = 3;
 
-/** 인형이 큰 기계부터. 마지막 다음은 처음으로 돌아간다. */
-const COURSE: readonly MachineId[] = [
-  'large',
-  'large-dino',
-  'medium',
-  'medium-snack',
-  'medium-vehicle',
-  'medium-forest',
-  'medium-hangul',
-  'medium-beans',
-  'small',
-  'small-alphabet',
-  'small-dino',
-];
+/** 인형이 큰 기계부터, 크기가 같으면 가게에 놓인 순서로. 마지막 다음은 처음으로 돌아간다. */
+const COURSE = [...MACHINE_IDS].sort(
+  (a, b) => MACHINES[b].dollScale - MACHINES[a].dollScale
+);
 
 export interface AfterSweep {
   machineName: string;

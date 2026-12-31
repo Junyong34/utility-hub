@@ -25,7 +25,6 @@ import {
   stripHalos,
 } from './cabinet-geometry.ts';
 import {
-  THEMES,
   createSignTexture,
   createWallTexture,
   paint,
@@ -71,7 +70,7 @@ function LightStrips({
   const strips = useMemo(() => lightStrips(machine)[part], [machine, part]);
   const geometry = useMemo(() => createStripGeometry(strips), [strips]);
   const halo = useMemo(() => createHaloTexture(), []);
-  const lit = useMemo(() => new Color(THEMES[machine.id].light), [machine]);
+  const lit = useMemo(() => new Color(machine.theme.light), [machine]);
   const line = useRef<MeshBasicMaterial>(null);
   const glows = useRef<(MeshBasicMaterial | null)[]>([]);
   useEffect(() => () => geometry.dispose(), [geometry]);
@@ -167,7 +166,7 @@ function Controls({ session }: { session: MachineLook }) {
         <mesh position={[0, 0.98, 0]} castShadow>
           <sphereGeometry args={[0.32, 24, 16]} />
           <meshStandardMaterial
-            color={THEMES[session.machine.id].body}
+            color={session.machine.theme.body}
             roughness={0.3}
           />
         </mesh>
@@ -179,7 +178,7 @@ function Controls({ session }: { session: MachineLook }) {
       >
         <cylinderGeometry args={[0.52, 0.52, 0.24, 32]} />
         <meshStandardMaterial
-          color={THEMES[session.machine.id].deep}
+          color={session.machine.theme.deep}
           roughness={0.3}
         />
       </mesh>
@@ -191,7 +190,7 @@ function Roof({ session }: { session: MachineLook }) {
   const { machine } = session;
   const roof = useRef<Group>(null);
   const face = useRef<MeshBasicMaterial>(null);
-  const theme = THEMES[machine.id];
+  const { theme } = machine;
   const texture = useMemo(
     () => createSignTexture(machine.name, theme.sign),
     [machine, theme]
@@ -265,7 +264,7 @@ export function Cabinet({ session }: { session: MachineLook }) {
   const { machine } = session;
   const { halfWidth, halfDepth, height } = machine;
   const backlight = useRef<MeshStandardMaterial>(null);
-  const wall = useMemo(() => createWallTexture(THEMES[machine.id]), [machine]);
+  const wall = useMemo(() => createWallTexture(machine.theme), [machine]);
   useEffect(() => () => wall.dispose(), [wall]);
   useFrame(() => {
     if (backlight.current)

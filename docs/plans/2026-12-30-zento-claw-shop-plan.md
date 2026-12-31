@@ -110,7 +110,7 @@
 | 요청        | 만든 것                                                                                                              |
 | ----------- | -------------------------------------------------------------------------------------------------------------------- |
 | 조명        | 알전구 줄, 노란 간판, 줄무늬 차양을 뺐다. 기계 테두리와 천장에 끊김 없는 선 조명을 두르고, 간판은 글자만 빛나게 했다 |
-| 테마        | 기계마다 몸통 색, 불빛 색, 안쪽 벽 그림, 바닥색을 따로 둔다. `client/scene/machine-themes.ts` 한 곳에서 고친다       |
+| 테마        | 기계마다 몸통 색, 불빛 색, 안쪽 벽 그림, 바닥색을 따로 둔다. `domain/machines.ts`의 `theme`에서 고친다               |
 | 가득한 기계 | 말랑가득. 둥근 인형 60개를 쌓고, 넘어오지 않게 출구 벽을 높였다                                                      |
 | 알파벳      | 풍선처럼 통통한 글자. 모델과 충돌 모양이 같은 획(`domain/letters.ts`)에서 나온다                                     |
 | 한글        | 여섯 면에 글자를 새긴 폭신한 정육면체. 가의 ㄱ과 ㅏ가 떨어져 있어서 글자 모양 그대로는 한 덩어리로 집을 수 없다      |
@@ -127,18 +127,26 @@
 
 ## 코드에서 바꿀 자리
 
-| 파일                                               | 맡은 일                                                                    |
-| -------------------------------------------------- | -------------------------------------------------------------------------- |
-| `domain/shop.ts`                                   | 가게 이름, 놓인 순서, 처음 서는 곳, 진열장 묶음                            |
-| `domain/dolls.ts`, `scripts/claw-machine/models/`  | 인형의 이름과 충돌 모양, 모델 조형. `bake-dolls.mjs`로 굽는다              |
-| `client/scene/machine-themes.ts`                   | 기계마다의 색과 안쪽 벽 그림                                               |
-| `domain/machines.ts`                               | 기계의 크기, 이름, 들어가는 인형. 기계를 더하면 가게에도 놓인다            |
-| `client/simulation/piles/*.ts`                     | 기계마다 쌓아 둔 인형. `pnpm settle-claw-piles -- --machine=<id>`로 만든다 |
-| `client/game/shop-layout.ts`, `shop-tour.ts`       | 물건의 자리와 걸어 다니는 움직임. React와 브라우저 없이 시험한다           |
-| `client/game/machine-display.ts`                   | 가게에 세워 둔 기계. 물리를 돌리지 않는다                                  |
-| `client/scene/shop-geometry.ts`, `ShopScene.tsx`   | 가게 앞과 안의 모습                                                        |
-| `client/ShopScreen.tsx`, `ui/ShopDeck.tsx`         | 가게 안의 버튼과 안내                                                      |
-| `scripts/claw-machine/render-machine-pictures.mjs` | 가게 앞 그림과 기계 그림을 실제 화면에서 찍는다                            |
+| 파일                                               | 맡은 일                                                                                 |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `domain/shop.ts`                                   | 가게 이름, 놓인 순서, 처음 서는 곳, 진열장 묶음                                         |
+| `domain/dolls.ts`, `scripts/claw-machine/models/`  | 인형의 이름과 충돌 모양, 모델 조형. `bake-dolls.mjs`로 굽는다                           |
+| `client/scene/machine-themes.ts`                   | 안쪽 벽 그림과 간판 글자를 그리는 코드. 새 그림 종류를 더할 때만 고친다                 |
+| `domain/machines.ts`                               | 기계의 이름, 크기, 색, 들어가는 인형. 적은 순서대로 가게에 놓인다                       |
+| `client/simulation/piles.ts`, `piles/*.ts`         | 기계마다 쌓아 둔 인형과 그 목록. `pnpm settle-claw-piles`가 만들어서 직접 고치지 않는다 |
+| `client/game/shop-layout.ts`, `shop-tour.ts`       | 물건의 자리와 걸어 다니는 움직임. React와 브라우저 없이 시험한다                        |
+| `client/game/machine-display.ts`                   | 가게에 세워 둔 기계. 물리를 돌리지 않는다                                               |
+| `client/scene/shop-geometry.ts`, `ShopScene.tsx`   | 가게 앞과 안의 모습                                                                     |
+| `client/ShopScreen.tsx`, `ui/ShopDeck.tsx`         | 가게 안의 버튼과 안내                                                                   |
+| `scripts/claw-machine/render-machine-pictures.mjs` | 가게 앞 그림과 기계 그림을 실제 화면에서 찍는다                                         |
+
+### 기계를 더하는 순서
+
+1. `domain/machines.ts`의 `DEFINITIONS`에 이름, 인형, 색을 적는다. 크기가 같은 기계의 값(`SMALL`, `MEDIUM`, `LARGE`)을 이어받고 다른 것만 덧쓴다.
+2. `pnpm settle-claw-piles -- --machine=<id>`로 인형을 쌓는다.
+3. `pnpm build`와 `pnpm start`를 한 뒤 `node --experimental-strip-types scripts/claw-machine/render-machine-pictures.mjs http://localhost:3000 <id>`로 그림을 찍는다.
+
+가게 자리, 다음 기계 순서, 소개 문구의 기계 수와 인형 수는 정의에서 계산한다. 배치를 빠뜨리면 타입 검사가, 그림이나 인형 수별 배치를 빠뜨리면 테스트가 알려 준다. 새 인형이 필요하면 `domain/dolls.ts`와 모델을 먼저 만든다.
 
 ## 다음 단계
 
