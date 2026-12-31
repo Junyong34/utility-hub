@@ -6,6 +6,7 @@ import {
   JOURNEY_STAGES,
   findStageIndexByHash,
   selectQuickStartLinks,
+  stepJourneyStageIndex,
 } from './journey.ts';
 
 test('address_anchor_opens_its_stage_and_unknown_anchor_is_ignored', () => {
@@ -40,4 +41,12 @@ test('quick_start_links_leave_out_conditional_calculators_and_add_stage_pages', 
     move: ['이사 준비'],
     after: ['보유세'],
   });
+});
+
+test('stepJourneyStageIndex_wraps_around_at_both_ends', () => {
+  assert.equal(stepJourneyStageIndex(0, 1), 1);
+  assert.equal(stepJourneyStageIndex(5, 1), 0);
+  assert.equal(stepJourneyStageIndex(0, -1), 5);
+  assert.equal(stepJourneyStageIndex(2, -1), 1);
+  assert.equal(stepJourneyStageIndex(0, 1, 0), 0);
 });

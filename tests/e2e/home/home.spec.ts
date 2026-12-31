@@ -496,4 +496,75 @@ test.describe('주거·생활비 홈', () => {
     );
     expect(new URL(page.url()).search).toBe('');
   });
+
+  test('홈 매수 단계는 자동으로 순서대로 전환되고 중지·이전·다음 버튼으로 제어할 수 있다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+
+    const journey = page.getByRole('region', { name: '아파트 매수 과정' });
+    const stages = journey.getByRole('navigation', { name: '매수 단계' });
+    const controls = journey.getByRole('group', { name: '매수 단계 전환' });
+
+    await expect(stages.getByRole('button', { name: '예산' })).toHaveAttribute(
+      'aria-current',
+      'step'
+    );
+    await expect(
+      controls.getByRole('button', { name: '자동 전환 중지' })
+    ).toBeVisible();
+
+    // 호버 일시정지가 걸리지 않게 히어로 바깥으로 마우스를 옮긴다.
+    await page.mouse.move(0, 0);
+    await expect(stages.getByRole('button', { name: '대출' })).toHaveAttribute(
+      'aria-current',
+      'step',
+      { timeout: 7500 }
+    );
+    expect(new URL(page.url()).hash).toBe('');
+
+    await controls.getByRole('button', { name: '자동 전환 중지' }).click();
+    await expect(
+      controls.getByRole('button', { name: '자동 전환 재생' })
+    ).toBeVisible();
+
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(5500);
+    await expect(stages.getByRole('button', { name: '대출' })).toHaveAttribute(
+      'aria-current',
+      'step'
+    );
+
+    await controls.getByRole('button', { name: '다음 단계' }).click();
+    await expect(stages.getByRole('button', { name: '계약' })).toHaveAttribute(
+      'aria-current',
+      'step'
+    );
+    expect(new URL(page.url()).hash).toBe('#contract');
+
+    await controls.getByRole('button', { name: '이전 단계' }).click();
+    await expect(stages.getByRole('button', { name: '대출' })).toHaveAttribute(
+      'aria-current',
+      'step'
+    );
+    expect(new URL(page.url()).hash).toBe('#loan');
+  });
+
+  test('움직임 줄이기 설정에서는 홈 매수 단계가 자동 전환되지 않는다', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+
+    const journey = page.getByRole('region', { name: '아파트 매수 과정' });
+    const controls = journey.getByRole('group', { name: '매수 단계 전환' });
+
+    await expect(
+      controls.getByRole('button', { name: '자동 전환 재생' })
+    ).toBeVisible();
+    await expect(
+      controls.getByRole('button', { name: '자동 전환 중지' })
+    ).toHaveCount(0);
+  });
 });
