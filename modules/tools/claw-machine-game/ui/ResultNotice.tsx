@@ -1,7 +1,10 @@
 import type { CSSProperties } from 'react';
+import Image from 'next/image';
 
-import { DOLLS, type DollId } from '../domain/dolls.ts';
+import { DOLLS, DOLL_IDS, type DollId } from '../domain/dolls.ts';
 import { MISS_MESSAGES, type MissReason } from '../domain/miss-reason.ts';
+import { SHELF_COINS } from '../domain/progress.ts';
+import type { QuestCell } from '../domain/quest.ts';
 import type { AfterSweep } from '../domain/after-sweep.ts';
 import { DollPicture } from './DollPicture.tsx';
 import { SweepCard } from './Sweep.tsx';
@@ -10,6 +13,8 @@ export interface PlayResult {
   /** 뽑은 인형. 놓쳤으면 빈 배열 */
   dollIds: readonly DollId[];
   missReason: MissReason | null;
+  /** 퀘스트에 있는 기계였으면 이번까지 센 칸 */
+  questCell: QuestCell | null;
 }
 
 const CONFETTI_COLORS = ['#f04e23', '#ffe14d', '#2fa59a', '#9a7fd1', '#fff8e7'];
@@ -37,7 +42,10 @@ function Confetti() {
   );
 }
 
-function SuccessCard({ dollIds }: { dollIds: readonly DollId[] }) {
+function SuccessCard({
+  dollIds,
+  questCell,
+}: Pick<PlayResult, 'dollIds' | 'questCell'>) {
   return (
     <div className="col-start-1 row-start-1 flex w-full max-w-72 flex-col items-center rounded-[2rem] bg-[#ffe14d] px-5 pb-6 pt-4 text-center text-[#211712] ring-8 ring-[#fff8e7] motion-safe:transition motion-safe:duration-300 motion-safe:starting:scale-50 motion-safe:starting:opacity-0">
       <div className="flex justify-center">
@@ -52,6 +60,34 @@ function SuccessCard({ dollIds }: { dollIds: readonly DollId[] }) {
       <strong className="text-5xl font-extrabold">성공!</strong>
       <span className="mt-2 text-lg font-bold">
         {dollIds.map(id => DOLLS[id].name).join(', ')}, 아래 문으로 나왔어요
+      </span>
+      {questCell ? (
+        <span className="mt-2 rounded-full bg-[#211712] px-4 py-1 font-bold text-[#ffe14d]">
+          퀘스트 {questCell.caught}/{questCell.goal}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function ShelfFilledCard({ completions }: { completions: number }) {
+  return (
+    <div className="col-start-1 row-start-1 flex w-full max-w-72 flex-col items-center rounded-[2rem] bg-[#ffe14d] px-5 py-7 text-center text-[#211712] ring-8 ring-[#fff8e7] motion-safe:transition motion-safe:duration-300 motion-safe:starting:scale-50 motion-safe:starting:opacity-0">
+      <strong className="text-4xl font-extrabold">진열장 완성!</strong>
+      <span className="mt-3 text-lg font-bold">
+        {DOLL_IDS.length}종을 {completions > 1 ? `${completions}번째로 ` : ''}
+        모두 모았어요
+      </span>
+      <span className="mt-3 flex items-center gap-2 text-xl font-bold">
+        <Image
+          src="/images/claw-machine-game/coin.webp"
+          alt=""
+          width={320}
+          height={320}
+          unoptimized
+          className="size-9"
+        />
+        동전 {SHELF_COINS}개
       </span>
     </div>
   );
@@ -71,23 +107,32 @@ function MissCard({ reason }: { reason: MissReason }) {
 /** 기계 위에 크게 떴다가 저절로 사라진다. 화면 낭독기에도 읽힌다. */
 export function ResultNotice({
   result,
+  completions,
   sweep,
 }: {
   result: PlayResult | null;
+  /** 방금 진열장을 다 채웠으면 몇 번째인지 */
+  completions: number | null;
   /** 인형을 다 꺼낸 뒤에 넘긴다. 판 결과 대신 보여 준다. */
   sweep: AfterSweep | null;
 }) {
   return (
     <div
       role="status"
+      aria-label="판 결과"
       className="pointer-events-none absolute inset-0 z-20 grid place-items-center overflow-hidden break-keep px-6"
     >
-      {sweep ? (
+      {completions !== null && !result ? (
+        <>
+          <Confetti />
+          <ShelfFilledCard completions={completions} />
+        </>
+      ) : sweep ? (
         <SweepCard sweep={sweep} />
       ) : result && result.dollIds.length > 0 ? (
         <>
           <Confetti />
-          <SuccessCard dollIds={result.dollIds} />
+          <SuccessCard {...result} />
         </>
       ) : result ? (
         <MissCard reason={result.missReason ?? 'missed'} />

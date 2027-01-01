@@ -181,51 +181,84 @@ export function createFacadeGeometry(): BufferGeometry {
   return parts.merge();
 }
 
-export const SHELF_COLUMNS = 10;
-export const SHELF_ROWS = 10;
-const SHELF_ROW_HEIGHT = 1.55;
 const SHELF_BOTTOM = FLOOR_Y + 1.1;
+/** 조작판이 커도 간판이 휴대폰 화면에서 잘리지 않는 높이 */
+const SHELF_HEIGHT = 14.5;
 const SHELF_DEPTH = 1.9;
-const SLOT_WIDTH = (SHELF_WIDTH - 0.3) / SHELF_COLUMNS;
-/** 한 칸에 들어가는 인형의 최대 너비와 높이 */
-export const SLOT_ROOM = { width: 1.02, height: 1.12 } as const;
+const SHELF_INSIDE = SHELF_WIDTH - 0.3;
+/** 칸이 커도 인형은 이보다 크거나 앞으로 튀어나오지 않는다. */
+const MAX_DOLL = { height: 3.4, depth: 2.8 } as const;
+
+export interface ShelfGrid {
+  columns: number;
+  rows: number;
+}
+
+/** 인형이 가장 크게 들어가는 칸 수를 고른다. */
+export function shelfGrid(count: number): ShelfGrid {
+  let best: ShelfGrid = { columns: 1, rows: count };
+  let bestSize = 0;
+  for (let columns = 1; columns <= count; columns += 1) {
+    const rows = Math.ceil(count / columns);
+    const size = Math.min(SHELF_INSIDE / columns, SHELF_HEIGHT / rows);
+    if (size > bestSize) {
+      best = { columns, rows };
+      bestSize = size;
+    }
+  }
+  return best;
+}
+
+/** 한 칸에 들어가는 인형의 최대 크기 */
+export function slotRoom({ columns, rows }: ShelfGrid) {
+  return {
+    width: (SHELF_INSIDE / columns) * 0.92,
+    height: Math.min(MAX_DOLL.height, SHELF_HEIGHT / rows - 0.43),
+    depth: MAX_DOLL.depth,
+  };
+}
 
 /** 진열장 칸의 바닥 가운데. 위 칸부터 센다. */
-export function shelfSlot(index: number): Triple {
-  const column = index % SHELF_COLUMNS;
-  const row = Math.floor(index / SHELF_COLUMNS);
+export function shelfSlot({ columns, rows }: ShelfGrid, index: number): Triple {
+  const column = index % columns;
+  const row = Math.floor(index / columns);
   return [
-    (column - (SHELF_COLUMNS - 1) / 2) * SLOT_WIDTH,
-    SHELF_BOTTOM + (SHELF_ROWS - 1 - row) * SHELF_ROW_HEIGHT + 0.1,
-    -SHELF_DEPTH / 2 + 0.1,
+    (column - (columns - 1) / 2) * (SHELF_INSIDE / columns),
+    SHELF_BOTTOM + (rows - 1 - row) * (SHELF_HEIGHT / rows) + 0.1,
+    -SHELF_DEPTH + 0.2,
   ];
 }
 
-export const SHELF_SIGN_Y = SHELF_BOTTOM + SHELF_ROWS * SHELF_ROW_HEIGHT + 0.95;
+export const SHELF_SIGN_Y = SHELF_BOTTOM + SHELF_HEIGHT + 0.95;
 
-/** 칸마다 위쪽에 켜는 불빛의 높이와 너비 */
-export const SHELF_LIGHTS = Array.from({ length: SHELF_ROWS }, (_, row) => ({
-  y: SHELF_BOTTOM + (row + 1) * SHELF_ROW_HEIGHT - 0.12,
-  width: SHELF_WIDTH - 0.4,
-  z: -SHELF_DEPTH + 0.3,
-}));
+/** 줄마다 위쪽에 켜는 불빛의 자리 */
+export function shelfLights({ rows }: ShelfGrid) {
+  return Array.from({ length: rows }, (_, row) => ({
+    y: SHELF_BOTTOM + (row + 1) * (SHELF_HEIGHT / rows) - 0.12,
+    width: SHELF_WIDTH - 0.4,
+    z: -SHELF_DEPTH + 0.3,
+  }));
+}
 
-export function createShelfGeometry(): BufferGeometry {
+export function createShelfGeometry({ rows }: ShelfGrid): BufferGeometry {
   const parts = new Parts();
-  const height = SHELF_ROWS * SHELF_ROW_HEIGHT;
-  const middle = SHELF_BOTTOM + height / 2;
+  const middle = SHELF_BOTTOM + SHELF_HEIGHT / 2;
   const z = -SHELF_DEPTH / 2;
-  parts.box([SHELF_WIDTH, height, 0.2], '#fff1e2', [0, middle, -SHELF_DEPTH]);
+  parts.box([SHELF_WIDTH, SHELF_HEIGHT, 0.2], '#fff1e2', [
+    0,
+    middle,
+    -SHELF_DEPTH,
+  ]);
   for (const side of SIDES)
-    parts.rounded([0.24, height + 0.3, SHELF_DEPTH], 0.08, TRIM, [
+    parts.rounded([0.24, SHELF_HEIGHT + 0.3, SHELF_DEPTH], 0.08, TRIM, [
       (side * SHELF_WIDTH) / 2,
       middle,
       z,
     ]);
-  for (let row = 0; row <= SHELF_ROWS; row += 1)
+  for (let row = 0; row <= rows; row += 1)
     parts.rounded([SHELF_WIDTH, 0.14, SHELF_DEPTH + 0.1], 0.05, TRIM, [
       0,
-      SHELF_BOTTOM + row * SHELF_ROW_HEIGHT,
+      SHELF_BOTTOM + row * (SHELF_HEIGHT / rows),
       z,
     ]);
   parts.rounded([SHELF_WIDTH + 0.2, 1.1, SHELF_DEPTH + 0.2], 0.12, ORANGE, [

@@ -76,6 +76,7 @@
 - [로또 번호 추천 재미·재방문 개선 계획](./plans/2026-12-27-lotto-recommend-engagement-plan.md): 1~3단계가 남음
 - [3D 인형뽑기 게임 구현 계획](./plans/2026-12-29-claw-machine-game-plan.md)
   - [젠토뽑기 가게 계획](./plans/2026-12-30-zento-claw-shop-plan.md)
+  - [인형뽑기 퀘스트와 저장 계획](./plans/2027-01-01-claw-machine-quest-plan.md)
   - [3D 인형뽑기 검색 유입 계획](./plans/2026-12-29-claw-machine-game-seo-plan.md)
 
 ### 구현을 마쳤지만 근거로 보존하는 계획

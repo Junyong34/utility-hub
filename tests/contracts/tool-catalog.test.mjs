@@ -107,7 +107,7 @@ const EXPECTED_MANIFEST_DIGESTS = {
   'mortgage-refinance-calculator':
     '5d5f523c9e5f0a45edf6d5421db37220848db273acc7c888dd1938757948999b',
   'claw-machine-game':
-    '06f35b97158e7a62ef9c3645f0531fa654d8550b800b8f7fff1485235b100bc2',
+    '9c20cc34ea256147ddc0cf70908fc1a5870aa62abc5c187bf7a7c983eb84e575',
 };
 
 function sortSerializableValue(value) {

@@ -54,7 +54,8 @@ export function DollBasket({
           내가 뽑은 인형 {dollIds.length}개
         </DialogTitle>
         <DialogDescription className="text-[#5c4a40]">
-          이 페이지를 나가거나 새로 고치면 바구니가 비워져요.
+          이 페이지를 나가거나 새로 고치면 바구니가 비워져요. 뽑은 종류는
+          진열장에 남아요.
         </DialogDescription>
         {groups.length > 0 ? (
           <ul className="grid grid-cols-3 gap-x-2 gap-y-4">
