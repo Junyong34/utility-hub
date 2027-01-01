@@ -1,8 +1,8 @@
 # Zento 검색 색인·검색 결과 점검과 구현 계획
 
-2026-12-22 KST · 저장소 `main@9af7e15` · [운영 사이트](https://www.zento.kr/) · 상태 **감사 완료, 수정 전**
+2026-12-22 KST · 저장소 `main@9af7e15` · [운영 사이트](https://www.zento.kr/) · 상태 **P0~P2 구현(2026-12-22), 배포 후 측정 남음**
 
-[12월 13일 스펙](../specs/2026-12-13-zento-seo-audit-and-optimization-spec.md)과 [이전 구현 계획](./2026-12-13-zento-seo-audit-implementation-plan.md)을 운영 응답으로 다시 점검했다. 아래 내용은 후속 작업의 기준이다. 라우트와 색인 정책의 기존 계약은 [공개 계약 매트릭스](../architecture/public-contract-matrix.md)를 함께 본다. Search Console의 실제 수치·질의·개별 판정은 운영자용 로컬 별첨에만 기록했다.
+[12월 13일 스펙](../specs/2026-12-13-zento-seo-audit-and-optimization-spec.md)을 운영 응답으로 다시 점검했다. 아래 내용은 후속 작업의 기준이다. 라우트와 색인 정책의 기존 계약은 [공개 계약 매트릭스](../architecture/public-contract-matrix.md)를 함께 본다. Search Console의 실제 수치·질의·개별 판정은 운영자용 로컬 별첨에만 기록했다.
 
 ## 1. 결론과 우선순위
 

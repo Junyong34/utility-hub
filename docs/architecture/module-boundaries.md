@@ -105,7 +105,7 @@ module은 Next.js adapter가 판단할 수 있는 결과를 반환한다. 예를
 
 - `app/api/analytics/visitors/route.ts`: `runtime = 'nodejs'`, `dynamic = 'force-dynamic'`
 - 모든 OG Route Handler: `runtime = 'nodejs'`
-- `app/mortgage-rates/page.tsx`: `revalidate = 3600`
+- `app/(site)/mortgage-rates/page.tsx`: `revalidate = 3600`
 - blog category/detail, places region/detail, lotto round: `generateStaticParams`
 - 동적 blog/places/lotto detail: `generateMetadata`와 `notFound()`
 - root layout: `metadata`, `viewport`, self-hosted font CSS와 Provider 연결

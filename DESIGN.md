@@ -360,7 +360,7 @@ components:
 
 한글 UI 가독성과 에디토리얼 인상을 분리하기 위해 3개 폰트 패밀리를 역할별로 사용합니다.
 
-- **UI Sans (`Pretendard Variable`, fallback `Noto Sans KR`)**: 로컬 웹폰트(`app/layout.tsx`)로 로드하여 런타임 외부 요청 없이 빠른 렌더링을 보장합니다. 본문(`body-md`), 카드, 폼, 버튼, H2~H5 제목에 사용합니다.
+- **UI Sans (`Pretendard Variable`, fallback `Noto Sans KR`)**: 로컬 웹폰트(`app/(site)/layout.tsx`)로 로드하여 런타임 외부 요청 없이 빠른 렌더링을 보장합니다. 본문(`body-md`), 카드, 폼, 버튼, H2~H5 제목에 사용합니다.
 - **Editorial Serif (`PP Editorial Old`, fallback `Georgia, serif`)**: 히어로 디스플레이(`hero-display`), 대형 지표(`stat-display`), 최상위 페이지 타이틀(`heading-1`)에 제한적으로 사용하여 에디토리얼 무게감을 부여합니다.
 - **Code Mono (`JetBrains Mono`)**: 코드 블록(`code-md`)과 고정폭 숫자/기술 표기에 사용합니다.
 - **반응형 스케일**: `767px` 이하 모바일 뷰포트에서는 `hero-display`, `display-lg`, `heading-1`을 `2.5rem`, `heading-2`를 `1.875rem`으로 축소해 화면 이탈을 방지합니다.

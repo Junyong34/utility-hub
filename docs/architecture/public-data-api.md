@@ -53,7 +53,7 @@ scripts/apartments/collect.mjs
 
 지역 수집은 한도 오류가 나면 저장하고 멈추며, 같은 명령을 다시 실행하면 남은 단지만 조회한다. 기본정보(D2)는 화면의 주변시설 조회와 같은 한도를 쓰므로 한 번 실행에 `--profile-call-limit`(기본 3,000회)까지만 부른다. 새 지역은 `--data-dir`로 공개 폴더 밖에 먼저 수집하고 `pnpm report-apartment-sales`로 실거래 연결률을 확인한 뒤 공개한다. 수집을 마친 시군구만 `index.json`에 올라간다. [단지 저장소](../../modules/apartments/server/district-store.ts)는 각 지역의 `dongs`에 법정 읍·면·동별 이름과 등록 단지 수를 집계하고, 코드와 합계를 검증한 뒤 색인을 교체한다.
 
-[지역 선택창](../plans/2026-12-16-apartment-region-picker-plan.md)은 공개된 5자리 코드와 `housing-region`의 행정구역 경로를 연결한다. 시·도와 상위 도시를 탐색할 때는 이미 받은 색인만 사용한다. 다른 시군구를 확정하면 `POST /api/apartments/search`에서 단지 목록을 받아 화면에 반영한다. 같은 구의 읍·면·동은 현재 목록에서 필터링한다.
+[지역 선택창](../../modules/apartments/ui/ApartmentRegionSelect.tsx)은 공개된 5자리 코드와 `housing-region`의 행정구역 경로를 연결한다. 시·도와 상위 도시를 탐색할 때는 이미 받은 색인만 사용한다. 다른 시군구를 확정하면 `POST /api/apartments/search`에서 단지 목록을 받아 화면에 반영한다. 같은 구의 읍·면·동은 현재 목록에서 필터링한다.
 
 DB로 옮길 때는 `district-store.ts`(단지 목록)와 `app/api/apartments/_lib/live-reader.ts`의 공용 캐시를 교체한다. [기존 금리 조회](../../modules/mortgage-rates/server/load-snapshot.ts)처럼 수집과 조회를 나누며 기존 금리 코드는 이번 이관 대상에서 제외한다.
 
