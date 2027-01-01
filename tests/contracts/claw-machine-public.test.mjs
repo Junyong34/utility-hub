@@ -50,3 +50,19 @@ test('인형뽑기 공략 글은 표를 새 기계로 다시 쓰기 전까지 �
   );
   assert.equal(guide.data.published, false);
 });
+
+test('인형뽑기 전용 레이아웃은 방문 통계를 보내고 광고는 넣지 않는다', () => {
+  const layout = readFileSync(
+    new URL('../../app/(claw-game)/layout.tsx', import.meta.url),
+    'utf8'
+  );
+  assert.deepEqual(
+    {
+      hasAnalytics: layout.includes(
+        '{createGoogleTagScript(WEB_ANALYTICS_CONFIG)}'
+      ),
+      hasAds: /AdSenseScript|googlesyndication/.test(layout),
+    },
+    { hasAnalytics: true, hasAds: false }
+  );
+});
