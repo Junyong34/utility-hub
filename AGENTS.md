@@ -43,11 +43,23 @@
 - 금리는 `pnpm collect-rates`로 `data/mortgage-rates`에 수집한다. 로또는 `pnpm update-lotto`가 `lib/lotto/lotto_draws.json`과 `data/lotto/first-prizes.json`의 누락 회차를 채운다. 실행 일정은 `.github/workflows`가 기준이다. 수집 명령은 실제 데이터를 갱신하므로 일반 검증과 구분한다.
 - `/api/analytics/visitors`는 `lib/analytics/ga4.ts`의 정상 캐시와 장애 시 이전 캐시를 함께 쓴다. `GA4_PROPERTY_ID`, `GA4_CLIENT_EMAIL`, `GA4_PRIVATE_KEY` 검증을 유지한다.
 
+## 깃 흐름과 배포
+
+`main`에 커밋이 들어갈 때마다 운영 배포가 한 번 돈다. 배포 횟수를 줄이기 위해 작업은 `develop`에 모으고, 배포할 때만 `main`에 넣는다.
+
+1. **작업 시작**: `git fetch origin` 후 최신 `origin/develop`에서 작업 브랜치를 만든다. `main`에서 시작하지 않는다.
+2. **작업 PR**: 대상(base)은 항상 `develop`이다. GitHub 기본값이 `main`이므로 PR을 만들 때 base를 직접 지정한다. 스쿼시로 머지한다. `develop`과 `main`에 직접 푸시하지 않는다.
+3. **배포**: 사용자가 배포를 요청할 때만 `develop` → `main` PR을 하나 만든다. 본문에 포함된 작업 PR을 적고, 전체 검증과 `pnpm build`를 통과한 뒤 **Create a merge commit**으로 머지한다. 스쿼시나 리베이스로 머지하면 두 브랜치의 이력이 갈라져 다음 배포에서 충돌한다.
+4. **main 변경 되돌려 받기**: 금리·로또 자동 수집은 `main`에 직접 커밋한다. 배포 PR을 만들기 전과 긴급 수정 뒤에는 `main` → `develop` PR을 만들어 merge commit으로 머지한다.
+5. **긴급 수정**: 운영 장애처럼 다음 배포를 기다릴 수 없을 때만, 사용자 확인을 받고 `origin/main`에서 브랜치를 만들어 `main`에 PR을 올린다.
+
+`develop`은 계속 쓰는 브랜치이므로 배포 PR을 머지한 뒤 삭제하지 않는다.
+
 ## 검증과 유지보수
 
 1. 커밋 전 `pnpm format:check`, `pnpm type-check`, `pnpm lint:check`를 실행한다.
 2. `pnpm test:architecture`, `pnpm test:contracts`, `pnpm test:integration`과 관련 소스 옆의 `node --experimental-strip-types --test <파일>`을 실행한다. GA4 캐시 테스트는 `node --experimental-test-module-mocks --experimental-strip-types --test lib/analytics/ga4.test.mjs`로 실행한다. 외부 네트워크 검증은 `tests/live`에서 명시적 플래그와 별도 명령으로만 실행한다.
-3. UI·상호작용 변경은 `pnpm test:e2e:changed`로 확인한다. `--dry-run`은 선택 결과만, `--base=main`은 브랜치 변경까지 포함한다. 처음 실행하거나 Playwright 버전을 올린 뒤에는 `pnpm exec playwright install chromium`으로 브라우저를 설치한다.
+3. UI·상호작용 변경은 `pnpm test:e2e:changed`로 확인한다. `--dry-run`은 선택 결과만, `--base=origin/develop`은 브랜치 변경까지 포함한다. 처음 실행하거나 Playwright 버전을 올린 뒤에는 `pnpm exec playwright install chromium`으로 브라우저를 설치한다.
 4. 배포에 영향이 있으면 `pnpm build`를 실행한다. UI 변경 PR 전에는 `pnpm test:e2e`로 전체를 검증한다. 특정 파일 재검증은 `pnpm test:e2e <spec 경로>`를 쓴다. 기본 포트가 사용 중이면 `E2E_PORT`를 지정한다.
 5. 라우트·카탈로그·카테고리·메뉴·환경 변수 변경 시 이 파일과 프로젝트 지도를 함께 확인한다. 계획은 `docs/plans`에 두고 문서 링크는 `docs/README.md`, 변경 이력은 `rules/changelog.md`에 반영한다. `CLAUDE.md`는 이 파일을 불러온다.
 6. 삭제 전 import와 재노출, 동적 로딩·Worker·파일 경로 문자열, Next.js 파일 규칙, 스크립트·CI·테스트·향후 계획을 확인한다. 공개 URL과 기존 콘텐츠, 보존 근거가 있는 문서는 유지한다.
