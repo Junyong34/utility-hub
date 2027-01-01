@@ -1,16 +1,23 @@
 import type { Metadata, Viewport } from 'next';
+import Script from 'next/script';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '../globals.css';
 import { BottomNav } from '@/components/layout/bottom-nav';
 import { Logo } from '@/components/layout/logo';
 import { JsonLdMultiple } from '@/components/seo';
-import { SITE_CONFIG, SITE_VERIFICATION_CONFIG } from '@/config/site';
+import { isExternalScriptsDisabled } from '@/config/runtime/server';
+import {
+  SITE_CONFIG,
+  SITE_VERIFICATION_CONFIG,
+  WEB_ANALYTICS_CONFIG,
+} from '@/config/site';
 import {
   createOrganizationSchema,
   createWebSiteSchema,
   generateMetadata as createMetadata,
 } from '@/lib/seo';
 import { createApartmentsExploreMetadataInput } from '@/lib/seo/site-section-seo';
+import { createGoogleTagScript } from '@/shared/client/google-tag';
 import { Providers } from '../providers';
 
 export const metadata: Metadata = {
@@ -27,7 +34,7 @@ export const viewport: Viewport = {
 
 /**
  * 아파트 탐색 전용 루트 레이아웃.
- * 모바일 하단 메뉴만 공유하고, AdSense 광고 스크립트와 기존 사이트 전역 플로팅 버튼은 주입하지 않는다.
+ * 모바일 하단 메뉴와 방문 통계(GA4)만 공유하고, AdSense 광고 스크립트와 기존 사이트 전역 플로팅 버튼은 주입하지 않는다.
  */
 export default function ApartmentsExploreRootLayout({
   children,
@@ -101,6 +108,13 @@ export default function ApartmentsExploreRootLayout({
 
         {/* 구조화 데이터 (JSON-LD) */}
         <JsonLdMultiple data={structuredData} />
+
+        {/* Google Analytics: 운영 도메인에서 페이지 방문만 집계 */}
+        {!isExternalScriptsDisabled() && (
+          <Script id="google-analytics" strategy="afterInteractive">
+            {createGoogleTagScript(WEB_ANALYTICS_CONFIG)}
+          </Script>
+        )}
       </head>
       <body className="min-h-screen bg-canvas text-foreground antialiased">
         <Providers>
