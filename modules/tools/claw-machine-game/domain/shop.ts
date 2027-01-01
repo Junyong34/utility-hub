@@ -1,6 +1,7 @@
 import {
   BEANS,
   DINOS,
+  DOLL_IDS,
   FOREST_FRIENDS,
   LETTERS,
   NUMBERS,
@@ -31,30 +32,41 @@ export function neighborStop(stop: ShopStop, step: -1 | 1): ShopStop {
   return SHOP_STOPS[SHOP_STOPS.indexOf(stop) + step] ?? stop;
 }
 
-/** 진열장에는 같은 인형을 여러 번 뽑아도 한 자리만 채운다. */
-export function collectKinds(dollIds: readonly DollId[]): ReadonlySet<DollId> {
-  return new Set(dollIds);
-}
-
-export const COLLECTIONS: readonly {
+export interface Collection {
+  /** 저장해 두는 값이라 바꾸지 않는다. */
+  id: string;
   name: string;
   dollIds: readonly DollId[];
-}[] = [
-  { name: '공룡과 동물', dollIds: [...DINOS, ...FOREST_FRIENDS] },
-  { name: '말랑콩', dollIds: BEANS },
-  { name: '간식', dollIds: SNACKS },
-  { name: '탈것', dollIds: VEHICLES },
-  { name: '알파벳', dollIds: LETTERS },
-  { name: '가나다', dollIds: SYLLABLES },
-  { name: '블록 숫자', dollIds: NUMBERS },
-  { name: '곰돌이 숫자', dollIds: PLUSH_NUMBERS },
+}
+
+export const COLLECTIONS: readonly Collection[] = [
+  {
+    id: 'animals',
+    name: '공룡과 동물',
+    dollIds: [...DINOS, ...FOREST_FRIENDS],
+  },
+  { id: 'beans', name: '말랑콩', dollIds: BEANS },
+  { id: 'snacks', name: '간식', dollIds: SNACKS },
+  { id: 'vehicles', name: '탈것', dollIds: VEHICLES },
+  { id: 'letters', name: '알파벳', dollIds: LETTERS },
+  { id: 'syllables', name: '가나다', dollIds: SYLLABLES },
+  { id: 'numbers', name: '블록 숫자', dollIds: NUMBERS },
+  { id: 'plush-numbers', name: '곰돌이 숫자', dollIds: PLUSH_NUMBERS },
 ];
 
-/** 묶음마다 몇 종을 모았는지 */
-export function countCollections(collected: ReadonlySet<DollId>) {
-  return COLLECTIONS.map(({ name, dollIds }) => ({
-    name,
-    count: dollIds.filter(id => collected.has(id)).length,
-    total: dollIds.length,
-  }));
+/** 진열장에서 골라 볼 수 있는 것. 모든 인형과 묶음 여덟 개다. */
+export const SHELF_VIEWS: readonly Collection[] = [
+  { id: 'all', name: '전체', dollIds: DOLL_IDS },
+  ...COLLECTIONS,
+];
+
+/** 전체는 인형이 너무 작게 보여 첫 묶음부터 보여 준다. */
+export const FIRST_SHELF_VIEW = SHELF_VIEWS[1];
+
+/** 그중에서 모은 종류의 수 */
+export function countCollected(
+  { dollIds }: Collection,
+  collected: ReadonlySet<DollId>
+): number {
+  return dollIds.filter(id => collected.has(id)).length;
 }

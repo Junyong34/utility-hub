@@ -1,5 +1,8 @@
 # Zento 생활 정보 사이트 전환 계획
 
+> **상태 (2027-01-01)**: 새 홈, 매매 비용, 평수 계산기, 이사 안내, 입주·이사 플래너, 장소 검색 종료와 주차 글 리디렉션까지 구현했다. 아래 화면·경로 설명은 2026-12-10 계획 당시의 기록이며, 현재 경로는 [프로젝트 지도](../architecture/project-map.md)가 기준이다.
+> 남은 일: 금융채 등 시장 지표 연결과 금리 화면 정식 공개([금리 계획](./2026-12-10-mortgage-rate-data-pipeline.md)), 플래너 정식 공개, 배포 전후 28일 비교.
+
 Zento를 집을 알아보는 사람이 면적과 비용을 계산하고, 주택담보대출 금리와 잔금·이사·인테리어 준비를 한곳에서 관리하는 사이트로 전환한다. 새 홈과 검색으로 들어오는 상세 페이지에서 같은 정보를 찾을 수 있게 한다. 검색 유입의 변화는 배포 전 페이지별 기준선을 확보한 뒤 평가한다.
 
 ## 첫 출시에서 제공할 것
@@ -29,7 +32,7 @@ Zento를 집을 알아보는 사람이 면적과 비용을 계산하고, 주택�
 
 ## 입주·이사 플래너
 
-`2026-12-08-move-in-preparation-dashboard.md`의 입주 준비 대시보드, 기존 비공개 도구 `/tools/home-check`(`modules/tools/moving-budget-checklist`), 이 문서의 이사 준비 체크리스트를 하나로 합친다. 별도 도구를 새로 만들지 않고 기존 모듈을 확장한다. 화면은 Zento의 기존 `shared/ui` 패턴으로 새로 설계한다.
+입주 준비 대시보드 초안, 기존 비공개 도구 `/tools/home-check`(`modules/tools/moving-budget-checklist`), 이 문서의 이사 준비 체크리스트를 하나로 합친다. 별도 도구를 새로 만들지 않고 기존 모듈을 확장한다. 화면은 Zento의 기존 `shared/ui` 패턴으로 새로 설계한다.
 
 ### 입력하는 정보
 
@@ -152,17 +155,17 @@ Zento
 
 ### 캔버스 화면과 구현 위치
 
-| 캔버스           | 공개 주소                             | 구현 위치                                                                           | 재사용할 기존 자산                                                               |
-| ---------------- | ------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| 0 전체 흐름      | -                                     | `components/layout/nav-config.ts`, `components/layout/bottom-nav.tsx`               | 기존 상단·하단 네비게이션                                                        |
-| 1 모바일 홈      | `/`                                   | `app/page.tsx`, 새 홈 화면 컴포넌트                                                 | 기존 `MainHomeScreen`은 교체 전까지 유지                                         |
-| 2 매매 준비      | `/home-buying`                        | `app/home-buying/page.tsx`                                                          | 주택 구입 자금·대출 상환·DSR 계산기 링크                                         |
-| 3 평수 계산기    | `/tools/pyeong-calculator`            | `modules/tools/pyeong-calculator/{domain,client,ui}`, `app/tools/pyeong-calculator` | 도구 manifest·카탈로그 체계, nuqs                                                |
-| 4 주담대 금리    | `/mortgage-rates`                     | `app/mortgage-rates/page.tsx`, 금리 서버 adapter 모듈                               | recharts                                                                         |
-| 5 입주·이사 안내 | `/moving`                             | `app/moving/page.tsx`                                                               | 플래너 `domain`의 체크리스트 템플릿                                              |
-| 6~9 플래너       | `/tools/move-in-planner` 및 하위 경로 | `modules/tools/move-in-planner/**`, `app/tools/move-in-planner/**`                  | `modules/tools/moving-budget-checklist`의 계산·템플릿, `shared/ui` 입력 컴포넌트 |
-| 10~11 인쇄       | `/tools/move-in-planner/print`        | 같은 모듈의 `ui/print/**`와 인쇄용 CSS                                              | 브라우저 기본 인쇄                                                               |
-| 12 내비 검토안   | -                                     | C안 채택: 플래너 레이아웃의 하단 탭바                                               | -                                                                                |
+| 캔버스           | 공개 주소                             | 구현 위치                                                                                  | 재사용할 기존 자산                                                               |
+| ---------------- | ------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| 0 전체 흐름      | -                                     | `components/layout/nav-config.ts`, `components/layout/bottom-nav.tsx`                      | 기존 상단·하단 네비게이션                                                        |
+| 1 모바일 홈      | `/`                                   | `app/(site)/page.tsx`, 새 홈 화면 컴포넌트                                                 | 기존 `MainHomeScreen`은 교체 전까지 유지                                         |
+| 2 매매 준비      | `/home-buying`                        | `app/(site)/home-buying/page.tsx`                                                          | 주택 구입 자금·대출 상환·DSR 계산기 링크                                         |
+| 3 평수 계산기    | `/tools/pyeong-calculator`            | `modules/tools/pyeong-calculator/{domain,client,ui}`, `app/(site)/tools/pyeong-calculator` | 도구 manifest·카탈로그 체계, nuqs                                                |
+| 4 주담대 금리    | `/mortgage-rates`                     | `app/(site)/mortgage-rates/page.tsx`, 금리 서버 adapter 모듈                               | recharts                                                                         |
+| 5 입주·이사 안내 | `/moving`                             | `app/(site)/moving/page.tsx`                                                               | 플래너 `domain`의 체크리스트 템플릿                                              |
+| 6~9 플래너       | `/tools/move-in-planner` 및 하위 경로 | `modules/tools/move-in-planner/**`, `app/(site)/tools/move-in-planner/**`                  | `modules/tools/moving-budget-checklist`의 계산·템플릿, `shared/ui` 입력 컴포넌트 |
+| 10~11 인쇄       | `/tools/move-in-planner/print`        | 같은 모듈의 `ui/print/**`와 인쇄용 CSS                                                     | 브라우저 기본 인쇄                                                               |
+| 12 내비 검토안   | -                                     | C안 채택: 플래너 레이아웃의 하단 탭바                                                      | -                                                                                |
 
 플래너 하위 경로는 `/tools/move-in-planner`(현황), `/balance`(잔금·실행일 납부 내역), `/schedule`(일정), `/costs`(부대비용), `/todo`(할 일), `/print`로 나눈다. 탭 이동이 브라우저 뒤로가기와 맞고 영역별 주소로 바로 들어올 수 있기 때문이다. 정식 공개 전까지 플래너 전체는 noindex로 둔다.
 

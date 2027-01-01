@@ -89,17 +89,76 @@ test('ltv_ratios_match_statutory_rules_across_regulation_and_house_count', () =>
   assert.equal(nonRegulatedNoHouse.ltvRatio, 0.7);
   assert.equal(nonRegulatedNoHouse.ltvLimit, 700_000_000);
 
-  // 비규제지역 유주택 -> 60%
-  const nonRegulatedMultiHouse = calculateMortgageLimit(
+  // 비규제라도 수도권이면 추가 구입 대출이 막힌다.
+  const capitalOwner = calculateMortgageLimit(
     createInput({
       regionCode: INCHEON_YEONSU,
       ownedHouseCount: 1,
-      isFirstTime: false,
       salePrice: 1_000_000_000,
     })
   );
-  assert.equal(nonRegulatedMultiHouse.ltvRatio, 0.6);
-  assert.equal(nonRegulatedMultiHouse.ltvLimit, 600_000_000);
+  assert.equal(capitalOwner.ltvRatio, 0);
+  assert.equal(capitalOwner.commitmentAmount, 0);
+
+  // 지방 비규제 유주택 -> 60%
+  const localOwner = calculateMortgageLimit(
+    createInput({
+      regionCode: BUSAN_HAEUNDAE,
+      ownedHouseCount: 1,
+      salePrice: 1_000_000_000,
+    })
+  );
+  assert.equal(localOwner.ltvRatio, 0.6);
+  assert.equal(localOwner.ltvLimit, 600_000_000);
+});
+
+test('local_first_time_buyers_get_80_percent_up_to_600m_but_never_less_than_the_general_limit', () => {
+  const limits = [500_000_000, 750_000_000, 800_000_000, 1_000_000_000].map(
+    salePrice => {
+      const { ltvRatio, ltvLimit } = calculateMortgageLimit(
+        createInput({
+          regionCode: BUSAN_HAEUNDAE,
+          ownedHouseCount: 0,
+          isFirstTime: true,
+          salePrice,
+        })
+      );
+      return [ltvRatio, ltvLimit];
+    }
+  );
+  assert.deepEqual(limits, [
+    [0.8, 400_000_000],
+    [0.8, 600_000_000],
+    [0.8, 600_000_000],
+    [0.7, 700_000_000],
+  ]);
+});
+
+test('policy_loan_ltv_follows_region_and_first_time_status_unless_set_by_hand', () => {
+  const ratioFor = overrides =>
+    calculateMortgageLimit(
+      createInput({
+        loanPreset: 'policy',
+        incomeCriterion: 'dti',
+        ownedHouseCount: 0,
+        ...overrides,
+      })
+    ).ltvRatio;
+  assert.deepEqual(
+    [SEOUL_GANGNAM, INCHEON_YEONSU, BUSAN_HAEUNDAE].map(regionCode => [
+      ratioFor({ regionCode, isFirstTime: false }),
+      ratioFor({ regionCode, isFirstTime: true }),
+    ]),
+    [
+      [0.7, 0.7],
+      [0.7, 0.7],
+      [0.7, 0.8],
+    ]
+  );
+  assert.equal(
+    ratioFor({ regionCode: SEOUL_GANGNAM, customLtvPercent: 55 }),
+    0.55
+  );
 });
 
 test('price_cap_applies_at_exact_15_and_25_eok_boundaries_for_capital_including_non_regulated', () => {

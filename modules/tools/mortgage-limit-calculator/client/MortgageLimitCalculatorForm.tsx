@@ -90,7 +90,7 @@ import {
   MORTGAGE_LIMIT_POLICY,
   calculateMortgageLimit,
   getMortgagePolicyFor,
-  resolveLtvRatio,
+  resolveLtvLimit,
   type MortgageIncomeCriterion,
   type MortgageLimitRepaymentMethod,
   type MortgageLoanPreset,
@@ -927,26 +927,33 @@ export function MortgageLimitCalculatorForm({
     if (!resolvedRegion) {
       return { ratio: 0, label: '지역 선택 필요' };
     }
-    return resolveLtvRatio({
+    return resolveLtvLimit({
       region: resolvedRegion,
       policy: activePolicy ?? undefined,
       ownedHouseCount,
       isFirstTime: ownedHouseCount === 0 && isFirstTime,
+      collateralValue,
+      loanPreset,
     });
-  }, [isFirstTime, ownedHouseCount, resolvedRegion, activePolicy]);
+  }, [
+    isFirstTime,
+    ownedHouseCount,
+    resolvedRegion,
+    activePolicy,
+    collateralValue,
+    loanPreset,
+  ]);
 
   const handleLoanPresetChange = (nextPreset: MortgageLoanPreset) => {
     setLoanPreset(nextPreset);
     commitFieldToSession('loanPreset', nextPreset);
+    // 담보 비율은 대출 종류와 소재지에 맞는 자동 값에서 다시 시작한다.
+    setCustomLtvPercent(null);
+    commitFieldToSession('customLtvPercent', false);
     if (nextPreset === 'policy') {
-      setCustomLtvPercent(MORTGAGE_LIMIT_POLICY.policyLoanDefaultLtvPercent);
       setIncomeCriterion('dti');
       setDtiLimitPercent(MORTGAGE_LIMIT_POLICY.policyLoanDefaultDtiPercent);
       setApplyPriceCap(false);
-      commitFieldToSession(
-        'customLtvPercent',
-        MORTGAGE_LIMIT_POLICY.policyLoanDefaultLtvPercent
-      );
       commitFieldToSession('incomeCriterion', 'dti');
       commitFieldToSession(
         'dtiLimitPercent',
@@ -956,11 +963,9 @@ export function MortgageLimitCalculatorForm({
       return;
     }
 
-    setCustomLtvPercent(null);
     setIncomeCriterion('dsr');
     setDtiLimitPercent(MORTGAGE_LIMIT_POLICY.dtiLimitPercent);
     setApplyPriceCap(true);
-    commitFieldToSession('customLtvPercent', false);
     commitFieldToSession('incomeCriterion', 'dsr');
     commitFieldToSession(
       'dtiLimitPercent',
@@ -1424,6 +1429,7 @@ export function MortgageLimitCalculatorForm({
       termMonths,
       repaymentMethod,
       customLtvPercent,
+      loanPreset,
       incomeCriterion,
       dtiLimitPercent,
       applyPriceCap,
@@ -1446,6 +1452,7 @@ export function MortgageLimitCalculatorForm({
     incomeCriterion,
     introductoryPeriodMonths,
     isFirstTime,
+    loanPreset,
     newLoanRate,
     overdraftLimit,
     ownedHouseCount,
@@ -1939,6 +1946,9 @@ export function MortgageLimitCalculatorForm({
                 기본값은 소재지·주택 수·생애최초 규정에 따라 자동 계산됩니다.
                 직접 설정한 비율은 지역과 보유 주택에 따른 자동 계산보다
                 우선해요.
+                {loanPreset === 'policy' && resolvedRegion?.isRegulated
+                  ? ' 보금자리론은 규제지역에서 생애최초가 아니면 60%까지 낮아질 수 있어요.'
+                  : ''}
               </p>
             </div>
           </CardContent>

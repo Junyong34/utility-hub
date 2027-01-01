@@ -1,6 +1,6 @@
 # 로또 번호 추천 재미·재방문 개선 계획
 
-2026-12-27 · 0단계 구현 완료(배포 전), 1~3단계 계획 · 대상: [/tools/lotto](https://www.zento.kr/tools/lotto), [/tools/lotto/stats](https://www.zento.kr/tools/lotto/stats)
+2026-12-27 · 0단계 구현 완료, 1~3단계 계획 · 대상: [/tools/lotto](https://www.zento.kr/tools/lotto), [/tools/lotto/stats](https://www.zento.kr/tools/lotto/stats)
 
 **추천안: "내 스타일 고르기 → 이 번호가 나온 이유 → 토요일에 맞춰 보기"로 흐름을 바꾼다.** 당첨 확률을 올려 준다고 말하지 않고, 실제 당첨 기록으로 계산한 이유를 보여 줘 기대감을 만든다. 그 전에 지금 틀린 결과를 내는 추천 방식과 멈춘 당첨번호 갱신부터 고친다.
 

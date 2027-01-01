@@ -19,7 +19,7 @@ import {
   type MonthlyScheduleItem,
 } from '../../loan-calculator/public.ts';
 import {
-  resolveLtvRatio,
+  resolveLtvLimit,
   resolvePriceCapLimit,
 } from '../../mortgage-limit-calculator/public.ts';
 import {
@@ -167,14 +167,14 @@ function mortgageLimit({ priceWon, area, isFirstTime }: JeonseVsPurchaseInput) {
     defenseFundZone: 'other',
     asOf: '',
   } as const;
-  const { ratio } = resolveLtvRatio({
+  const { limit } = resolveLtvLimit({
     region,
     ownedHouseCount: 0,
     isFirstTime,
+    collateralValue: priceWon,
   });
   return Math.min(
-    // 0.7 같은 비율의 부동소수점 오차로 한 단위가 깎이지 않게 원 단위로 먼저 맞춘다.
-    Math.round(priceWon * ratio),
+    limit,
     resolvePriceCapLimit({ region, collateralValue: priceWon }) ?? Infinity
   );
 }

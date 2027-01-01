@@ -12,7 +12,7 @@ import { calculateLoan } from '../../loan-calculator/public.ts';
 import {
   calculateMortgageLimit,
   getMortgagePolicyFor,
-  resolveLtvRatio,
+  resolveLtvLimit,
   resolvePriceCapLimit,
   type BlockingReason,
 } from '../../mortgage-limit-calculator/public.ts';
@@ -151,18 +151,21 @@ function solveTier(
         asOfDate: input.asOfDate,
       }).dsrLimit ?? 0);
   const policy = getMortgagePolicyFor(input.asOfDate) ?? undefined;
-  const ltvRatio = resolveLtvRatio({
-    policy,
-    region,
-    ownedHouseCount,
-    isFirstTime,
-  }).ratio;
 
   const loanAt = (priceWon: number) => {
     if (heldForOwner) return { loanWon: 0, loanLimitedBy: 'owner' as const };
 
     const limits: { loanLimitedBy: LoanLimitReason; loanWon: number }[] = [
-      { loanLimitedBy: 'ltv', loanWon: Math.floor(priceWon * ltvRatio) },
+      {
+        loanLimitedBy: 'ltv',
+        loanWon: resolveLtvLimit({
+          policy,
+          region,
+          ownedHouseCount,
+          isFirstTime,
+          collateralValue: priceWon,
+        }).limit,
+      },
       { loanLimitedBy: 'dsr', loanWon: incomeLimitWon },
     ];
     const priceCapWon = resolvePriceCapLimit({

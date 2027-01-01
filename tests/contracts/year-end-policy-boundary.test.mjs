@@ -165,7 +165,7 @@ test('year_end_policy_boundaries_distinguish_2026_12_31_and_2027_01_01', () => {
 
   // 8. 증여세
   const giftBase = {
-    date: '2026-12-31',
+    date: '2027-12-31',
     relationship: 'parent',
     minor: false,
     amount: 300_000_000,
@@ -174,16 +174,16 @@ test('year_end_policy_boundaries_distinguish_2026_12_31_and_2027_01_01', () => {
     history: [],
     previousTax: 0,
   };
-  assert.equal(GIFT_TAX_POLICY.through, '2026-12-31');
-  assert.equal(calculateGiftTax(giftBase).kind, 'calculated');
+  assert.equal(GIFT_TAX_POLICY.through, '2027-12-31');
+  assert.equal(calculateGiftTax(giftBase).due, 38_800_000);
   assert.equal(
-    calculateGiftTax({ ...giftBase, date: '2027-01-01' }).kind,
+    calculateGiftTax({ ...giftBase, date: '2028-01-01' }).kind,
     'unsupported'
   );
 
   // 9. 상속세
   const inheritBase = {
-    date: '2026-12-31',
+    date: '2027-12-31',
     scope: 'ordinary',
     children: 1,
     spouse: 'joint',
@@ -200,10 +200,10 @@ test('year_end_policy_boundaries_distinguish_2026_12_31_and_2027_01_01', () => {
     giftDeducted: 0,
     giftTax: 0,
   };
-  assert.equal(INHERITANCE_TAX_POLICY.through, '2026-12-31');
+  assert.equal(INHERITANCE_TAX_POLICY.through, '2027-12-31');
   assert.equal(calculateInheritanceTax(inheritBase).kind, 'estimated');
   assert.equal(
-    calculateInheritanceTax({ ...inheritBase, date: '2027-01-01' }).kind,
+    calculateInheritanceTax({ ...inheritBase, date: '2028-01-01' }).kind,
     'unsupported'
   );
 });

@@ -18,6 +18,6 @@
 
 ## 변경 시 확인
 
-- 다른 계산기가 쓰는 계산식은 `public.ts`를 통해 제공한다. [대출 계산기 스펙](../specs/tools/loan-calculator.md)과 [그래프·조건 비교 계획](../plans/2026-12-27-loan-calculator-charts-plan.md)에서 변경 의도를 확인한다.
+- 다른 계산기가 쓰는 계산식은 `public.ts`를 통해 제공한다. [대출 계산기 스펙](../specs/tools/loan-calculator.md)에서 변경 의도를 확인한다.
 - 금액을 입력한 탭의 초안과 공유 링크 미리보기를 구분한다. [계산기 입력값 공유](../specs/tools/calculator-input-sharing/README.md)에 따라 적용 전까지 수동 입력을 유지한다.
 - 계산식은 `node --experimental-strip-types --test modules/tools/loan-calculator/domain/*.test.mjs`, 탭 전환과 공유는 `tests/e2e/tools/loan-calculator.spec.ts`와 `tests/e2e/tools/calculator-session.spec.ts`에서 검증한다.

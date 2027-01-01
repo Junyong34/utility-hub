@@ -10,7 +10,7 @@ import {
   startLoadedPlay,
 } from './coin-wallet.ts';
 
-test('처음 받은 동전으로 열 판까지만 시작할 수 있다', () => {
+test('처음 받은 동전으로 열다섯 판까지만 시작할 수 있다', () => {
   let wallet = createWallet();
   let plays = 0;
   for (
@@ -22,7 +22,7 @@ test('처음 받은 동전으로 열 판까지만 시작할 수 있다', () => {
     plays += 1;
   }
 
-  assert.deepEqual({ coins: wallet.coins, plays }, { coins: 0, plays: 10 });
+  assert.deepEqual({ coins: wallet.coins, plays }, { coins: 0, plays: 15 });
 });
 
 test('동전 세 개를 넣으면 동전을 더 쓰지 않고 두 판을 이어서 한다', () => {

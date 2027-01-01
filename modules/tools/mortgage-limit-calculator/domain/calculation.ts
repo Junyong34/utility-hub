@@ -19,10 +19,11 @@ import {
   getMortgagePolicyFor,
   type MortgagePolicy,
   getImprovementTip,
-  resolveLtvRatio,
+  resolveLtvLimit,
   resolvePriceCapLimit,
   type BlockingReason,
   type MortgageIncomeCriterion,
+  type MortgageLoanPreset,
 } from './policies.ts';
 
 export type MortgageLimitRepaymentMethod = 'equal-payment' | 'equal-principal';
@@ -45,6 +46,8 @@ export interface MortgageLimitInput {
   hasDefenseFundInsurance?: boolean;
   /** 직접 지정한 LTV 비율(%). null/undefined면 지역·주택수·생애최초 규정을 자동 적용합니다. */
   customLtvPercent?: number | null;
+  /** 자동 LTV에 적용할 대출 종류. 기본값은 은행 주담대입니다. */
+  loanPreset?: MortgageLoanPreset;
   /** 소득 심사 기준. 기본값 'dsr'(은행권 스트레스 DSR), 'dti'(정책대출 등 DTI 단독 적용). */
   incomeCriterion?: MortgageIncomeCriterion;
   /** 적용할 DTI 비율(%). 기본값은 incomeCriterion='dti'일 때 60%, 'dsr'일 때 40%입니다. */
@@ -262,17 +265,19 @@ export function calculateMortgageLimit(
       ? {
           ratio: normalizedCustomLtvPercent / 100,
           label: `직접 설정 ${normalizedCustomLtvPercent}%`,
+          limit: Math.floor(
+            collateralValue * (normalizedCustomLtvPercent / 100)
+          ),
         }
-      : resolveLtvRatio({
+      : resolveLtvLimit({
           region,
           policy: mortgagePolicy,
           ownedHouseCount,
           isFirstTime: input.isFirstTime,
+          collateralValue,
+          loanPreset: input.loanPreset,
         });
-  const ltvLimit = Math.max(
-    0,
-    Math.floor(collateralValue * ltv.ratio) - seniorDebt
-  );
+  const ltvLimit = Math.max(0, ltv.limit - seniorDebt);
   const priceCapLimit = applyPriceCap
     ? resolvePriceCapLimit({ region, collateralValue, policy: mortgagePolicy })
     : null;

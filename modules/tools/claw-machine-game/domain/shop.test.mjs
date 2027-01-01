@@ -4,7 +4,7 @@ import test from 'node:test';
 import { PILES } from '../client/simulation/piles.ts';
 import { DOLL_IDS } from './dolls.ts';
 import { MACHINES } from './machines.ts';
-import { COLLECTIONS, countCollections } from './shop.ts';
+import { COLLECTIONS, SHELF_VIEWS, countCollected } from './shop.ts';
 
 test('글자 기계를 가득 채우면 모든 글자가 한 개씩 들어 있다', () => {
   for (const id of ['small-alphabet', 'medium-hangul']) {
@@ -29,19 +29,22 @@ test('묶음별로 모은 수를 세고, 모든 인형이 한 묶음에만 속�
     COLLECTIONS.flatMap(({ dollIds }) => dollIds),
     DOLL_IDS
   );
+  const collected = new Set(['trex', 'letter-a', 'letter-z', 'number-7']);
   assert.deepEqual(
-    countCollections(
-      new Set(['trex', 'letter-a', 'letter-z', 'hangul-ga', 'number-7'])
+    SHELF_VIEWS.map(
+      view =>
+        `${view.name} ${countCollected(view, collected)}/${view.dollIds.length}`
     ),
     [
-      { name: '공룡과 동물', count: 1, total: 8 },
-      { name: '말랑콩', count: 0, total: 6 },
-      { name: '간식', count: 0, total: 5 },
-      { name: '탈것', count: 0, total: 10 },
-      { name: '알파벳', count: 2, total: 26 },
-      { name: '가나다', count: 1, total: 14 },
-      { name: '블록 숫자', count: 1, total: 11 },
-      { name: '곰돌이 숫자', count: 0, total: 11 },
+      '전체 4/91',
+      '공룡과 동물 1/8',
+      '말랑콩 0/6',
+      '간식 0/5',
+      '탈것 0/10',
+      '알파벳 2/26',
+      '가나다 0/14',
+      '블록 숫자 1/11',
+      '곰돌이 숫자 0/11',
     ]
   );
 });

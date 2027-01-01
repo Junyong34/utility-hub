@@ -327,8 +327,8 @@ export function GiftTaxForm({ children }: { children: ReactNode }) {
               className="flex min-w-0 flex-col gap-6"
             >
               <p className="text-sm text-muted-foreground">
-                국내 거주자가 2026년에 받은 일반 증여를 계산합니다. 특례세율이나
-                비과세가 적용되는 재산은 지원하지 않아요.
+                국내 거주자가 2026~2027년에 받은 일반 증여를 계산합니다.
+                특례세율이나 비과세가 적용되는 재산은 지원하지 않아요.
               </p>
               <div className={grid}>
                 <DateField name="gift-date" label="이번 증여일" />
