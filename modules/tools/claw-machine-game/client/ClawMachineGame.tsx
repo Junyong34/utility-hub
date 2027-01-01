@@ -20,12 +20,11 @@ import {
   planAfterSweep,
   type AfterSweep,
 } from '../domain/after-sweep.ts';
-import { findCoinOffer } from '../domain/coin-offer.ts';
 import {
   STARTING_COINS,
   affordableAmount,
-  createWallet,
   insertCoins,
+  isBroke,
   receiveCoins,
   refundOnLeave,
   startLoadedPlay,
@@ -57,19 +56,34 @@ import {
   type PlaySettings,
 } from '../domain/play-settings.ts';
 import { canAim, type PlayPhase } from '../domain/play-state.ts';
+import {
+  clearShelf,
+  markQuestSeen,
+  recordCatch,
+  type Reward,
+} from '../domain/progress.ts';
+import { findCell, isCellDone, type QuestBoard } from '../domain/quest.ts';
+import {
+  REFILL_WAIT_MS,
+  formatWait,
+  takeFirstRefill,
+} from '../domain/refill.ts';
 import { FIRST_STOP, SHOP_NAME } from '../domain/shop.ts';
 import {
   AimCountdown,
   CoinDeck,
-  CoinOfferDeck,
   ControlDeck,
   DollBasket,
   GripPowerMeter,
   MusicButton,
   NextPlayDeck,
   PrizeDeck,
+  QuestSheet,
+  RefillDeck,
   ResultNotice,
+  RewardNotice,
   SettingsDialog,
+  ShelfButton,
   StartBanner,
   SweepDeck,
   type PlayResult,
@@ -80,6 +94,7 @@ import { PerformanceReadout } from './game/PerformanceReadout.tsx';
 import { createPlayTracker } from './game/play-tracker.ts';
 import { useFullScreen } from './game/use-full-screen.ts';
 import { useKeyboardControls } from './game/use-keyboard-controls.ts';
+import { useLastVisit, useProgress } from './game/use-progress.ts';
 import type { ViewName } from './game/view.ts';
 import { useShopMusic } from './music/use-shop-music.ts';
 import type { ClawSceneProps } from './scene/ClawScene.tsx';
@@ -96,6 +111,8 @@ const NEXT_PLAY_DELAY_MS = 1200;
 const NOTICE_MS = 4500;
 /** 성공 카드는 꺼내는 문을 가리지 않게 먼저 사라진다. */
 const SUCCESS_NOTICE_MS = 2600;
+/** 성공 카드가 사라진 뒤 보상 알림을 보여 주는 시간 */
+const REWARD_NOTICE_MS = SUCCESS_NOTICE_MS + 5000;
 const VIEW_BUTTONS: readonly { name: ViewName; label: string }[] = [
   { name: 'front', label: '앞' },
   { name: 'left', label: '왼쪽' },
@@ -154,6 +171,7 @@ function ShopFront({
   buttonRef: RefObject<HTMLButtonElement | null>;
   onStart: () => void;
 }) {
+  const lastVisit = useLastVisit();
   return (
     <div className="mt-6">
       <Image
@@ -185,7 +203,9 @@ function ShopFront({
             : '문 열고 들어가기'}
       </button>
       <p className="mt-3 text-center font-bold">
-        들어가면 동전 {STARTING_COINS}개를 그냥 드려요
+        {lastVisit
+          ? `지난번에 남긴 동전 ${lastVisit.coins}개와 진열장 인형 ${lastVisit.kinds}종이 그대로 있어요`
+          : `들어가면 동전 ${STARTING_COINS}개를 그냥 드려요`}
       </p>
     </div>
   );
@@ -218,6 +238,9 @@ function GameScreen({
   phase,
   secondsLeft,
   wallet,
+  wait,
+  board,
+  rewards,
   coinAmount,
   isInserting,
   result,
@@ -236,9 +259,12 @@ function GameScreen({
   onCoinAmount,
   onInsert,
   onNextPlay,
-  onTopUp,
+  onTakeRefill,
   onNextMachine,
   onTake,
+  onQuestOpen,
+  onQuestGo,
+  onShelf,
   onUnavailable,
   onExit,
 }: {
@@ -247,6 +273,11 @@ function GameScreen({
   phase: PlayPhase;
   secondsLeft: number | null;
   wallet: CoinWallet;
+  /** 무료 동전이 나올 때까지 남은 시간. 기다리는 중이 아니면 null */
+  wait: string | null;
+  board: QuestBoard;
+  /** 이번 판에서 받은 보상 */
+  rewards: readonly Reward[];
   /** 한 번에 넣을 동전 수 */
   coinAmount: number;
   isInserting: boolean;
@@ -269,15 +300,17 @@ function GameScreen({
   onCoinAmount: (amount: number) => void;
   onInsert: () => void;
   onNextPlay: () => void;
-  onTopUp: () => void;
+  onTakeRefill: () => void;
   onNextMachine: () => void;
   onTake: () => void;
+  onQuestOpen: () => void;
+  onQuestGo: (machine: MachineId) => void;
+  onShelf: () => void;
   onUnavailable: () => void;
   onExit: () => void;
 }) {
   const screenRef = useRef<HTMLDivElement>(null);
   const isBusy = isInserting || isTaking;
-  const offer = findCoinOffer(wallet);
   // 판 사이에 할 일은 한 번에 하나만 보여 준다. 꺼내기가 가장 먼저다.
   const readyStep =
     prizes.length > 0
@@ -288,8 +321,8 @@ function GameScreen({
           ? 'insert'
           : wallet.playsLeft > 0
             ? 'next-play'
-            : offer
-              ? 'top-up'
+            : isBroke(wallet)
+              ? 'refill'
               : 'insert';
   useKeyboardControls(
     session,
@@ -297,7 +330,7 @@ function GameScreen({
       take: onTake,
       sweep: onNextMachine,
       'next-play': onNextPlay,
-      'top-up': onTopUp,
+      refill: wait === null ? onTakeRefill : onShelf,
       insert: onInsert,
     }[readyStep]
   );
@@ -312,6 +345,8 @@ function GameScreen({
   };
 
   useFullScreen(screenRef, phase);
+  const completions =
+    rewards.find(reward => reward.kind === 'shelf')?.completions ?? null;
 
   return createPortal(
     <div
@@ -373,19 +408,34 @@ function GameScreen({
             />
           </SceneErrorBoundary>
           {showsPerformance ? <PerformanceReadout session={session} /> : null}
-          <MusicButton
-            isMuted={music.isMuted}
-            onToggle={event => {
-              music.toggle();
-              returnFocusAfterMouse(event);
-            }}
-            className="absolute right-2 top-2 sm:right-4 sm:top-4"
-          />
+          <div className="absolute right-2 top-2 z-30 flex flex-col items-end gap-2 sm:right-4 sm:top-4">
+            <MusicButton
+              isMuted={music.isMuted}
+              onToggle={event => {
+                music.toggle();
+                returnFocusAfterMouse(event);
+              }}
+            />
+            {phase === 'READY' ? (
+              <>
+                <QuestSheet
+                  board={board}
+                  machine={settings.machine}
+                  disabled={isBusy}
+                  onOpen={onQuestOpen}
+                  onGo={onQuestGo}
+                />
+                <ShelfButton disabled={isBusy} onClick={onShelf} />
+              </>
+            ) : null}
+          </div>
           <StartBanner isShown={phase === 'STARTING'} />
           <ResultNotice
             result={result}
+            completions={completions}
             sweep={phase === 'READY' && readyStep === 'sweep' ? sweep : null}
           />
+          <RewardNotice rewards={result ? [] : rewards} />
         </div>
 
         <div className="shrink-0 bg-[#f97449] px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-[#211712] sm:px-5 sm:pt-4 sm:pb-[max(1rem,env(safe-area-inset-bottom))] [@media(orientation:landscape)_and_(max-height:520px)]:flex [@media(orientation:landscape)_and_(max-height:520px)]:w-[324px] [@media(orientation:landscape)_and_(max-height:520px)]:flex-col [@media(orientation:landscape)_and_(max-height:520px)]:justify-center [@media(orientation:landscape)_and_(max-height:520px)]:overflow-y-auto [@media(orientation:landscape)_and_(max-height:520px)]:py-2 [@media(orientation:landscape)_and_(max-height:520px)]:pl-3 [@media(orientation:landscape)_and_(max-height:520px)]:pr-[max(0.75rem,env(safe-area-inset-right))]">
@@ -408,8 +458,8 @@ function GameScreen({
               <SweepDeck sweep={sweep} onNext={onNextMachine} />
             ) : readyStep === 'next-play' ? (
               <NextPlayDeck playsLeft={wallet.playsLeft} onStart={onNextPlay} />
-            ) : readyStep === 'top-up' && offer ? (
-              <CoinOfferDeck offer={offer} onAccept={onTopUp} />
+            ) : readyStep === 'refill' ? (
+              <RefillDeck wait={wait} onTake={onTakeRefill} onShelf={onShelf} />
             ) : (
               <CoinDeck
                 coins={wallet.coins}
@@ -511,10 +561,10 @@ export function ClawMachineGame() {
   const [hasPlayed, setHasPlayed] = useState(false);
   const [phase, setPhase] = useState<PlayPhase>('READY');
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
-  const [wallet, setWallet] = useState(createWallet);
   const [coinAmount, setCoinAmount] = useState<number>(1);
   const [isInserting, setIsInserting] = useState(false);
   const [result, setResult] = useState<PlayResult | null>(null);
+  const [rewards, setRewards] = useState<readonly Reward[]>([]);
   const [settings, setSettings] = useState<PlaySettings>(DEFAULT_SETTINGS);
   const [remaining, setRemaining] = useState(DEFAULT_SETTINGS.dollCount);
   const [activeView, setActiveView] = useState<ViewName | null>('front');
@@ -523,7 +573,28 @@ export function ClawMachineGame() {
   const [isTaking, setIsTaking] = useState(false);
   const [basket, setBasket] = useState<DollId[]>([]);
   const [records, setRecords] = useState<PlayRecord[]>([]);
+  /** 기계에서 바로 진열장을 보러 왔는지 */
+  const [isAtShelf, setIsAtShelf] = useState(false);
   const [tracker] = useState(() => createPlayTracker(trackGaEvent));
+  // 투입구로 날아가던 동전은 이미 넣은 것으로 보고 돌려준다.
+  const playPhase = !session ? 'READY' : isInserting ? 'AIMING' : phase;
+  const isIdle = playPhase === 'READY';
+  const {
+    progress,
+    now,
+    load: loadProgress,
+    read: readProgress,
+    update,
+  } = useProgress({
+    phase: playPhase,
+    isIdle,
+    onRefill: tracker.refill,
+  });
+  const { wallet, refill } = progress;
+  const isWaiting = isBroke(wallet) && refill.taken > 0;
+  const wait = isWaiting
+    ? formatWait(refill.readyAt ?? now + REFILL_WAIT_MS, now)
+    : null;
   const music = useShopMusic({
     isInside: shop !== null,
     machine: session ? settings.machine : null,
@@ -575,9 +646,8 @@ export function ClawMachineGame() {
 
   // 마지막 동전으로 하던 판이 끝나 다시 채우는 버튼이 보일 때 센다.
   useEffect(() => {
-    const offer = findCoinOffer(wallet);
-    if (offer && phase === 'READY' && !isInserting) tracker.coinsEmpty(offer);
-  }, [isInserting, phase, tracker, wallet]);
+    if (shop && isIdle && isBroke(wallet)) tracker.coinsEmpty(refill.taken + 1);
+  }, [isIdle, refill.taken, shop, tracker, wallet]);
 
   // 화면이 사라진 뒤에 물리 메모리를 돌려준다.
   useEffect(() => {
@@ -603,6 +673,8 @@ export function ClawMachineGame() {
       ]);
       if (!isMounted.current) return;
       setHasPlayed(false);
+      setIsAtShelf(false);
+      loadProgress();
       setShop({
         rapier,
         models,
@@ -649,8 +721,16 @@ export function ClawMachineGame() {
     setIsInserting(false);
     setResult(null);
     setHasPlayed(true);
+    setIsAtShelf(false);
+    setRewards([]);
     setSession(opened);
   };
+
+  const changeWallet = useCallback(
+    (change: (before: CoinWallet) => CoinWallet) =>
+      update(before => ({ ...before, wallet: change(before.wallet) })),
+    [update]
+  );
 
   const handleUpdate = (
     from: ClawSession,
@@ -673,16 +753,32 @@ export function ClawMachineGame() {
     }
     if (nextPhase !== 'RESULT') return;
     const names = caught.map(id => DOLLS[id].name);
-    setResult({ dollIds: caught, missReason });
+    const { machine } = latest.current.settings;
+    const before = readProgress();
+    const cell = findCell(before.board, machine);
+    setResult({
+      dollIds: caught,
+      missReason,
+      questCell:
+        cell && !isCellDone(cell)
+          ? {
+              ...cell,
+              caught: Math.min(cell.goal, cell.caught + caught.length),
+            }
+          : null,
+    });
+    const recorded = recordCatch(before, machine, caught, Math.random);
+    update(() => recorded.progress);
+    setRewards(recorded.rewards);
+    tracker.rewards(recorded.rewards);
     setPrizes(caught);
     setRemaining(nextRemaining);
     latest.current.playsOnPile += 1;
     if (nextRemaining === 0) {
       const { pile, playsOnPile } = latest.current;
-      const { machine } = latest.current.settings;
       const next = planAfterSweep(machine, playsOnPile, pile);
       setSweep(next);
-      setWallet(previous => receiveCoins(previous, next.grant));
+      changeWallet(before => receiveCoins(before, next.grant));
     }
     if (caught.length > 0 && !prefersReducedMotion())
       navigator.vibrate?.([60, 50, 60, 50, 160]);
@@ -702,6 +798,10 @@ export function ClawMachineGame() {
       window.setTimeout(
         () => setResult(null),
         caught.length > 0 ? SUCCESS_NOTICE_MS : NOTICE_MS
+      ),
+      window.setTimeout(
+        () => setRewards(shown => (shown === recorded.rewards ? [] : shown)),
+        REWARD_NOTICE_MS
       )
     );
   };
@@ -711,28 +811,34 @@ export function ClawMachineGame() {
     const amount = affordableAmount(wallet.coins, coinAmount);
     const next = insertCoins(wallet, amount);
     if (!next) return;
-    setWallet(next);
+    changeWallet(() => next);
     setResult(null);
+    setRewards([]);
     setIsInserting(true);
     tracker.start(session.settings.machine);
     session.insertCoins(amount, prefersReducedMotion());
-  }, [coinAmount, isInserting, phase, session, tracker, wallet]);
+  }, [changeWallet, coinAmount, isInserting, phase, session, tracker, wallet]);
 
   const startNextPlay = useCallback(() => {
     if (!session || isInserting || phase !== 'READY') return;
     const next = startLoadedPlay(wallet);
     if (!next) return;
-    setWallet(next);
+    changeWallet(() => next);
     setResult(null);
+    setRewards([]);
     session.startLoadedPlay(prefersReducedMotion());
-  }, [isInserting, phase, session, wallet]);
+  }, [changeWallet, isInserting, phase, session, wallet]);
 
-  const topUp = useCallback(() => {
-    const offer = findCoinOffer(wallet);
-    if (!offer) return;
-    tracker.refill(offer);
-    setWallet(previous => receiveCoins(previous, offer.grant));
-  }, [tracker, wallet]);
+  const takeRefill = useCallback(() => {
+    const before = readProgress();
+    update(takeFirstRefill);
+    if (readProgress() !== before) tracker.refill(1);
+  }, [readProgress, tracker, update]);
+
+  const openQuest = useCallback(() => {
+    update(markQuestSeen);
+    tracker.questOpen();
+  }, [tracker, update]);
 
   const takePrizes = useCallback(() => {
     if (!session || isTaking || phase !== 'READY' || prizes.length === 0)
@@ -775,9 +881,8 @@ export function ClawMachineGame() {
   const leaveMachine = useCallback(
     (reason: 'exit' | 'failure') => {
       if (!session) return;
-      // 투입구로 날아가던 동전은 이미 넣은 것으로 보고 돌려준다.
-      const leftPhase = isInserting ? 'AIMING' : phase;
-      setWallet(left => refundOnLeave(left, leftPhase, reason));
+      changeWallet(left => refundOnLeave(left, playPhase, reason));
+      setRewards([]);
       // 꺼내지 않고 나가도 뽑은 인형은 잃지 않는다.
       setBasket(previous => [...previous, ...prizes]);
       setPrizes([]);
@@ -791,7 +896,7 @@ export function ClawMachineGame() {
       }));
       setSession(null);
     },
-    [isInserting, phase, prizes, session]
+    [changeWallet, playPhase, prizes, session]
   );
 
   const leaveShop = useCallback(
@@ -820,6 +925,17 @@ export function ClawMachineGame() {
     openMachine(sweep.nextMachine);
   };
 
+  /** 하던 기계를 정리하고 퀘스트에서 고른 기계로 바로 간다. */
+  const goToMachine = (machine: MachineId) => {
+    leaveMachine('exit');
+    openMachine(machine);
+  };
+
+  const goToShelf = () => {
+    leaveMachine('exit');
+    setIsAtShelf(true);
+  };
+
   const screen = !shop ? (
     <>
       <ShopFront
@@ -843,6 +959,9 @@ export function ClawMachineGame() {
           phase={phase}
           secondsLeft={secondsLeft}
           wallet={wallet}
+          wait={wait}
+          board={progress.board}
+          rewards={rewards}
           coinAmount={coinAmount}
           isInserting={isInserting}
           result={result}
@@ -861,9 +980,12 @@ export function ClawMachineGame() {
           onCoinAmount={setCoinAmount}
           onInsert={insertCoin}
           onNextPlay={startNextPlay}
-          onTopUp={topUp}
+          onTakeRefill={takeRefill}
           onNextMachine={goToNextMachine}
           onTake={takePrizes}
+          onQuestOpen={openQuest}
+          onQuestGo={goToMachine}
+          onShelf={goToShelf}
           onUnavailable={handleUnavailable}
           onExit={() => leaveMachine('exit')}
         />
@@ -874,16 +996,21 @@ export function ClawMachineGame() {
             models={shop.models}
             Scene={shop.ShopScene}
             startsOutside={!hasPlayed && !prefersReducedMotion()}
-            firstStop={hasPlayed ? settings.machine : FIRST_STOP}
+            firstStop={
+              isAtShelf ? 'shelf' : hasPlayed ? settings.machine : FIRST_STOP
+            }
             isCalm={prefersReducedMotion()}
-            wallet={wallet}
+            progress={progress}
+            wait={wait}
             basket={basket}
             isMuted={music.isMuted}
             leftDolls={Object.fromEntries(
               Object.entries(leftPiles).map(([id, { dolls }]) => [id, dolls])
             )}
             onPlay={openMachine}
-            onTopUp={topUp}
+            onTakeRefill={takeRefill}
+            onClearShelf={() => update(clearShelf)}
+            onQuestOpen={openQuest}
             onToggleMusic={music.toggle}
             onUnavailable={handleUnavailable}
             onExit={() => leaveShop('exit')}

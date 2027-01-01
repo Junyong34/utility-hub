@@ -15,7 +15,7 @@
 - `/home-buying/guide`는 `modules/purchase-journey`가 맡는 아파트 매수 과정이다. 시범 공개 중이라 `noindex, nofollow`를 유지하고 사이트맵에서 제외한다. 비용 구분은 주택 구입 비용 계산기의 단계 기준을 따른다. [매수 과정 계획](docs/plans/2026-12-31-apartment-buying-journey-plan.md)을 확인한다.
 - `/mortgage-rates`는 `modules/mortgage-rates`에서 공시·시장 금리를 읽는다. 주 메뉴에는 없고 대출 계산기, 매매 비용, 전체 도구에서 연결한다. 현재 `noindex, nofollow`이며 사이트맵에서 제외한다. [금리 수집 계획](docs/plans/2026-12-10-mortgage-rate-data-pipeline.md)을 참조한다.
 - `/tools/home-check`와 `/tools/move-in-planner` 및 하위 화면은 `modules/tools/move-in-planner`가 맡는다. 정식 공개 전에는 `noindex, nofollow`를 유지하고 카탈로그와 사이트맵에 넣지 않는다. `/tools/og-image-studio`는 내부 제작용이다.
-- `/tools/claw-machine-game`은 `app/(claw-game)`의 독립 레이아웃을 쓴다. 2026-12-31에 카탈로그에 정식 등록해 검색과 사이트맵에 공개했다. 생활 도구에서 로또 다음에 베타 표시로 나온다. 공략 글 초안은 `published: false`를 유지한다. [게임](docs/plans/2026-12-29-claw-machine-game-plan.md), [가게](docs/plans/2026-12-30-zento-claw-shop-plan.md), [검색 공개 조건](docs/plans/2026-12-29-claw-machine-game-seo-plan.md)을 확인한다.
+- `/tools/claw-machine-game`은 `app/(claw-game)`의 독립 레이아웃을 쓴다. 2026-12-31에 카탈로그에 정식 등록해 검색과 사이트맵에 공개했다. 생활 도구에서 로또 다음에 베타 표시로 나온다. 공략 글 초안은 `published: false`를 유지한다. [게임](docs/plans/2026-12-29-claw-machine-game-plan.md), [가게](docs/plans/2026-12-30-zento-claw-shop-plan.md), [퀘스트와 저장](docs/plans/2027-01-01-claw-machine-quest-plan.md), [검색 공개 조건](docs/plans/2026-12-29-claw-machine-game-seo-plan.md)을 확인한다.
 - `/about`과 `/faq`는 일반 화면이다. `/benefits`는 푸터에서만 연결한다. `content/benefits`, `components/benefits`, `lib/benefits`와 기존 육아·혜택 글은 보존한다. 명시적인 요청 없이 삭제하거나 새 기능에서 의존하지 않는다.
 - 장소 검색과 공개 장소 API는 종료했다. `content/places/parking-redirects.ts`와 `next.config.ts`의 주차 글 리디렉션은 유지한다. `types/place-source.ts`는 블로그와 혜택이 사용한다. 계약은 `tests/contracts/places-shutdown.test.mjs`에 있다. 새 주제는 홈·메뉴·소개·FAQ·메타데이터에서 서비스 방향과 맞는지 확인한다.
 

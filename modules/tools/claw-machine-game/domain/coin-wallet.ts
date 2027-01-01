@@ -1,7 +1,7 @@
 import type { PlayPhase } from './play-state.ts';
 
 /** 처음 온 사람에게 주는 동전. 한 판에 하나를 쓴다. */
-export const STARTING_COINS = 10;
+export const STARTING_COINS = 15;
 
 /** 한 번에 넣을 수 있는 동전 수. 넣은 만큼 이어서 한다. */
 export const COIN_AMOUNTS = [1, 3, 5] as const;
@@ -39,6 +39,11 @@ export function receiveCoins(
     coins: wallet.coins + coins,
     receivedIds: [...wallet.receivedIds, id],
   };
+}
+
+/** 접시에도 기계에도 동전이 없는지 */
+export function isBroke({ coins, playsLeft }: CoinWallet): boolean {
+  return coins === 0 && playsLeft === 0;
 }
 
 /** 고른 수만큼 동전이 없으면 넣을 수 있는 가장 큰 수로 낮춘다. */

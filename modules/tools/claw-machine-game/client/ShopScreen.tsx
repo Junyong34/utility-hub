@@ -12,13 +12,14 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
-import { findCoinOffer } from '../domain/coin-offer.ts';
-import type { CoinWallet } from '../domain/coin-wallet.ts';
+import { isBroke } from '../domain/coin-wallet.ts';
 import type { DollId } from '../domain/dolls.ts';
 import { MACHINES, MACHINE_IDS, type MachineId } from '../domain/machines.ts';
+import type { Progress } from '../domain/progress.ts';
+import { canRefillNow } from '../domain/refill.ts';
 import {
+  FIRST_SHELF_VIEW,
   SHOP_STOPS,
-  collectKinds,
   isMachine,
   neighborStop,
   type ShopStop,
@@ -28,6 +29,8 @@ import {
   DollBasket,
   MachineCard,
   MusicButton,
+  QuestSheet,
+  ShelfButton,
   ShelfCard,
   ShopMap,
   WelcomeCard,
@@ -53,12 +56,15 @@ export function ShopScreen({
   startsOutside,
   firstStop,
   isCalm,
-  wallet,
+  progress,
+  wait,
   basket,
   isMuted,
   leftDolls,
   onPlay,
-  onTopUp,
+  onTakeRefill,
+  onClearShelf,
+  onQuestOpen,
   onToggleMusic,
   onUnavailable,
   onExit,
@@ -72,13 +78,17 @@ export function ShopScreen({
   firstStop: ShopStop;
   /** 움직임 줄이기를 켰는지 */
   isCalm: boolean;
-  wallet: CoinWallet;
+  progress: Progress;
+  /** 무료 동전이 나올 때까지 남은 시간. 기다리는 중이 아니면 null */
+  wait: string | null;
   basket: readonly DollId[];
   isMuted: boolean;
   /** 하다가 나온 기계에 남아 있는 인형 */
   leftDolls: Readonly<Partial<Record<MachineId, readonly DollPlacement[]>>>;
   onPlay: (machine: MachineId) => void;
-  onTopUp: () => void;
+  onTakeRefill: () => void;
+  onClearShelf: () => void;
+  onQuestOpen: () => void;
   onToggleMusic: () => void;
   onUnavailable: () => void;
   onExit: () => void;
@@ -99,8 +109,9 @@ export function ShopScreen({
   const [displays] = useState(() =>
     MACHINE_IDS.map(id => new MachineDisplay(rapier, id, isCalm, leftDolls[id]))
   );
-  const collected = useMemo(() => collectKinds(basket), [basket]);
-  const offer = findCoinOffer(wallet);
+  const { wallet, board, shelf, completions, paidCollections } = progress;
+  const collected = useMemo(() => new Set(shelf), [shelf]);
+  const [shelfView, setShelfView] = useState(FIRST_SHELF_VIEW);
   useFullScreen(screenRef, isEntering ? 'entering' : 'inside');
 
   const goTo = (next: ShopStop) => tour.goTo(next, isCalm);
@@ -110,7 +121,7 @@ export function ShopScreen({
   const act = (target: ShopStop) => {
     if (target !== stop) goTo(target);
     else if (isMachine(target)) play(target);
-    else if (target === 'coins') onTopUp();
+    else if (target === 'coins' && canRefillNow(progress)) onTakeRefill();
   };
 
   const handleKey = useEffectEvent((event: KeyboardEvent) => {
@@ -171,11 +182,23 @@ export function ShopScreen({
             displays={displays}
             models={models}
             collected={collected}
+            shelfDolls={shelfView.dollIds}
             onTapStop={act}
             onUnavailable={onUnavailable}
           />
           {isEntering ? null : (
             <>
+              <div className="absolute right-2 top-2 flex flex-col items-end gap-2 sm:right-4 sm:top-4">
+                <QuestSheet
+                  board={board}
+                  machine={isMachine(stop) ? stop : null}
+                  onOpen={onQuestOpen}
+                  onGo={goTo}
+                />
+                {stop === 'shelf' ? null : (
+                  <ShelfButton onClick={() => goTo('shelf')} />
+                )}
+              </div>
               <button
                 type="button"
                 aria-label="왼쪽으로 가기"
@@ -214,14 +237,22 @@ export function ShopScreen({
                     onPlay={() => play(stop)}
                   />
                 ) : stop === 'shelf' ? (
-                  <ShelfCard collected={collected}>
+                  <ShelfCard
+                    collected={collected}
+                    completions={completions}
+                    paidCollections={paidCollections}
+                    view={shelfView}
+                    onView={setShelfView}
+                    onClear={onClearShelf}
+                  >
                     <DollBasket dollIds={basket} />
                   </ShelfCard>
                 ) : (
                   <ChangerCard
                     coins={wallet.coins}
-                    offerAction={offer?.action ?? null}
-                    onAccept={onTopUp}
+                    isBroke={isBroke(wallet)}
+                    wait={wait}
+                    onTake={onTakeRefill}
                   />
                 )}
               </>

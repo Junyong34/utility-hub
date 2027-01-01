@@ -89,15 +89,18 @@ test('동전을 넣고 키보드로 집게를 내리면 결과를 알리고 다�
   await expect(game.getByText('대왕뽑기, 어려움, 남은 인형 8개')).toBeVisible();
   await page.getByText('3개', { exact: true }).click();
   await page.getByRole('button', { name: '동전 3개 넣기' }).click();
-  await expect(game.getByText('동전 7개')).toBeVisible();
+  await expect(game.getByText('동전 12개')).toBeVisible();
   await expect(page.getByRole('button', { name: '내리기' })).toBeEnabled();
   await expect(page.getByRole('timer')).toBeVisible();
 
   await page.keyboard.press('Space');
   await expect(page.getByRole('button', { name: '내리기' })).toBeDisabled();
-  await expect(game.getByRole('status')).toContainText(/성공!|실패!/, {
-    timeout: 40_000,
-  });
+  await expect(game.getByRole('status', { name: '판 결과' })).toContainText(
+    /성공!|실패!/,
+    {
+      timeout: 40_000,
+    }
+  );
   // 뽑았으면 문에서 꺼내야 넣어 둔 동전으로 이어서 할 수 있다.
   const takeButton = page.getByRole('button', { name: '인형 꺼내기' });
   const nextButton = page.getByRole('button', { name: '다음 판 시작' });
@@ -108,7 +111,7 @@ test('동전을 넣고 키보드로 집게를 내리면 결과를 알리고 다�
 
   await nextButton.click();
   await expect(page.getByRole('button', { name: '내리기' })).toBeEnabled();
-  await expect(game.getByText('동전 7개')).toBeVisible();
+  await expect(game.getByText('동전 12개')).toBeVisible();
   await expect(game.getByText('집게 힘 80/100')).toBeVisible();
   // 두 판을 해도 게임 시작은 한 번만 센다.
   expect(
@@ -205,9 +208,12 @@ test('세로·가로 화면에서 조작 버튼이 잘리지 않고 회전해도
   await game.getByRole('button', { name: '내리기' }).click();
   await expect(game).toHaveAttribute('data-phase', 'DESCENDING');
   await game.getByRole('button', { name: '멈추기' }).click();
-  await expect(game.getByRole('status')).toContainText(/성공!|실패!/, {
-    timeout: 40_000,
-  });
+  await expect(game.getByRole('status', { name: '판 결과' })).toContainText(
+    /성공!|실패!/,
+    {
+      timeout: 40_000,
+    }
+  );
   await expect(game).toHaveAttribute('data-phase', 'READY');
 });
 
@@ -322,7 +328,7 @@ test('가게를 키보드로 둘러보고, 기계에 다녀와도 남은 인형�
   await machine('내 진열장').click();
   await expect(shop.getByText('91종 중 0종 모음')).toBeVisible();
   await machine('동전교환기').click();
-  await expect(shop.getByText(/동전이 10개 남아 있어요/)).toBeVisible();
+  await expect(shop.getByText(/동전이 15개 남아 있어요/)).toBeVisible();
   await expect(
     shop.getByRole('button', { name: '오른쪽으로 가기' })
   ).toBeHidden();
@@ -377,4 +383,96 @@ test('노래를 끄면 기계 앞에서도, 페이지를 다시 열어도 꺼져
   await enterShop(page, { isCalm: true });
   await shop.getByRole('button', { name: '노래 켜기' }).click();
   await expect(shop.getByRole('button', { name: '노래 끄기' })).toBeVisible();
+});
+
+/** 간식 하나만 남은 진열장, 한 번 받은 무료 충전, 한 칸 채운 빙고판 */
+const SAVED = {
+  coins: 0,
+  refill: { taken: 1, readyAt: null },
+  board: {
+    isSeen: false,
+    rows: [
+      [
+        { machine: 'medium-snack', goal: 1, caught: 1 },
+        { machine: 'large', goal: 1, caught: 0 },
+        { machine: 'small', goal: 1, caught: 0 },
+      ],
+      [
+        { machine: 'medium', goal: 1, caught: 0 },
+        { machine: 'medium-beans', goal: 1, caught: 0 },
+        { machine: 'small-dino', goal: 2, caught: 1 },
+      ],
+      [
+        { machine: 'medium-hangul', goal: 2, caught: 0 },
+        { machine: 'medium-number', goal: 2, caught: 0 },
+        { machine: 'medium-plush', goal: 2, caught: 0 },
+      ],
+    ],
+  },
+  shelf: ['trex', 'donut', 'pudding'],
+  completions: 0,
+  paidCollections: [],
+};
+
+test('다시 오면 진열장과 퀘스트가 남아 있고, 동전은 2분을 기다리면 들어온다', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(saved => {
+    window.localStorage.setItem('zento:claw-machine:save:v1', saved);
+  }, JSON.stringify(SAVED));
+  const shop = await enterShop(page, { isCalm: true });
+
+  // 퀘스트를 펼치면 알림 화살표가 사라지고, 고른 기계 앞으로 간다.
+  await expect(shop.getByText('퀘스트 있어요')).toBeVisible();
+  await shop.getByRole('button', { name: '새 퀘스트 보기' }).click();
+  const quest = page.getByRole('dialog');
+  await expect(
+    quest.getByRole('button', { name: '달콤간식 1개 중 1개, 완료' })
+  ).toBeVisible();
+  await quest.getByRole('button', { name: '꼬마공룡 2개 중 1개' }).click();
+  await quest.getByRole('button', { name: '꼬마공룡 기계로 가기' }).click();
+  await expect(
+    shop.getByRole('button', { name: '꼬마공룡', exact: true })
+  ).toHaveAttribute('aria-current', 'true');
+  await expect(shop.getByText('퀘스트 있어요')).toBeHidden();
+
+  // 기계 앞에서 기다리는 동안 진열장을 보러 가도 시간이 흐른다.
+  await shop.getByRole('button', { name: '이 기계로 하기' }).click();
+  const game = page.getByTestId('claw-game');
+  await expect(game.getByRole('timer')).toContainText('뒤 동전 3개');
+  await game.getByRole('button', { name: '진열장 구경하기' }).click();
+  await expect(shop.getByText('91종 중 3종 모음')).toBeVisible();
+  await shop.getByRole('button', { name: '간식 2/5' }).click();
+  await expect(shop.getByText('간식, 3종을 더 모으면 동전 5개')).toBeVisible();
+  await page.clock.fastForward('02:01');
+  await expect(shop.getByText('동전 3개', { exact: true })).toBeVisible();
+
+  // 비우기는 한 번 더 묻고, 동전은 남긴다.
+  await shop.getByRole('button', { name: '진열장 비우기' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: '비우기', exact: true })
+    .click();
+  await expect(shop.getByText('91종 중 0종 모음')).toBeVisible();
+  await expect(shop.getByText('동전 3개', { exact: true })).toBeVisible();
+});
+
+test('새로 고쳐도 넣어 둔 동전까지 돌려받고, 저장이 망가져도 게임은 열린다', async ({
+  page,
+}) => {
+  const game = await openGame(page);
+  await page.getByText('3개', { exact: true }).click();
+  await page.getByRole('button', { name: '동전 3개 넣기' }).click();
+  await expect(game).toHaveAttribute('data-phase', 'AIMING');
+
+  await page.reload();
+  await expect(page.getByText(/지난번에 남긴 동전 15개/)).toBeVisible();
+
+  await page.evaluate(() =>
+    window.localStorage.setItem('zento:claw-machine:save:v1', '{망가짐')
+  );
+  const shop = await enterShop(page, { isCalm: true });
+  await expect(shop.getByText('동전 15개', { exact: true })).toBeVisible();
 });

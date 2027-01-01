@@ -49,9 +49,7 @@ import {
   NIGHT,
   ROOM_LEFT,
   ROOM_RIGHT,
-  SHELF_LIGHTS,
   SHELF_SIGN_Y,
-  SLOT_ROOM,
   createBoardTexture,
   createChangerGeometry,
   createFacadeGeometry,
@@ -59,7 +57,11 @@ import {
   createRoomGeometry,
   createShelfGeometry,
   createSoftSpot,
+  shelfGrid,
+  shelfLights,
   shelfSlot,
+  slotRoom,
+  type ShelfGrid,
 } from './shop-geometry.ts';
 
 export interface ShopSceneProps {
@@ -68,6 +70,8 @@ export interface ShopSceneProps {
   models: DollModels;
   /** 진열장에 놓을 인형의 종류 */
   collected: ReadonlySet<DollId>;
+  /** 진열장에 보여 줄 인형 */
+  shelfDolls: readonly DollId[];
   /** 화면을 끌지 않고 눌렀을 때 그 자리에 있는 곳 */
   onTapStop: (stop: ShopStop) => void;
   onUnavailable: () => void;
@@ -294,11 +298,17 @@ function Sign({
   );
 }
 
-/** 키와 너비가 제각각인 인형을 한 칸에 들어가게 줄인다. */
-function fitInSlot(geometry: BufferGeometry): number {
+/** 크기가 제각각인 인형을 한 칸에 들어가게 줄이고, 등을 뒤판에 붙인다. */
+function fitInSlot(geometry: BufferGeometry, grid: ShelfGrid) {
   geometry.computeBoundingBox();
-  const size = geometry.boundingBox!.getSize(new Vector3());
-  return Math.min(SLOT_ROOM.width / size.x, SLOT_ROOM.height / size.y);
+  const { min, max } = geometry.boundingBox!;
+  const room = slotRoom(grid);
+  const scale = Math.min(
+    room.width / (max.x - min.x),
+    room.height / (max.y - min.y),
+    room.depth / (max.z - min.z)
+  );
+  return { scale, back: -min.z * scale };
 }
 
 /** 뽑은 인형은 제 모습으로, 아직 못 뽑은 인형은 그림자로 선다. */
@@ -306,15 +316,31 @@ function Shelf({
   models,
   material,
   collected,
+  dollIds,
 }: {
   models: DollModels;
   material: MeshStandardMaterial;
   collected: ReadonlySet<DollId>;
+  /** 진열장에 보여 줄 인형. 수가 적으면 크게 놓는다. */
+  dollIds: readonly DollId[];
 }) {
-  const geometry = useOwned(createShelfGeometry);
-  const fits = useMemo(
-    () => DOLL_IDS.map(id => fitInSlot(models.geometries[id])),
-    [models]
+  const { columns, rows } = shelfGrid(dollIds.length);
+  const geometry = useMemo(
+    () => createShelfGeometry({ columns, rows }),
+    [columns, rows]
+  );
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  const dolls = useMemo(
+    () =>
+      dollIds.map((id, index) => {
+        const { scale, back } = fitInSlot(models.geometries[id], {
+          columns,
+          rows,
+        });
+        const [x, y, z] = shelfSlot({ columns, rows }, index);
+        return { id, scale, position: [x, y, z + back] as const };
+      }),
+    [columns, dollIds, models, rows]
   );
   return (
     <>
@@ -322,20 +348,21 @@ function Shelf({
         <meshStandardMaterial vertexColors roughness={0.7} />
       </mesh>
       <Sign text="내 진열장" width={7.4} position={[0, SHELF_SIGN_Y, 0.2]} />
-      {SHELF_LIGHTS.map(({ y, width, z }) => (
+      {shelfLights({ columns, rows }).map(({ y, width, z }) => (
         <mesh key={y} position={[0, y, z]}>
           <boxGeometry args={[width, 0.05, 0.08]} />
           <meshBasicMaterial color="#ffffff" />
         </mesh>
       ))}
-      {DOLL_IDS.map((id, index) => (
+      {dolls.map(({ id, scale, position }) => (
         <mesh
-          key={id}
+          // 그림자가 제 모습으로 바뀌면 재질을 새로 붙인다.
+          key={`${id}-${collected.has(id)}`}
           geometry={models.geometries[id]}
           material={collected.has(id) ? material : undefined}
-          position={shelfSlot(index)}
+          position={position}
           rotation={[0, id === 'brachio' ? 0 : 0.2, 0]}
-          scale={fits[index]}
+          scale={scale}
         >
           {collected.has(id) ? null : <meshBasicMaterial color="#dbbfa9" />}
         </mesh>
@@ -628,6 +655,7 @@ export function ShopScene({
   displays,
   models,
   collected,
+  shelfDolls,
   onTapStop,
   onUnavailable,
 }: ShopSceneProps) {
@@ -653,6 +681,7 @@ export function ShopScene({
           displays={displays}
           models={models}
           collected={collected}
+          shelfDolls={shelfDolls}
         />
       </Canvas>
     </div>
@@ -664,7 +693,11 @@ function ShopFloor({
   displays,
   models,
   collected,
-}: Pick<ShopSceneProps, 'tour' | 'displays' | 'models' | 'collected'>) {
+  shelfDolls,
+}: Pick<
+  ShopSceneProps,
+  'tour' | 'displays' | 'models' | 'collected' | 'shelfDolls'
+>) {
   const material = useOwned(() => createPlushMaterial(models.unit));
   const shadow = useOwned(() => createSoftSpot('#7d6470'));
   const glow = useOwned(() => createSoftSpot('#ffffff'));
@@ -673,7 +706,12 @@ function ShopFloor({
       <Room />
       <Street tour={tour} />
       <Stop stop="shelf">
-        <Shelf models={models} material={material} collected={collected} />
+        <Shelf
+          models={models}
+          material={material}
+          collected={collected}
+          dollIds={shelfDolls}
+        />
       </Stop>
       {displays.map(display => (
         <Stop key={display.machine.id} stop={display.machine.id}>
