@@ -18,7 +18,11 @@ export type MortgageLoanPreset = 'bank' | 'policy';
  * - 2027년 시행 변경 발표는 없었다. 2026-12-31 보도도 같은 기준을 현행으로 적었다.
  *   https://biz.heraldcorp.com/article/10985659
  * - 정책모기지(디딤돌·보금자리론·신생아 특례 등) 참고용 기본값:
- *   생애최초 등 LTV 80%, DTI 60% (상품별 주택가격·소득·최대 대출한도 요건은 별도)
+ *   LTV 70%, 생애최초는 수도권·규제지역 70%·그 밖 80%, DTI 60%
+ *   (상품별 주택가격·소득·최대 대출한도 요건은 별도)
+ *   https://housing.seoul.go.kr/site/main/content/sh01_070300
+ *   보금자리론은 규제지역에서 생애최초가 아니면 60%까지 낮아질 수 있어 화면에서 안내한다.
+ *   https://www.hankyung.com/article/202510298797i
  * - 스트레스 DSR 기준일별 운영방향은 `dsr-calculator/domain/policies.ts`를 재사용합니다.
  * - 소액임차인 최우선변제(방공제) 금액은 `home-buying-funds-calculator/domain/taxes.ts`를 재사용합니다.
  */
@@ -30,7 +34,7 @@ export const MORTGAGE_POLICY_PERIODS = [
     reviewBy: '2027-06-30',
     dtiLimitPercent: 40,
     policyLoanDefaultDtiPercent: 60,
-    policyLoanDefaultLtvPercent: 80,
+    policyLoanLtvRatios: { general: 0.7, firstTime: 0.7, localFirstTime: 0.8 },
     ltvQuickPresets: [60, 70, 80] as const,
     dtiQuickPresets: [40, 50, 60] as const,
     overdraftAssumedTermMonths: 60,
@@ -119,6 +123,20 @@ function ltvAmount(collateralValue: number, ratio: number) {
   return Math.floor((collateralValue * Math.round(ratio * 100)) / 100);
 }
 
+/** 정책대출 가정의 담보 비율. 상품별 최대 대출금은 반영하지 않는다. */
+function resolvePolicyLoanLtv(
+  region: HousingRegion,
+  policy: MortgagePolicy,
+  isFirstTime: boolean
+) {
+  const ratios = policy.policyLoanLtvRatios;
+  if (!isFirstTime) return { ratio: ratios.general, label: '정책대출' };
+  return {
+    ratio: isRestrictedArea(region) ? ratios.firstTime : ratios.localFirstTime,
+    label: '정책대출 생애최초',
+  };
+}
+
 /** 담보 시가에 지역·보유 주택·생애최초 비율을 적용한 금액. 선순위 채권은 빼지 않는다. */
 export function resolveLtvLimit({
   region,
@@ -126,12 +144,14 @@ export function resolveLtvLimit({
   ownedHouseCount,
   isFirstTime,
   collateralValue,
+  loanPreset = 'bank',
 }: {
   region: HousingRegion;
   policy?: MortgagePolicy;
   ownedHouseCount: number;
   isFirstTime: boolean;
   collateralValue: number;
+  loanPreset?: MortgageLoanPreset;
 }): { ratio: number; label: string; limit: number } {
   const ratios = policy.ltvRatios;
   const at = (ratio: number, label: string) => ({
@@ -139,6 +159,15 @@ export function resolveLtvLimit({
     label: `${label} ${percentOf(ratio)}`,
     limit: ltvAmount(collateralValue, ratio),
   });
+
+  if (loanPreset === 'policy') {
+    const { ratio, label } = resolvePolicyLoanLtv(
+      region,
+      policy,
+      isFirstTime && Math.floor(ownedHouseCount) <= 0
+    );
+    return at(ratio, label);
+  }
 
   if (Math.floor(ownedHouseCount) > 0) {
     if (!isRestrictedArea(region))
