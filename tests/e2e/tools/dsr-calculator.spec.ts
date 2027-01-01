@@ -13,6 +13,7 @@ test.describe('/tools/dsr-calculator', () => {
     context,
   }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await context.clock.setFixedTime(new Date('2026-12-15T01:00:00Z'));
     await page.goto('/tools/dsr-calculator');
 
     await expect(

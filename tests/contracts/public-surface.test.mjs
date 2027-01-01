@@ -123,7 +123,7 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
   'rent-conversion-calculator':
     '14ebed5359f944e4c084033d061238c3faf3d7ceb4c88426a1283b215577f004',
   'mortgage-limit-calculator':
-    '87a05a8519d59b515829b6dd0d232c3a04a2051ef1d70dbc29e19e409ce5098c',
+    'fe18acaa98f4f1f8348e3ed196465474ab31e714b4d7b958e1bedd44fc2c52fb',
   'acquisition-tax-calculator':
     '1a53ab0cf603b8a737fa485c1f9cb0e97c608eebb2f4c17e79ccf4e209a7765e',
   'brokerage-fee-calculator':
@@ -143,9 +143,9 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
   'subscription-priority-checker':
     'ef9c0b56d4a1b7108c17abdcfc8f51d60ffa552998062002df1372ca27362a76',
   'gift-tax-calculator':
-    '0f0b8c63a1b75522ebd4511fa7791304e34be4d47321b331733d420fb6f5a3d0',
+    '91f9f56ed16ccd565007fc0a2903a4dfa8442b42c9ca96fde20a70b8ef8ab129',
   'inheritance-tax-calculator':
-    'c048e6f761c60ec9e05c6d8d5c7e1b59241f53e9d6bb105ba8e8e1fbc299b212',
+    'fdbfb3f6b9551806437fb6149e6cc0d4b9e20b24a62328ca41c62d64ce8b1832',
   'capital-gains-tax-calculator':
     '59ec341d005ccd30ad885f36efb26026497ffc4efb72e5bcc5b91c2a47f86a6d',
   'holding-tax-calculator':

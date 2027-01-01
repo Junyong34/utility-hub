@@ -5,10 +5,10 @@ export const GIFT_TAX_CALCULATOR_MANIFEST = {
   id: 'gift-tax-calculator',
   name: '증여세 계산기',
   seoTitle:
-    '증여세 계산기 – 2026 부모·자녀 증여공제 및 혼인·출산 공제 세액 계산',
+    '증여세 계산기 – 2027 부모·자녀 증여공제 및 혼인·출산 공제 세액 계산',
   shortName: '증여세',
   description:
-    '2026년 주택 구입자금·현금 증여 시 직계존속 공제(5,000만 원), 혼인·출산 추가공제(1억 원), 10년 합산과 신고세액공제(3%)를 반영해 예상 증여세와 세후 금액을 계산하세요.',
+    '2027년 주택 구입자금·현금 증여 시 직계존속 공제(5,000만 원), 혼인·출산 추가공제(1억 원), 10년 합산과 신고세액공제(3%)를 반영해 예상 증여세와 세후 금액을 계산하세요.',
   publishedAt: '2026-12-13',
   updatedAt: GIFT_TAX_POLICY.checkedAt,
   category: 'calculator',
@@ -17,7 +17,7 @@ export const GIFT_TAX_CALCULATOR_MANIFEST = {
   estimatedTime: 'PT2M',
   keywords: [
     '증여세 계산기',
-    '2026 증여세 계산',
+    '2027 증여세 계산',
     '부모 자녀 증여세 면제 한도',
     '혼인 출산 증여재산공제',
     '직계존속 증여공제 5000만원',

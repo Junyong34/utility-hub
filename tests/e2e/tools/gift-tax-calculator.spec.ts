@@ -41,7 +41,11 @@ test('모바일에서 부모의 증여세와 신고 기한을 확인하고 입�
   await expect(
     result.getByRole('link', { name: '양도소득세 계산기' })
   ).toHaveAttribute('href', '/tools/capital-gains-tax-calculator');
-  await date.fill('2027-01-01');
+  await date.fill('2027-10-15');
+  await submit.press('Enter');
+  await expect(result).toContainText('38,800,000원');
+  await expect(result).toContainText('2028-01-31');
+  await date.fill('2028-01-01');
   await expect(result).not.toContainText('38,800,000원');
   await submit.press('Enter');
   await expect(result).toContainText('아직 지원하지 않는 기간');

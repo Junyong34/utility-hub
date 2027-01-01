@@ -19,7 +19,7 @@ import {
   getMortgagePolicyFor,
   type MortgagePolicy,
   getImprovementTip,
-  resolveLtvRatio,
+  resolveLtvLimit,
   resolvePriceCapLimit,
   type BlockingReason,
   type MortgageIncomeCriterion,
@@ -262,17 +262,18 @@ export function calculateMortgageLimit(
       ? {
           ratio: normalizedCustomLtvPercent / 100,
           label: `직접 설정 ${normalizedCustomLtvPercent}%`,
+          limit: Math.floor(
+            collateralValue * (normalizedCustomLtvPercent / 100)
+          ),
         }
-      : resolveLtvRatio({
+      : resolveLtvLimit({
           region,
           policy: mortgagePolicy,
           ownedHouseCount,
           isFirstTime: input.isFirstTime,
+          collateralValue,
         });
-  const ltvLimit = Math.max(
-    0,
-    Math.floor(collateralValue * ltv.ratio) - seniorDebt
-  );
+  const ltvLimit = Math.max(0, ltv.limit - seniorDebt);
   const priceCapLimit = applyPriceCap
     ? resolvePriceCapLimit({ region, collateralValue, policy: mortgagePolicy })
     : null;

@@ -1,6 +1,6 @@
 import type { ProgressiveTaxBracket } from '../../../../shared/domain/progressive-tax.ts';
 
-// 상속세 및 증여세법 제26조·제56조
+// 상속세 및 증여세법 제26조·제56조. 2027-01-01 시행 개정(법률 제22150호)에서 바뀌지 않았다.
 export const GIFT_TAX_BRACKETS = [
   { from: 0, rate: 0.1 },
   { from: 100_000_000, rate: 0.2 },
@@ -11,8 +11,8 @@ export const GIFT_TAX_BRACKETS = [
 
 export const GIFT_TAX_POLICY = {
   from: '2026-01-01',
-  through: '2026-12-31',
-  checkedAt: '2026-12-13',
+  through: '2027-12-31',
+  checkedAt: '2027-01-01',
   years: 10,
   aggregationMinimum: 10_000_000,
   taxMinimum: 500_000,

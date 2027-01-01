@@ -90,7 +90,7 @@ import {
   MORTGAGE_LIMIT_POLICY,
   calculateMortgageLimit,
   getMortgagePolicyFor,
-  resolveLtvRatio,
+  resolveLtvLimit,
   type MortgageIncomeCriterion,
   type MortgageLimitRepaymentMethod,
   type MortgageLoanPreset,
@@ -927,13 +927,20 @@ export function MortgageLimitCalculatorForm({
     if (!resolvedRegion) {
       return { ratio: 0, label: '지역 선택 필요' };
     }
-    return resolveLtvRatio({
+    return resolveLtvLimit({
       region: resolvedRegion,
       policy: activePolicy ?? undefined,
       ownedHouseCount,
       isFirstTime: ownedHouseCount === 0 && isFirstTime,
+      collateralValue,
     });
-  }, [isFirstTime, ownedHouseCount, resolvedRegion, activePolicy]);
+  }, [
+    isFirstTime,
+    ownedHouseCount,
+    resolvedRegion,
+    activePolicy,
+    collateralValue,
+  ]);
 
   const handleLoanPresetChange = (nextPreset: MortgageLoanPreset) => {
     setLoanPreset(nextPreset);
