@@ -5,13 +5,18 @@ export type MortgageIncomeCriterion = 'dsr' | 'dti';
 export type MortgageLoanPreset = 'bank' | 'policy';
 
 /**
- * 주택담보대출 한도 계산 기준 값 (확인일 2026-12-11).
+ * 주택담보대출 한도 계산 기준 값 (확인일 2027-01-01).
  *
  * - 주택구입목적 주담대 총액 상한(수도권·규제지역) 및 규제지역 LTV 40%:
  *   금융위원회 「대출수요 관리 방안 FAQ」(2025-10-15)
  *   https://www.fsc.go.kr/po020201/85518
  * - 은행업감독규정 LTV 및 DTI 40% 기준:
- *   생애최초 70%, 비규제 무주택 70%, 비규제 유주택 60%, 규제지역 무주택 40%, 규제지역 유주택 0%
+ *   비규제 무주택 70%, 규제지역 무주택 40%, 지방 비규제 유주택 60%
+ * - 수도권·규제지역 추가 구입 0%, 생애최초 70%(지방 비규제는 종전 80% 유지):
+ *   금융위원회 「가계부채 관리 강화 방안」(2025-06-27) https://www.fsc.go.kr/no010101/84824
+ * - 생애최초 80%의 대출한도 6억 원: 금융위원회(2022-07-20) https://www.fsc.go.kr/no010101/78134
+ * - 2027년 시행 변경 발표는 없었다. 2026-12-31 보도도 같은 기준을 현행으로 적었다.
+ *   https://biz.heraldcorp.com/article/10985659
  * - 정책모기지(디딤돌·보금자리론·신생아 특례 등) 참고용 기본값:
  *   생애최초 등 LTV 80%, DTI 60% (상품별 주택가격·소득·최대 대출한도 요건은 별도)
  * - 스트레스 DSR 기준일별 운영방향은 `dsr-calculator/domain/policies.ts`를 재사용합니다.
@@ -20,9 +25,9 @@ export type MortgageLoanPreset = 'bank' | 'policy';
 export const MORTGAGE_POLICY_PERIODS = [
   {
     // 새 시행일의 행을 뒤에 추가한다. 다음 시행일 전날까지 이전 기준을 적용한다.
-    checkedAt: '2026-12-11',
+    checkedAt: '2027-01-01',
     effectiveFrom: '2025-10-16',
-    reviewBy: '2026-12-31',
+    reviewBy: '2027-06-30',
     dtiLimitPercent: 40,
     policyLoanDefaultDtiPercent: 60,
     policyLoanDefaultLtvPercent: 80,
@@ -51,15 +56,26 @@ export const MORTGAGE_POLICY_PERIODS = [
     ],
     ltvRatios: {
       firstTime: 0.7,
+      localFirstTime: 0.8,
       regulatedNoHouse: 0.4,
-      regulatedMultiHouse: 0,
       nonRegulatedNoHouse: 0.7,
-      nonRegulatedMultiHouse: 0.6,
+      restrictedMultiHouse: 0,
+      localMultiHouse: 0.6,
     },
+    /** 지방 생애최초 LTV 80%에 붙는 대출한도. 일반 무주택 70%가 더 크면 그쪽을 쓴다. */
+    localFirstTimeMaxLoan: 600_000_000,
     sources: [
       {
         label: '금융위원회 「대출수요 관리 방안 FAQ」(2025.10.15)',
         url: 'https://www.fsc.go.kr/po020201/85518',
+      },
+      {
+        label: '금융위원회 「가계부채 관리 강화 방안」(2025.6.27)',
+        url: 'https://www.fsc.go.kr/no010101/84824',
+      },
+      {
+        label: '금융위원회 생애최초 LTV 80%·한도 6억 원(2022.7.20)',
+        url: 'https://www.fsc.go.kr/no010101/78134',
       },
       {
         label: '금융위원회 스트레스 DSR 운영방향',
@@ -89,50 +105,65 @@ export function getKstIsoDate(now: Date = new Date()): string {
   return new Date(kstMs).toISOString().slice(0, 10);
 }
 
-export function resolveLtvRatio({
+/** 수도권이거나 규제지역이면 유주택 추가 구입과 생애최초에 강화된 비율을 적용한다. */
+function isRestrictedArea(region: HousingRegion) {
+  return region.isCapitalArea || region.isRegulated;
+}
+
+function percentOf(ratio: number) {
+  return `${Math.round(ratio * 100)}%`;
+}
+
+function ltvAmount(collateralValue: number, ratio: number) {
+  // 0.7 같은 비율의 부동소수점 오차로 1원이 깎이지 않게 정수 비율로 계산한다.
+  return Math.floor((collateralValue * Math.round(ratio * 100)) / 100);
+}
+
+/** 담보 시가에 지역·보유 주택·생애최초 비율을 적용한 금액. 선순위 채권은 빼지 않는다. */
+export function resolveLtvLimit({
   region,
   policy = MORTGAGE_LIMIT_POLICY,
   ownedHouseCount,
   isFirstTime,
+  collateralValue,
 }: {
   region: HousingRegion;
   policy?: MortgagePolicy;
   ownedHouseCount: number;
   isFirstTime: boolean;
-}): { ratio: number; label: string } {
-  const normalizedHouseCount = Math.max(0, Math.floor(ownedHouseCount));
+  collateralValue: number;
+}): { ratio: number; label: string; limit: number } {
+  const ratios = policy.ltvRatios;
+  const at = (ratio: number, label: string) => ({
+    ratio,
+    label: `${label} ${percentOf(ratio)}`,
+    limit: ltvAmount(collateralValue, ratio),
+  });
 
-  if (isFirstTime && normalizedHouseCount === 0) {
-    return {
-      ratio: policy.ltvRatios.firstTime,
-      label: `생애최초 ${policy.ltvRatios.firstTime * 100}%`,
-    };
+  if (Math.floor(ownedHouseCount) > 0) {
+    if (!isRestrictedArea(region))
+      return at(ratios.localMultiHouse, '비규제 유주택');
+    return at(
+      ratios.restrictedMultiHouse,
+      region.isRegulated ? '규제지역 유주택' : '수도권 유주택'
+    );
   }
 
-  if (region.isRegulated) {
-    if (normalizedHouseCount === 0) {
-      return {
-        ratio: policy.ltvRatios.regulatedNoHouse,
-        label: `규제지역 무주택 ${policy.ltvRatios.regulatedNoHouse * 100}%`,
-      };
-    }
+  if (isFirstTime && isRestrictedArea(region))
+    return at(ratios.firstTime, '생애최초');
 
-    return {
-      ratio: policy.ltvRatios.regulatedMultiHouse,
-      label: `규제지역 유주택 ${policy.ltvRatios.regulatedMultiHouse * 100}%`,
-    };
-  }
+  const general = region.isRegulated
+    ? at(ratios.regulatedNoHouse, '규제지역 무주택')
+    : at(ratios.nonRegulatedNoHouse, '비규제 무주택');
+  if (!isFirstTime) return general;
 
-  if (normalizedHouseCount === 0) {
-    return {
-      ratio: policy.ltvRatios.nonRegulatedNoHouse,
-      label: `비규제 무주택 ${policy.ltvRatios.nonRegulatedNoHouse * 100}%`,
-    };
-  }
-
+  const firstTime = at(ratios.localFirstTime, '생애최초');
+  if (firstTime.limit <= policy.localFirstTimeMaxLoan) return firstTime;
+  if (general.limit >= policy.localFirstTimeMaxLoan) return general;
   return {
-    ratio: policy.ltvRatios.nonRegulatedMultiHouse,
-    label: `비규제 유주택 ${policy.ltvRatios.nonRegulatedMultiHouse * 100}%`,
+    ...firstTime,
+    label: `${firstTime.label}, 최대 ${policy.localFirstTimeMaxLoan / 100_000_000}억 원`,
+    limit: policy.localFirstTimeMaxLoan,
   };
 }
 
@@ -202,7 +233,7 @@ export function describeLtvRatios(
   policy: MortgagePolicy = MORTGAGE_LIMIT_POLICY
 ): string {
   const ratios = policy.ltvRatios;
-  return `무주택 기준 규제지역 ${ratios.regulatedNoHouse * 100}%, 비규제지역 ${ratios.nonRegulatedNoHouse * 100}%, 생애최초 ${ratios.firstTime * 100}%`;
+  return `무주택 기준 규제지역 ${percentOf(ratios.regulatedNoHouse)}, 비규제지역 ${percentOf(ratios.nonRegulatedNoHouse)}, 생애최초 수도권·규제지역 ${percentOf(ratios.firstTime)}, 지방 ${percentOf(ratios.localFirstTime)}`;
 }
 export function describePriceCaps(
   policy: MortgagePolicy = MORTGAGE_LIMIT_POLICY

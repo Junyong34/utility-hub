@@ -58,7 +58,7 @@ export function calculateInheritanceTax(input: InheritanceInput) {
   const deadline = getTaxFilingDeadline(date, 6);
   if (!deadline || date < policy.from || date > policy.through)
     return unsupported(
-      '아직 지원하지 않는 기간이거나 잘못된 날짜예요. 2026년 상속개시일을 입력하세요.'
+      '아직 지원하지 않는 기간이거나 잘못된 날짜예요. 2026~2027년 상속개시일을 입력하세요.'
     );
   if (scope !== 'ordinary')
     return unsupported(

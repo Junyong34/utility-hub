@@ -42,7 +42,7 @@ export function calculateGiftTax(input: GiftTaxInput) {
   const deadline = getTaxFilingDeadline(date, policy.filingMonths);
   if (!deadline || date < policy.from || date > policy.through)
     return unsupported(
-      '아직 지원하지 않는 기간입니다. 2026년의 유효한 증여일을 입력하세요.'
+      '아직 지원하지 않는 기간입니다. 2026~2027년의 유효한 증여일을 입력하세요.'
     );
   const ancestor = isAncestor(relationship);
   if (
