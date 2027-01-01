@@ -60,8 +60,8 @@ export const SHELF_VIEWS: readonly Collection[] = [
   ...COLLECTIONS,
 ];
 
-/** 전체는 인형이 너무 작게 보여 첫 묶음부터 보여 준다. */
-export const FIRST_SHELF_VIEW = SHELF_VIEWS[1];
+/** 모은 것을 한눈에 보도록 전체부터 보여 준다. */
+export const FIRST_SHELF_VIEW = SHELF_VIEWS[0];
 
 /** 그중에서 모은 종류의 수 */
 export function countCollected(
