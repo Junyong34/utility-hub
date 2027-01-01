@@ -16,7 +16,7 @@ const CANDY = [
 ];
 
 /** 점 사이를 네 토막으로 나눠 둥글게 잇는다. */
-function smooth(points) {
+export function smooth(points) {
   const at = index => points[Math.min(points.length - 1, Math.max(0, index))];
   const isClosed =
     Math.hypot(

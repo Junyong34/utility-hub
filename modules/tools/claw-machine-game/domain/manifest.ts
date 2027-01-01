@@ -1,4 +1,5 @@
 import type { ToolManifest } from '../../../../shared/contracts/tool-manifest.ts';
+import { DOLL_IDS } from './dolls.ts';
 import { MACHINES } from './machines.ts';
 
 const machines = Object.values(MACHINES);
@@ -11,7 +12,7 @@ export const CLAW_MACHINE_GAME_MANIFEST = {
   shortName: '인형뽑기',
   breadcrumbLabel: '인형뽑기 게임',
   publishedAt: '2026-12-29',
-  updatedAt: '2026-12-31',
+  updatedAt: '2027-01-01',
   description:
     '설치 없이 브라우저에서 바로 하는 무료 3D 인형뽑기 게임입니다. 집게를 옮기고 돌려 직접 조준하고, 놓치면 이유를 알려 주어 연습하기 좋습니다. 가입과 결제가 없습니다.',
   keywords: [
@@ -30,9 +31,9 @@ export const CLAW_MACHINE_GAME_MANIFEST = {
   features: [
     '설치와 가입 없이 브라우저에서 바로 시작',
     '확률 대신 물리 계산으로 정해지는 결과',
-    `알파벳, 가나다, 간식, 탈것처럼 테마가 다른 뽑기 기계 ${machines.length}대를 가게에서 골라 하기`,
+    `알파벳, 가나다, 숫자, 간식, 탈것처럼 테마가 다른 뽑기 기계 ${machines.length}대를 가게에서 골라 하기`,
     `인형 개수 ${Math.min(...dollCounts)}개부터 ${Math.max(...dollCounts)}개, 난이도 세 가지 설정`,
-    '뽑은 인형 69종을 채우는 진열장',
+    `뽑은 인형 ${DOLL_IDS.length}종을 채우는 진열장`,
     '앞, 옆, 위로 시점을 바꿔 가며 조준',
     '놓친 이유와 다음에 바꿀 점 안내',
   ],

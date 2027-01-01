@@ -3,6 +3,8 @@ import {
   DINOS,
   FOREST_FRIENDS,
   LETTERS,
+  NUMBERS,
+  PLUSH_NUMBERS,
   SNACKS,
   SYLLABLES,
   VEHICLES,
@@ -38,6 +40,7 @@ export type WallArt =
   | 'hills'
   | 'letters'
   | 'syllables'
+  | 'numbers'
   | 'bubbles'
   | 'houses'
   | 'icing'
@@ -221,6 +224,42 @@ const DEFINITIONS = {
       accent: '#fbdf87',
       art: 'syllables',
       floor: '#ffe9a9',
+    },
+  },
+  'medium-number': {
+    ...MEDIUM,
+    name: '숫자뽑기',
+    summary: '0부터 10까지 블록 숫자예요',
+    dollIds: NUMBERS,
+    dollCounts: [11, 22],
+    defaultDollCount: 22,
+    theme: {
+      body: '#8a5be0',
+      deep: '#6a3fbd',
+      sign: WHITE,
+      light: '#f0e6ff',
+      wall: ['#e9defc', '#fff6e4'],
+      accent: '#cdb6f4',
+      art: 'numbers',
+      floor: '#e0d3f5',
+    },
+  },
+  'medium-plush': {
+    ...MEDIUM,
+    name: '곰돌이숫자',
+    summary: '0부터 10까지 곰돌이 귀 숫자예요',
+    dollIds: PLUSH_NUMBERS,
+    dollCounts: [11, 22],
+    defaultDollCount: 22,
+    theme: {
+      body: '#b9774a',
+      deep: '#935a33',
+      sign: WHITE,
+      light: '#fff0dc',
+      wall: ['#ffe6cc', '#fff8ec'],
+      accent: '#f3c79a',
+      art: 'numbers',
+      floor: '#f6dcbc',
     },
   },
   'medium-beans': {

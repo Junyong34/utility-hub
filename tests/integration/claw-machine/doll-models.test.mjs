@@ -11,7 +11,7 @@ import {
 const MAX_TRIANGLES = 5000;
 const MAX_MACHINE_TRIANGLES = 135_000;
 /** 서버가 이 파일을 압축하지 않아 받는 크기가 그대로 이만큼이다. */
-const MAX_BYTES = 1_300_000;
+const MAX_BYTES = 1_650_000;
 
 test('모든 인형에 휴대폰 한도 안의 3D 모델이 하나씩 있다', () => {
   const file = readFileSync(

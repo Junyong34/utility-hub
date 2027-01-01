@@ -159,7 +159,7 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
   'mortgage-refinance-calculator':
     '5d5f523c9e5f0a45edf6d5421db37220848db273acc7c888dd1938757948999b',
   'claw-machine-game':
-    'ff81e4dd1775c3fabaf040ddd073d6efa18441dae3b0cd2049b9381dbc8ea801',
+    '06f35b97158e7a62ef9c3645f0531fa654d8550b800b8f7fff1485235b100bc2',
 };
 
 function listFiles(directory) {

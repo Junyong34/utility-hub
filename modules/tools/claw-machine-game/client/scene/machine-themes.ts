@@ -1,5 +1,6 @@
 import { CanvasTexture, SRGBColorSpace } from 'three';
 
+import { DIGIT_KEYS } from '../../domain/letters.ts';
 import type { MachineTheme, WallArt } from '../../domain/machines.ts';
 
 const WHITE = '#ffffff';
@@ -89,7 +90,7 @@ function scatter(columns: number, rows: number) {
 
 function writeAll(
   context: CanvasRenderingContext2D,
-  letters: string,
+  letters: string | readonly string[],
   family: string
 ) {
   context.textAlign = 'center';
@@ -121,6 +122,8 @@ const DRAW: Readonly<
     writeAll(context, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', family),
   syllables: (context, family) =>
     writeAll(context, '가나다라마바사아자차카타파하', family),
+  numbers: (context, family) =>
+    writeAll(context, DIGIT_KEYS.map(String), family),
   bubbles(context) {
     context.globalAlpha = 0.55;
     for (const [x, y, radius] of [

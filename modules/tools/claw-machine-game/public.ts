@@ -5,8 +5,11 @@ export { DOLLS, DOLL_IDS } from './domain/dolls.ts';
 export {
   ALPHABET,
   ALPHABET_KEYS,
+  DIGITS,
+  DIGIT_KEYS,
   HANGUL,
   HANGUL_KEYS,
+  ROUND_DIGITS,
   STROKE_RADIUS,
 } from './domain/letters.ts';
 export type {

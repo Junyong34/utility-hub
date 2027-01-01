@@ -181,14 +181,14 @@ export function createFacadeGeometry(): BufferGeometry {
   return parts.merge();
 }
 
-export const SHELF_COLUMNS = 8;
-export const SHELF_ROWS = 9;
-const SHELF_ROW_HEIGHT = 1.72;
+export const SHELF_COLUMNS = 10;
+export const SHELF_ROWS = 10;
+const SHELF_ROW_HEIGHT = 1.55;
 const SHELF_BOTTOM = FLOOR_Y + 1.1;
 const SHELF_DEPTH = 1.9;
 const SLOT_WIDTH = (SHELF_WIDTH - 0.3) / SHELF_COLUMNS;
 /** 한 칸에 들어가는 인형의 최대 너비와 높이 */
-export const SLOT_ROOM = { width: 1.12, height: 1.26 } as const;
+export const SLOT_ROOM = { width: 1.02, height: 1.12 } as const;
 
 /** 진열장 칸의 바닥 가운데. 위 칸부터 센다. */
 export function shelfSlot(index: number): Triple {
