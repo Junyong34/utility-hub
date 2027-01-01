@@ -9,6 +9,7 @@ export {
   DIGIT_KEYS,
   HANGUL,
   HANGUL_KEYS,
+  ROUND_DIGITS,
   STROKE_RADIUS,
 } from './domain/letters.ts';
 export type {

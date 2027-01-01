@@ -30,9 +30,11 @@ const SETTLE_STEPS = 900;
 const LAYOUTS_PER_COUNT = 3;
 /** 쏟다가 출구로 굴러떨어지는 몫만큼 더 넣는다. */
 const SPARE_FROM = { small: 18, medium: 18, large: 6 }[MACHINE.size];
-/** 글자는 한 개씩만 넣는다. 더 넣었다 빼면 빠지는 글자가 생긴다. */
-const IS_ONE_EACH = MACHINE.dollIds.length === MACHINE.defaultDollCount;
-const SPARE = IS_ONE_EACH ? 0 : 3;
+/** 글자와 숫자는 종류마다 같은 수를 넣는다. 더 넣었다 빼면 빠지는 글자가 생긴다. */
+const IS_EVEN = [1, 2].includes(
+  MACHINE.defaultDollCount / MACHINE.dollIds.length
+);
+const SPARE = IS_EVEN ? 0 : 3;
 /** 가득 채운 기계의 인형은 작고 둥글어서 더 촘촘히 떨어뜨린다. */
 const IS_FULL = MACHINE.defaultDollCount > 30;
 const { chute, dollScale } = MACHINE;

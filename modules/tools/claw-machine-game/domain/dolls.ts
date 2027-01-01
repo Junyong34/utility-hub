@@ -5,6 +5,7 @@ import {
   DIGIT_KEYS,
   HANGUL,
   HANGUL_KEYS,
+  ROUND_DIGITS,
   strokeColliders,
   type AlphabetKey,
   type DigitKey,
@@ -64,6 +65,7 @@ export const VEHICLES = [
 export const LETTERS = ALPHABET_KEYS.map(key => `letter-${key}` as const);
 export const SYLLABLES = HANGUL_KEYS.map(key => `hangul-${key}` as const);
 export const NUMBERS = DIGIT_KEYS.map(key => `number-${key}` as const);
+export const PLUSH_NUMBERS = DIGIT_KEYS.map(key => `plush-${key}` as const);
 
 type FigureId =
   | (typeof DINOS)[number]
@@ -75,7 +77,8 @@ export type DollId =
   | FigureId
   | `letter-${AlphabetKey}`
   | `hangul-${HangulKey}`
-  | `number-${DigitKey}`;
+  | `number-${DigitKey}`
+  | `plush-${DigitKey}`;
 
 /** 진열장에 놓인 순서 */
 export const DOLL_IDS: readonly DollId[] = [
@@ -87,6 +90,7 @@ export const DOLL_IDS: readonly DollId[] = [
   ...LETTERS,
   ...SYLLABLES,
   ...NUMBERS,
+  ...PLUSH_NUMBERS,
 ];
 
 export interface DollSpec {
@@ -164,12 +168,24 @@ const NUMBER_SPECS = Object.fromEntries<DollSpec>(
     `number-${key}`,
     {
       id: `number-${key}`,
-      name: `숫자 ${key}`,
+      name: `블록 숫자 ${key}`,
       mass: 0.8,
       colliders: strokeColliders(DIGITS[key]),
     },
   ])
 ) as Record<`number-${DigitKey}`, DollSpec>;
+
+const PLUSH_NUMBER_SPECS = Object.fromEntries<DollSpec>(
+  DIGIT_KEYS.map(key => [
+    `plush-${key}`,
+    {
+      id: `plush-${key}`,
+      name: `곰돌이 숫자 ${key}`,
+      mass: 0.8,
+      colliders: strokeColliders(ROUND_DIGITS[key]),
+    },
+  ])
+) as Record<`plush-${DigitKey}`, DollSpec>;
 
 /**
  * 집게가 걸릴 부위만 단순 도형으로 만든다. 볼과 눈 같은 장식은 뺀다.
@@ -456,4 +472,5 @@ export const DOLLS: Readonly<Record<DollId, DollSpec>> = {
   ...LETTER_SPECS,
   ...SYLLABLE_SPECS,
   ...NUMBER_SPECS,
+  ...PLUSH_NUMBER_SPECS,
 };

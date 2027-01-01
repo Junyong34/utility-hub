@@ -40,7 +40,8 @@ test('묶음별로 모은 수를 세고, 모든 인형이 한 묶음에만 속�
       { name: '탈것', count: 0, total: 10 },
       { name: '알파벳', count: 2, total: 26 },
       { name: '가나다', count: 1, total: 14 },
-      { name: '숫자', count: 1, total: 10 },
+      { name: '블록 숫자', count: 1, total: 11 },
+      { name: '곰돌이 숫자', count: 0, total: 11 },
     ]
   );
 });

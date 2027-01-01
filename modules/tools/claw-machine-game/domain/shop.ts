@@ -4,6 +4,7 @@ import {
   FOREST_FRIENDS,
   LETTERS,
   NUMBERS,
+  PLUSH_NUMBERS,
   SNACKS,
   SYLLABLES,
   VEHICLES,
@@ -45,7 +46,8 @@ export const COLLECTIONS: readonly {
   { name: '탈것', dollIds: VEHICLES },
   { name: '알파벳', dollIds: LETTERS },
   { name: '가나다', dollIds: SYLLABLES },
-  { name: '숫자', dollIds: NUMBERS },
+  { name: '블록 숫자', dollIds: NUMBERS },
+  { name: '곰돌이 숫자', dollIds: PLUSH_NUMBERS },
 ];
 
 /** 묶음마다 몇 종을 모았는지 */

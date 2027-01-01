@@ -14,9 +14,9 @@ export const onFace = (model, x, y, lift = 0) => {
 };
 
 /** 반짝이는 동그란 눈 한 쌍 */
-export function addEyes(model, x, y, size) {
+export function addEyes(model, x, y, size, center = 0) {
   for (const side of [1, -1]) {
-    const point = onFace(model, side * x, y, -size * 0.12);
+    const point = onFace(model, center + side * x, y, -size * 0.12);
     const normal = model.n(...point);
     model.balls.push([
       point,
@@ -27,9 +27,9 @@ export function addEyes(model, x, y, size) {
 }
 
 /** 볼 터치. 칠하면 삼각형이 적을 때 각져 보여서 얇은 원반을 얹는다. */
-export function addBlush(model, x, y, size) {
+export function addBlush(model, x, y, size, center = 0) {
   for (const side of [1, -1]) {
-    const point = onFace(model, side * x, y, -size * 0.12);
+    const point = onFace(model, center + side * x, y, -size * 0.12);
     const normal = model.n(...point);
     model.blushes.push([
       point,
@@ -49,13 +49,16 @@ export function addCurve(model, points, radius, color) {
 }
 
 /** 코에서 양쪽으로 갈라지는 입 */
-export function addMouth(model, y, width, color, radius = 0.013) {
+export function addMouth(model, y, width, color, radius = 0.013, center = 0) {
   for (const side of [1, -1])
     addCurve(
       model,
       Array.from({ length: 9 }, (_, index) => {
         const t = index / 8;
-        return [side * t * width, y - Math.sin(t * Math.PI) * width * 0.42];
+        return [
+          center + side * t * width,
+          y - Math.sin(t * Math.PI) * width * 0.42,
+        ];
       }),
       radius,
       color
