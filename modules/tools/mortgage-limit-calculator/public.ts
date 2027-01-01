@@ -9,7 +9,7 @@ export {
   getBlockingReasonLabel,
   getImprovementTip,
   getKstIsoDate,
-  resolveLtvRatio,
+  resolveLtvLimit,
   resolvePriceCapLimit,
   type BlockingReason,
   type MortgageIncomeCriterion,

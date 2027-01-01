@@ -1012,7 +1012,7 @@ export function PurchaseReportWorkspace() {
                     <option value="none">해당 없음</option>
                     {input.ownedHouseCount === 0 ? (
                       <option value="first-time">
-                        생애최초 주택 구입 (LTV 70% · 취득세 감면 검토)
+                        생애최초 주택 구입 (담보 비율·취득세 감면 검토)
                       </option>
                     ) : null}
                     <option value="newborn">

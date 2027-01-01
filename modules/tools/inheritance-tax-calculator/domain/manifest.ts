@@ -1,4 +1,5 @@
 import type { ToolManifest } from '../../../../shared/contracts/tool-manifest.ts';
+import { INHERITANCE_TAX_POLICY } from './policies.ts';
 
 export const INHERITANCE_TAX_CALCULATOR_MANIFEST = {
   id: 'inheritance-tax-calculator',
@@ -11,7 +12,7 @@ export const INHERITANCE_TAX_CALCULATOR_MANIFEST = {
   category: 'calculator',
   icon: 'Calculator',
   publishedAt: '2026-12-13',
-  updatedAt: '2026-12-13',
+  updatedAt: INHERITANCE_TAX_POLICY.checkedAt,
   applicationCategory: 'FinanceApplication',
   estimatedTime: 'PT2M',
   keywords: [
