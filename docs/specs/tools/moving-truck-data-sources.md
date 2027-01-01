@@ -1,6 +1,6 @@
 # 이삿짐 톤수 계산기 데이터 출처
 
-[상세 스펙](./moving-truck-calculator.md) · [전체 개발 계획](../../plans/2026-12-24-moving-truck-calculator-plan.md)
+[상세 스펙](./moving-truck-calculator.md) · [화면 스펙](./moving-truck-calculator-screen.md)
 
 - 확인일: 2026-12-24~25. 데이터 버전: `2026-12-25.2`
 - 직접 연 페이지에서 확인한 값만 데이터에 넣었다. 검색 결과 요약에만 나온 값은 쓰지 않았다.

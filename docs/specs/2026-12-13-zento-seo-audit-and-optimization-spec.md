@@ -25,7 +25,7 @@ Zento는 `2026-12-10` 주거·생활비 플랫폼 전환 이후 핵심 기술적
 4. **블로그 카테고리 메타데이터 일반화, 크롤링 링크 부재 및 마크다운 누수** (`Priority: High`)
    - `/blog/[category]`가 전 카테고리 동일한 일반 템플릿 메타데이터와 `ItemList` 스키마 부재 상태이며, `/blog`의 `CategoryFilter`가 `<button>`으로만 동작해 크롤러가 카테고리 허브로 이동하기 어렵다. 또한 `content/posts/ai-image-creator/sample-prompt.md`에 본문 중복 `# H1`과 편집 프롬프트 잔재(`## JSON-LD`, `## Humanizer 검수 결과`, `## 최종 체크리스트`)가 노출되고 있다.
 5. **PWA 매니페스트 404 아이콘·RSS XML 비규격·구조화 데이터 보강** (`Priority: Medium`)
-   - `public/asset/manifest.json`의 `"name": "App"`과 존재하지 않는 `/android-icon-*.png` 6개 경로, `app/layout.tsx`의 `sizes="192x192"` 크기 불일치(실제 48×48), `app/rss.xml/route.ts` XML 이스케이프 누락 및 비표준 `<author>`, `/` `WebPage` 및 `/moving` `HowTo` 스키마 부재, 블로그 페이지 내 중복 `<footer>` 랜드마크.
+   - `public/asset/manifest.json`의 `"name": "App"`과 존재하지 않는 `/android-icon-*.png` 6개 경로, `app/(site)/layout.tsx`의 `sizes="192x192"` 크기 불일치(실제 48×48), `app/rss.xml/route.ts` XML 이스케이프 누락 및 비표준 `<author>`, `/` `WebPage` 및 `/moving` `HowTo` 스키마 부재, 블로그 페이지 내 중복 `<footer>` 랜드마크.
 
 ### 1.3 사용자 확정 전략 결정 사항
 
@@ -44,19 +44,19 @@ Zento는 `2026-12-10` 주거·생활비 플랫폼 전환 이후 핵심 기술적
 
 - **Issue**: `/tools/lotto/round/1~1253`(1,202개 SSG 경로)이 `index, follow` 상태로 남아 있으며, 화면에 `"데이터: 샘플"`, `/tools/lotto/stats`에 `"2009년 ~ 2023년 회차 데이터"`가 하드코딩되어 있다.
 - **Impact**: High (주거·부동산 중심 도메인에서 1,200여 개 박약한 로또 회차 페이지가 색인 경쟁력 및 크롤링 품질 신호를 희석; 부정확한 연도·샘플 표기로 E-E-A-T 훼손)
-- **Evidence**: `app/tools/lotto/round/[round]/page.tsx`, `app/tools/lotto/stats/page.tsx`, `lib/lotto/lotto_draws.json` (1회 2002년 ~ 1253회 2026년, `source: "동행복권"`, 총 1,202건 확인)
+- **Evidence**: `app/(site)/tools/lotto/round/[round]/page.tsx`, `app/(site)/tools/lotto/stats/page.tsx`, `lib/lotto/lotto_draws.json` (1회 2002년 ~ 1253회 2026년, `source: "동행복권"`, 총 1,202건 확인)
 - **Fix**:
-  1. `app/tools/lotto/round/[round]/page.tsx` 메타데이터에 `robots: { index: false, follow: true }` 적용.
+  1. `app/(site)/tools/lotto/round/[round]/page.tsx` 메타데이터에 `robots: { index: false, follow: true }` 적용.
   2. 회차 페이지 상단 문구를 `추첨 연도: {roundData.drawYear}년 · 출처: {roundData.source ?? '동행복권'}`로 수정.
   3. `/tools/lotto/stats` 페이지의 데이터 기준 안내를 `rounds` 배열에서 실제 최소/최대 연도(`2002년 ~ 2026년`)와 회차 수(`1,202개 회차`), `동행복권 당첨 데이터`로 동적 표기.
 - **Priority**: 1 (Critical)
 
 ### T-02. PWA Web App Manifest 및 아이콘 크기 불일치·404 경로
 
-- **Issue**: `public/asset/manifest.json`의 `"name"`이 `"App"`이고, 선언된 6개 아이콘 경로(`/android-icon-36x36.png` ~ `/android-icon-192x192.png`) 모두 실제 `public/` 루트에 존재하지 않아 404가 발생한다. `app/layout.tsx`의 `<link rel="icon" sizes="192x192" href="/asset/android-icon-48x48.png" />`도 실제 48×48px 파일을 192×192로 선언하고 있다.
+- **Issue**: `public/asset/manifest.json`의 `"name"`이 `"App"`이고, 선언된 6개 아이콘 경로(`/android-icon-36x36.png` ~ `/android-icon-192x192.png`) 모두 실제 `public/` 루트에 존재하지 않아 404가 발생한다. `app/(site)/layout.tsx`의 `<link rel="icon" sizes="192x192" href="/asset/android-icon-48x48.png" />`도 실제 48×48px 파일을 192×192로 선언하고 있다.
 - **Impact**: Medium (브라우저·검색엔진 파비콘/PWA 메타 수집 오류 및 불필요한 404 로그)
-- **Evidence**: `public/asset/manifest.json`, `app/layout.tsx`, `sips -g pixelWidth -g pixelHeight public/asset/*.png` 실행 결과 (`android-icon-48x48.png` 48×48, `apple-icon.png` 192×192, `apple-icon-152x152.png` 152×152, `logo.png` 1024×1024)
-- **Fix**: `manifest.json`을 Zento 한국어 앱 정보 및 실존하는 `/asset/*.png` 아이콘 경로·실제 픽셀 크기로 교체하고, `app/layout.tsx` 아이콘 선언도 실제 크기에 맞춘다.
+- **Evidence**: `public/asset/manifest.json`, `app/(site)/layout.tsx`, `sips -g pixelWidth -g pixelHeight public/asset/*.png` 실행 결과 (`android-icon-48x48.png` 48×48, `apple-icon.png` 192×192, `apple-icon-152x152.png` 152×152, `logo.png` 1024×1024)
+- **Fix**: `manifest.json`을 Zento 한국어 앱 정보 및 실존하는 `/asset/*.png` 아이콘 경로·실제 픽셀 크기로 교체하고, `app/(site)/layout.tsx` 아이콘 선언도 실제 크기에 맞춘다.
 - **Priority**: 2 (Medium)
 
 ### T-03. RSS 2.0 XML 이스케이프 누락 및 비표준 `<author>` 형식
@@ -72,7 +72,7 @@ Zento는 `2026-12-10` 주거·생활비 플랫폼 전환 이후 핵심 기술적
 - **Issue**: `SITE_VERIFICATION_CONFIG`에 `naver`만 있고 Google Search Console HTML 메타 태그용 환경변수 연결이 주석 처리되어 있다.
 - **Impact**: Low–Medium (도메인 DNS 외 메타태그 검증 필요 시 배포 코드 수정 없이 적용 불가)
 - **Evidence**: `config/site.ts`, `config/env/public.ts`, `lib/seo/metadata.ts` lines 100–105
-- **Fix**: `config/env/public.ts`에서 선택적 `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`을 읽어 `SITE_VERIFICATION_CONFIG.google`에 노출하고, 값이 설정된 경우에만 `app/layout.tsx` `<head>`에 `<meta name="google-site-verification" ... />`를 렌더링한다.
+- **Fix**: `config/env/public.ts`에서 선택적 `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`을 읽어 `SITE_VERIFICATION_CONFIG.google`에 노출하고, 값이 설정된 경우에만 `app/(site)/layout.tsx` `<head>`에 `<meta name="google-site-verification" ... />`를 렌더링한다.
 - **Priority**: 4 (Low)
 
 ### T-05. 페이지네이션 대체 링크 처리 점검
@@ -100,12 +100,12 @@ Zento는 `2026-12-10` 주거·생활비 플랫폼 전환 이후 핵심 기술적
 ### S-02. 핵심 허브 페이지 JSON-LD 누락 및 `ItemList` 이미지 버그
 
 - **Issue**:
-  1. 홈 `/` (`app/page.tsx`)에 `WebPage` 스키마가 없다.
+  1. 홈 `/` (`app/(site)/page.tsx`)에 `WebPage` 스키마가 없다.
   2. `Organization`과 `WebSite` 스키마(`lib/seo/structured-data.ts`)에 `@id` 연결이 없다.
   3. `/moving` 4단계 이사 체크리스트에 `HowTo` 스키마가 없다.
   4. `/blog/[category]`에 `ItemList` 스키마가 없으며, `createItemListSchema`가 `post.ogImage`를 `resolveBlogPostOgImage()` 없이 단순 문자열 결합(`SITE_CONFIG.url + post.ogImage`)해 동적 `/api/og/blog/...` 이미지나 `http` URL 처리가 불완전하다.
 - **Impact**: Medium
-- **Evidence**: `app/page.tsx`, `app/moving/page.tsx`, `app/blog/[category]/page.tsx`, `lib/seo/structured-data.ts` lines 22–46, 292–315
+- **Evidence**: `app/(site)/page.tsx`, `app/(site)/moving/page.tsx`, `app/(site)/blog/[category]/page.tsx`, `lib/seo/structured-data.ts` lines 22–46, 292–315
 - **Fix**:
   - `Organization`(`#organization`)·`WebSite`(`#website`) `@id` 부여
   - `/`에 `WebPage` JSON-LD 추가
@@ -119,7 +119,7 @@ Zento는 `2026-12-10` 주거·생활비 플랫폼 전환 이후 핵심 기술적
 
 ### 4.1 Title & Metadata Audit Table (Sections & Blog Categories)
 
-> **규칙**: `app/layout.tsx`의 `template: '%s | Zento'`가 자동 적용되므로, 아래 Proposed title에는 `| Zento` 접미사를 중복 기재하지 않는다. 핵심 검색 키워드를 앞쪽에 배치한다.
+> **규칙**: `app/(site)/layout.tsx`의 `template: '%s | Zento'`가 자동 적용되므로, 아래 Proposed title에는 `| Zento` 접미사를 중복 기재하지 않는다. 핵심 검색 키워드를 앞쪽에 배치한다.
 
 | Page / Route                 | Current title                                             | Proposed title                                                          | Reason                                                                 |
 | ---------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -170,9 +170,9 @@ Zento는 `2026-12-10` 주거·생활비 플랫폼 전환 이후 핵심 기술적
 
 ### 4.3 On-Page & 시맨틱 HTML 결함
 
-- **중복 `<footer>` 랜드마크**: `app/layout.tsx`가 전역 `<SiteFooter />`를 렌더링하는 상태에서 `app/blog/page.tsx`, `app/blog/[category]/page.tsx`, `app/blog/[category]/[slug]/page.tsx`가 별도 하단 `<footer>`를 중복 렌더링한다 → 블로그 페이지 내부 중복 `<footer>` 제거.
-- **`/benefits` 오탈자 및 dead copy**: `components/benefits/BenefitsHub.tsx` 내 `"카테고리별 는 먼저 열어두고"`, `app/benefits/page.tsx`의 `"육아 혜택 입니다."`, 종료된 `"장소를 고른 뒤"`, `"홈과 places 흐름을 이어받아"`, `"장소와 도구 다음 단계"` 표현을 `생활·육아·주거 혜택·지원금` 맥락으로 교체하고 주거·세제 정책 도구 링크 섹션을 추가한다.
-- **`/faq` 카탈로그 불일치**: `app/faq/page.tsx`의 `FINANCE_TOOL_FAQ_GROUPS`가 17개 부동산·금융 계산기 중 5개만 표시하고 `빠른 이동` 링크도 구 도구 7개에 머물러 있다 → 전체 17개 부동산·금융 도구 + `pomodoro` FAQ 및 주요 허브·도구 링크로 확장한다.
+- **중복 `<footer>` 랜드마크**: `app/(site)/layout.tsx`가 전역 `<SiteFooter />`를 렌더링하는 상태에서 `app/(site)/blog/page.tsx`, `app/(site)/blog/[category]/page.tsx`, `app/(site)/blog/[category]/[slug]/page.tsx`가 별도 하단 `<footer>`를 중복 렌더링한다 → 블로그 페이지 내부 중복 `<footer>` 제거.
+- **`/benefits` 오탈자 및 dead copy**: `components/benefits/BenefitsHub.tsx` 내 `"카테고리별 는 먼저 열어두고"`, `app/(site)/benefits/page.tsx`의 `"육아 혜택 입니다."`, 종료된 `"장소를 고른 뒤"`, `"홈과 places 흐름을 이어받아"`, `"장소와 도구 다음 단계"` 표현을 `생활·육아·주거 혜택·지원금` 맥락으로 교체하고 주거·세제 정책 도구 링크 섹션을 추가한다.
+- **`/faq` 카탈로그 불일치**: `app/(site)/faq/page.tsx`의 `FINANCE_TOOL_FAQ_GROUPS`가 17개 부동산·금융 계산기 중 5개만 표시하고 `빠른 이동` 링크도 구 도구 7개에 머물러 있다 → 전체 17개 부동산·금융 도구 + `pomodoro` FAQ 및 주요 허브·도구 링크로 확장한다.
 
 ---
 
@@ -181,7 +181,7 @@ Zento는 `2026-12-10` 주거·생활비 플랫폼 전환 이후 핵심 기술적
 ### C-01. `/blog` 카테고리 허브 크롤링 링크 부재
 
 - **Issue**: `components/blog/CategoryFilter.tsx`가 카테고리 탭을 `<button>`으로만 렌더링해 `/blog`에서 `/blog/[category]`로 이어지는 실제 `<a href>` 내부 링크가 없다(크롤러 발견 경로가 사이트맵과 상세 글 브레드크럼에만 의존).
-- **Fix**: `BlogContent.tsx`에 크롤링 가능한 카테고리 페이지 `<Link href={/blog/${category.slug}}>` 내비게이션(`aria-label="블로그 카테고리 페이지"`)과 `app/blog/page.tsx` `<noscript>` 카테고리 목록을 추가한다.
+- **Fix**: `BlogContent.tsx`에 크롤링 가능한 카테고리 페이지 `<Link href={/blog/${category.slug}}>` 내비게이션(`aria-label="블로그 카테고리 페이지"`)과 `app/(site)/blog/page.tsx` `<noscript>` 카테고리 목록을 추가한다.
 
 ### C-02. 홈 `/` 부동산 계산기 그룹 노출 제한
 
@@ -197,7 +197,7 @@ Zento는 `2026-12-10` 주거·생활비 플랫폼 전환 이후 핵심 기술적
 
 ### C-04. 주거/금융 가이드 ↔ 신규 부동산 계산기 양방향 내부 링크 부족
 
-- **Issue**: 기존 부동산 가이드(`content/posts/investment/*.md`)는 대부분 `home-buying-funds-calculator`, `loan-calculator`만 링크하고 있으며, 신규 특화 계산기(`acquisition-tax-calculator`, `brokerage-fee-calculator`, `mortgage-limit-calculator`, `purchase-policy-loan-eligibility`)가 양방향으로 연결되어 있지 않다. 또한 해당 계산기 페이지(`app/tools/acquisition-tax-calculator/page.tsx`, `brokerage-fee-calculator/page.tsx`, `mortgage-limit-calculator/page.tsx`, `loan-calculator/page.tsx`, `dsr-calculator/page.tsx`, `savings-calculator/page.tsx`)에서도 관련 블로그 가이드로의 SSR 내부 링크가 없다.
+- **Issue**: 기존 부동산 가이드(`content/posts/investment/*.md`)는 대부분 `home-buying-funds-calculator`, `loan-calculator`만 링크하고 있으며, 신규 특화 계산기(`acquisition-tax-calculator`, `brokerage-fee-calculator`, `mortgage-limit-calculator`, `purchase-policy-loan-eligibility`)가 양방향으로 연결되어 있지 않다. 또한 해당 계산기 페이지(`app/(site)/tools/acquisition-tax-calculator/page.tsx`, `brokerage-fee-calculator/page.tsx`, `mortgage-limit-calculator/page.tsx`, `loan-calculator/page.tsx`, `dsr-calculator/page.tsx`, `savings-calculator/page.tsx`)에서도 관련 블로그 가이드로의 SSR 내부 링크가 없다.
 - **Fix**: 관련 글과 도구 페이지 양쪽에 문맥적 내부 링크를 추가해 토픽 클러스터 연결성을 높인다.
 
 ---

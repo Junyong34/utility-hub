@@ -1,8 +1,10 @@
 # 아파트 탐색을 지도 중심 화면으로 바꾸는 계획
 
-2026-12-16 · 검토 대기 · 구현 전 · 대상 `/home-buying/apartments`
+2026-12-16 작성 · 0·1단계 구현, 2~4단계 시작 전 · 대상 `/home-buying/apartments`
 
-[제품 스펙](../specs/2026-12-15-apartment-search-and-report-spec.md) · [지도 검색·리포트 실행 계획](./2026-12-15-apartment-search-and-report-plan.md) · [직전 탐색 화면 개선](./2026-12-16-home-buying-explore-ux-plan.md) · [디자인 기준](../../DESIGN.md)
+> **상태 (2027-01-01 확인)**: 구조 분리(0단계)와 지도 동의 저장·전체 지도(1단계)는 반영했다. 마커 묶음, 필터 저장, 상세 Drawer·직접 입력 모달은 아직 없다. 5단계 데이터 확대는 [경기도 확대 계획](./2026-12-17-apartment-gyeonggi-expansion-plan.md)이 이어받아 서울 25개 구와 경기 32곳을 공개했다. 아래 ‘현재’ 설명은 2026-12-16 기준이다.
+
+[제품 스펙](../specs/2026-12-15-apartment-search-and-report-spec.md) · [지도 검색·리포트 실행 계획](./2026-12-15-apartment-search-and-report-plan.md) · [디자인 기준](../../DESIGN.md)
 
 ## 결론
 

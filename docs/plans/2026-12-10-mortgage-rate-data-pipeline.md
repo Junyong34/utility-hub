@@ -1,6 +1,7 @@
 # 주택담보대출 금리 데이터 수집·재배포 계획
 
-> **진행 상태 (2026-12-10)**: 금감원 공시 수집과 화면 연결, 시장 지표(CD·산금채·국고채) 수집 코드, Actions 워크플로 작성까지 끝났다. 시장 지표는 `ECOS_API_KEY`를 등록하면 수집된다. 워크플로는 GitHub에서 아직 실행하지 않았다.
+> **진행 상태 (2027-01-01 확인)**: 금감원 공시는 평일마다 Actions가 수집하고 화면에 연결돼 있다. 시장 지표(CD·산금채·국고채)는 코드만 있고 `data/mortgage-rates/market-series.json`이 비어 있다. `ECOS_API_KEY`를 등록하면 수집된다.
+> 남은 일: ECOS 키 등록, 금융채 AAA 공급 결정, 재게시 조건 확인 뒤 `noindex` 해제와 사이트맵 추가.
 
 `/mortgage-rates`는 예시 데이터(fixture)로 시작했다. 이 문서는 실제 데이터를 Open API로 수집해 화면 계약(`modules/mortgage-rates/domain`)에 맞춰 저장하고, 정해진 주기로 사이트를 다시 배포하는 방법을 정한다. 상위 계획은 `2026-12-10-zento-housing-cost-transition-plan.md`의 「주택담보대출 금리」다.
 
