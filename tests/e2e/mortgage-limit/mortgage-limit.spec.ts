@@ -85,7 +85,7 @@ test.describe('/tools/mortgage-limit-calculator', () => {
     expect(parsedHandoff.value.defenseFund).toBe(55000000);
   });
 
-  test('정책대출(LTV 80% · DTI 60%) 모드로 전환하고 LTV·DTI 비율을 변경해 계산한다', async ({
+  test('정책대출 모드의 LTV가 지역과 생애최초에 맞춰 바뀌고 LTV·DTI 비율을 변경해 계산한다', async ({
     page,
   }) => {
     await page.goto('/tools/mortgage-limit-calculator', {
@@ -95,7 +95,7 @@ test.describe('/tools/mortgage-limit-calculator', () => {
     await page.getByRole('radio', { name: '정책대출 가정' }).click();
 
     await expect(page.getByTestId('applied-ltv-badge')).toContainText(
-      '직접 설정 80%'
+      '자동: 정책대출 70%'
     );
     await expect(page.getByLabel('DTI 한도 비율', { exact: true })).toHaveValue(
       '60'
@@ -108,7 +108,23 @@ test.describe('/tools/mortgage-limit-calculator', () => {
 
     const resultCard = page.getByTestId('mortgage-limit-result');
     await expect(resultCard).toBeVisible();
+    await expect(page.getByTestId('commitment-amount')).toContainText(
+      '3억 5,000만원'
+    );
+
+    // 지방 생애최초는 80%, 수도권으로 옮기면 70%로 돌아온다.
+    await page.getByLabel('생애최초 주택 구입').click();
+    await page.getByLabel('시·도', { exact: true }).click();
+    await page.getByRole('option', { name: /^부산/ }).click();
+    await expect(page.getByTestId('applied-ltv-badge')).toContainText(
+      '자동: 정책대출 생애최초 80%'
+    );
     await expect(page.getByTestId('commitment-amount')).toContainText('4억원');
+    await page.getByLabel('시·도', { exact: true }).click();
+    await page.getByRole('option', { name: /^인천/ }).click();
+    await expect(page.getByTestId('applied-ltv-badge')).toContainText(
+      '자동: 정책대출 생애최초 70%'
+    );
 
     const comparisonList = page.getByTestId('limit-comparison-list');
     await expect(comparisonList).toContainText('DTI 60% 한도');
@@ -187,5 +203,7 @@ test('정책 확인 기간이 지나면 은행 한도 전달을 막고 DTI 가�
     page.getByRole('button', { name: '이 한도로 필요한 현금 계산하기' })
   ).toHaveCount(0);
   await page.getByRole('radio', { name: '정책대출 가정' }).click();
-  await expect(page.getByTestId('commitment-amount')).toContainText('4억원');
+  await expect(page.getByTestId('commitment-amount')).toContainText(
+    '3억 5,000만원'
+  );
 });

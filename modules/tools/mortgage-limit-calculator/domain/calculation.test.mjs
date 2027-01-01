@@ -134,6 +134,33 @@ test('local_first_time_buyers_get_80_percent_up_to_600m_but_never_less_than_the_
   ]);
 });
 
+test('policy_loan_ltv_follows_region_and_first_time_status_unless_set_by_hand', () => {
+  const ratioFor = overrides =>
+    calculateMortgageLimit(
+      createInput({
+        loanPreset: 'policy',
+        incomeCriterion: 'dti',
+        ownedHouseCount: 0,
+        ...overrides,
+      })
+    ).ltvRatio;
+  assert.deepEqual(
+    [SEOUL_GANGNAM, INCHEON_YEONSU, BUSAN_HAEUNDAE].map(regionCode => [
+      ratioFor({ regionCode, isFirstTime: false }),
+      ratioFor({ regionCode, isFirstTime: true }),
+    ]),
+    [
+      [0.7, 0.7],
+      [0.7, 0.7],
+      [0.7, 0.8],
+    ]
+  );
+  assert.equal(
+    ratioFor({ regionCode: SEOUL_GANGNAM, customLtvPercent: 55 }),
+    0.55
+  );
+});
+
 test('price_cap_applies_at_exact_15_and_25_eok_boundaries_for_capital_including_non_regulated', () => {
   // 비규제 수도권(인천 연수구, 경기 파주시)도 총액 상한 적용
   for (const regionCode of [SEOUL_GANGNAM, INCHEON_YEONSU, GYEONGGI_PAJU]) {
