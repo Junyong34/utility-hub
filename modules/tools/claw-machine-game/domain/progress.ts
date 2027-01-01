@@ -92,7 +92,7 @@ export function recordCatch(
     progress: {
       ...progress,
       wallet: addCoins(progress.wallet, rewards),
-      board: isBoardDone ? createQuestBoard(random) : board,
+      board: isBoardDone ? createQuestBoard(random, board) : board,
       shelf: DOLL_IDS.filter(id => collected.has(id)),
       completions,
       paidCollections: [

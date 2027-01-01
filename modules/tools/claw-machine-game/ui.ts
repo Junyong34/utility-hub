@@ -4,6 +4,7 @@ export { QuestSheet } from './ui/QuestSheet.tsx';
 export { RefillDeck } from './ui/RefillDeck.tsx';
 export { RewardNotice } from './ui/RewardNotice.tsx';
 export { ShelfButton } from './ui/ShelfButton.tsx';
+export { ShelfTabs } from './ui/ShelfTabs.tsx';
 export { SweepDeck } from './ui/Sweep.tsx';
 export { ControlDeck } from './ui/ControlDeck.tsx';
 export { GripPowerMeter } from './ui/GripPowerMeter.tsx';

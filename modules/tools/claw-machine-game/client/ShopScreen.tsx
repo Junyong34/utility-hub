@@ -32,6 +32,7 @@ import {
   QuestSheet,
   ShelfButton,
   ShelfCard,
+  ShelfTabs,
   ShopMap,
   WelcomeCard,
 } from '../ui.ts';
@@ -176,49 +177,58 @@ export function ShopScreen({
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col [@media(orientation:landscape)_and_(max-height:520px)]:flex-row">
-        <div className="relative min-h-0 min-w-0 flex-1">
-          <Scene
-            tour={tour}
-            displays={displays}
-            models={models}
-            collected={collected}
-            shelfDolls={shelfView.dollIds}
-            onTapStop={act}
-            onUnavailable={onUnavailable}
-          />
-          {isEntering ? null : (
-            <>
-              <div className="absolute right-2 top-2 flex flex-col items-end gap-2 sm:right-4 sm:top-4">
-                <QuestSheet
-                  board={board}
-                  machine={isMachine(stop) ? stop : null}
-                  onOpen={onQuestOpen}
-                  onGo={goTo}
-                />
-                {stop === 'shelf' ? null : (
-                  <ShelfButton onClick={() => goTo('shelf')} />
-                )}
-              </div>
-              <button
-                type="button"
-                aria-label="왼쪽으로 가기"
-                disabled={stop === SHOP_STOPS[0]}
-                onClick={() => goTo(neighborStop(stop, -1))}
-                className={`${EDGE_BUTTON} left-2 sm:left-4`}
-              >
-                <ChevronLeft aria-hidden className="size-6" />
-              </button>
-              <button
-                type="button"
-                aria-label="오른쪽으로 가기"
-                disabled={stop === SHOP_STOPS[SHOP_STOPS.length - 1]}
-                onClick={() => goTo(neighborStop(stop, 1))}
-                className={`${EDGE_BUTTON} right-2 sm:right-4`}
-              >
-                <ChevronRight aria-hidden className="size-6" />
-              </button>
-            </>
-          )}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {stop === 'shelf' && !isEntering ? (
+            <ShelfTabs
+              collected={collected}
+              view={shelfView}
+              onView={setShelfView}
+            />
+          ) : null}
+          <div className="relative min-h-0 flex-1">
+            <Scene
+              tour={tour}
+              displays={displays}
+              models={models}
+              collected={collected}
+              shelfDolls={shelfView.dollIds}
+              onTapStop={act}
+              onUnavailable={onUnavailable}
+            />
+            {isEntering ? null : (
+              <>
+                <div className="absolute right-2 top-2 flex flex-col items-end gap-2 sm:right-4 sm:top-4">
+                  <QuestSheet
+                    board={board}
+                    machine={isMachine(stop) ? stop : null}
+                    onOpen={onQuestOpen}
+                    onGo={goTo}
+                  />
+                  {stop === 'shelf' ? null : (
+                    <ShelfButton onClick={() => goTo('shelf')} />
+                  )}
+                </div>
+                <button
+                  type="button"
+                  aria-label="왼쪽으로 가기"
+                  disabled={stop === SHOP_STOPS[0]}
+                  onClick={() => goTo(neighborStop(stop, -1))}
+                  className={`${EDGE_BUTTON} left-2 sm:left-4`}
+                >
+                  <ChevronLeft aria-hidden className="size-6" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="오른쪽으로 가기"
+                  disabled={stop === SHOP_STOPS[SHOP_STOPS.length - 1]}
+                  onClick={() => goTo(neighborStop(stop, 1))}
+                  className={`${EDGE_BUTTON} right-2 sm:right-4`}
+                >
+                  <ChevronRight aria-hidden className="size-6" />
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
         <div className="shrink-0 bg-[#f97449] px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-[#211712] sm:px-5 sm:pt-4 sm:pb-[max(1rem,env(safe-area-inset-bottom))] [@media(orientation:landscape)_and_(max-height:520px)]:flex [@media(orientation:landscape)_and_(max-height:520px)]:w-[324px] [@media(orientation:landscape)_and_(max-height:520px)]:flex-col [@media(orientation:landscape)_and_(max-height:520px)]:justify-center [@media(orientation:landscape)_and_(max-height:520px)]:pr-[max(0.75rem,env(safe-area-inset-right))]">
@@ -242,7 +252,6 @@ export function ShopScreen({
                     completions={completions}
                     paidCollections={paidCollections}
                     view={shelfView}
-                    onView={setShelfView}
                     onClear={onClearShelf}
                   >
                     <DollBasket dollIds={basket} />

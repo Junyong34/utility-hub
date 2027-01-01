@@ -37,10 +37,24 @@ function shuffle<T>(items: readonly T[], random: () => number): T[] {
   return shuffled;
 }
 
-/** 서로 다른 기계 아홉 대로 세 줄을 만든다. */
-export function createQuestBoard(random: () => number): QuestBoard {
+/**
+ * 서로 다른 기계 아홉 대로 세 줄을 만든다.
+ * 지난 빙고판에 없던 기계부터 넣어서, 새로 들여놓은 기계도 다음 빙고판에는 꼭 나온다.
+ */
+export function createQuestBoard(
+  random: () => number,
+  last: QuestBoard | null = null
+): QuestBoard {
   const size = QUEST_ROWS.flatMap(({ goals }) => goals).length;
-  const machines = shuffle(MACHINE_IDS, random).slice(0, size);
+  const mixed = shuffle(MACHINE_IDS, random);
+  const isNew = (machine: MachineId) => !last || !findCell(last, machine);
+  const machines = shuffle(
+    [...mixed.filter(isNew), ...mixed.filter(machine => !isNew(machine))].slice(
+      0,
+      size
+    ),
+    random
+  );
   const take = (goal: number): MachineId => {
     const index =
       goal > 1 ? machines.findIndex(machine => !isHard(machine)) : 0;
