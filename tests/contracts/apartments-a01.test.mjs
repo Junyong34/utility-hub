@@ -40,15 +40,13 @@ test('A01 탐색·리포트 경로는 sitemap에 포함되고 주 메뉴에는 �
   );
 });
 
-test('신규 탐색·리포트 독립 루트 레이아웃은 AdSense·GA4·지도 SDK를 격리한다', () => {
+test('탐색 레이아웃은 방문 통계만 넣고, 리포트 레이아웃은 방문 통계도 넣지 않는다', () => {
   const exploreLayout = readRepoFile('app/(apartments-explore)/layout.tsx');
   const reportLayout = readRepoFile('app/(purchase-report)/layout.tsx');
 
   for (const forbidden of [
     'AdSenseScript',
     'pagead2.googlesyndication.com',
-    'googletagmanager.com',
-    'gtag(',
     'FloatingShareButton',
     '@react-grab/mcp',
   ]) {
@@ -63,6 +61,13 @@ test('신규 탐색·리포트 독립 루트 레이아웃은 AdSense·GA4·지�
       `리포트 레이아웃에 ${forbidden}가 포함되면 안 됩니다.`
     );
   }
+
+  assert.deepEqual(
+    [exploreLayout, reportLayout].map(layout =>
+      /google-tag|createGoogleTagScript|googletagmanager|gtag\(/.test(layout)
+    ),
+    [true, false]
+  );
 
   assert.equal(
     reportLayout.includes('oapi.map.naver.com'),

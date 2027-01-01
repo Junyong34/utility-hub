@@ -31,6 +31,7 @@ import {
   startLoadedPlay,
   type CoinWallet,
 } from '../domain/coin-wallet.ts';
+import { trackGaEvent } from '@/shared/client/analytics';
 import { copyTextToClipboard } from '@/shared/client/clipboard';
 import {
   listenForPopupBack,
@@ -76,6 +77,7 @@ import {
 import { ClawSession, type PlayUpdate } from './game/claw-session.ts';
 import { Joystick } from './game/Joystick.tsx';
 import { PerformanceReadout } from './game/PerformanceReadout.tsx';
+import { createPlayTracker } from './game/play-tracker.ts';
 import { useFullScreen } from './game/use-full-screen.ts';
 import { useKeyboardControls } from './game/use-keyboard-controls.ts';
 import type { ViewName } from './game/view.ts';
@@ -521,6 +523,7 @@ export function ClawMachineGame() {
   const [isTaking, setIsTaking] = useState(false);
   const [basket, setBasket] = useState<DollId[]>([]);
   const [records, setRecords] = useState<PlayRecord[]>([]);
+  const [tracker] = useState(() => createPlayTracker(trackGaEvent));
   const music = useShopMusic({
     isInside: shop !== null,
     machine: session ? settings.machine : null,
@@ -569,6 +572,12 @@ export function ClawMachineGame() {
       window.removeEventListener('pageshow', handleShow);
     };
   }, []);
+
+  // 마지막 동전으로 하던 판이 끝나 다시 채우는 버튼이 보일 때 센다.
+  useEffect(() => {
+    const offer = findCoinOffer(wallet);
+    if (offer && phase === 'READY' && !isInserting) tracker.coinsEmpty(offer);
+  }, [isInserting, phase, tracker, wallet]);
 
   // 화면이 사라진 뒤에 물리 메모리를 돌려준다.
   useEffect(() => {
@@ -705,8 +714,9 @@ export function ClawMachineGame() {
     setWallet(next);
     setResult(null);
     setIsInserting(true);
+    tracker.start(session.settings.machine);
     session.insertCoins(amount, prefersReducedMotion());
-  }, [coinAmount, isInserting, phase, session, wallet]);
+  }, [coinAmount, isInserting, phase, session, tracker, wallet]);
 
   const startNextPlay = useCallback(() => {
     if (!session || isInserting || phase !== 'READY') return;
@@ -719,8 +729,10 @@ export function ClawMachineGame() {
 
   const topUp = useCallback(() => {
     const offer = findCoinOffer(wallet);
-    if (offer) setWallet(previous => receiveCoins(previous, offer.grant));
-  }, [wallet]);
+    if (!offer) return;
+    tracker.refill(offer);
+    setWallet(previous => receiveCoins(previous, offer.grant));
+  }, [tracker, wallet]);
 
   const takePrizes = useCallback(() => {
     if (!session || isTaking || phase !== 'READY' || prizes.length === 0)

@@ -8,6 +8,8 @@ export interface CoinOffer {
   message: string;
   action: string;
   grant: CoinGrant;
+  /** 몇 번째로 다시 채우는지. 1부터 센다. */
+  round: number;
 }
 
 /**
@@ -17,11 +19,13 @@ export interface CoinOffer {
  */
 export function findCoinOffer(wallet: CoinWallet): CoinOffer | null {
   if (wallet.coins > 0 || wallet.playsLeft > 0) return null;
-  const times = wallet.receivedIds.filter(id => id.startsWith('top-up-'));
+  const round =
+    wallet.receivedIds.filter(id => id.startsWith('top-up-')).length + 1;
   return {
     message: '동전을 다 썼어요',
     action: `동전 ${TOP_UP_COINS}개 추가하기`,
     // 버튼이 두 번 눌려도 같은 id라서 한 번만 들어온다.
-    grant: { id: `top-up-${times.length + 1}`, coins: TOP_UP_COINS },
+    grant: { id: `top-up-${round}`, coins: TOP_UP_COINS },
+    round,
   };
 }

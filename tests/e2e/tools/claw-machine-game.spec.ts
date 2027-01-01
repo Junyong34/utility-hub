@@ -62,6 +62,14 @@ test('동전을 넣고 키보드로 집게를 내리면 결과를 알리고 다�
   page,
 }) => {
   test.setTimeout(60_000);
+  // 외부 스크립트 대신 분석 도구로 보낸 호출을 모은다.
+  await page.addInitScript(() => {
+    const calls: unknown[][] = [];
+    Object.assign(window, {
+      sentEvents: calls,
+      gtag: (...args: unknown[]) => calls.push(args),
+    });
+  });
   await enterShop(page);
   await page.getByRole('button', { name: '대왕뽑기', exact: true }).click();
   await page.getByRole('button', { name: '이 기계로 하기' }).click();
@@ -102,6 +110,12 @@ test('동전을 넣고 키보드로 집게를 내리면 결과를 알리고 다�
   await expect(page.getByRole('button', { name: '내리기' })).toBeEnabled();
   await expect(game.getByText('동전 7개')).toBeVisible();
   await expect(game.getByText('집게 힘 80/100')).toBeVisible();
+  // 두 판을 해도 게임 시작은 한 번만 센다.
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { sentEvents: unknown[][] }).sentEvents
+    )
+  ).toEqual([['event', 'claw_game_start', { machine: 'large' }]]);
 });
 
 test('세로·가로 화면에서 조작 버튼이 잘리지 않고 회전해도 조준 상태가 유지된다', async ({
