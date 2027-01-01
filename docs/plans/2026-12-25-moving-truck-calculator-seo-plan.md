@@ -77,7 +77,7 @@
 
 - `modules/tools/moving-truck-calculator/domain/manifest.ts`의 `seoTitle`, `description`을 수정한다. `name`, `shortName`, breadcrumb, 경로는 유지한다. 실제 변경일을 `updatedAt`에 반영하고 최초 공개일과 `publishedAt`이 일치하는지도 확인한다.
 - `client/MovingTruckCalculator.tsx`의 안내 옆에 ‘1톤과 2.5톤 비교 예시’ 링크를 둔다. `#truck-example`으로 이동하며 복원 전이나 모바일에서도 쓸 수 있어야 한다. 하단에는 입력 영역으로 돌아오는 링크를 둔다. 링크로 사용자 짐을 추가하거나 지우지 않는다.
-- 360px에서 짐 검색과 ‘그림 보고 고르기’가 첫 화면에 남는지 본다. PC 전용 `GettingStarted`와 ‘전체 보기’에서는 설명을 중복하지 않는다. [첫 사용 계획](./2026-12-25-moving-truck-first-use-ux-plan.md)의 입력 우선 배치를 지킨다.
+- 360px에서 짐 검색과 ‘그림 보고 고르기’가 첫 화면에 남는지 본다. PC 전용 `GettingStarted`와 ‘전체 보기’에서는 설명을 중복하지 않는다. [화면 스펙](../specs/tools/moving-truck-calculator-screen.md)의 입력 우선 배치를 지킨다.
 
 ### 3.2 입력 전에 읽을 수 있는 사례와 차량표
 

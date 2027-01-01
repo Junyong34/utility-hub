@@ -1,6 +1,7 @@
 # 첫 로딩·첫 클릭 속도 개선 계획
 
-> **상태 (2026-12-11)**: 1단계와 P5의 금리 화면 부분 구현 완료, 배포 전. 결과는 「1단계 구현 결과」 참고.
+> **상태 (2027-01-01 확인)**: 1단계(P1~P3)와 P5의 금리 화면 부분을 구현했다. 결과는 「1단계 구현 결과」 참고.
+> 남은 일: P4 함수 리전 확인(운영자), P5의 `LimitComparisonChart`·`BalanceChart` 분리(아직 바로 import한다), 실제 방문자 값 확인.
 > 측정 대상은 운영 사이트(`www.zento.kr`, Netlify)다.
 
 ## 결론
@@ -55,8 +56,8 @@ Wi-Fi에서는 폰트 차단 효과가 뚜렷하지 않았다. 폰트 개선은 
 
 두 페이지 모두 저장소 안의 JSON만 읽으므로 요청마다 렌더링할 필요가 적다.
 
-- `app/mortgage-rates/page.tsx`: `dynamic = 'force-dynamic'`을 `revalidate = 3600`으로 바꾼다. 홈의 금리 요약이 이미 쓰는 방식이다.
-- `app/tools/lotto/page.tsx`: `force-dynamic`을 제거한다. 생성기는 이미 `Suspense` 안에 있다.
+- `app/(site)/mortgage-rates/page.tsx`: `dynamic = 'force-dynamic'`을 `revalidate = 3600`으로 바꾼다. 홈의 금리 요약이 이미 쓰는 방식이다.
+- `app/(site)/tools/lotto/page.tsx`: `force-dynamic`을 제거한다. 생성기는 이미 `Suspense` 안에 있다.
 - 렌더링 정책을 적은 문서를 함께 고친다: `public-contract-matrix.md`, `project-map.md`, `module-boundaries.md`, `tools-page-lotto-structure.md`.
 
 주의할 점:
@@ -85,7 +86,7 @@ Wi-Fi에서는 폰트 차단 효과가 뚜렷하지 않았다. 폰트 개선은 
 
 ### P3. 폰트 3.1MB를 약 0.4MB로 축소
 
-- `app/layout.tsx`에서 Noto Sans KR 두 개(1.1MB)를 제거한다. Pretendard 뒤의 대체 글꼴인데도 항상 preload된다. 파일은 OG 이미지 생성에 쓰이므로 **지우지 않는다**.
+- `app/(site)/layout.tsx`에서 Noto Sans KR 두 개(1.1MB)를 제거한다. Pretendard 뒤의 대체 글꼴인데도 항상 preload된다. 파일은 OG 이미지 생성에 쓰이므로 **지우지 않는다**.
 - Pretendard(2.0MB)를 글자 범위별로 나눈 공식 dynamic subset으로 바꾼다. 필요한 조각만 받는다.
 - `app/globals.css`의 `--font-ui`를 맞춘다.
 
