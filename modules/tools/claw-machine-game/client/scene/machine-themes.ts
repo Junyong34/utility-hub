@@ -121,6 +121,7 @@ const DRAW: Readonly<
     writeAll(context, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', family),
   syllables: (context, family) =>
     writeAll(context, '가나다라마바사아자차카타파하', family),
+  numbers: (context, family) => writeAll(context, '0123456789', family),
   bubbles(context) {
     context.globalAlpha = 0.55;
     for (const [x, y, radius] of [

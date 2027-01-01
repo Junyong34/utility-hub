@@ -157,6 +157,73 @@ export const HANGUL = {
 export type HangulKey = keyof typeof HANGUL;
 export const HANGUL_KEYS = Object.keys(HANGUL) as HangulKey[];
 
+const SIDE = 0.44;
+/** 숫자를 이루는 블록 다섯 층의 가운데 높이 */
+const [Y0, , Y2, Y3, Y4] = [0, 1, 2, 3, 4].map(row => LOW + row * 0.43);
+
+/** 블록을 쌓은 것처럼 각진 0부터 9. 모델과 충돌 모양이 같은 획을 쓴다. */
+export const DIGITS = {
+  0: [line([-SIDE, Y0], [SIDE, Y0], [SIDE, Y4], [-SIDE, Y4], [-SIDE, Y0])],
+  1: [
+    line([-SIDE, Y0], [SIDE, Y0]),
+    line([0, Y0], [0, Y4]),
+    line([-SIDE, Y3], [0, Y3]),
+  ],
+  2: [
+    line(
+      [-SIDE, Y4],
+      [SIDE, Y4],
+      [SIDE, Y2],
+      [-SIDE, Y2],
+      [-SIDE, Y0],
+      [SIDE, Y0]
+    ),
+  ],
+  3: [
+    line([-SIDE, Y4], [SIDE, Y4], [SIDE, Y0], [-SIDE, Y0]),
+    line([-SIDE, Y2], [SIDE, Y2]),
+  ],
+  4: [line([-SIDE, Y4], [-SIDE, Y2], [SIDE, Y2]), line([SIDE, Y4], [SIDE, Y0])],
+  5: [
+    line(
+      [SIDE, Y4],
+      [-SIDE, Y4],
+      [-SIDE, Y2],
+      [SIDE, Y2],
+      [SIDE, Y0],
+      [-SIDE, Y0]
+    ),
+  ],
+  6: [
+    line(
+      [SIDE, Y4],
+      [-SIDE, Y4],
+      [-SIDE, Y0],
+      [SIDE, Y0],
+      [SIDE, Y2],
+      [-SIDE, Y2]
+    ),
+  ],
+  7: [line([-SIDE, Y4], [SIDE, Y4], [SIDE, Y0])],
+  8: [
+    line([-SIDE, Y0], [SIDE, Y0], [SIDE, Y4], [-SIDE, Y4], [-SIDE, Y0]),
+    line([-SIDE, Y2], [SIDE, Y2]),
+  ],
+  9: [
+    line(
+      [SIDE, Y2],
+      [-SIDE, Y2],
+      [-SIDE, Y4],
+      [SIDE, Y4],
+      [SIDE, Y0],
+      [-SIDE, Y0]
+    ),
+  ],
+} as const satisfies Record<number, readonly Stroke[]>;
+
+export type DigitKey = keyof typeof DIGITS;
+export const DIGIT_KEYS: readonly DigitKey[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
 /** 획의 마디마다 캡슐 하나 */
 export function strokeColliders(strokes: readonly Stroke[]): ColliderShape[] {
   return strokes.flatMap(({ points }) =>

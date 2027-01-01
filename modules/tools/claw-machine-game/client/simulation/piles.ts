@@ -5,6 +5,7 @@ import { SMALL_DINO_PILES } from './piles/small-dino.ts';
 import { SMALL_PILES } from './piles/small.ts';
 import { SMALL_ALPHABET_PILES } from './piles/small-alphabet.ts';
 import { MEDIUM_HANGUL_PILES } from './piles/medium-hangul.ts';
+import { MEDIUM_NUMBER_PILES } from './piles/medium-number.ts';
 import { MEDIUM_BEANS_PILES } from './piles/medium-beans.ts';
 import { MEDIUM_PILES } from './piles/medium.ts';
 import { MEDIUM_SNACK_PILES } from './piles/medium-snack.ts';
@@ -24,6 +25,7 @@ export const PILES: Readonly<
   small: SMALL_PILES,
   'small-alphabet': SMALL_ALPHABET_PILES,
   'medium-hangul': MEDIUM_HANGUL_PILES,
+  'medium-number': MEDIUM_NUMBER_PILES,
   'medium-beans': MEDIUM_BEANS_PILES,
   medium: MEDIUM_PILES,
   'medium-snack': MEDIUM_SNACK_PILES,

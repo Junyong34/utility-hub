@@ -3,6 +3,7 @@ import {
   DINOS,
   FOREST_FRIENDS,
   LETTERS,
+  NUMBERS,
   SNACKS,
   SYLLABLES,
   VEHICLES,
@@ -38,6 +39,7 @@ export type WallArt =
   | 'hills'
   | 'letters'
   | 'syllables'
+  | 'numbers'
   | 'bubbles'
   | 'houses'
   | 'icing'
@@ -221,6 +223,24 @@ const DEFINITIONS = {
       accent: '#fbdf87',
       art: 'syllables',
       floor: '#ffe9a9',
+    },
+  },
+  'medium-number': {
+    ...MEDIUM,
+    name: '숫자뽑기',
+    summary: '블록을 쌓은 0부터 9까지 숫자 인형이에요',
+    dollIds: NUMBERS,
+    dollCounts: [10, 20],
+    defaultDollCount: 20,
+    theme: {
+      body: '#8a5be0',
+      deep: '#6a3fbd',
+      sign: WHITE,
+      light: '#f0e6ff',
+      wall: ['#e9defc', '#fff6e4'],
+      accent: '#cdb6f4',
+      art: 'numbers',
+      floor: '#e0d3f5',
     },
   },
   'medium-beans': {
