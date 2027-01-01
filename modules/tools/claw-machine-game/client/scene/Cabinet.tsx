@@ -5,6 +5,8 @@ import { useFrame } from '@react-three/fiber';
 import {
   AdditiveBlending,
   Color,
+  LatheGeometry,
+  Vector2,
   type DirectionalLight,
   type Group,
   type HemisphereLight,
@@ -17,6 +19,7 @@ import { canPressDrop } from '../../domain/play-state.ts';
 import type { ClawSession } from '../game/claw-session.ts';
 import type { MachineLook } from '../game/machine-display.ts';
 import {
+  INK,
   TRIM,
   cabinetFrame,
   cabinetGeometry,
@@ -134,13 +137,35 @@ function Glass({
   );
 }
 
+/** 엄지를 얹는 오목하고 납작한 손잡이 */
+function createStickCap() {
+  return new LatheGeometry(
+    [
+      [0, 0],
+      [0.34, 0.02],
+      [0.43, 0.08],
+      [0.45, 0.16],
+      [0.4, 0.23],
+      [0.32, 0.23],
+      [0.2, 0.17],
+      [0, 0.14],
+    ].map(([radius, y]) => new Vector2(radius, y)),
+    36
+  );
+}
+
 /** 화면의 막대와 버튼을 누르면 기계의 막대와 버튼도 같이 움직인다. */
 function Controls({ session }: { session: MachineLook }) {
   const { stick, dropButton, consoleTilt } = cabinetFrame(session.machine);
   const lever = useRef<Group>(null);
   const button = useRef<Mesh>(null);
+  const ring = useRef<MeshBasicMaterial>(null);
+  const cap = useMemo(() => createStickCap(), []);
+  const lit = useMemo(() => new Color(session.machine.theme.light), [session]);
+  useEffect(() => () => cap.dispose(), [cap]);
 
   useFrame((_, elapsed) => {
+    ring.current?.color.copy(STRIP_OFF).lerp(lit, session.power);
     const ratio = 1 - Math.exp(-14 * Math.min(0.1, elapsed));
     if (lever.current) {
       const { moveX, moveZ } = session.push;
@@ -159,18 +184,28 @@ function Controls({ session }: { session: MachineLook }) {
   return (
     <>
       <group ref={lever} position={[stick.x, stick.y, stick.z]}>
-        <mesh position={[0, 0.45, 0]}>
-          <cylinderGeometry args={[0.09, 0.09, 0.9, 14]} />
-          <meshStandardMaterial color="#cfcac2" roughness={0.3} />
+        <mesh position={[0, 0.16, 0]}>
+          <cylinderGeometry args={[0.13, 0.36, 0.3, 28]} />
+          <meshStandardMaterial color={INK} roughness={0.7} />
         </mesh>
-        <mesh position={[0, 0.98, 0]} castShadow>
-          <sphereGeometry args={[0.32, 24, 16]} />
+        <mesh position={[0, 0.42, 0]}>
+          <cylinderGeometry args={[0.1, 0.1, 0.44, 16]} />
+          <meshStandardMaterial color="#d9d5de" roughness={0.25} />
+        </mesh>
+        <mesh geometry={cap} position={[0, 0.6, 0]} castShadow>
           <meshStandardMaterial
             color={session.machine.theme.body}
-            roughness={0.3}
+            roughness={0.35}
           />
         </mesh>
       </group>
+      <mesh
+        position={[stick.x, stick.y + 0.1, stick.z]}
+        rotation={[consoleTilt + Math.PI / 2, 0, 0]}
+      >
+        <torusGeometry args={[0.5, 0.045, 10, 40]} />
+        <meshBasicMaterial ref={ring} />
+      </mesh>
       <mesh
         ref={button}
         position={[dropButton.x, dropButton.y, dropButton.z]}

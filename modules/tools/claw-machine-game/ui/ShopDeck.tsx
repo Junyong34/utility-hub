@@ -1,4 +1,3 @@
-import { Check } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import {
@@ -15,7 +14,6 @@ import { MACHINES, type MachineId } from '../domain/machines.ts';
 import { COLLECTION_COINS, SHELF_COINS } from '../domain/progress.ts';
 import { REFILL_COINS } from '../domain/refill.ts';
 import {
-  SHELF_VIEWS,
   SHOP_STOPS,
   countCollected,
   isMachine,
@@ -144,7 +142,6 @@ export function ShelfCard({
   completions,
   paidCollections,
   view,
-  onView,
   onClear,
   children,
 }: {
@@ -154,7 +151,6 @@ export function ShelfCard({
   paidCollections: readonly string[];
   /** 진열장에 보이는 묶음 */
   view: Collection;
-  onView: (view: Collection) => void;
   onClear: () => void;
   /** 뽑은 인형을 종류별로 펼쳐 보는 버튼 */
   children: ReactNode;
@@ -164,37 +160,6 @@ export function ShelfCard({
       title={`${DOLL_IDS.length}종 중 ${collected.size}종 모음${completions > 0 ? `, ${completions}번 완성` : ''}`}
       detail={describeView(view, collected, paidCollections)}
     >
-      <div
-        role="group"
-        aria-label="진열장에서 볼 묶음"
-        className="relative -mx-3 flex gap-1.5 overflow-x-auto px-3 py-1 [scrollbar-width:none] sm:-mx-5 sm:px-5"
-      >
-        {SHELF_VIEWS.map(option => {
-          const count = countCollected(option, collected);
-          const isFull = count === option.dollIds.length;
-          return (
-            <button
-              key={option.id}
-              type="button"
-              aria-pressed={option.id === view.id}
-              onClick={() => onView(option)}
-              className="flex h-10 shrink-0 touch-manipulation items-center gap-1 whitespace-nowrap rounded-full bg-[#fff8e7] px-3 text-sm font-bold aria-pressed:bg-[#211712] aria-pressed:text-[#fffaf0] focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-[#211712] sm:h-11 sm:px-4 sm:text-base"
-            >
-              {isFull ? (
-                <Check
-                  aria-label="완성"
-                  className="size-4 rounded-full bg-[#1f7a4d] p-0.5 text-white"
-                  strokeWidth={4}
-                />
-              ) : null}
-              {option.name}
-              <span className="tabular-nums">
-                {count}/{option.dollIds.length}
-              </span>
-            </button>
-          );
-        })}
-      </div>
       <div className="flex gap-2">
         <div className="min-w-0 flex-1">{children}</div>
         <ClearShelfDialog count={collected.size} onClear={onClear} />

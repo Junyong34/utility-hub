@@ -38,3 +38,20 @@ test('한 번에 여러 개를 뽑아도 목표까지만 세고, 빙고판에 �
     cellsOf(board)
   );
 });
+
+test('지난 빙고판에 없던 기계는 다음 빙고판에 모두 나온다', () => {
+  const random = seededRandom(5);
+  let last = createQuestBoard(random);
+  for (let count = 0; count < 1_000; count += 1) {
+    const next = createQuestBoard(random, last);
+    const idsOf = ({ rows }) => rows.flat().map(({ machine }) => machine);
+    const skipped = Object.keys(MACHINES).filter(
+      id => !idsOf(last).includes(id)
+    );
+    assert.deepEqual(
+      skipped.filter(id => !idsOf(next).includes(id)),
+      []
+    );
+    last = next;
+  }
+});

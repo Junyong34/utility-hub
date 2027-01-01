@@ -184,7 +184,6 @@ export function createFacadeGeometry(): BufferGeometry {
 const SHELF_BOTTOM = FLOOR_Y + 1.1;
 /** 조작판이 커도 간판이 휴대폰 화면에서 잘리지 않는 높이 */
 const SHELF_HEIGHT = 14.5;
-const SHELF_DEPTH = 1.9;
 const SHELF_INSIDE = SHELF_WIDTH - 0.3;
 /** 칸이 커도 인형은 이보다 크거나 앞으로 튀어나오지 않는다. */
 const MAX_DOLL = { height: 3.4, depth: 2.8 } as const;
@@ -209,6 +208,11 @@ export function shelfGrid(count: number): ShelfGrid {
   return best;
 }
 
+/** 줄이 촘촘하면 위 선반이 아래 인형을 가리지 않게 얕게 만든다. */
+function shelfDepth(rows: number): number {
+  return Math.min(1.9, (SHELF_HEIGHT / rows) * 0.7);
+}
+
 /** 한 칸에 들어가는 인형의 최대 크기 */
 export function slotRoom({ columns, rows }: ShelfGrid) {
   return {
@@ -225,7 +229,7 @@ export function shelfSlot({ columns, rows }: ShelfGrid, index: number): Triple {
   return [
     (column - (columns - 1) / 2) * (SHELF_INSIDE / columns),
     SHELF_BOTTOM + (rows - 1 - row) * (SHELF_HEIGHT / rows) + 0.1,
-    -SHELF_DEPTH + 0.2,
+    -shelfDepth(rows) + 0.2,
   ];
 }
 
@@ -236,37 +240,34 @@ export function shelfLights({ rows }: ShelfGrid) {
   return Array.from({ length: rows }, (_, row) => ({
     y: SHELF_BOTTOM + (row + 1) * (SHELF_HEIGHT / rows) - 0.12,
     width: SHELF_WIDTH - 0.4,
-    z: -SHELF_DEPTH + 0.3,
+    z: -shelfDepth(rows) + 0.3,
   }));
 }
 
 export function createShelfGeometry({ rows }: ShelfGrid): BufferGeometry {
   const parts = new Parts();
   const middle = SHELF_BOTTOM + SHELF_HEIGHT / 2;
-  const z = -SHELF_DEPTH / 2;
-  parts.box([SHELF_WIDTH, SHELF_HEIGHT, 0.2], '#fff1e2', [
-    0,
-    middle,
-    -SHELF_DEPTH,
-  ]);
+  const depth = shelfDepth(rows);
+  const z = -depth / 2;
+  parts.box([SHELF_WIDTH, SHELF_HEIGHT, 0.2], '#fff1e2', [0, middle, -depth]);
   for (const side of SIDES)
-    parts.rounded([0.24, SHELF_HEIGHT + 0.3, SHELF_DEPTH], 0.08, TRIM, [
+    parts.rounded([0.24, SHELF_HEIGHT + 0.3, depth], 0.08, TRIM, [
       (side * SHELF_WIDTH) / 2,
       middle,
       z,
     ]);
   for (let row = 0; row <= rows; row += 1)
-    parts.rounded([SHELF_WIDTH, 0.14, SHELF_DEPTH + 0.1], 0.05, TRIM, [
+    parts.rounded([SHELF_WIDTH, 0.14, depth + 0.1], 0.05, TRIM, [
       0,
       SHELF_BOTTOM + row * (SHELF_HEIGHT / rows),
       z,
     ]);
-  parts.rounded([SHELF_WIDTH + 0.2, 1.1, SHELF_DEPTH + 0.2], 0.12, ORANGE, [
+  parts.rounded([SHELF_WIDTH + 0.2, 1.1, depth + 0.2], 0.12, ORANGE, [
     0,
     FLOOR_Y + 0.55,
     z,
   ]);
-  parts.rounded([SHELF_WIDTH + 0.2, 1.7, SHELF_DEPTH + 0.2], 0.25, ORANGE, [
+  parts.rounded([SHELF_WIDTH + 0.2, 1.7, depth + 0.2], 0.25, ORANGE, [
     0,
     SHELF_SIGN_Y,
     z,

@@ -444,6 +444,10 @@ test('다시 오면 진열장과 퀘스트가 남아 있고, 동전은 2분을 �
   await expect(game.getByRole('timer')).toContainText('뒤 동전 3개');
   await game.getByRole('button', { name: '진열장 구경하기' }).click();
   await expect(shop.getByText('91종 중 3종 모음')).toBeVisible();
+  await expect(shop.getByRole('button', { name: '전체 3/91' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
   await shop.getByRole('button', { name: '간식 2/5' }).click();
   await expect(shop.getByText('간식, 3종을 더 모으면 동전 5개')).toBeVisible();
   await page.clock.fastForward('02:01');
