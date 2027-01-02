@@ -9,6 +9,7 @@ export {
   HomeApartmentAndCostBridge,
   type HomeApartmentAndCostBridgeProps,
 } from './client/HomeJourneyBridge.tsx';
+export { HomeHeroBackdrop } from './client/HomeHeroBackdrop.tsx';
 export { PlannerResumeCard } from './client/PlannerResumeCard.tsx';
 export {
   PriceInputJumpButton,

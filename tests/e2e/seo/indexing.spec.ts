@@ -180,6 +180,11 @@ test('인형뽑기 게임은 검색에 나올 수 있고 사이트맵에 주소�
     /<link\b[^>]*\srel="canonical"[^>]*\/tools\/claw-machine-game"/
   );
 
+  const picture = '/images/claw-machine-game/shop-inside.webp';
+  expect(extractMetaContent(html, 'property', 'og:image')).toContain(picture);
+  expect(html).toMatch(new RegExp(`<img\\b[^>]*\\ssrc="${picture}"`));
+  expect(html).toContain('max-image-preview:large');
+
   const sitemap = await (await request.get('/sitemap.xml')).text();
   expect(sitemap.match(/\/tools\/claw-machine-game<\/loc>/g)).toHaveLength(1);
 });

@@ -15,6 +15,8 @@ export interface HomeMoreToolItem {
 }
 
 export interface HousingHomeScreenProps {
+  /** 히어로 글자 뒤에 까는 장식 배경 (client 컴포넌트) */
+  heroBackdrop?: ReactNode;
   /** 브라우저 저장소를 읽는 한 줄 "이어서 하기" 요약 바 (client 컴포넌트) */
   plannerResume?: ReactNode;
   /** 매수 과정 여섯 단계 히어로 (client 컴포넌트) */
@@ -33,6 +35,7 @@ export interface HousingHomeScreenProps {
 
 /** 젠토 메인 화면 — 매수 순서부터 이사까지 */
 export function HousingHomeScreen({
+  heroBackdrop,
   plannerResume,
   journey,
   apartmentsAndCost,
@@ -45,6 +48,7 @@ export function HousingHomeScreen({
     <div className="pb-24 md:pb-0">
       {/* 1. 매수 순서 히어로 */}
       <section className="relative overflow-x-clip bg-[linear-gradient(180deg,var(--cream-soft)_0%,var(--canvas)_100%)] pt-3 pb-8 sm:pt-5 sm:pb-12 md:pt-24 md:pb-14 xl:pt-28">
+        {heroBackdrop}
         <div
           className={pageContainerClassName('wide', 'space-y-3 sm:space-y-4')}
         >

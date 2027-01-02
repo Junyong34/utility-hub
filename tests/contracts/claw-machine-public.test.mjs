@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import matter from 'gray-matter';
 
 import { collectToolEntries } from '../../lib/seo/sitemap.ts';
+import { buildToolMetadata } from '../../modules/tools/catalog/domain/metadata.ts';
+import { buildToolStructuredData } from '../../modules/tools/catalog/domain/structured-data.ts';
 import {
+  getToolConfig,
   listToolNavigationItems,
   listToolsByGroup,
 } from '../../modules/tools/catalog/public.ts';
@@ -35,6 +38,40 @@ test('인형뽑기 게임은 도구 전환 메뉴와 사이트맵에 한 번씩 
       ).length,
     },
     { inSwitcher: 1, inSitemap: 1 }
+  );
+});
+
+test('인형뽑기 게임은 공유 카드와 구조화 데이터에 같은 게임 화면을 대표 그림으로 알린다', () => {
+  const site = {
+    name: 'Zento',
+    url: 'https://www.zento.kr',
+    ogImage: '/default.webp',
+    locale: 'ko_KR',
+    author: 'Zento',
+    assetVersion: '1',
+  };
+  const tool = getToolConfig('claw-machine-game');
+  const picture = `${site.url}/images/claw-machine-game/shop-inside.webp`;
+  const metadata = buildToolMetadata(site, tool);
+  const { webPage, application } = buildToolStructuredData(site, tool);
+
+  assert.deepEqual(
+    {
+      openGraph: metadata.openGraph.images.map(image => image.url),
+      twitter: metadata.twitter.images,
+      page: webPage.primaryImageOfPage.url,
+      application: application.image,
+      fileExists: existsSync(
+        new URL(`../../public${new URL(picture).pathname}`, import.meta.url)
+      ),
+    },
+    {
+      openGraph: [picture],
+      twitter: [picture],
+      page: picture,
+      application: picture,
+      fileExists: true,
+    }
   );
 });
 

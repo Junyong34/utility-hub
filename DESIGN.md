@@ -399,11 +399,12 @@ components:
 
 모션은 `framer-motion` 또는 가벼운 CSS 전환을 사용하며, 과도한 바운스 대신 빠르고 절제된 피드백을 지향합니다.
 
-| Motion              | Duration | Timing Function                 | 용도                                                                           |
-| :------------------ | :------- | :------------------------------ | :----------------------------------------------------------------------------- |
-| `button-transition` | `180ms`  | `ease`                          | 배경·테두리·텍스트·그림자 상태 변화 즉각 피드백                                |
-| `input-transition`  | `160ms`  | `ease`                          | 입력 포커스 테두리 및 링(`--ring`) 강조                                        |
-| `parenting-breathe` | `9000ms` | `cubic-bezier(0.16, 1, 0.3, 1)` | 배경 요소 무한 미세 부유 (`prefers-reduced-motion: reduce` 시 반드시 비활성화) |
+| Motion              | Duration | Timing Function                 | 용도                                                                               |
+| :------------------ | :------- | :------------------------------ | :--------------------------------------------------------------------------------- |
+| `button-transition` | `180ms`  | `ease`                          | 배경·테두리·텍스트·그림자 상태 변화 즉각 피드백                                    |
+| `input-transition`  | `160ms`  | `ease`                          | 입력 포커스 테두리 및 링(`--ring`) 강조                                            |
+| `parenting-breathe` | `9000ms` | `cubic-bezier(0.16, 1, 0.3, 1)` | 배경 요소 무한 미세 부유 (`prefers-reduced-motion: reduce` 시 반드시 비활성화)     |
+| `hero-dawn`         | 연속     | 셰이더                          | 홈 히어로 새벽빛 배경. 768px 이상·마우스 환경에서만 움직이고 그 밖에는 정지 이미지 |
 
 ## Voice & Content Strategy
 
@@ -433,4 +434,5 @@ components:
 - **Do** 애니메이션에는 항상 `prefers-reduced-motion: reduce` 대응을 포함하세요.
 - **Don't** 순백(`#ffffff`)이나 차가운 블루-그레이(`slate-*` 기본 Tailwind 팔레트)를 임의로 하드코딩해 따뜻한 크림·잉크 지면 톤을 깨뜨리지 마세요.
 - **Don't** 기존 `shadcn/ui`, `lucide-react`, `recharts`, `framer-motion`으로 해결할 수 있는 UI에 새 디자인/아이콘/차트 라이브러리를 추가하지 마세요.
+- **Don't** `shaders`(WebGPU 셰이더)를 홈 히어로 배경 말고 다른 곳에 쓰지 마세요. 엔진이 압축해도 300KB를 넘습니다. 홈에서도 정지 이미지를 먼저 보여 주고, 마우스를 쓰는 넓은 화면에서만 지연 로드하며, 멈춤 버튼과 `disableTelemetry`를 유지합니다.
 - **Don't** 장소 카드와 블로그 글에 불안을 자극하거나 과장된 홍보성 문구를 넣지 마세요.
