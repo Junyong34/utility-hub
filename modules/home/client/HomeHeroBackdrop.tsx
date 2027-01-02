@@ -73,7 +73,7 @@ function useIdleAfterLoad(isEnabled: boolean) {
 }
 
 /**
- * 홈 히어로의 노을빛 배경. 같은 장면의 정지 이미지를 먼저 깔고, 가능한 기기에서만 셰이더로 바꾼다.
+ * 홈 히어로의 새벽빛 배경. 같은 장면의 정지 이미지를 먼저 깔고, 가능한 기기에서만 셰이더로 바꾼다.
  */
 export function HomeHeroBackdrop() {
   const canPlay = useSyncExternalStore(
@@ -94,7 +94,7 @@ export function HomeHeroBackdrop() {
       <div
         aria-hidden="true"
         data-testid="home-hero-backdrop"
-        className="pointer-events-none absolute inset-0 overflow-hidden bg-[url(/images/home/hero-sunset.webp)] bg-cover bg-center [mask-image:linear-gradient(to_bottom,transparent,black_15%,black_60%,transparent)] md:[mask-image:linear-gradient(to_bottom,black_60%,transparent)] dark:hidden"
+        className="pointer-events-none absolute inset-0 overflow-hidden bg-[url(/images/home/hero-dawn.webp)] bg-cover bg-center [mask-image:linear-gradient(to_bottom,transparent,black_20%,black_55%,transparent)] md:[mask-image:linear-gradient(to_bottom,black_55%,transparent)] dark:hidden"
       >
         {isPlaying ? (
           <div
@@ -109,6 +109,8 @@ export function HomeHeroBackdrop() {
             />
           </div>
         ) : null}
+        {/* 글자가 놓이는 가운데 폭은 크림색으로 덮어 대비를 지키고, 바깥쪽만 진하게 남긴다. */}
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,transparent,var(--cream-soft)_calc(50%-32rem),var(--cream-soft)_calc(50%+32rem),transparent)] opacity-65" />
       </div>
 
       {canShowShader && (isReady || isPaused) ? (
