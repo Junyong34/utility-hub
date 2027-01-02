@@ -80,7 +80,7 @@ test.describe('/tools 허브', () => {
     ).toHaveAttribute('href', '/tools/brokerage-fee-calculator');
   });
 
-  test('생활 도구는 기본 접힘이지만 HTML DOM에 링크가 남고, 칩·토글로 펼칠 수 있다', async ({
+  test('생활 도구는 처음부터 펼쳐져 있고, 접어도 HTML DOM에 링크가 남으며 칩으로 다시 펼칠 수 있다', async ({
     page,
   }) => {
     await page.goto('/tools');
@@ -93,8 +93,15 @@ test.describe('/tools 허브', () => {
     await expect(
       livingSection.getByRole('heading', { level: 2, name: '생활 도구' })
     ).toBeVisible();
-    await expect(toggleButton).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggleButton).toHaveAttribute('aria-expanded', 'true');
+    for (const tool of LIVING_TOOLS) {
+      await expect(
+        livingSection.locator(`a[href="${tool.href}"]`)
+      ).toBeVisible();
+    }
 
+    await toggleButton.click();
+    await expect(toggleButton).toHaveAttribute('aria-expanded', 'false');
     for (const tool of LIVING_TOOLS) {
       const link = livingSection.locator(`a[href="${tool.href}"]`);
       await expect(link).toHaveCount(1);
