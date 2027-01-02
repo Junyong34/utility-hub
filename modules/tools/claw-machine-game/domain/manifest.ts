@@ -8,13 +8,12 @@ const dollCounts = machines.flatMap(machine => machine.dollCounts);
 export const CLAW_MACHINE_GAME_MANIFEST = {
   id: 'claw-machine-game',
   name: '인형뽑기 게임',
-  seoTitle: '인형뽑기 게임 무료 - 설치 없이 하는 3D 뽑기 연습',
+  seoTitle: `인형뽑기 게임 무료 - 설치 없이 3D 기계 ${machines.length}대로 뽑기 연습`,
   shortName: '인형뽑기',
   breadcrumbLabel: '인형뽑기 게임',
   publishedAt: '2026-12-29',
-  updatedAt: '2027-01-01',
-  description:
-    '설치 없이 브라우저에서 바로 하는 무료 3D 인형뽑기 게임입니다. 집게를 옮기고 돌려 직접 조준하고, 놓치면 이유를 알려 주어 연습하기 좋습니다. 가입과 결제가 없습니다.',
+  updatedAt: '2027-01-02',
+  description: `조이스틱으로 집게를 직접 움직이는 무료 3D 인형뽑기 게임입니다. 설치와 가입 없이 휴대폰과 PC에서 바로 하고, 뽑기 기계 ${machines.length}대에서 인형 ${DOLL_IDS.length}종을 모을 수 있습니다. 놓치면 이유를 알려 주어 연습하기 좋습니다.`,
   keywords: [
     '인형뽑기 게임',
     '무료 인형뽑기 게임',
@@ -27,7 +26,7 @@ export const CLAW_MACHINE_GAME_MANIFEST = {
   category: 'other',
   badge: '베타',
   icon: 'Gamepad2',
-  ogImage: '/og-images/claw-machine-game-og-image.webp',
+  ogImage: '/images/claw-machine-game/shop-inside.webp',
   features: [
     '설치와 가입 없이 브라우저에서 바로 시작',
     '확률 대신 물리 계산으로 정해지는 결과',

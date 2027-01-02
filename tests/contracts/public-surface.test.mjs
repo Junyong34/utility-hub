@@ -159,7 +159,7 @@ const EXPECTED_TOOL_CONFIG_DIGESTS = {
   'mortgage-refinance-calculator':
     '5d5f523c9e5f0a45edf6d5421db37220848db273acc7c888dd1938757948999b',
   'claw-machine-game':
-    '9c20cc34ea256147ddc0cf70908fc1a5870aa62abc5c187bf7a7c983eb84e575',
+    'b0794a5c89f85a35b61d3bc29869e8cc26a9d39c3e91db7dc0e4fc85d494ca60',
 };
 
 function listFiles(directory) {
@@ -807,7 +807,7 @@ test('도구 catalog는 ID 순서와 metadata·FAQ·HowTo·OG 입력 shape를 �
       name: '인형뽑기 게임',
       publishedAt: '2026-12-29',
       category: 'other',
-      ogImage: '/og-images/claw-machine-game-og-image.webp',
+      ogImage: '/images/claw-machine-game/shop-inside.webp',
       badge: '베타',
       faqCount: 8,
       howToCount: 7,

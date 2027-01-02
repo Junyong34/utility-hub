@@ -2,6 +2,7 @@
 //   node --experimental-strip-types scripts/claw-machine/render-machine-pictures.mjs http://localhost:3000
 // 뒤에 기계 id를 적으면 그 기계만 찍는다.
 //   node --experimental-strip-types scripts/claw-machine/render-machine-pictures.mjs http://localhost:3000 small
+// shop-inside를 적으면 검색 결과와 공유 카드에 쓰는 가게 안 그림만 찍는다.
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 import { chromium } from '@playwright/test';
@@ -15,7 +16,7 @@ const IMAGES = 'public/images/claw-machine-game';
 const OUTPUT = `${IMAGES}/machines`;
 const HEIGHT = 400;
 const [origin = 'http://localhost:3000', only] = process.argv.slice(2);
-if (only && !MACHINES[only])
+if (only && only !== 'shop-inside' && !MACHINES[only])
   throw new Error(`${only}: machines.ts에 없는 기계`);
 
 /** 투명한 가장자리를 잘라 내고 높이를 맞춘다. 브라우저 안에서 돈다. */
@@ -87,10 +88,37 @@ async function shootShopFront() {
   await street.close();
 }
 
+/** 공유 카드 비율(1200×630)로 찍는다. 작은 정사각형으로 잘려도 기계 한 대가 가운데 남는다. */
+async function shootShopInside() {
+  const page = await browser.newPage({
+    viewport: { width: 1200, height: 900 },
+  });
+  await page.goto(`${origin}/tools/claw-machine-game`);
+  await page.getByRole('button', { name: '문 열고 들어가기' }).click();
+  await page.getByRole('button', { name: '바로 들어가기' }).click();
+  await page.getByRole('button', { name: '인형뽑기', exact: true }).click();
+  await page.addStyleTag({
+    content: `[data-testid=claw-shop-scene] {
+      position: fixed !important; inset: 0 !important;
+      width: 1200px !important; height: 630px !important; z-index: 99 }`,
+  });
+  // 옆 기계에서 걸어와 멈출 때까지 기다린다.
+  await page.waitForTimeout(3500);
+  const inside = await page.getByTestId('claw-shop-scene').screenshot();
+  const url = await page.evaluate(toWebp, inside.toString('base64'));
+  writeFileSync(
+    `${IMAGES}/shop-inside.webp`,
+    Buffer.from(url.split(',')[1], 'base64')
+  );
+  await page.close();
+}
+
 try {
   mkdirSync(OUTPUT, { recursive: true });
   if (!only) await shootShopFront();
-  for (const id of only ? [only] : MACHINE_IDS) {
+  if (!only || only === 'shop-inside') await shootShopInside();
+  const machineIds = only ? [only].filter(id => MACHINES[id]) : MACHINE_IDS;
+  for (const id of machineIds) {
     const { name } = MACHINES[id];
     const page = await browser.newPage({
       viewport: { width: 700, height: 1100 },
