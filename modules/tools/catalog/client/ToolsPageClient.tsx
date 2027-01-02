@@ -193,7 +193,7 @@ export function ToolsPageClient({
   hasBrokerageCalculator = false,
 }: ToolsPageClientProps) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [isLivingOpen, setIsLivingOpen] = useState(false);
+  const [isLivingOpen, setIsLivingOpen] = useState(true);
 
   const realEstateSectionRef = useRef<HTMLElement | null>(null);
   const livingSectionRef = useRef<HTMLElement | null>(null);
@@ -525,7 +525,7 @@ export function ToolsPageClient({
             </section>
           ) : null}
 
-          {/* ── 생활 도구 섹션 (기본 접힘, HTML DOM에는 링크 유지) ── */}
+          {/* ── 생활 도구 섹션 (기본 펼침, 접어도 HTML DOM에는 링크 유지) ── */}
           {livingTools.length > 0 &&
           (!isSearching || filteredLivingTools.length > 0) ? (
             <section
