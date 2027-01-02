@@ -11,6 +11,7 @@ import { createHomeMetadataInput } from '@/lib/seo/site-section-seo';
 import { getApartmentPilotSummary } from '@/modules/apartments/server';
 import {
   HomeApartmentAndCostBridge,
+  HomeHeroBackdrop,
   PlannerResumeCard,
   PriceInputJumpButton,
 } from '@/modules/home/client';
@@ -75,6 +76,7 @@ export default async function Page({ searchParams }: HomePageProps) {
     <>
       <JsonLdMultiple data={[webPageSchema]} />
       <HousingHomeScreen
+        heroBackdrop={<HomeHeroBackdrop />}
         plannerResume={<PlannerResumeCard />}
         journey={
           <JourneyQuickStart
