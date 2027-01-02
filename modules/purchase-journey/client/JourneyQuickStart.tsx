@@ -304,7 +304,7 @@ export function JourneyQuickStart({ secondaryAction }: JourneyQuickStartProps) {
 
         <nav
           aria-label="매수 단계"
-          className="@container relative z-10 px-1 pt-2 pb-1 sm:px-4 sm:pt-4"
+          className="@container relative z-10 rounded-2xl border border-hairline bg-canvas/85 px-1 pt-2 pb-2 shadow-card backdrop-blur-sm sm:px-4 sm:pt-4 sm:pb-3"
         >
           <div className="relative grid grid-cols-6 gap-x-0 gap-y-2 @max-[20rem]:grid-cols-3 @max-[13rem]:grid-cols-2">
             {JOURNEY_STAGES.map(({ id, name }, index) => {
