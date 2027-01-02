@@ -63,9 +63,12 @@ export function HousingHomeScreen({
             >
               집 살 때 드는 돈,
               <br className="sm:hidden" />{' '}
-              <span className="text-primary-text">순서대로</span> 계산하세요
+              <span className="rounded-xl bg-canvas/85 px-2 text-primary-text">
+                순서대로
+              </span>{' '}
+              계산하세요
             </h1>
-            <p className="text-xs leading-relaxed text-muted-foreground break-keep sm:text-base">
+            <p className="text-xs leading-relaxed font-medium text-foreground break-keep sm:text-base">
               지금 단계에 맞는 계산기를 찾아보세요.
             </p>
           </header>
