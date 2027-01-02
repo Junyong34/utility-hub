@@ -42,6 +42,7 @@ export interface ToolManifest {
   /** 도구 목록 검색용 별칭. 이름·설명에 없지만 실제로 찾는 말만 넣는다. */
   searchAliases?: string[];
   category: ToolCategory;
+  /** 직접 만든 대표 그림(1200×630)의 사이트 안 경로. 공유 카드와 구조화 데이터에 같은 주소로 쓴다. */
   ogImage?: string;
   badge?: string;
   homeFeatured?: ToolHomeFeaturedMeta;

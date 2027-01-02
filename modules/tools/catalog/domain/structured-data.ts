@@ -15,6 +15,13 @@ interface WebPageSchema {
   inLanguage: 'ko-KR';
   datePublished?: string;
   dateModified?: string;
+  /** 검색엔진이 결과 옆 그림을 고를 때 참고하는 대표 그림 */
+  primaryImageOfPage?: {
+    '@type': 'ImageObject';
+    url: string;
+    width: number;
+    height: number;
+  };
   isPartOf: {
     '@type': 'WebSite';
     '@id': string;
@@ -79,6 +86,7 @@ export interface ToolApplicationSchema {
   };
   featureList?: string[];
   url: string;
+  image?: string;
   browserRequirements: 'Requires JavaScript. Requires HTML5.';
 }
 
@@ -229,6 +237,10 @@ export function buildToolApplicationSchema(
     application.featureList = tool.features;
   }
 
+  if (tool.ogImage) {
+    application.image = `${site.url}${tool.ogImage}`;
+  }
+
   return application;
 }
 
@@ -236,14 +248,25 @@ export function buildToolStructuredData(
   site: CatalogSiteContext,
   tool: ToolManifest
 ): ToolStructuredData {
+  const webPage = buildWebPageSchema(site, {
+    name: tool.name,
+    path: `/tools/${tool.id}`,
+    description: tool.description,
+    datePublished: tool.publishedAt,
+    dateModified: tool.updatedAt ?? tool.publishedAt,
+  });
+
+  if (tool.ogImage) {
+    webPage.primaryImageOfPage = {
+      '@type': 'ImageObject',
+      url: `${site.url}${tool.ogImage}`,
+      width: 1200,
+      height: 630,
+    };
+  }
+
   return {
-    webPage: buildWebPageSchema(site, {
-      name: tool.name,
-      path: `/tools/${tool.id}`,
-      description: tool.description,
-      datePublished: tool.publishedAt,
-      dateModified: tool.updatedAt ?? tool.publishedAt,
-    }),
+    webPage,
     breadcrumb: buildBreadcrumbSchema(site, [
       { name: '홈', url: '/' },
       { name: '도구', url: '/tools' },

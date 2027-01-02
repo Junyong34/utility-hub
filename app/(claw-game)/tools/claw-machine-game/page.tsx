@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 
 import { JsonLdMultiple } from '@/components/seo';
+import { listToolNavigationItems } from '@/modules/tools/catalog/public';
 import {
   createManifestMetadata,
   createManifestStructuredDataArray,
@@ -8,6 +10,8 @@ import {
 import { ClawMachineGame } from '@/modules/tools/claw-machine-game/client';
 import {
   CLAW_MACHINE_GAME_MANIFEST,
+  DOLL_IDS,
+  MACHINES,
   MACHINE_IDS,
 } from '@/modules/tools/claw-machine-game/public';
 
@@ -39,7 +43,11 @@ const AIM_TIPS = [
 ];
 
 export default function ClawMachineGamePage() {
-  const { name, howTo, faq } = CLAW_MACHINE_GAME_MANIFEST;
+  const { name, howTo, faq, ogImage, relatedTools } =
+    CLAW_MACHINE_GAME_MANIFEST;
+  const otherTools = listToolNavigationItems().filter(tool =>
+    relatedTools.some(id => id === tool.id)
+  );
 
   return (
     <main className="mx-auto max-w-md break-keep px-6 pb-16 pt-6">
@@ -51,10 +59,38 @@ export default function ClawMachineGamePage() {
       </a>
       <h1 className="mt-6 text-4xl font-bold">{name}</h1>
       <p className="mt-3 text-lg">
-        골목에서 발견한 젠토뽑기 가게예요. 설치 없이 무료로, 기계{' '}
-        {MACHINE_IDS.length}대 중에 골라 뽑아 보세요.
+        골목에서 발견한 젠토뽑기 가게예요. 조이스틱으로 집게를 움직이는 3D
+        크레인 게임을 설치 없이 무료로 해 보세요.
       </p>
       <ClawMachineGame />
+
+      <h2 className="mt-14 text-2xl font-bold">
+        뽑기 기계 {MACHINE_IDS.length}대와 인형 {DOLL_IDS.length}종
+      </h2>
+      <Image
+        src={ogImage}
+        alt="인형뽑기 게임의 가게 안. 공룡과 동물, 말랑콩, 간식 인형이 든 3D 뽑기 기계가 나란히 있다."
+        width={1200}
+        height={630}
+        unoptimized
+        className="mt-4 h-auto w-full rounded-3xl"
+      />
+      <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6">
+        {MACHINE_IDS.map(id => (
+          <li key={id}>
+            <Image
+              src={`/images/claw-machine-game/machines/${id}.webp`}
+              alt={`${MACHINES[id].name} 기계`}
+              width={334}
+              height={400}
+              unoptimized
+              className="h-40 w-full object-contain"
+            />
+            <h3 className="mt-2 font-bold">{MACHINES[id].name}</h3>
+            <p>{MACHINES[id].summary}</p>
+          </li>
+        ))}
+      </ul>
 
       <h2 className="mt-14 text-2xl font-bold">하는 방법</h2>
       <ol className="mt-4 list-decimal space-y-3 pl-5">
@@ -85,6 +121,20 @@ export default function ClawMachineGamePage() {
           </div>
         ))}
       </dl>
+
+      <h2 className="mt-14 text-2xl font-bold">다른 도구도 해 보세요</h2>
+      <ul className="mt-2">
+        {otherTools.map(tool => (
+          <li key={tool.id}>
+            <a
+              href={tool.href}
+              className="inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+            >
+              {tool.name}
+            </a>
+          </li>
+        ))}
+      </ul>
     </main>
   );
 }
