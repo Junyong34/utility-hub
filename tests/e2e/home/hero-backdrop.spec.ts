@@ -49,5 +49,7 @@ test('움직임 줄이기를 켠 기기와 휴대전화 폭에서는 정지 배�
   await page.goto('/', { waitUntil: 'networkidle' });
   await expect(backdrop.locator('canvas')).toHaveCount(0);
 
-  expect(requestedUrls.some(url => url.includes('hero-dawn.webp'))).toBe(true);
+  expect(requestedUrls.some(url => url.includes('hero-sunset.webp'))).toBe(
+    true
+  );
 });
