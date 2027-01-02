@@ -1,13 +1,21 @@
 'use client';
 
-import { FlowingGradient, Liquify, Shader } from 'shaders/react';
+import { MeshGradient, Shader } from 'shaders/react';
+
+/** 크림 지면에서 해 뜨는 색까지. 마지막 색을 더 진하게 바꾸면 글자 대비(4.5:1)를 다시 재야 한다. */
+const DAWN_STOPS = [
+  { color: '#fffaf2', position: 0 },
+  { color: '#ffeccb', position: 0.35 },
+  { color: '#ffdcb0', position: 0.65 },
+  { color: '#ffcfae', position: 1 },
+];
 
 export interface HomeHeroBackdropShaderProps {
   onReady: () => void;
   onUnavailable: () => void;
 }
 
-/** 홈 히어로 뒤에서 흐르는 노을빛 물결. WebGPU 엔진이 커서 따로 지연 로드한다. */
+/** 홈 히어로 뒤에서 천천히 움직이는 새벽빛. WebGPU 엔진이 커서 따로 지연 로드한다. */
 export function HomeHeroBackdropShader({
   onReady,
   onUnavailable,
@@ -21,18 +29,16 @@ export function HomeHeroBackdropShader({
       onReady={onReady}
       onUnavailable={onUnavailable}
     >
-      {/* 글자는 잉크색이다. colorC보다 어두운 색을 넣으면 대비(4.5:1)를 다시 재야 한다. */}
-      <FlowingGradient
-        colorA="#fff0c2"
-        colorB="#ffb03a"
-        colorC="#ff7a2a"
-        colorD="#ffc9ae"
-        colorSpace="oklab"
-        distortion={0.7}
-        speed={1.5}
+      <MeshGradient
+        stops={DAWN_STOPS}
+        count={6}
+        smoothness={2.6}
+        variation={0}
+        swirl={0.15}
+        drift={0.7}
+        speed={1.2}
+        seed={7}
       />
-      {/* 마우스가 지나가면 물결이 밀린다. */}
-      <Liquify />
     </Shader>
   );
 }
